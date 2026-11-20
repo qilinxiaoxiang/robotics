@@ -35,7 +35,7 @@ def load(p): return B.load_mf(p)
 # the frame, the robot's mating parts and every part already in. The switch goes into the cap on the bench, body first
 # from behind (wings squeezed: its insertion is checked without the wings), then the cap with the switch closes the box.
 STEPS = [
-    ("dfr1202", ["DFR1202", "DFR1202 tape"], [-25, 0, 0], "frame"),
+    ("dfr1202", ["DFR1202", "DFR1202 tape", "DFR1202 solder joints", "DFR1202 leads"], [-25, 0, 0], "frame"),
     ("plug2", ["plug 2 (XT30 pair)"], [-25, 0, 0], "frame"),
     ("battery", ["battery 2S 3000 (B08LZ8L4YD)", "battery foam pad"], [-40, 0, 0], "frame"),
     ("plug1", ["plug 1 (XT30 pair)"], [-25, 0, 0], "frame"),

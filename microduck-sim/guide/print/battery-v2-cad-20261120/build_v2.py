@@ -27,6 +27,9 @@ Changes from rev B (each recorded in features.json, removed features under "remo
   stops at the pack top.
 - an open-top notch in the cap's upper right for the balance lead (the white 3-pin plug rests in it, outside).
 - cap plate, outline, fixing screws, cap screws, DFR1202 place and the swap-lead slot are rev B's, unchanged.
+- the DFR1202 is drawn as it is wired today (pad edge down, solder joints, the three leads with their bend room): the
+  ledge under it is gone (it sat on the soldered pads), the tape rib starts above the joints, and a window through the
+  lower tier's left wall under the step lets the leads out to the F10 slot (M2).
 
 Writes build/: battery_v2_frame-world.stl, battery_v2_cap-world.stl, *-print.stl, parts (bought-part envelopes,
 world frame) and build.json (geometry numbers, features built, print poses).
@@ -41,7 +44,7 @@ BP = MD / "microduck_rl/cmu/hardware/battery-backpack"
 OUT = HERE / "build"; OUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(MD.parent / "cad-practice")); import print_fit as F  # noqa: E402
 PRINTER = "H2S"                                                 # fit values for the H2S (+0.10); inside the X1C/Elegoo band
-REV = "M"
+REV = "M2"
 
 # ------------------------------------------------------------------ outline (concept rev B)
 WALL, FLOOR, ROOF, BACK, PLATE = 1.7, 1.4, 1.4, 1.7, 2.0   # floor and roof 1.4 (>= 1.2 wall rule): room for the switch body
@@ -62,6 +65,21 @@ BY0, BY1 = BAT[0][1] - PLAY, BAT[1][1] + PLAY           # -23.6 .. 11.0: column 
 BAT_TOP = BAT[1][2] + PLAY                              # 29.7
 TAPE = 1.0                                              # 3M foam tape
 DFR = ((-73.6, 14.2, -13.5), (-47.6, 22.2, 16.5))        # 30 x 26 x 8; taped to the thickened column rib (13.2), as rev B
+# The DFR1202 as it is wired on the robot today (2026-11-20, Shawn: "现在上面焊着线呢"): power pads VIN, GND, VOUT on one
+# 26 mm edge (dfr-pads.json, vendor top-face photo, +-0.3 mm, measured from the VIN end); the robot's three two-wire leads
+# (feed from plug 2, plug 3 servo, plug 4 A7Z 5 V) are soldered on them from the component face and leave the edge
+# straight out (today's holder: pad edge down, leads down through the window under the board; team-fork build_bp.py and
+# envelopes/wires.json). Rev M keeps that: pad edge down at z -13.5, VIN end at the back (x -73.6), PCB back face on the
+# tape (y 14.2), components toward +y. 22 AWG silicone (README bill), 1.7 mm over the jacket; bend radius 3 x 1.7.
+DFR_PCB = 1.6
+DFR_PADS = [("VIN", 0.95, 3.42, 2), ("GND", 10.88, 15.37, 3), ("VOUT", 21.95, 25.43, 1)]   # from the VIN end, wires
+WIRE_OD = 1.7
+BEND_R = 3 * WIRE_OD
+JOINT_DOWN, JOINT_UP = 1.0, 2.6        # solder fillet below the edge and up the face (pad depth 1.76 + fillet)
+LEAD_STRAIGHT = 3.0                    # straight wire below the joint before any bend
+LEAD_Z0 = DFR[0][2] - JOINT_DOWN - LEAD_STRAIGHT - BEND_R - WIRE_OD    # -24.3: lowest point of a lead turning rearward
+RIB_Z0 = DFR[0][2] + JOINT_UP + 0.5    # -10.4: the thickened tape rib starts above the solder joints
+TAPE_Z = (RIB_Z0 + 0.5, DFR[1][2] - 2.5)
 FOAM = ((-70.3, BAT[0][1], -36.0), (-69.3, BAT[1][1], 28.0))   # 1 mm foam pad behind the pack
 # Swann 39 rocker (RoboClub, on the robot today): envelope microduck_rl/.../envelopes/switch_swann-world.stl (rocker down
 # in today's floor: rocker z -33.5..-27, flange -27..-25.51 (13.8 x 30), body 11.5 x 27.3 to about z -9, lugs to 0.09).
@@ -176,9 +194,33 @@ def switch_wings():
     return box((x0, SW_YC - SW_WING, SW_ZC - 5.75), (x0 + SW_WING_DEPTH, SW_YC + SW_WING, SW_ZC + 5.75))
 
 
+def pad_x(a, b):
+    """Pad span along x: the VIN end of the pad edge is the board's back end (x -73.6)."""
+    return DFR[0][0] + a, DFR[0][0] + b
+
+
+def dfr_joints():
+    """Solder joint on each power pad: around the castellation on both faces, wire end on the component face."""
+    z0 = DFR[0][2]; y0 = DFR[0][1]
+    return U([box((pad_x(a, b)[0] - 0.3, y0 - 0.5, z0 - JOINT_DOWN), (pad_x(a, b)[1] + 0.3, y0 + DFR_PCB + WIRE_OD + 0.4, z0 + JOINT_UP))
+              for _, a, b, n in DFR_PADS]) - box(*DFR)
+
+
+def dfr_leads():
+    """Keep-out of the soldered leads: straight down 3 mm from each joint, then the turn (radius 3 x OD) toward the back
+    and the window; wires side by side along x on the pad, so the band is as wide as the wires or the pad."""
+    out = []
+    for _, a, b, n in DFR_PADS:
+        x0, x1 = pad_x(a, b); c = (x0 + x1) / 2; w = max(x1 - x0 + 0.6, n * WIRE_OD + 0.4)
+        out.append(box((c - w / 2, DFR[0][1], LEAD_Z0), (c + w / 2, DFR[0][1] + DFR_PCB + 2 * WIRE_OD + 0.6, DFR[0][2] - JOINT_DOWN)))
+    return U(out)
+
+
 def bought_parts():
     return {"battery 2S 3000 (B08LZ8L4YD)": box(*BAT), "battery foam pad": box(*FOAM),
-            "DFR1202": box(*DFR), "DFR1202 tape": box((DFR[0][0], DFR[0][1] - TAPE, DFR[0][2]), (DFR[1][0], DFR[0][1], DFR[1][2])),
+            "DFR1202": box(*DFR),
+            "DFR1202 tape": box((DFR[0][0] + 2.0, DFR[0][1] - TAPE, TAPE_Z[0]), (DFR[1][0] - 2.0, DFR[0][1], TAPE_Z[1])),
+            "DFR1202 solder joints": dfr_joints(), "DFR1202 leads": dfr_leads(),
             "Swann 39 switch": switch_solid(), "Swann 39 snap wings": switch_wings(),
             "plug 1 (XT30 pair)": box(*PLUG1), "plug 2 (XT30 pair)": box(*PLUG2), "balance plug (JST XH-3P)": box(*BAL)}
 
@@ -207,15 +249,13 @@ def build():
     feat("F2-column-right-wall")
     add.append(box((-70.3, BY1, LOW[0][2] + FLOOR - 0.01), (X_IN + 0.01, BY1 + 1.5, -41.5)))       # left rib, floor stub
     add.append(box((-70.3, BY1, -32.0), (X_IN + 0.01, BY1 + 1.5, 17.0)))                          # left rib, above the corridor
-    add.append(box((-73.6, BY1, DFR[0][2]), (X_IN + 0.01, DFR[0][1] - TAPE, DFR[1][2] - 2.0)))     # thickened: DFR tape face 13.2
+    add.append(box((-73.6, BY1, RIB_Z0), (X_IN + 0.01, DFR[0][1] - TAPE, DFR[1][2] - 2.0)))       # thickened: tape face 13.2, above the joints
     feat("F2-left-rib"); feat("F5-dfr-rib")
     add.append(box((-49.3, -12.0, LOW[0][2] + FLOOR - 0.01), (X_IN + 0.01, 8.0, -41.0)))           # front floor stop
     feat("F2-front-stop")
     for y0, y1 in ((-14.0, -10.0), (-4.0, 0.0)):                                                  # front top stops
         add.append(box((-52.3, y0, BAT_TOP), (-49.3, y1, ROOF_IN + 0.01)))
     feat("F2-front-top-pillars")
-    add.append(box((DFR[0][0], DFR[0][1] - TAPE - 0.01, -15.0), (X_IN + 0.01, LOW[1][1] - WALL + 0.01, DFR[0][2] - 0.1)))
-    feat("F5-dfr-ledge")
     # F11 cap screw bosses (frame side): high bosses 5 mm with through pilots, low columns full depth with blind pilots
     for s in CAP_SCREWS:
         if s["column"] is None:
@@ -238,6 +278,11 @@ def build():
     feat("fixing-holes")
     cuts.append(box((SPLIT_X - 0.01, 22.6, UP[0][2] - 0.01), (-60.0, 26.1, UP[0][2] + WALL + 0.01)))
     feat("F10-lead-slot")
+    # F15: the DFR1202's soldered leads hang into the lower-left corridor; this window through the lower tier's left wall
+    # under the step joins the corridor to the F10 slot, open to the back, so the plug 3 and plug 4 leads leave the box and
+    # the feed lead climbs to plug 2 without passing a wall (both laid in from behind)
+    cuts.append(box((SPLIT_X - 0.01, LOW[1][1] - WALL - 0.3, LEAD_Z0 + 2.0), (-60.0, 26.1, UP[0][2] + WALL + 0.01)))
+    feat("F15-lead-window")
     cuts.append(shell_keepout())
     feat("shell-keepout")
     cuts.append(flight_keepout())

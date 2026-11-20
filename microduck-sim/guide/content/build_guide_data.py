@@ -426,12 +426,13 @@ def build_parts() -> dict:
     # the old Swann 39 rocker switch snaps into the cap with its rocker facing back, plug 1 (XT30) sits above the battery and
     # the battery's white XH-3P balance plug comes out through the cap notch for charging on the HTRC B3. No dock.
     # guide-data 'alternates' keeps the backpack and the bench box apart (never on the robot together).
-    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（BatteryV2-M1 打印件，橙色）', 'torso', 'new-print', None),
-                      'bv2_cap': ('电池背包后盖（BatteryV2-M1 打印件，橙色，左上方开关方孔、右上角充电插头缺口）', 'torso', 'new-print', None),
+    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（BatteryV2-M2 打印件，橙色）', 'torso', 'new-print', None),
+                      'bv2_cap': ('电池背包后盖（BatteryV2-M2 打印件，橙色，左上方开关方孔、右上角充电插头缺口）', 'torso', 'new-print', None),
                       'bv2_battery': ('2S 3000 mAh 电池（Crazepony B08LZ8L4YD），竖立在框架电池柱里', 'controller', 'purchased', '#3a6b35'),
                       'bv2_foam': ('电池背面的 1 mm 泡沫垫（3M 泡沫胶，外侧保留离型纸）', 'controller', 'owned', '#d9d0b8'),
-                      'bv2_dfr1202': ('DFRobot DFR1202 5 V 降压板（A7Z 供电，从旧背包拆来），贴在电池柱左肋上', 'controller', 'owned', '#1f3f8f'),
+                      'bv2_dfr1202': ('DFRobot DFR1202 5 V 降压板（A7Z 供电，从旧背包拆来），焊线的一边朝下，贴在电池柱左肋上', 'controller', 'owned', '#1f3f8f'),
                       'bv2_dfr_tape': ('DFR1202 背后的 3M 泡沫胶', 'controller', 'owned', '#d9d0b8'),
+                      'bv2_dfr_leads': ('DFR1202 下边焊着的三根线（输入线、插头 3 线、插头 4 线）和焊点，向下垂', 'controller', 'owned', '#c03030'),
                       'bv2_switch': ('船型开关（Swann 39，从旧背包拆来），卡进后盖左上方孔，按键朝后', 'controller', 'owned', '#2b2b2b'),
                       'bv2_plug1': ('插头 1（XT30 一对：电池线接背包线），放在电池上方右侧', 'controller', 'owned', '#e0c020'),
                       'bv2_plug2': ('插头 2（XT30 一对：开关线接 DFR1202 输入线），竖着放在 DFR1202 外侧', 'controller', 'owned', '#e0c020'),
@@ -755,7 +756,7 @@ ALTERNATES = [
      'parts': ['rear_frame', 'rear_lid', 'xl4015_top', 'xl4015_mid', 'pd5991'],
      'cables': ['pw-15v', 'pw-15v-link', 'pw-7v', 'pi-lead']},
     {'id': 'battery-backpack', 'label': 'Battery backpack V2 rev M (2S 3000 mAh, the old rocker switch in the cap, balance plug out for B3 charging)',
-     'parts': ['bv2_frame', 'bv2_cap', 'bv2_battery', 'bv2_foam', 'bv2_dfr1202', 'bv2_dfr_tape', 'bv2_switch', 'bv2_plug1', 'bv2_plug2', 'bv2_balance'],
+     'parts': ['bv2_frame', 'bv2_cap', 'bv2_battery', 'bv2_foam', 'bv2_dfr1202', 'bv2_dfr_tape', 'bv2_dfr_leads', 'bv2_switch', 'bv2_plug1', 'bv2_plug2', 'bv2_balance'],
      'cables': []},
 ]
 
@@ -800,7 +801,7 @@ def main() -> None:
         'schemaVersion': 1,
         'title': 'MicroDuck build guide: torso, neck, head and wiring',
         'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 rev M (2S 3000 mAh, the old rocker switch, charging through the battery balance plug on the HTRC B3)',
-        'revision': 'guide-20261120-battery-v2-m1',
+        'revision': 'guide-20261120-battery-v2-m2',
         'units': 'mm',
         'frame': 'x forward, y left, z up',
         'parts': out_parts,

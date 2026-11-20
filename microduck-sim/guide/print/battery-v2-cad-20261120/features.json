@@ -8,9 +8,9 @@
    "source": "Amazon B08LZ8L4YD listing text and drawing; ../battery-v2-concept-20261119/README.md"
   },
   "P-DFR": {
-   "rev": 1,
-   "says": "DFRobot DFR1202 5 V buck, 30 x 26 x 8 mm",
-   "source": "DFRobot DFR1202 wiki; concept README F5"
+   "rev": 2,
+   "says": "DFRobot DFR1202 5 V buck, 30 x 26 x 8 mm, castellated power pads VIN/GND/VOUT on one 26 mm edge (VIN 0.95-3.42, GND 10.88-15.37, VOUT 21.95-25.43 mm from the VIN end, depth 1.76-1.82), no mounting holes; on the robot it carries three soldered two-wire leads (feed, plug 3 servo, plug 4 A7Z 5 V: 2 wires on VIN, 3 on GND, 1 on VOUT, 22 AWG silicone), soldered on the component face and leaving the pad edge straight out",
+   "source": "guide/extension-20261012-neck-audio/integrated/board-connectors/dfr-pads.json (vendor top-face photo, +-0.3 mm); microduck_rl/cmu/hardware/battery-backpack/README.md (castellated pads, no holes, 22 AWG) and cad-source/build_bp.py + envelopes/wires.json (today's holder: pad edge down, leads down from the component face through a window under the board); Shawn 2026-11-20 '降压板这样肯定装不上的 现在上面焊着线呢'"
   },
   "P-POSTS": {
    "rev": 1,
@@ -215,9 +215,10 @@
   },
   {
    "id": "F5-dfr-rib",
-   "what": "rib thickened to y 13.2 over the DFR1202's height",
+   "what": "rib thickened to y 13.2 from z -10.4 (3.1 mm above the pad edge, clear of the solder joints) to z 14.5",
    "problems": [
-    "the DFR1202 needs a flat face to take its foam tape"
+    "the DFR1202 needs a flat face to take its foam tape",
+    "the tape and the rib must stay off the soldered pads and their joints"
    ],
    "purpose": "tape face for the DFR1202 at y 13.2",
    "premises": [
@@ -225,7 +226,7 @@
     "P-ROBUST"
    ],
    "simpler": "taping to the 1.5 rib alone leaves the board loose in y",
-   "validation": "DFR1202 and tape overlap 0",
+   "validation": "DFR1202, tape and solder-joint envelopes overlap 0 (checks.py)",
    "change_when": "the DFR1202 moves"
   },
   {
@@ -258,21 +259,6 @@
    "simpler": "full-width ribs (concept) block the leads when the pack slides in",
    "validation": "battery and switch overlap 0; lead exit open",
    "change_when": "the pack's lead exit moves"
-  },
-  {
-   "id": "F5-dfr-ledge",
-   "what": "ledge under the DFR1202, z -15..-13.6",
-   "problems": [
-    "the DFR1202 must not slide down on its tape"
-   ],
-   "purpose": "carries the DFR1202's weight",
-   "premises": [
-    "P-DFR",
-    "P-ROBUST"
-   ],
-   "simpler": "tape alone creeps under load",
-   "validation": "DFR1202 overlap 0",
-   "change_when": "the DFR1202 moves"
   },
   {
    "id": "F11-bosses",
@@ -351,7 +337,7 @@
     "P-PLUGS"
    ],
    "simpler": "a closed hole needs the plug threaded through",
-   "validation": "bought parts clear of the slot",
+   "validation": "bought parts and the DFR1202 lead envelope clear of the slot; joined to F15",
    "change_when": "the plug route changes"
   },
   {
@@ -381,6 +367,22 @@
    "simpler": "today's frame front shape (it has the same opening; the concept checked only boxes)",
    "validation": "checks.py flight overlap 0",
    "change_when": "the wing plate changes"
+  },
+  {
+   "id": "F15-lead-window",
+   "what": "window through the lower tier's left wall under the step, x -73.85..-60, y 19.8..26.1, z -22.3..-13.5, joined to the F10 slot and open to the back",
+   "problems": [
+    "the DFR1202's three soldered leads leave its pad edge downward into the lower-left corridor (as on the robot today), and the plug 3 and plug 4 leads must get out of the box and the feed lead up to plug 2"
+   ],
+   "purpose": "a path for the soldered leads from the corridor to the F10 slot and to plug 2 without passing a wall or bending a wire at its joint; laid in from behind",
+   "premises": [
+    "P-DFR",
+    "P-PLUGS",
+    "P-INSERT"
+   ],
+   "simpler": "a closed hole needs the plugs threaded through; turning the board pad edge up puts the leads where the DC5.5 and the switch leads are and leaves the plugs 3 and 4 a longer path back down",
+   "validation": "DFR1202 lead envelope overlap 0 with frame and cap; insertion sweep of the wired board; wall check",
+   "change_when": "the DFR1202 or the plug route moves"
   }
  ],
  "cap": [
@@ -503,13 +505,15 @@
   "F6-usb-window": "cap window at the XIAO USB-C: no XIAO (rev M).",
   "F7-button-hole": "16.3 mm hole for the PV6 LED button: the robot keeps its Swann 39 rocker (rev M); F13 takes its place in the cap's upper left.",
   "F8-pad-pockets": "floor pockets for the Keystone 615 contact pads: no dock charging now (deferred with BatteryDock-B1); the floor goes 2.1 -> 1.4.",
-  "F8-cap-pad-pins": "cap pins locating the pad tabs: no pads (rev M)."
+  "F8-cap-pad-pins": "cap pins locating the pad tabs: no pads (rev M).",
+  "F5-dfr-ledge": "ledge under the DFR1202 (z -15..-13.6): it sat under the pad edge, on the soldered joints and across the leads, so the wired board could not go in (Shawn 2026-11-20 '降压板这样肯定装不上的 现在上面焊着线呢'). The board's weight is on its tape; the leads hang free."
  },
  "no_printed_feature": {
   "XT30 plug 1": "the battery's XT30 into the switch lead's plug 1, lying across y in the lead bay's right part (envelope checked)",
-  "DC5.5 lead": "the pack's DC5.5 lead stays capped and is tucked in the lead bay's right part; wiring only",
+  "DC5.5 lead": "the pack's DC5.5 lead stays capped with tape and leaves through the balance notch beside the balance lead; the plug lies taped on the cap's upper right outside: no inside place holds its 25 mm boot and barrel with the lead's turn (free-room search 2026-11-20: 0 placements with a 5 mm tail)",
   "swap leads": "servo XT30 and A7Z MR30 leave through F10 at the lower left, as rev B and today",
-  "XT30 plug 2": "the switch lead's female XT30 on the DFR1202 feed lead's male, mated pair standing upright in the left wing outboard of the DFR1202 (x -66..-55, y 23..28.6, z -11..16, envelope from a free-room box search; insertion from the back checked under the cap-high-left boss); wiring only"
+  "XT30 plug 2": "the switch lead's female XT30 on the DFR1202 feed lead's male, mated pair standing upright in the left wing outboard of the DFR1202 (x -66..-55, y 23..28.6, z -11..16, envelope from a free-room box search; insertion from the back checked under the cap-high-left boss); wiring only",
+  "DFR1202 leads": "the three soldered leads hang straight down from the pad edge into the corridor and leave through F15/F10; no tie points"
  },
  "removed_premises": {
   "P-POLOLU": "Pololu 2813 Big Pushbutton Power Switch HP, 0.8 x 1.0 x 0.16 in (20.3 x 25.4 x 4.2 mm with parts)",

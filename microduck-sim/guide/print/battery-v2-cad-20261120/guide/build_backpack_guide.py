@@ -9,7 +9,7 @@ Shawn 2026-11-20: "新电池包的3D打印件和拼装指南也单独出一份�
 (guide/content/steps.py), read here from the built guide/data/guide-data.json (same meshes, same screws, same guide frame,
 audited by the MicroDuck print gate). This page takes the chapter's steps as they are, the backpack parts and screws, and
 the rest of the robot as grey context (the same body set as the flight-pack page), and puts a first page in front of them
-with what to print (times and grams from slices/release-BatteryV2-M1), what to buy and what moves over from the old backpack.
+with what to print (times and grams from slices/release-BatteryV2-M2), what to buy and what moves over from the old backpack.
 The bench converter box is not drawn: the robot carries the old battery backpack today, which the guide does not model.
 """
 from __future__ import annotations
@@ -23,7 +23,7 @@ HERE = Path(__file__).resolve().parent
 CAD = HERE.parent
 SIM = CAD.parents[2]
 SRC = SIM / 'guide' / 'data' / 'guide-data.json'
-REL = CAD / 'slices' / 'release-BatteryV2-M1'
+REL = CAD / 'slices' / 'release-BatteryV2-M2'
 OUT = HERE / 'guide-data.json'
 
 BODY_ZH = {'left-leg': '左腿（鸭子原有）', 'right-leg': '右腿（鸭子原有）', 'neck': '脖子（鸭子原有）',
@@ -101,7 +101,7 @@ def main():
         'instructions': [
             '图里是装好新背包的鸭子：灰色是鸭子原有的部分，彩色是这份指南要装的东西。',
             '这次只换大电池、重做背包：开关、DFR1202 和全部插头线从旧背包上拆下来照原样再用，不剪线、不焊接。充电不用开盖：关开关，把电池的白色 3 针插头从后盖右上缺口勾出来，直接插到 HTRC B3 上。',
-            '一、要打印（橙色一盘：背包框架和后盖，共两件，不用支撑；文件在 ~/Downloads/zhengxia_MicroDuck_BatteryV2-M1/，每台机器一个文件夹，Orange-plate.png 是这一盘的样子）：',
+            '一、要打印（橙色一盘：背包框架和后盖，共两件，不用支撑；文件在 ~/Downloads/zhengxia_MicroDuck_BatteryV2-M2/，每台机器一个文件夹，Orange-plate.png 是这一盘的样子）：',
             *times,
             '· 打印好不用修、不用钻、不用锉，拿下来直接用。',
             '二、要买（只有这一样）：',
@@ -122,7 +122,7 @@ def main():
     assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap'}, {s['step'] for s in screws}
     data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2（rev M）组装',
                 subtitle='2S 3000 mAh 电池竖装，旧开关卡在后盖上，充电只插白色 3 针头',
-                revision='BatteryV2-M1', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
+                revision='BatteryV2-M2', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(body.values()) + list(bv2.values()), chapters=CHAPTERS, steps=[overview] + steps,
                 cables=[], screws=screws, legend=[])
     OUT.write_text(json.dumps(data, ensure_ascii=False))

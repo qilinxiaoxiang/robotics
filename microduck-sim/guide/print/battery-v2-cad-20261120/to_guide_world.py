@@ -31,6 +31,7 @@ COPY = {
     'bv2_foam.stl': [B / 'parts/battery_foam_pad-world.stl'],
     'bv2_dfr1202.stl': [B / 'parts/DFR1202-world.stl'],
     'bv2_dfr_tape.stl': [B / 'parts/DFR1202_tape-world.stl'],
+    'bv2_dfr_leads.stl': [B / 'parts/DFR1202_solder_joints-world.stl', B / 'parts/DFR1202_leads-world.stl'],
     'bv2_switch.stl': [B / 'parts/Swann_39_switch-world.stl'],
     'bv2_plug1.stl': [B / 'parts/plug_1-world.stl'],
     'bv2_plug2.stl': [B / 'parts/plug_2-world.stl'],
