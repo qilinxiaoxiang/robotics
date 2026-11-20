@@ -280,13 +280,66 @@
       "2026-11-20 17:19: B1 closed; attempt 1 opened from the draft written at 15:30 (hypothesis and prediction unchanged). Smoke with 3 seeds first, then the full batch on the Mac mini.",
       "2026-11-20 17:29: attempt 1 closed invalid on its smoke; attempt 2 opened. One change to the measure: threshold item 0's locked legs are locked by joint limits (--rigid-legs) instead of held by the servos. Reason: the servo-held open-loop pose with the pack tips backward at 3.39 s with the fans never armed, so it cannot be the control of a thrust question; why that pose sags (which joint gives) was not separated and is not needed here, since no policy cell uses it. The diagnostic cells with the attitude integrator use locked legs too, and servo-held legs stay as diagnostics at thrust 0 and 0.75. Thresholds, levels, seeds and the reference items are unchanged.",
       "2026-11-20 17:35: Shawn offered a fallback: \"如果实在站不住 可能可以的降级是说 只要穿着背包 背包就一直穿着提供升力\". Recorded in B0T.owner_fallback; to be worked into the thrust sheet's options (constant lift while the pack is worn) and put to him with the B0T result.",
-      "2026-11-20 17:56: attempt 2 fail; stage closed killed by its written condition (after 2 attempts a reference result is not reproduced, and locked legs do not hold the standing cell at 0.9). Per kill.then the standing cells are not dropped by the agent: the cause and the options go to Shawn in the whole-route overview, together with his fallback of 17:35 (the pack provides lift whenever it is worn). What today's cells do establish, for the next yardstick sheet: locked legs hold 0 to 0.75, walk61 without the pack and fq2 with the pack at zero thrust reproduce, walk61 with the pack at 0.40 and 0.50 reproduces its fall rates."
+      "2026-11-20 17:56: attempt 2 fail; stage closed killed by its written condition (after 2 attempts a reference result is not reproduced, and locked legs do not hold the standing cell at 0.9). Per kill.then the standing cells are not dropped by the agent: the cause and the options go to Shawn in the whole-route overview, together with his fallback of 17:35 (the pack provides lift whenever it is worn). What today's cells do establish, for the next yardstick sheet: locked legs hold 0 to 0.75, walk61 without the pack and fq2 with the pack at zero thrust reproduce, walk61 with the pack at 0.40 and 0.50 reproduces its fall rates.",
+      "2026-11-20 18:04: Shawn decided the 0.9 question: \"九成只在起降里过\". The reduced yardstick is stage B0U; the full take-off and landing reference gets its own yardstick stage once the cause of its non-reproduction is known."
      ],
      "owner_fallback": {
       "date": "2026-11-20 about 17:35",
       "words": "如果实在站不住 可能可以的降级是说 只要穿着背包 背包就一直穿着提供升力",
       "reading": "A fallback he offers, conditional on standing not being achievable, not a decision yet: whenever the pack is worn its fans run and carry part of the weight all the time, so the with-pack policy is asked to stand and walk at one constant lift level (plus the short passes through higher thrust at take-off and landing) instead of at every level from 0 to 0.9. Numbers that frame it: pack 991 g (mass_budget.json, v7 case), robot with pack 1915.6 g in the simulation, so a lift of about 0.52 of the whole weight cancels the pack's own weight and the legs carry the bare robot's weight. The level, and whether it replaces the 0 to 0.9 standing requirement, are put to him with the thrust result in the whole-route overview."
+     },
+     "owner_decision_090": {
+      "date": "2026-11-20 about 18:20",
+      "asked": "asked 2026-11-20 about 18:15 what to do with standing at 0.9 of the weight, which a rigid body cannot hold (options: 0.9 only inside take-off and landing with the four lower levels still tested; fans always carrying half the weight while the pack is worn; insist on 0.9)",
+      "words": "九成只在起降里过",
+      "reading": "Option 1: no standing cell at constant 0.9; the levels 0, 0.25, 0.5 and 0.75 stay. His fallback of 17:35 (fans always on at half the weight) is kept as the retreat if the thrust training fails twice."
      }
+    },
+    {
+     "id": "B0U",
+     "kind": "yardstick",
+     "status": "proposed",
+     "sheet_zh": {
+      "title": "B0U 推力考题（按“九成只在起降里过”收窄）",
+      "does": "把今天 17:31 那一批推力考题按你定的范围重新判一次，不重跑：站立考风扇托零、四分之一、一半、四分之三体重四档，走路考到一半。还差一件事：把这些推力格写进记分脚本，推力训练单要用它们记分。",
+      "does_not": "不考九成推力下的站立；不含完整起降（那把尺子另修）；不训练，不花额度。",
+      "pass": "腿关节锁死带包，四档各 60 次都站满 10 秒；官方模型不背包 60 次 0 摔；11 月 11 日背包模型零推力带包 60 次 0 摔；官方模型带包加四成、五成推力的摔倒数落在原记录区间内；推力格已写进记分脚本。",
+      "kill": "2 次之后仍有一条不成立：停下写复盘。",
+      "budget": "0 美元，Mac mini，最多 2 次。"
+     },
+     "question": "With the standing cell at constant 0.9 removed by Shawn's decision of 2026-11-20 and the full take-off and landing sequence moved to its own stage, is the thrust test a valid measure for standing at 0, 0.25, 0.5 and 0.75 of whole-robot weight and walking up to 0.5?",
+     "changes_vs_previous": [
+      "scope of B0T reduced by the owner's decision: no standing cell at 0.9, no full-sequence item; thresholds, cells, seeds and scripts of the remaining items unchanged"
+     ],
+     "depends_on": [
+      "B0"
+     ],
+     "pass": {
+      "metric": "reproduction of three known results at 60 episodes per cell, with trunk pitch, roll, centre of pressure and actual thrust logged per step and thrust summarised per episode",
+      "threshold": "(0) joint-locked legs with the pack, attitude loop on: 60 of 60 episodes stand 10 s at each of thrust 0, 0.25, 0.5 and 0.75, and the calm line is fixed from walk61 standing at zero thrust without the pack (flailing above max(1.5 x reference, reference + 2) action jumps per 10 s); (1) walk61 without the pack at zero thrust: 0 falls of 60; (2) fq2 iteration 1999 with the pack at zero thrust: 0 falls of 60; (3) walk61 with the pack at thrust 0.40 and 0.50 from 0 s: at most 15 of 60 and between 2 and 33 of 60; (4) every thrust cell used for scoring is listed with its PASS line in train/ts3_gates.py under the names REQUIREMENTS.json coverage uses",
+      "measured_by": "train/b0t_thrust.py (the batch of 2026-11-20 17:31 for items 0 to 3) and train/ts3_gates.py for item 4"
+     },
+     "kill": {
+      "condition": "after 2 attempts an item of the threshold does not hold",
+      "then": "route review"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 4,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-20",
+      "words": "如果你觉得这轮已经比较完善了，那你就负责后续推进工作。",
+      "source": "session 1ebe7a36, his third message on 2026-11-20; read as covering simulation evaluation that costs no cloud quota and touches no robot, as for B1. What the test must contain is his own decision of about 14:50 (owner_decision)."
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "history": [
+      "2026-11-20 18:04: written after B0T closed and Shawn's decision \"九成只在起降里过\". Evidence for items 0 to 3 exists from B0T attempt 2 (train/out/yardstick_b0t/summary.json: locked legs 60 of 60 at 0, 0.25, 0.5, 0.75; walk61 without the pack 0 of 60; fq2 with the pack 0 of 60 at zero thrust; walk61 with the pack 8 of 60 at 0.40 and 21 of 60 at 0.50). Left to do: item 4, the thrust cells listed with their PASS lines in train/ts3_gates.py."
+     ]
     },
     {
      "id": "B1",
@@ -504,14 +557,14 @@
      "kind": "change",
      "status": "proposed",
      "sheet_zh": {
-      "title": "B3 背包模型加推力（待 B0T 和 B1 结果后定稿，再请你批）",
-      "does": "从带背包的基线模型（过了筛子的 fq2 1999，或 B2 训出的那个）接着练，训练里加上风扇推力，推力在一次运行中变化。一个会话两张显卡并排练两个版本：一个不知道风扇出力多大，一个把风扇总出力当作一个输入数字告诉它（新输入的权重从 0 开始，所以起点和基线完全一样）。腿部模型只输出 14 个关节，不控制风扇；风扇仍由背包的飞控管。",
-      "does_not": "不用老师学生；不用递归；模型不输出风扇指令；不带背包的走路不动，仍是 walk61。",
-      "pass": "最后存档：带背包的恒定负重格达标；站立在风扇出力 0、四分之一、一半、四分之三、九成各档 60 次最多摔 6 次且不乱动；走路到一半出力达标；起降流程 60 次至少成功 54 次。两个版本都报，被告知出力的那个应当更好。",
-      "kill": "2 次之后两个版本在出力不超过一半的格子里仍摔 12 次以上：写路线复盘。",
+      "title": "B3 推力训练单：带包模型加风扇推力（定稿，待背包训练过线后请你批）",
+      "does": "从背包训练单过线的那个模型接着练。训练里加上风扇推力，一回合之内会变：恒定托零到四分之三体重、站着时升上去再降回来、起飞时一路升到离地、降落时落回来。输入多加一个数：风扇托住几成体重（飞控知道这个数）。一个会话两张显卡并排练两个版本：一个被告知这个数，一个不被告知，只算一份额度。腿部模型只管 14 个关节，不控制风扇。",
+      "does_not": "不考九成推力下的站立（你定的：九成只在起降里过）；不用老师学生，不用递归；不带背包的走路不动，仍是官方模型。",
+      "pass": "取最后一个存档，不挑。站立：风扇托零、四分之一、一半、四分之三体重，每档 60 次最多摔 6 次，而且不乱动（动作突跳每 10 秒不超过 2 次）。走路：托零、四分之一、一半，每档 60 次最多摔 6 次。站着升降推力、起飞升推力：60 次最多摔 6 次。背包训练单那 12 格不能丢。完整起降 60 次至少成 54 次这一条，等那把尺子修好后才算数，之前只报数。",
+      "kill": "2 次之后两个版本在推力不超过一半的格子里仍有一格摔 12 次以上：停下写路线复盘，退路是你 17:35 说的“穿着背包风扇就一直托一半”。",
       "budget": "0 美元，Kaggle 8 小时以内，最多 2 次。"
      },
-     "question": "Fine-tuned from the with-pack baseline with fan thrust that changes inside an episode, does the pack-mode one-frame policy hold the thrust cells of B0T (standing calm at every level, walking up to 0.5, take-off and landing) without losing the with-pack constant-load cells, and does telling it the fans' collective output as an input beat not telling it?",
+     "question": "Fine-tuned from the with-pack policy that passed B2, with fan thrust that changes inside an episode, does the pack-mode one-frame policy stand calm at constant thrust 0, 0.25, 0.5 and 0.75, walk at 0 to 0.5 and ride the standing, take-off and landing ramps without losing B2's with-pack cells, and does telling it the fans' share of the weight beat not telling it?",
      "arms": [
       "blind: the baseline's 61 inputs, thrust only in the environment",
       "told: one extra input, the fans' collective output as a fraction of whole-robot weight (zero initial weights on the new column); on the robot the value comes from the pack's flight controller"
@@ -520,21 +573,22 @@
       "the training environment gains a fan thrust force on the pack that changes within an episode (range and profile fixed by B0T); rewards and PPO settings stay as in the with-pack baseline; the two arms differ only in the one thrust input"
      ],
      "depends_on": [
-      "B0T",
-      "B1"
+      "B0U",
+      "B2"
      ],
      "pass": {
-      "metric": "the B0T thrust cells and the B1 constant-load cells, 60 episodes on held-out seeds, last saves of two training seeds",
-      "threshold": "both seeds: at most 6 window falls of 60 in every ground cell, at least 54 of 60 successes in the take-off and landing sequence, nominal walking speed at least 0.6 of walk61's",
-      "measured_by": "the B0T and B1 scripts on the Mac mini; python3 requirements_check.py"
+      "metric": "last save of each arm (no selection), 60 episodes per cell on seeds 2000 to 2059: window falls and median action jumps per 10 s in the thrust cells of B0U at the nominal gain, and B2's 12 with-pack cells at the nominal gain and gain400",
+      "threshold": "the told arm: at most 6 window falls of 60 in every cell (standing at thrust 0, 0.25, 0.5, 0.75; walking at 0, 0.25, 0.5; the standing ramp up and back; the take-off ramp); standing cells at most 2.0 action jumps per 10 s (B0T's calm line); B2's 12 cells at most 6 of 60 each; full-pack nominal walking speed at least 0.6 of walk61's. The full take-off and landing sequence (at least 54 of 60) becomes a pass line only after its own yardstick stage has passed; until then it is reported. The blind arm is reported beside it; the blind arm passing alone is a finding, not the stage's pass.",
+      "measured_by": "train/ts3_gates.py thrust cells and train/b1k_rescore.py cells on the Mac mini; python3 requirements_check.py"
      },
      "kill": {
-      "condition": "after 2 attempts any seed still has more than 12 window falls of 60 in a ground cell at thrust up to 0.5 of whole-robot weight",
-      "then": "route review"
+      "condition": "after 2 attempts both arms still have more than 12 window falls of 60 in a ground cell at thrust up to 0.5",
+      "then": "route review; the retreat on record is Shawn's fallback of 2026-11-20 17:35 (fans carry about half the weight whenever the pack is worn, cells reduced to that one level)"
      },
      "history": [
       "2026-11-20 14:55: rewritten after Shawn's words (owner_words): two policy sets, the pack set takes the fans' output as an input. Whether the model also outputs fan commands was his question; the agent's answer recorded here: not in this stage, the fans stay with the pack's flight controller (ArduPilot; sim/thrust_assist_literature.md section 6), because the attitude loop runs at 400 Hz against the policy's 50 Hz and real fan thrust is the least certain part of the simulation (sim/README.md 'What the simulation cannot show'). Earlier text forbade new inputs and kept the throttle input as a later candidate needing his word.",
-      "2026-11-20 17:35: Shawn offered a fallback: \"如果实在站不住 可能可以的降级是说 只要穿着背包 背包就一直穿着提供升力\". Recorded in B0T.owner_fallback; to be worked into the thrust sheet's options (constant lift while the pack is worn) and put to him with the B0T result."
+      "2026-11-20 17:35: Shawn offered a fallback: \"如果实在站不住 可能可以的降级是说 只要穿着背包 背包就一直穿着提供升力\". Recorded in B0T.owner_fallback; to be worked into the thrust sheet's options (constant lift while the pack is worn) and put to him with the B0T result.",
+      "2026-11-20 18:04: sheet finalised after Shawn's decision \"九成只在起降里过\". Standing at constant 0.9 removed; thrust levels 0 to 0.75; start weights are B2's passing save; thrust cells scored at the nominal gain only (the thrust yardstick was validated at the nominal gain), B2's cells at both gains. Still to write before approval: the thrust profile ranges in the environment code, the attempt draft with hypothesis and prediction, and the launch command, once B2's result names the start weights."
      ],
      "budget": {
       "usd": 0,
