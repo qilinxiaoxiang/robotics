@@ -1,0 +1,2290 @@
+{
+ "stage": "B0T",
+ "threshold": "(0) well-posedness: legs locked at the stand pose (sim/flight.py --legs held), pack fitted, attitude loop on: 60 of 60 episodes stand 10 s at each of thrust 0, 0.25, 0.5, 0.75 and 0.9; and a calm line is fixed from walk61 standing at zero thrust without the pack (median action jumps per 10 s and joint travel per 10 s; a standing cell counts as flailing above max(1.5 x reference, reference + 2) jumps); (1) walk61 without the pack at zero thrust: 0 falls of 60; (2) fq2 iteration 1999 with the pack: 0 falls of 60 at zero thrust and at least 54 of 60 successes in the full take-off and landing sequence of sim/flight.py (its recorded result is 9 of 9, sim/out/fullseq_handover); (3) walk61 with the pack at thrust 0.40 and 0.50 from 0 s: fall rates inside the 95 % interval of sim/out/walk/summary.json (0 of 10 and 2 of 10), that is at most 15 of 60 and between 2 and 33 of 60; (4) every cell left in the gate is listed with its PASS line in train/ts3_gates.py under the names REQUIREMENTS.json coverage uses",
+ "settings": {
+  "fix": [
+   "--com-est",
+   "true",
+   "--ground-pitch",
+   "level",
+   "--takeoff-twr",
+   "1.6",
+   "--takeoff-ramp",
+   "0.1"
+  ],
+  "fan": [
+   "--fan",
+   "areswei"
+  ],
+  "settle_s": 2.0,
+  "ramp_s": 0.5,
+  "hold_s": 10.0,
+  "drift_max_m": 0.1,
+  "fall_rule": "tilt over 45 deg or trunk_base lower than 0.04 m (brain_sim_check)"
+ },
+ "inputs": {
+  "model_files_sha256_16": {
+   "deployed": {
+    "walk61.onnx": "e36332d383997d51",
+    "stand61.onnx": "1569268713e40dee"
+   },
+   "fq2_1999": {
+    "walk61.onnx": "6aaae79c25c405e5",
+    "stand61.onnx": "6aaae79c25c405e5"
+   }
+  },
+  "pack_kg": {
+   "gate_path_manifest": 0.9387,
+   "manifest": "train/manifests/flightpack-nominal.json",
+   "flight_path_manifest": 0.9551,
+   "flight_manifest": "sim/out/manifest_pack_nominal.json"
+  },
+  "robot_gains": {
+   "walk_kp_rl": 200,
+   "stand_kp": 400,
+   "source": "/Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/CURRENT-STATE.json facts.walking_policy"
+  },
+  "flight_py": {
+   "sha256_16": "ea193f5bfbe844a2",
+   "fan_geometry_from_cad": false,
+   "fans": [
+    {
+     "name": "1 RF",
+     "p_m": [
+      0.02,
+      -0.11,
+      0.0717
+     ],
+     "axis": [
+      -0.1045,
+      0.0,
+      0.9945
+     ]
+    },
+    {
+     "name": "2 LR",
+     "p_m": [
+      -0.044,
+      0.11,
+      0.0717
+     ],
+     "axis": [
+      0.1045,
+      0.0,
+      0.9945
+     ]
+    },
+    {
+     "name": "3 LF",
+     "p_m": [
+      0.02,
+      0.11,
+      0.0717
+     ],
+     "axis": [
+      -0.1045,
+      0.0,
+      0.9945
+     ]
+    },
+    {
+     "name": "4 RR",
+     "p_m": [
+      -0.044,
+      -0.11,
+      0.0717
+     ],
+     "axis": [
+      0.1045,
+      0.0,
+      0.9945
+     ]
+    }
+   ],
+   "hold_flags": {
+    "fix": [
+     "--com-est",
+     "true",
+     "--ground-pitch",
+     "level",
+     "--takeoff-twr",
+     "1.6",
+     "--takeoff-ramp",
+     "0.1"
+    ],
+    "fan": [
+     "--fan",
+     "areswei"
+    ],
+    "settle_s": 2.0,
+    "ramp_s": 0.5,
+    "hold_s": 10.0,
+    "drift_max_m": 0.1,
+    "fall_rule": "tilt over 45 deg or trunk_base lower than 0.04 m (brain_sim_check)"
+   }
+  }
+ },
+ "seeds": 60,
+ "seed0": 4000,
+ "cells_planned": {
+  "lock_t000": {
+   "role": "item 0",
+   "path": "flight",
+   "episodes": 60
+  },
+  "lock_t025": {
+   "role": "item 0",
+   "path": "flight",
+   "episodes": 60
+  },
+  "lock_t050": {
+   "role": "item 0",
+   "path": "flight",
+   "episodes": 60
+  },
+  "lock_t075": {
+   "role": "item 0",
+   "path": "flight",
+   "episodes": 60
+  },
+  "lock_t090": {
+   "role": "item 0",
+   "path": "flight",
+   "episodes": 60
+  },
+  "fq2_fullseq": {
+   "role": "item 2",
+   "path": "flight",
+   "episodes": 60
+  },
+  "diag_gi_t075": {
+   "role": "diagnostic",
+   "path": "flight",
+   "episodes": 20
+  },
+  "diag_gi_t090": {
+   "role": "diagnostic",
+   "path": "flight",
+   "episodes": 20
+  },
+  "diag_servo_t000": {
+   "role": "diagnostic",
+   "path": "flight",
+   "episodes": 20
+  },
+  "diag_servo_t075": {
+   "role": "diagnostic",
+   "path": "flight",
+   "episodes": 20
+  },
+  "diag_gi_slow_t090": {
+   "role": "diagnostic",
+   "path": "flight",
+   "episodes": 20
+  },
+  "walk61_none_stand": {
+   "role": "item 1 and the calm line",
+   "path": "gate",
+   "episodes": 60
+  },
+  "walk61_none_walk": {
+   "role": "beside item 1",
+   "path": "gate",
+   "episodes": 60
+  },
+  "fq2_pack_stand": {
+   "role": "item 2",
+   "path": "gate",
+   "episodes": 60
+  },
+  "fq2_pack_walk": {
+   "role": "beside item 2",
+   "path": "gate",
+   "episodes": 60
+  },
+  "walk61_pack_t040": {
+   "role": "item 3",
+   "path": "gate",
+   "episodes": 60
+  },
+  "walk61_pack_t050": {
+   "role": "item 3",
+   "path": "gate",
+   "episodes": 60
+  }
+ },
+ "step_log": {
+  "folder": "steps",
+  "rows_every_physics_steps": 8,
+  "cols": [
+   "t_s",
+   "roll_deg",
+   "pitch_deg",
+   "tilt_deg",
+   "cop_fwd_mm",
+   "cop_left_mm",
+   "heel_margin_mm",
+   "toe_margin_mm",
+   "side_margin_mm",
+   "normal_share",
+   "thrust_share",
+   "thrust_up_share",
+   "x_m",
+   "y_m",
+   "z_m",
+   "leg_travel_rad",
+   "feet_on",
+   "other_contact_share"
+  ]
+ },
+ "cells": {
+  "lock_t000": {
+   "cell": "lock_t000",
+   "role": "item 0",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.0",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs"
+   ],
+   "thrust": 0.0,
+   "secs_per_episode_median": 7.35,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "stood": 60,
+   "stood_no_fall": 60,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 3.91,
+   "mixer_saturated_s_max": 0.0,
+   "leg_travel_rad_per_10s_median": 0.171,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.171,
+    0.171
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 3.91,
+   "pitch_min_deg": 3.9,
+   "pitch_max_deg": 3.92,
+   "roll_min_deg": 0.02,
+   "roll_max_deg": 0.02,
+   "tilt_max_deg": 3.92,
+   "cop_fwd_mean_mm_median": -9.6,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": 13.9,
+   "toe_margin_min_mm": 33.0,
+   "side_margin_min_mm": 59.4,
+   "heel_margin_min_mm_median": 13.9,
+   "toe_margin_min_mm_median": 33.0,
+   "normal_share_mean_median": 1.0,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 0.0,
+   "drift_net_m_max": 0.0,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "lock_t025": {
+   "cell": "lock_t025",
+   "role": "item 0",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.25",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs"
+   ],
+   "thrust": 0.25,
+   "secs_per_episode_median": 7.01,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "stood": 60,
+   "stood_no_fall": 60,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 3.89,
+   "mixer_saturated_s_max": 0.22,
+   "leg_travel_rad_per_10s_median": 0.188,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.186,
+    0.19
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 3.89,
+   "pitch_min_deg": 3.87,
+   "pitch_max_deg": 3.91,
+   "roll_min_deg": 0.0,
+   "roll_max_deg": 0.02,
+   "tilt_max_deg": 3.91,
+   "cop_fwd_mean_mm_median": -9.7,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": 12.6,
+   "toe_margin_min_mm": 31.7,
+   "side_margin_min_mm": 59.1,
+   "heel_margin_min_mm_median": 13.2,
+   "toe_margin_min_mm_median": 32.4,
+   "normal_share_mean_median": 0.751,
+   "thrust_share_mean_median": 0.249,
+   "thrust_share_peak_max": 0.25,
+   "thrust_over_cmd_median": 0.996,
+   "drift_net_m_median": 0.003,
+   "drift_net_m_max": 0.003,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "lock_t050": {
+   "cell": "lock_t050",
+   "role": "item 0",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.5",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs"
+   ],
+   "thrust": 0.5,
+   "secs_per_episode_median": 7.51,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "stood": 60,
+   "stood_no_fall": 60,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 3.88,
+   "mixer_saturated_s_max": 0.12,
+   "leg_travel_rad_per_10s_median": 0.168,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.167,
+    0.17
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 3.88,
+   "pitch_min_deg": 3.88,
+   "pitch_max_deg": 3.91,
+   "roll_min_deg": 0.0,
+   "roll_max_deg": 0.02,
+   "tilt_max_deg": 3.91,
+   "cop_fwd_mean_mm_median": -4.8,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": 12.7,
+   "toe_margin_min_mm": 27.9,
+   "side_margin_min_mm": 58.6,
+   "heel_margin_min_mm_median": 13.8,
+   "toe_margin_min_mm_median": 28.9,
+   "normal_share_mean_median": 0.502,
+   "thrust_share_mean_median": 0.499,
+   "thrust_share_peak_max": 0.5,
+   "thrust_over_cmd_median": 0.998,
+   "drift_net_m_median": 0.007,
+   "drift_net_m_max": 0.008,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "lock_t075": {
+   "cell": "lock_t075",
+   "role": "item 0",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.75",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs"
+   ],
+   "thrust": 0.75,
+   "secs_per_episode_median": 7.4,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "stood": 60,
+   "stood_no_fall": 60,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 4.16,
+   "mixer_saturated_s_max": 0.08,
+   "leg_travel_rad_per_10s_median": 0.031,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.031,
+    0.032
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 4.15,
+   "pitch_min_deg": 3.88,
+   "pitch_max_deg": 4.21,
+   "roll_min_deg": 0.0,
+   "roll_max_deg": 0.03,
+   "tilt_max_deg": 4.21,
+   "cop_fwd_mean_mm_median": 12.0,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": 13.2,
+   "toe_margin_min_mm": 8.2,
+   "side_margin_min_mm": 56.8,
+   "heel_margin_min_mm_median": 13.9,
+   "toe_margin_min_mm_median": 8.3,
+   "normal_share_mean_median": 0.253,
+   "thrust_share_mean_median": 0.748,
+   "thrust_share_peak_max": 0.75,
+   "thrust_over_cmd_median": 0.997,
+   "drift_net_m_median": 0.019,
+   "drift_net_m_max": 0.019,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "lock_t090": {
+   "cell": "lock_t090",
+   "role": "item 0",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.9",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs"
+   ],
+   "thrust": 0.9,
+   "secs_per_episode_median": 5.42,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 60,
+   "falls_wilson95": [
+    0.94,
+    1.0
+   ],
+   "fall_times": [
+    3.232,
+    3.235,
+    3.235,
+    3.235,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.238,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.24,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.243,
+    3.245,
+    3.245,
+    3.245,
+    3.245,
+    3.245,
+    3.245,
+    3.245
+   ],
+   "fall_dirs": {
+    "forward": 60
+   },
+   "falls_per_block_of_10": [
+    10,
+    10,
+    10,
+    10,
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 19,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 44.77,
+   "mixer_saturated_s_max": 1.2,
+   "leg_travel_rad_per_10s_median": 0.328,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.282,
+    0.343
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 10.27,
+   "pitch_min_deg": 3.88,
+   "pitch_max_deg": 45.39,
+   "roll_min_deg": -0.17,
+   "roll_max_deg": 0.24,
+   "tilt_max_deg": 45.39,
+   "cop_fwd_mean_mm_median": 8.9,
+   "cop_left_mean_mm_median": -1.8,
+   "heel_margin_min_mm": -0.8,
+   "toe_margin_min_mm": 6.0,
+   "side_margin_min_mm": 16.4,
+   "heel_margin_min_mm_median": 2.7,
+   "toe_margin_min_mm_median": 6.0,
+   "normal_share_mean_median": 0.134,
+   "thrust_share_mean_median": 0.87,
+   "thrust_share_peak_max": 0.897,
+   "thrust_over_cmd_median": 0.967,
+   "drift_net_m_median": 0.124,
+   "drift_net_m_max": 0.127,
+   "feet_any_share_min": 0.855,
+   "other_contact_share_max": 0.0
+  },
+  "fq2_fullseq": {
+   "cell": "fq2_fullseq",
+   "role": "item 2",
+   "path": "flight",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--case",
+    "ARE_nominal",
+    "--legs",
+    "handover",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei"
+   ],
+   "thrust": null,
+   "secs_per_episode_median": 7.73,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "successes": 27,
+   "successes_wilson95": [
+    0.331,
+    0.575
+   ],
+   "airborne_successes": 60,
+   "by_scenario": {
+    "hover": {
+     "successes": 13,
+     "of": 20
+    },
+    "table_up": {
+     "successes": 7,
+     "of": 20
+    },
+    "table_down": {
+     "successes": 7,
+     "of": 20
+    }
+   },
+   "failed": [
+    {
+     "key": "hover_s4001",
+     "fell45_at": 12.758,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 12.76
+    },
+    {
+     "key": "hover_s4002",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.115
+    },
+    {
+     "key": "hover_s4003",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.242
+    },
+    {
+     "key": "hover_s4004",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.543
+    },
+    {
+     "key": "hover_s4011",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.53
+    },
+    {
+     "key": "hover_s4017",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.158
+    },
+    {
+     "key": "hover_s4018",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.828
+    },
+    {
+     "key": "table_down_s4000",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.713
+    },
+    {
+     "key": "table_down_s4002",
+     "fell45_at": 10.16,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 9.875
+    },
+    {
+     "key": "table_down_s4003",
+     "fell45_at": 10.965,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.812
+    },
+    {
+     "key": "table_down_s4004",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.6
+    },
+    {
+     "key": "table_down_s4005",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.143
+    },
+    {
+     "key": "table_down_s4006",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.508
+    },
+    {
+     "key": "table_down_s4009",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 9.518
+    },
+    {
+     "key": "table_down_s4012",
+     "fell45_at": 11.945,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.5
+    },
+    {
+     "key": "table_down_s4013",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.48
+    },
+    {
+     "key": "table_down_s4015",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.822
+    },
+    {
+     "key": "table_down_s4017",
+     "fell45_at": 10.61,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.488
+    },
+    {
+     "key": "table_down_s4018",
+     "fell45_at": null,
+     "fell45_phase": null,
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 11.623
+    },
+    {
+     "key": "table_down_s4019",
+     "fell45_at": 10.625,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": 10.26
+    },
+    {
+     "key": "table_up_s4000",
+     "fell45_at": 10.625,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4001",
+     "fell45_at": 11.768,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4002",
+     "fell45_at": 10.55,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4004",
+     "fell45_at": 10.37,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4005",
+     "fell45_at": 11.553,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4006",
+     "fell45_at": 10.83,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4007",
+     "fell45_at": 10.475,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4011",
+     "fell45_at": 10.598,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4012",
+     "fell45_at": 10.67,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4013",
+     "fell45_at": 10.562,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4014",
+     "fell45_at": 10.975,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4018",
+     "fell45_at": 10.595,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    },
+    {
+     "key": "table_up_s4019",
+     "fell45_at": 10.93,
+     "fell45_phase": "disarmed",
+     "phase_end": "disarmed",
+     "airborne_success": true,
+     "nacelle_hit_at": null
+    }
+   ],
+   "takeoff_pitch_excursion_deg_max": 11.5,
+   "mass_g": 1915.6,
+   "leg_travel_rad_per_10s_median": 21.926,
+   "leg_travel_rad_per_10s_quartiles": [
+    18.22,
+    26.911
+   ],
+   "pitch_before_deg_median": null,
+   "pitch_mean_deg_median": 2.17,
+   "pitch_min_deg": -89.99,
+   "pitch_max_deg": 81.16,
+   "roll_min_deg": -180.0,
+   "roll_max_deg": 180.0,
+   "tilt_max_deg": 179.46,
+   "cop_fwd_mean_mm_median": -7.5,
+   "cop_left_mean_mm_median": -0.8,
+   "heel_margin_min_mm": -133.5,
+   "toe_margin_min_mm": -126.6,
+   "side_margin_min_mm": -188.0,
+   "heel_margin_min_mm_median": -1.1,
+   "toe_margin_min_mm_median": 5.2,
+   "normal_share_mean_median": 0.396,
+   "thrust_share_mean_median": 0.605,
+   "thrust_share_peak_max": 1.404,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 0.555,
+   "drift_net_m_max": 0.954,
+   "feet_any_share_min": 0.11,
+   "other_contact_share_max": 4.416
+  },
+  "diag_gi_t075": {
+   "cell": "diag_gi_t075",
+   "role": "diagnostic",
+   "path": "flight",
+   "seeds": 20,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.75",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs",
+    "--ground-i"
+   ],
+   "thrust": 0.75,
+   "secs_per_episode_median": 7.88,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 20,
+   "falls_wilson95": [
+    0.839,
+    1.0
+   ],
+   "fall_times": [
+    11.447,
+    11.502,
+    11.505,
+    11.508,
+    11.513,
+    11.52,
+    11.527,
+    11.535,
+    11.54,
+    11.54,
+    11.54,
+    11.54,
+    11.553,
+    11.555,
+    11.555,
+    11.56,
+    11.57,
+    11.59,
+    11.625,
+    11.658
+   ],
+   "fall_dirs": {
+    "backward": 20
+   },
+   "falls_per_block_of_10": [
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 8,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": -42.89,
+   "mixer_saturated_s_max": 1.19,
+   "leg_travel_rad_per_10s_median": 0.043,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.042,
+    0.043
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 3.0,
+   "pitch_min_deg": -45.46,
+   "pitch_max_deg": 4.19,
+   "roll_min_deg": -0.03,
+   "roll_max_deg": 0.03,
+   "tilt_max_deg": 45.46,
+   "cop_fwd_mean_mm_median": -4.1,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": 6.0,
+   "toe_margin_min_mm": 3.7,
+   "side_margin_min_mm": 38.1,
+   "heel_margin_min_mm_median": 6.0,
+   "toe_margin_min_mm_median": 4.4,
+   "normal_share_mean_median": 0.25,
+   "thrust_share_mean_median": 0.748,
+   "thrust_share_peak_max": 0.767,
+   "thrust_over_cmd_median": 0.997,
+   "drift_net_m_median": 0.089,
+   "drift_net_m_max": 0.094,
+   "feet_any_share_min": 0.992,
+   "other_contact_share_max": 0.0
+  },
+  "diag_gi_t090": {
+   "cell": "diag_gi_t090",
+   "role": "diagnostic",
+   "path": "flight",
+   "seeds": 20,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.9",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs",
+    "--ground-i"
+   ],
+   "thrust": 0.9,
+   "secs_per_episode_median": 5.86,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 20,
+   "falls_wilson95": [
+    0.839,
+    1.0
+   ],
+   "fall_times": [
+    3.265,
+    3.268,
+    3.268,
+    3.268,
+    3.268,
+    3.27,
+    3.27,
+    3.27,
+    3.27,
+    3.27,
+    3.272,
+    3.272,
+    3.272,
+    3.272,
+    3.272,
+    3.272,
+    3.272,
+    3.275,
+    3.275,
+    3.275
+   ],
+   "fall_dirs": {
+    "forward": 20
+   },
+   "falls_per_block_of_10": [
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 5,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": 43.09,
+   "mixer_saturated_s_max": 1.21,
+   "leg_travel_rad_per_10s_median": 0.313,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.282,
+    0.34
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 10.0,
+   "pitch_min_deg": 3.88,
+   "pitch_max_deg": 44.11,
+   "roll_min_deg": -0.16,
+   "roll_max_deg": 0.05,
+   "tilt_max_deg": 44.11,
+   "cop_fwd_mean_mm_median": 9.0,
+   "cop_left_mean_mm_median": -1.7,
+   "heel_margin_min_mm": 0.4,
+   "toe_margin_min_mm": 6.0,
+   "side_margin_min_mm": 16.5,
+   "heel_margin_min_mm_median": 2.9,
+   "toe_margin_min_mm_median": 6.1,
+   "normal_share_mean_median": 0.134,
+   "thrust_share_mean_median": 0.871,
+   "thrust_share_peak_max": 0.897,
+   "thrust_over_cmd_median": 0.968,
+   "drift_net_m_median": 0.119,
+   "drift_net_m_max": 0.123,
+   "feet_any_share_min": 0.857,
+   "other_contact_share_max": 0.0
+  },
+  "diag_servo_t000": {
+   "cell": "diag_servo_t000",
+   "role": "diagnostic",
+   "path": "flight",
+   "seeds": 20,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.0",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei"
+   ],
+   "thrust": 0.0,
+   "secs_per_episode_median": 5.11,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 20,
+   "falls_wilson95": [
+    0.839,
+    1.0
+   ],
+   "fall_times": [
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393,
+    3.393
+   ],
+   "fall_dirs": {
+    "backward": 20
+   },
+   "falls_per_block_of_10": [
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 20,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": -41.17,
+   "mixer_saturated_s_max": 0.0,
+   "leg_travel_rad_per_10s_median": 0.904,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.904,
+    0.904
+   ],
+   "pitch_before_deg_median": 1.52,
+   "pitch_mean_deg_median": -3.87,
+   "pitch_min_deg": -41.17,
+   "pitch_max_deg": 1.33,
+   "roll_min_deg": -0.11,
+   "roll_max_deg": 0.44,
+   "tilt_max_deg": 41.17,
+   "cop_fwd_mean_mm_median": -10.4,
+   "cop_left_mean_mm_median": -1.9,
+   "heel_margin_min_mm": 6.8,
+   "toe_margin_min_mm": 7.1,
+   "side_margin_min_mm": 62.2,
+   "heel_margin_min_mm_median": 6.8,
+   "toe_margin_min_mm_median": 7.1,
+   "normal_share_mean_median": 0.949,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 0.078,
+   "drift_net_m_max": 0.078,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "diag_servo_t075": {
+   "cell": "diag_servo_t075",
+   "role": "diagnostic",
+   "path": "flight",
+   "seeds": 20,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.75",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "0.5",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei"
+   ],
+   "thrust": 0.75,
+   "secs_per_episode_median": 5.78,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 20,
+   "falls_wilson95": [
+    0.839,
+    1.0
+   ],
+   "fall_times": [
+    3.695,
+    3.732,
+    3.8,
+    3.843,
+    3.857,
+    3.903,
+    3.953,
+    3.978,
+    4.013,
+    4.015,
+    4.035,
+    4.105,
+    4.135,
+    4.147,
+    4.205,
+    4.21,
+    4.242,
+    5.305,
+    5.657,
+    5.67
+   ],
+   "fall_dirs": {
+    "forward": 6,
+    "backward": 14
+   },
+   "falls_per_block_of_10": [
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 11,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": -42.44,
+   "mixer_saturated_s_max": 1.21,
+   "leg_travel_rad_per_10s_median": 3.519,
+   "leg_travel_rad_per_10s_quartiles": [
+    3.282,
+    3.861
+   ],
+   "pitch_before_deg_median": 1.52,
+   "pitch_mean_deg_median": -3.54,
+   "pitch_min_deg": -45.02,
+   "pitch_max_deg": 43.9,
+   "roll_min_deg": 0.05,
+   "roll_max_deg": 0.4,
+   "tilt_max_deg": 45.02,
+   "cop_fwd_mean_mm_median": -10.1,
+   "cop_left_mean_mm_median": -2.7,
+   "heel_margin_min_mm": 4.7,
+   "toe_margin_min_mm": 3.8,
+   "side_margin_min_mm": 51.9,
+   "heel_margin_min_mm_median": 6.2,
+   "toe_margin_min_mm_median": 4.3,
+   "normal_share_mean_median": 0.245,
+   "thrust_share_mean_median": 0.739,
+   "thrust_share_peak_max": 0.8,
+   "thrust_over_cmd_median": 0.985,
+   "drift_net_m_median": 0.108,
+   "drift_net_m_max": 0.115,
+   "feet_any_share_min": 0.977,
+   "other_contact_share_max": 0.0
+  },
+  "diag_gi_slow_t090": {
+   "cell": "diag_gi_slow_t090",
+   "role": "diagnostic",
+   "path": "flight",
+   "seeds": 20,
+   "seed0": 4000,
+   "flags": [
+    "--scenario",
+    "hover",
+    "--case",
+    "b0t",
+    "--legs",
+    "held",
+    "--arm-at",
+    "2.0",
+    "--ground-hold",
+    "0.9",
+    "--ground-hold-s",
+    "10.0",
+    "--ground-hold-ramp",
+    "8.0",
+    "--com-est",
+    "true",
+    "--ground-pitch",
+    "level",
+    "--takeoff-twr",
+    "1.6",
+    "--takeoff-ramp",
+    "0.1",
+    "--fan",
+    "areswei",
+    "--rigid-legs",
+    "--ground-i"
+   ],
+   "thrust": 0.9,
+   "secs_per_episode_median": 7.18,
+   "kp_rl": [],
+   "cop_margins_logged": true,
+   "falls": 20,
+   "falls_wilson95": [
+    0.839,
+    1.0
+   ],
+   "fall_times": [
+    12.65,
+    12.652,
+    12.66,
+    12.66,
+    12.665,
+    12.665,
+    12.67,
+    12.685,
+    12.685,
+    12.688,
+    12.693,
+    12.7,
+    12.707,
+    12.71,
+    12.71,
+    12.71,
+    12.73,
+    12.738,
+    12.763,
+    12.79
+   ],
+   "fall_dirs": {
+    "backward": 20
+   },
+   "falls_per_block_of_10": [
+    10,
+    10
+   ],
+   "falls_with_feet_on_floor": 4,
+   "stood": 0,
+   "stood_no_fall": 0,
+   "lifted_off": 0,
+   "mass_g": 1915.6,
+   "pitch_end_deg_median": -43.25,
+   "mixer_saturated_s_max": 2.16,
+   "leg_travel_rad_per_10s_median": 0.079,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.076,
+    0.088
+   ],
+   "pitch_before_deg_median": 3.91,
+   "pitch_mean_deg_median": 2.9,
+   "pitch_min_deg": -45.04,
+   "pitch_max_deg": 3.91,
+   "roll_min_deg": -0.17,
+   "roll_max_deg": 0.11,
+   "tilt_max_deg": 45.04,
+   "cop_fwd_mean_mm_median": -11.3,
+   "cop_left_mean_mm_median": -1.3,
+   "heel_margin_min_mm": 5.9,
+   "toe_margin_min_mm": -2.6,
+   "side_margin_min_mm": 15.9,
+   "heel_margin_min_mm_median": 6.0,
+   "toe_margin_min_mm_median": 1.8,
+   "normal_share_mean_median": 0.098,
+   "thrust_share_mean_median": 0.899,
+   "thrust_share_peak_max": 0.9,
+   "thrust_over_cmd_median": 0.999,
+   "drift_net_m_median": 0.127,
+   "drift_net_m_max": 0.134,
+   "feet_any_share_min": 0.981,
+   "other_contact_share_max": 0.0
+  },
+  "walk61_none_stand": {
+   "cell": "walk61_none_stand",
+   "role": "item 1 and the calm line",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [],
+   "thrust": null,
+   "secs_per_episode_median": 6.23,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "jumps_per_10s_median": 0.0,
+   "jumps_per_10s_quartiles": [
+    0.0,
+    0.0
+   ],
+   "speed_mean_upright": 0.0001,
+   "max_tilt": 2.3,
+   "leg_travel_rad_per_10s_median": 0.278,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.276,
+    0.281
+   ],
+   "pitch_before_deg_median": 0.35,
+   "pitch_mean_deg_median": 0.42,
+   "pitch_min_deg": 0.23,
+   "pitch_max_deg": 0.53,
+   "roll_min_deg": -0.13,
+   "roll_max_deg": -0.04,
+   "tilt_max_deg": 0.53,
+   "cop_fwd_mean_mm_median": -10.3,
+   "cop_left_mean_mm_median": 0.5,
+   "heel_margin_min_mm": 11.4,
+   "toe_margin_min_mm": 33.2,
+   "side_margin_min_mm": 60.4,
+   "heel_margin_min_mm_median": 13.3,
+   "toe_margin_min_mm_median": 34.2,
+   "normal_share_mean_median": 1.0,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 0.003,
+   "drift_net_m_max": 0.003,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "walk61_none_walk": {
+   "cell": "walk61_none_walk",
+   "role": "beside item 1",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [],
+   "thrust": null,
+   "secs_per_episode_median": 6.0,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "jumps_per_10s_median": 0.5,
+   "jumps_per_10s_quartiles": [
+    0.5,
+    1.0
+   ],
+   "speed_mean_upright": 0.0896,
+   "max_tilt": 7.5,
+   "leg_travel_rad_per_10s_median": 80.7,
+   "leg_travel_rad_per_10s_quartiles": [
+    80.2,
+    81.181
+   ],
+   "pitch_before_deg_median": 0.35,
+   "pitch_mean_deg_median": 1.76,
+   "pitch_min_deg": -1.51,
+   "pitch_max_deg": 5.39,
+   "roll_min_deg": -6.95,
+   "roll_max_deg": 5.46,
+   "tilt_max_deg": 7.48,
+   "cop_fwd_mean_mm_median": -7.1,
+   "cop_left_mean_mm_median": 0.2,
+   "heel_margin_min_mm": 5.7,
+   "toe_margin_min_mm": 7.2,
+   "side_margin_min_mm": 5.9,
+   "heel_margin_min_mm_median": 6.1,
+   "toe_margin_min_mm_median": 8.6,
+   "normal_share_mean_median": 1.0,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 1.347,
+   "drift_net_m_max": 1.384,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "fq2_pack_stand": {
+   "cell": "fq2_pack_stand",
+   "role": "item 2",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--stand-s",
+    "0"
+   ],
+   "thrust": null,
+   "secs_per_episode_median": 8.05,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "jumps_per_10s_median": 0.5,
+   "jumps_per_10s_quartiles": [
+    0.5,
+    0.5
+   ],
+   "speed_mean_upright": 0.0001,
+   "max_tilt": 8.1,
+   "leg_travel_rad_per_10s_median": 0.408,
+   "leg_travel_rad_per_10s_quartiles": [
+    0.399,
+    0.441
+   ],
+   "pitch_before_deg_median": 6.12,
+   "pitch_mean_deg_median": 6.08,
+   "pitch_min_deg": 5.93,
+   "pitch_max_deg": 6.35,
+   "roll_min_deg": -1.29,
+   "roll_max_deg": -0.27,
+   "tilt_max_deg": 6.44,
+   "cop_fwd_mean_mm_median": -9.4,
+   "cop_left_mean_mm_median": -0.9,
+   "heel_margin_min_mm": 12.0,
+   "toe_margin_min_mm": 30.5,
+   "side_margin_min_mm": 56.2,
+   "heel_margin_min_mm_median": 13.5,
+   "toe_margin_min_mm_median": 32.2,
+   "normal_share_mean_median": 1.0,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 0.001,
+   "drift_net_m_max": 0.002,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "fq2_pack_walk": {
+   "cell": "fq2_pack_walk",
+   "role": "beside item 2",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--stand-s",
+    "0"
+   ],
+   "thrust": null,
+   "secs_per_episode_median": 7.39,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 0,
+   "falls_wilson95": [
+    0.0,
+    0.06
+   ],
+   "fall_times": [],
+   "fall_dirs": {},
+   "falls_per_block_of_10": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "falls_with_feet_on_floor": 0,
+   "jumps_per_10s_median": 6.0,
+   "jumps_per_10s_quartiles": [
+    5.0,
+    7.0
+   ],
+   "speed_mean_upright": 0.1086,
+   "max_tilt": 11.4,
+   "leg_travel_rad_per_10s_median": 132.978,
+   "leg_travel_rad_per_10s_quartiles": [
+    132.161,
+    133.719
+   ],
+   "pitch_before_deg_median": 6.12,
+   "pitch_mean_deg_median": 5.93,
+   "pitch_min_deg": -2.86,
+   "pitch_max_deg": 10.93,
+   "roll_min_deg": -7.9,
+   "roll_max_deg": 4.31,
+   "tilt_max_deg": 11.36,
+   "cop_fwd_mean_mm_median": -5.9,
+   "cop_left_mean_mm_median": 2.1,
+   "heel_margin_min_mm": 6.0,
+   "toe_margin_min_mm": 8.1,
+   "side_margin_min_mm": -6.1,
+   "heel_margin_min_mm_median": 7.4,
+   "toe_margin_min_mm_median": 9.8,
+   "normal_share_mean_median": 1.0,
+   "thrust_share_mean_median": 0.0,
+   "thrust_share_peak_max": 0.0,
+   "thrust_over_cmd_median": null,
+   "drift_net_m_median": 1.637,
+   "drift_net_m_max": 1.697,
+   "feet_any_share_min": 1.0,
+   "other_contact_share_max": 0.0
+  },
+  "walk61_pack_t040": {
+   "cell": "walk61_pack_t040",
+   "role": "item 3",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--stand-s",
+    "0",
+    "--walk-at",
+    "3",
+    "--walk-s",
+    "17"
+   ],
+   "thrust": {
+    "unit": "whole",
+    "pts": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.5,
+      0.4
+     ]
+    ],
+    "att_wn": 4.0
+   },
+   "secs_per_episode_median": 8.25,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 8,
+   "falls_wilson95": [
+    0.069,
+    0.242
+   ],
+   "fall_times": [
+    8.32,
+    9.32,
+    12.8,
+    17.86,
+    18.22,
+    19.18,
+    21.5,
+    22.98
+   ],
+   "fall_dirs": {
+    "left": 2,
+    "forward": 6
+   },
+   "falls_per_block_of_10": [
+    3,
+    1,
+    2,
+    0,
+    1,
+    1
+   ],
+   "falls_with_feet_on_floor": 4,
+   "jumps_per_10s_median": 42.2,
+   "jumps_per_10s_quartiles": [
+    39.1,
+    45.2
+   ],
+   "speed_mean_upright": 0.0365,
+   "max_tilt": 53.0,
+   "fan_sum_over_commanded_mean": 0.997,
+   "fan_peak_share_max": 0.538,
+   "leg_travel_rad_per_10s_median": 84.595,
+   "leg_travel_rad_per_10s_quartiles": [
+    81.941,
+    86.048
+   ],
+   "pitch_before_deg_median": null,
+   "pitch_mean_deg_median": 1.04,
+   "pitch_min_deg": -6.96,
+   "pitch_max_deg": 43.96,
+   "roll_min_deg": -32.56,
+   "roll_max_deg": 20.84,
+   "tilt_max_deg": 44.88,
+   "cop_fwd_mean_mm_median": -3.8,
+   "cop_left_mean_mm_median": -1.8,
+   "heel_margin_min_mm": 4.0,
+   "toe_margin_min_mm": -106.7,
+   "side_margin_min_mm": -88.1,
+   "heel_margin_min_mm_median": 6.3,
+   "toe_margin_min_mm_median": 7.5,
+   "normal_share_mean_median": 0.602,
+   "thrust_share_mean_median": 0.398,
+   "thrust_share_peak_max": 0.47,
+   "thrust_over_cmd_median": 0.995,
+   "drift_net_m_median": 0.424,
+   "drift_net_m_max": 1.327,
+   "feet_any_share_min": 0.978,
+   "other_contact_share_max": 1.523
+  },
+  "walk61_pack_t050": {
+   "cell": "walk61_pack_t050",
+   "role": "item 3",
+   "path": "gate",
+   "seeds": 60,
+   "seed0": 4000,
+   "flags": [
+    "--stand-s",
+    "0",
+    "--walk-at",
+    "3",
+    "--walk-s",
+    "17"
+   ],
+   "thrust": {
+    "unit": "whole",
+    "pts": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.5,
+      0.5
+     ]
+    ],
+    "att_wn": 4.0
+   },
+   "secs_per_episode_median": 8.11,
+   "kp_rl": [
+    200
+   ],
+   "cop_margins_logged": true,
+   "falls": 21,
+   "falls_wilson95": [
+    0.242,
+    0.476
+   ],
+   "fall_times": [
+    1.64,
+    1.78,
+    4.5,
+    5.0,
+    6.42,
+    7.32,
+    7.88,
+    7.98,
+    10.16,
+    10.58,
+    12.02,
+    12.8,
+    15.36,
+    15.72,
+    16.0,
+    16.42,
+    17.9,
+    18.16,
+    19.6,
+    20.98,
+    22.94
+   ],
+   "fall_dirs": {
+    "forward": 20,
+    "left": 1
+   },
+   "falls_per_block_of_10": [
+    3,
+    2,
+    3,
+    4,
+    4,
+    5
+   ],
+   "falls_with_feet_on_floor": 7,
+   "jumps_per_10s_median": 40.9,
+   "jumps_per_10s_quartiles": [
+    39.1,
+    43.5
+   ],
+   "speed_mean_upright": 0.01,
+   "max_tilt": 48.3,
+   "fan_sum_over_commanded_mean": 0.993,
+   "fan_peak_share_max": 0.523,
+   "leg_travel_rad_per_10s_median": 77.212,
+   "leg_travel_rad_per_10s_quartiles": [
+    76.15,
+    77.998
+   ],
+   "pitch_before_deg_median": null,
+   "pitch_mean_deg_median": 2.08,
+   "pitch_min_deg": -5.35,
+   "pitch_max_deg": 43.75,
+   "roll_min_deg": -29.04,
+   "roll_max_deg": 4.19,
+   "tilt_max_deg": 44.99,
+   "cop_fwd_mean_mm_median": -0.7,
+   "cop_left_mean_mm_median": -1.5,
+   "heel_margin_min_mm": -14.0,
+   "toe_margin_min_mm": -131.6,
+   "side_margin_min_mm": -74.0,
+   "heel_margin_min_mm_median": 6.2,
+   "toe_margin_min_mm_median": 6.6,
+   "normal_share_mean_median": 0.503,
+   "thrust_share_mean_median": 0.498,
+   "thrust_share_peak_max": 0.505,
+   "thrust_over_cmd_median": 0.996,
+   "drift_net_m_median": 0.186,
+   "drift_net_m_max": 0.854,
+   "feet_any_share_min": 0.902,
+   "other_contact_share_max": 2.218
+  }
+ },
+ "verdict": {
+  "0_locked_legs_stand": {
+   "complete": true,
+   "pass": false,
+   "stood_10s": {
+    "t000": 60,
+    "t025": 60,
+    "t050": 60,
+    "t075": 60,
+    "t090": 0
+   },
+   "no_fall": {
+    "t000": 60,
+    "t025": 60,
+    "t050": 60,
+    "t075": 60,
+    "t090": 0
+   },
+   "of": {
+    "t000": 60,
+    "t025": 60,
+    "t050": 60,
+    "t075": 60,
+    "t090": 60
+   },
+   "fall_dirs": {
+    "t000": {},
+    "t025": {},
+    "t050": {},
+    "t075": {},
+    "t090": {
+     "forward": 60
+    }
+   },
+   "fall_times_median": {
+    "t000": null,
+    "t025": null,
+    "t050": null,
+    "t075": null,
+    "t090": 3.24
+   },
+   "toe_margin_min_mm": {
+    "t000": 33.0,
+    "t025": 31.7,
+    "t050": 27.9,
+    "t075": 8.2,
+    "t090": 6.0
+   },
+   "heel_margin_min_mm": {
+    "t000": 13.9,
+    "t025": 12.6,
+    "t050": 12.7,
+    "t075": 13.2,
+    "t090": -0.8
+   },
+   "drift_net_m_max": {
+    "t000": 0.0,
+    "t025": 0.003,
+    "t050": 0.008,
+    "t075": 0.019,
+    "t090": 0.127
+   },
+   "calm_line": {
+    "cell": "walk61_none_stand",
+    "seeds": 60,
+    "jumps_per_10s_median": 0.0,
+    "jumps_per_10s_quartiles": [
+     0.0,
+     0.0
+    ],
+    "flail_limit_jumps_per_10s": 2.0,
+    "leg_travel_rad_per_10s_median": 0.278,
+    "leg_travel_rad_per_10s_quartiles": [
+     0.276,
+     0.281
+    ]
+   },
+   "diagnostics_not_in_the_verdict": {
+    "diag_gi_t075": {
+     "stood": 0,
+     "no_fall": 0,
+     "of": 20,
+     "fall_dirs": {
+      "backward": 20
+     }
+    },
+    "diag_gi_t090": {
+     "stood": 0,
+     "no_fall": 0,
+     "of": 20,
+     "fall_dirs": {
+      "forward": 20
+     }
+    },
+    "diag_servo_t000": {
+     "stood": 0,
+     "no_fall": 0,
+     "of": 20,
+     "fall_dirs": {
+      "backward": 20
+     }
+    },
+    "diag_servo_t075": {
+     "stood": 0,
+     "no_fall": 0,
+     "of": 20,
+     "fall_dirs": {
+      "forward": 6,
+      "backward": 14
+     }
+    },
+    "diag_gi_slow_t090": {
+     "stood": 0,
+     "no_fall": 0,
+     "of": 20,
+     "fall_dirs": {
+      "backward": 20
+     }
+    }
+   }
+  },
+  "1_walk61_no_pack": {
+   "complete": true,
+   "pass": true,
+   "standing_falls": 0,
+   "of": 60,
+   "walking_falls_beside_it": 0,
+   "pass_if_walking_counts_too": true
+  },
+  "2_fq2_with_pack": {
+   "complete": true,
+   "pass": false,
+   "standing_falls": 0,
+   "full_sequence_successes": 27,
+   "full_sequence_by_scenario": {
+    "hover": {
+     "successes": 13,
+     "of": 20
+    },
+    "table_up": {
+     "successes": 7,
+     "of": 20
+    },
+    "table_down": {
+     "successes": 7,
+     "of": 20
+    }
+   },
+   "full_sequence_needed": 54,
+   "of": 60,
+   "walking_falls_beside_it": 0,
+   "pass_if_walking_counts_too": false
+  },
+  "3_walk_reference": {
+   "complete": true,
+   "pass": true,
+   "falls_at_040": 8,
+   "limit_at_040": "at most 15 of 60",
+   "falls_at_050": 21,
+   "limit_at_050": "between 2 and 33 of 60",
+   "reference": "sim/out/walk/summary.json thrust40|stand 0 of 10, thrust50|stand 2 of 10"
+  },
+  "4_gate_lists_the_cells": {
+   "complete": true,
+   "pass": false,
+   "names": [
+    "thrust_ramp_stand",
+    "thrust_ramp_walk",
+    "thrust_takeoff_stand"
+   ],
+   "listed_in_ts3_gates": {
+    "thrust_ramp_stand": false,
+    "thrust_ramp_walk": false,
+    "thrust_takeoff_stand": false
+   },
+   "note": "checks the names only; a PASS line per cell in ts3_gates.py is read by a person"
+  },
+  "flailing_of_standing_policy_cells": {
+   "fq2_pack_stand": {
+    "jumps_per_10s_median": 0.5,
+    "limit": 2.0,
+    "flailing": false,
+    "leg_travel_rad_per_10s_median": 0.408,
+    "leg_travel_over_reference": 1.47
+   },
+   "walk61_pack_t040": {
+    "jumps_per_10s_median": 42.2,
+    "limit": 2.0,
+    "flailing": true,
+    "leg_travel_rad_per_10s_median": 84.595,
+    "leg_travel_over_reference": 304.3
+   },
+   "walk61_pack_t050": {
+    "jumps_per_10s_median": 40.9,
+    "limit": 2.0,
+    "flailing": true,
+    "leg_travel_rad_per_10s_median": 77.212,
+    "leg_travel_over_reference": 277.74
+   }
+  },
+  "complete": true,
+  "pass": false
+ }
+}
