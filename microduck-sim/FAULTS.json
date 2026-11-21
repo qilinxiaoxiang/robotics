@@ -155,6 +155,16 @@
           "id": "H2-right-turn-weakness",
           "claim": "The right turn is weaker than the left on the robot at any heading.",
           "status": "refuted by T1: from +89 deg the same right command ran 17-37 deg/s down to about -20 deg"
+        },
+        {
+          "id": "H3-taut-lead-off-centre",
+          "claim": "The robot creeps forward while it turns (Shawn 2026-11-21: \"右转会朝前走\"), the lead to the power bank on the floor goes taut and pulls the pack from off its centre line, which opposes the right turn and helps the left. Would explain the 40 to 50 deg of free travel, the return when the command ends, the -0.72 rad/s straight-walk input and the clean turns on the battery backpack (no lead).",
+          "status": "not tested; Shawn rejects it after T3. T7 separates it"
+        },
+        {
+          "id": "H4-left-leg-load-in-right-turns",
+          "claim": "With the charger pack something loads the left leg in right turns: left knee 200-250 mA mean absolute current against about 100 right on 2026-11-21, 129 against 106 on 2026-11-20 (battery), balanced in left turns.",
+          "status": "observation only; no joint position limit found, no test designed"
         }
       ],
       "tests": [
@@ -169,6 +179,36 @@
           "what": "Same right turn past -55 deg after the lead is untwisted and its held end turns with the duck. H1 predicts the stall moves or goes.",
           "status": "queued",
           "blocker": "needs Shawn's hands on the lead (the camera USB drop it waited on is fixed, 2026-11-09)"
+        },
+        {
+          "id": "T3-lead-lifted-20261121",
+          "what": "Shawn lifted the lead by hand during a right turn (charger pack, power bank on the floor behind).",
+          "status": "run",
+          "results": "the right turn still failed (Shawn: \"肯定不是充电线\"). The lead stayed connected to the power bank on the floor; whether it was slack was not recorded"
+        },
+        {
+          "id": "T4-software-levers-20261121",
+          "what": "Right turns in place on the robot with a higher turn-input clamp (1.6), a larger hip yaw swing (x1.6), a backward speed command (-0.08, -0.15 m/s), pitch trim 1.5 instead of 4.0, and the turn in 1.6 s bursts (charger-pack-20261121/seqtest.py, boosttest.py, burst.py; logs app1121-boost1, -boost2, -trim15).",
+          "status": "run",
+          "results": "none restores the turn: 36 to 48 deg in 8 s against 38 deg plain; pitch trim 1.5 gave 0 deg in 6 s; bursts ended +13 deg to the left. Every right turn gains for about 2 s and 40 deg and then stops; the heading returns left 6 to 30 deg when the command ends"
+        },
+        {
+          "id": "T5-left-6s-then-right-6s-20261121",
+          "what": "Defaults, left 6 s then right 6 s (log app1121-flip).",
+          "status": "run",
+          "results": "left 0 to +68 deg with +5, +28, +16, +4, +9 deg per second: the left turn also slows after about 50 deg; right +61 to +29 with -17, -10, -2, +2, -1"
+        },
+        {
+          "id": "T6-sim-charger-mass-layout-20261121",
+          "what": "brain_sim_check on the current manifest with the battery backpack replaced by the charger box (Mac mini /tmp/chargersim1121).",
+          "status": "run",
+          "results": "right -165.6 deg, left +169.8 deg in 6 s against -168.4 / +166.7 on the battery manifest: the pack's mass layout does not make the right turn weak; +0.015 N m about the up axis gives right -13.4, left +195"
+        },
+        {
+          "id": "T7-power-bank-carried-slack",
+          "what": "The same left and right turns with the power bank carried by hand behind the robot so the lead hangs slack. Separates a taut lead from a cause inside the robot.",
+          "status": "queued",
+          "blocker": "needs a person carrying the power bank; Shawn stopped the session 2026-11-21 15:05 before it was run"
         }
       ],
       "mitigations": [],
@@ -179,7 +219,7 @@
       },
       "cause": {
         "status": "hypothesis",
-        "summary": "H1, a fixed-heading restoring torque, most likely the charger lead; T2 separates it"
+        "summary": "Not established. Every occurrence is on the charger pack with its lead; the battery backpack turned cleanly on 2026-11-20. H1/H3 (the lead) are untested since Shawn's lift test T3 and he rejects them; T6 clears the pack's mass layout; T4 shows no software lever restores the turn. T7 separates the lead from a cause inside the robot"
       }
     },
     "head-camera-usb-drop": {

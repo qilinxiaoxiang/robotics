@@ -4,6 +4,45 @@ Shawn swapped the battery backpack for the charger pack at about 13:50 EST. Sinc
 
 Current facts live in `microduck-sim/CURRENT-STATE.json` and faults in `microduck-sim/FAULTS.json` (check with `python3 microduck-sim/faults_check.py`). Read those before acting on anything below.
 
+## Update 15:05 EST: second session, right turn still not fixed
+
+A second session (14:27 to 15:05) did not fix the right turn and did not establish its cause. Shawn stopped the work. Where this section differs from the sections below, this section is the newer one.
+
+**Robot now.** Standing in walk mode at zero command, brain `app1121-flip` (default runtime, `--supply bench`, pitch trim 4.0, `ANKLE_BACK 0.06`, zero-offset file loaded). It stands on carpet; the power bank lies on the floor behind it with the lead trailing. The name-call service (`duck-namecall`, system unit) was killed once at 14:38 and systemd restarted it at once; it is active.
+
+**Code on the robot.** `~/rt/.../mac/walk_brain.py` equals the repository file (md5 22339bca). It adds four optional levers, all off unless a command key or a file sets them, so default behaviour is the 14:23 behaviour. The previous file is `walk_brain.py.bak-20261121-prespinboost` beside it. Neither `~/duck-spin-boost.json` nor `~/duck-pitch-trim.json` exists on the A7Z.
+- `spin_max` (command key, or per side in `~/duck-spin-boost.json`): turn-input clamp for a turn in place, default 1.25.
+- `yaw_gain`: multiplies both hip yaw goals about their default after the policy.
+- `spin_vx`: forward speed given to the policy while it turns in place (negative holds it back).
+- `~/duck-pitch-trim.json` `{"bench": deg}` or `MICRODUCK_IMU_PITCH_TRIM`: pitch trim for the pack named in `~/duck-supply`.
+
+None of the four fixed the turn. They can be removed by copying the backup file back and restarting the brain.
+
+**Robot tests this session** (logs `app1121-boost1`, `-boost2`, `-trim15`, `-flip` in `~/duck-logs/`; heading = gyro about gravity, integrated).
+- **Levers, each right turn 8 s after a 2.5 s left turn (boost1):** plain 38 deg then stall (12, 15, 6, 5, 2, 0 deg per second); `spin_max` 1.6: 44 deg; `yaw_gain` 1.6: 36 deg; both: 48 deg. After each right turn the heading came back left 6 to 16 deg.
+- **`spin_vx` (boost2):** 0: 44 deg in 8 s; -0.08: 34 deg; -0.15: 34 deg in 6.7 s. By then the robot had walked forward into a corner (Shawn), and one left turn was cut short at 1.3 s with 19 deg of tilt.
+- **Backward walk, vx -0.1 for 2.5 s:** no fall, but the camera frame before and after is the same; it did not move back.
+- **Pitch trim 1.5 (trim15):** right 6 s: 0 deg; with `spin_vx` -0.1: 27 deg. Shawn, watching: "加了后仰完全无效". Removed, trim is 4.0.
+- **Right turn in bursts (1.6 s on, 0.5 s off, five times, trim 1.5):** net +13 deg, i.e. to the left: each burst gave 5 to 7 deg right and each pause 7 to 13 deg back.
+- **Left 6 s then right 6 s at defaults (flip):** left 0 to +68 with +5, +28, +16, +4, +9 deg per second, so the left turn also slows after about 50 deg; right +61 to +29 with -17, -10, -2, +2, -1.
+
+**Measured from the logs.**
+- **Supply and loop:** servo-reported supply 7.1 to 7.2 V on 11-20 (battery, run ours55b) and today; loop 48 Hz both days. Neither differs.
+- **Straight walk:** today the heading hold needed a mean turn input of -0.72 rad/s on a 2.3 s walk ("yaw trim -0.034 -> -0.378"); on 11-20 it needed -0.09 to -0.32. The learned trim was -0.716 on the charger pack on 10-23.
+- **Same run, different headings (app1121-141245, trim 4):** right turns at heading +11 to +27 gave 0 deg or drifted left; at +147 the same command gave -32 deg in 2.0 s.
+- **Legs:** in right turns today the left knee carries 200 to 250 mA mean absolute current against about 100 on the right; on 11-20 it was 129 against 106; in left turns today 160-190 against 110-180. No leg joint shows a position it cannot reach (goal and position ranges match 11-20 within the usual lag).
+- **Sim, charger mass layout (Mac mini `/tmp/chargersim1121`):** battery manifest with the backpack replaced by the charger box (68.6 g at x -55.7, y -0.4 mm against 103.1 g at x -62.7, y -0.15 mm): right -165.6 deg, left +169.8 deg in 6 s, against -168.4 / +166.7 on the battery manifest. The mass layout alone changes the balance by 2.5 %. A +0.015 N m torque about the up axis gives right -13.4, left +195.
+
+**Ruled out this session.** Supply voltage, loop rate, the charger pack's mass layout (sim), a forward lean as the cause (pitch trim 1.5 changed nothing, as Shawn had said), a higher turn-input clamp, a larger hip yaw swing, a backward speed command.
+
+**Not established: the cause.** What any explanation has to fit: the right turn runs at 12 to 17 deg/s for about 2 s and 40 deg and then stops gaining; the left turn also slows after about 50 deg but keeps creeping; when a right command ends the heading returns left 6 to 30 deg; the straight walk needs -0.72 rad/s; on 11-20 with the battery backpack the right turn held -27 deg/s for 4.6 s. Shawn also saw the robot walk forward during right turns.
+- **Lead hypothesis (this session's, not proven, rejected by Shawn: "肯定不是充电线", he lifted the lead and the turn still failed):** the lead to the power bank on the carpet goes taut as the robot creeps forward and pulls the pack from off its centre line. One test separates it: the same turns with the power bank carried by hand behind the robot so the lead stays slack. Not run.
+- **Left-leg load hypothesis:** something loads the left leg in right turns (the knee currents above). No test designed yet.
+
+**Shawn's requirement, open.** The right turn has to work on the charger pack whatever the cause ("即便是充电线你也要想办法转掉 ... 我理解就是加大右转力度"), and a new model is to be trained in the background for it. No training effort or contract was opened this session.
+
+**Test scripts in this folder.** `boosttest.py` (one turn per lever setting), `seqtest.py` (left then right per setting, heading per second), `burst.py` (turn in bursts), `backup.py` (backward walk). All drive the robot.
+
 ## What the robot runs now
 
 - **Brain:** the default runtime, started with `~/duck-run.sh <suffix>` on the A7Z. It uses the code in `~/rt/microduck-sim/guide/firmware/mac` and the original models (walk61 md5 2b68446b, stand61 md5 275af7d3, both under runtime-overlay). It runs with `--supply bench`, and `~/duck-policy` is absent. The newest run is `app1121-14xxxx`; its log is under `~/duck-logs/`.

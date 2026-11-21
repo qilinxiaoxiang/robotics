@@ -167,12 +167,19 @@
    "measure": "the --models directory and --kp flags of the newest walk_wired run in the main session (its stdout header), and the walk61.onnx in that directory; Shawn's go for any change"
   },
   "power": {
-   "value": "Battery backpack fitted, user-reported 2026-11-03: \"我们现在换了电池背包 之后我再做新的3D扫描给你\". Exact fitted geometry, mass, mounting compliance, live supply-file/guard setting and loaded voltage have not been remeasured in this planning session. See battery_backpack_design for the last documented design; do not infer that its dimensions or the old charger-pack scan describe the changed assembly.",
-   "verified_at": "2026-11-03",
-   "source": "Shawn, current planning chat 2026-11-03: \"我们现在换了电池背包 之后我再做新的3D扫描给你\" (physical pack report only; no runtime probe).",
+   "value": "Charger backpack on the robot since 2026-11-21 about 13:50 EST (Shawn: \"现在鸭子换回charger pack了\"), fed from a power bank that lies on the floor behind the robot with the lead trailing (Shawn 2026-11-21: \"后面是充电宝 拖着充电线\"). ~/duck-supply reads bench, so duck-run.sh starts walk_wired.py with --supply bench and the low-battery guard off. Servo-reported supply 7.1 to 7.2 V standing and turning. The charger box is not on its Dual Lock back plate. Which power bank and its PD profile are not recorded.",
+   "verified_at": "2026-11-21",
+   "source": "2026-11-21 14:27 A7Z: pgrep shows --supply bench, ~/duck-supply reads bench; servo_v 7.1-7.2 in duck_wired_log_app1121-141245.jsonl and app1121-boost1; guide/firmware/mac/charger-pack-20261121/HANDOFF.md",
    "max_age_days": 14,
    "measure": "charger label and the 5991 display; walk/stand test with the A7Z flight recorder running (guide/firmware/pi/BLACKBOX.md). Servo-reported voltage (0.1 V steps, one servo per cycle) cannot see millisecond dips and is not evidence of a stable rail",
    "superseded": [
+    {
+     "value": "Battery backpack fitted, user-reported 2026-11-03: \"我们现在换了电池背包 之后我再做新的3D扫描给你\". Exact fitted geometry, mass, mounting compliance, live supply-file/guard setting and loaded voltage have not been remeasured in this planning session. See battery_backpack_design for the last documented design; do not infer that its dimensions or the old charger-pack scan describe the changed assembly.",
+     "verified_at": "2026-11-03",
+     "source": "Shawn, current planning chat 2026-11-03: \"我们现在换了电池背包 之后我再做新的3D扫描给你\" (physical pack report only; no runtime probe).",
+     "until": "2026-11-21",
+     "why": "Shawn swapped the battery backpack for the charger pack on 2026-11-21 about 13:50 EST"
+    },
     {
      "value": "Charger backpack on the robot (Shawn 2026-11-01: \"充电背包\"): USB-C PD charger lead -> Adafruit 5991 -> XL4015 #1 -> OpenRB J4, XL4015 #2 -> A7Z header pins 2/6. Backpack setting on the A7Z: ~/duck-supply = bench (the phone remote's switch), so duck-run.sh starts walk_wired.py with --supply bench and the low-battery guard off; under --supply auto the guard armed at this rail's idle 7.2 V. Which charger (20 V 5 A needed for walking, 2026-10-22) not confirmed this time.",
      "verified_at": "2026-11-01",
