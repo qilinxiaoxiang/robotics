@@ -20,7 +20,7 @@ CHAPTER = 'backpack'
 # (substring of the guide item text, source). First match wins, so specific rules come first.
 SOURCES = [
     ('船型开关', 'owned: the Swann 39 rocker switch on the robot now (RoboClub), moved over from the old backpack'),
-    ('BatteryV2-M2', 'print: BatteryV2-M2 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M2)'),
+    ('BatteryV2-M3', 'print: BatteryV2-M3 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M3)'),
     ('PV6F240SS-331', 'DigiKey EG4731-ND (purchase-decision-20261120.json)'),
     ('Pololu 2813', 'DigiKey 2183-2813-ND (purchase-decision-20261120.json)'),
     ('Crazepony', 'Amazon B08LZ8L4YD (purchase-decision-20261120.json)'),

@@ -432,9 +432,9 @@ def build(ctx):
     step('prints', 'start', f'Print the {len(new_prints)} new parts',
          show=[], add=new_prints, context=LEGS + TORSO, bench=True,
          camera=ctx.cam(new_prints, direction=FRONT, margin=1.05),
-         prepare=[{'item': 'PLA, 0.4 mm nozzle (Bambu X1C or Elegoo Centauri Carbon)', 'qty': 'see the BatteryV2-M2 plate picture (Orange-plate.png in its delivery folder), PARTS-SHEET-V1.38.html, PARTS-SHEET-V1.37.html, PARTS-SHEET-V1.36.html, PARTS-SHEET-V1.33.html, PARTS-SHEET-V1.30.html, PARTS-SHEET-V1.28.html, PARTS-SHEET-V1.24.html, PARTS-SHEET-V1.22.html, PARTS-SHEET-V1.19.html, PARTS-SHEET-V1.18.html, PARTS-SHEET-V1.17.html, PARTS-SHEET-V1.9.html and PARTS-SHEET-V1.8.html', 'kind': 'other'},
-                  {'item': 'BatteryV2-M2 package: zhengxia_MicroDuck_BatteryV2-M2 folder (one orange plate: the battery backpack V2 rev M frame and cap)', 'qty': 1, 'kind': 'printed',
-                   'note': 'Battery backpack V2 rev M, the minimal backpack (Shawn 2026-11-20 "最小改造", print/battery-v2-cad-20261120/): the 2S 3000 mAh pack stands upright in the frame, the DFR1202 and the Swann 39 rocker switch move over from the old backpack (the switch snaps into the cap), and the battery\'s white balance plug sits behind a notch in the cap for charging on the HTRC B3 without opening it. The frame screws straight onto the four pack posts (the Dual Lock back plate is not used). One orange plate: X1C (Cool Plate) 1 h 24 min, 42.3 g; Elegoo Centauri Carbon 1 h 30 min, 41.8 g; H2S 1 h 30 min, 41.3 g. Replaces the V1.40 and V1.41 backpack prints (frame, cap, hatch) and the two retainer bars.'},
+         prepare=[{'item': 'PLA, 0.4 mm nozzle (Bambu X1C or Elegoo Centauri Carbon)', 'qty': 'see the BatteryV2-M3 plate picture (Orange-plate.png in its delivery folder), PARTS-SHEET-V1.38.html, PARTS-SHEET-V1.37.html, PARTS-SHEET-V1.36.html, PARTS-SHEET-V1.33.html, PARTS-SHEET-V1.30.html, PARTS-SHEET-V1.28.html, PARTS-SHEET-V1.24.html, PARTS-SHEET-V1.22.html, PARTS-SHEET-V1.19.html, PARTS-SHEET-V1.18.html, PARTS-SHEET-V1.17.html, PARTS-SHEET-V1.9.html and PARTS-SHEET-V1.8.html', 'kind': 'other'},
+                  {'item': 'BatteryV2-M3 package: zhengxia_MicroDuck_BatteryV2-M3 folder (one orange plate: the battery backpack V2 rev M frame and cap)', 'qty': 1, 'kind': 'printed',
+                   'note': 'Battery backpack V2 rev M, the minimal backpack (Shawn 2026-11-20 "最小改造", print/battery-v2-cad-20261120/): the 2S 3000 mAh pack stands upright in the frame, the DFR1202 and the Swann 39 rocker switch move over from the old backpack (the switch snaps into the cap), and the battery\'s white balance plug sits behind a notch in the cap for charging on the HTRC B3 without opening it. The frame screws straight onto the four pack posts (the Dual Lock back plate is not used). One orange plate: X1C (Cool Plate) 1 h 27 min, 42.4 g; Elegoo Centauri Carbon 1 h 32 min, 41.9 g; H2S 1 h 32 min, 41.4 g. Replaces the V1.40 and V1.41 backpack prints (frame, cap, hatch) and the two retainer bars.'},
                   {'item': 'V1.39 package: zhengxia_MicroDuck_V1.39 folder (the Dual Lock back plate; not printed any more)', 'qty': 0, 'kind': 'printed',
                    'note': 'The Dual Lock back plate is not fitted (2026-11-10): the rear converter box and the battery backpack both screw straight onto the four pack posts with the four M2 × 6.'},
                   {'item': 'V1.38 package: zhengxia_MicroDuck_V1.38 folder (one orange plate: the rear converter box cap)', 'qty': 1, 'kind': 'printed',
@@ -455,7 +455,7 @@ def build(ctx):
                    'note': 'V1.24 replaces the V1.22 orange ankle base and side. Each ankle is the stock bracket cut in half at mid shaft: the outer half screws to the servo horn, the inner half runs on the sleeve ring of the lower link, and the slip-fit foot holds both: its socket wraps the two halves and the toe M2 × 6, which sits on the cut, holds both down. No posts and no M2 × 8. The V1.22 yellow feet stay. One plate with a Bambu X1C file (folder X1C) and an Elegoo Centauri Carbon file (folder Elegoo), plus a picture; PARTS-SHEET-V1.24.html shows the parts.'},
                   {'item': 'V1.22 package: zhengxia_MicroDuck_V1.22 folder (yellow plate: the slip-fit feet; its black sleeves are replaced by V1.28 and its orange plate by V1.24)', 'qty': 1, 'kind': 'printed',
                    'note': 'V1.22 replaces the one-piece orange ankle brackets, their black 9.65 mm sleeves and the yellow feet on both legs. The one-piece bracket is a closed fork that had to be spread over the lower link and its servo, and the old foot pressed onto the bracket so hard that it could not come off; each fitting loaded the ankle servo. The 10.4 mm sleeve turns freely on the link, and the foot slides on from below by hand and is held by its toe M2 × 6. Its orange plate (the split-ankle base and side) is replaced by V1.24 and its black sleeves by the V1.28 links; print only its yellow plate. Three plates, each with a Bambu X1C file (folder X1C) and an Elegoo Centauri Carbon file (folder Elegoo), plus one picture per plate; PARTS-SHEET-V1.22.html shows the parts and the parts they replace. The hot-glue sole molds (V1.21) were printed in black on 2026-10-19 and are not in V1.22.'},
-                  {'item': 'V1.19 package: zhengxia_MicroDuck_V1.19 folder (one orange plate: the new rear converter box cap and the new battery backpack cap; not printed any more: its box cap is replaced by V1.38 and its backpack cap by the BatteryV2-M2 backpack)', 'qty': 0, 'kind': 'printed',
+                  {'item': 'V1.19 package: zhengxia_MicroDuck_V1.19 folder (one orange plate: the new rear converter box cap and the new battery backpack cap; not printed any more: its box cap is replaced by V1.38 and its backpack cap by the BatteryV2-M3 backpack)', 'qty': 0, 'kind': 'printed',
                    'note': 'V1.19 holds only the two caps. Each now seats its screw heads on a 3.0 mm printed floor: the 1.0 mm floors of the V1.17 box cap tore through when it came off. The new box cap takes the same four M2 × 10 and fits the V1.17 box frame; the new backpack cap takes three M2 × 8 and fits the V1.18 backpack frame. Replace both old caps; the frames stay. The frame is the cover plate with the bench box width, top and step and a box 26.75 mm deep behind it, printed on its open back rim like the box frame; the cap prints on its flat back face. One plate with a Bambu X1C file (folder X1C) and an Elegoo Centauri Carbon file (folder Elegoo), tree support, no brim; PARTS-SHEET-V1.18.html shows both parts.'},
                   {'item': 'V1.17 package: zhengxia_MicroDuck_V1.17 folder (one orange plate: rear converter box frame and cap and the A7Z cap wire clip; one white plate: both torso shells, the A7Z head cap, the A7Z face panel and both thighs)', 'qty': 1, 'kind': 'printed',
                    'note': 'V1.17 is all of V1.16 plus the three head parts for the Radxa Cubie A7Z and its camera: the A7Z head cap (the V1.9 cap with the board rails cut back to a round pad at each screw hole and a slot at each end, for the camera connector and the microSD card; replaced by the V1.33 cap, keep it as a spare), the A7Z face panel (four bosses for the Radxa Camera 13M 214) and the A7Z cap wire clip (a notch over the micro HDMI socket). The eye trim is unchanged. Two plates, each with a Bambu X1C file (folder X1C) and an Elegoo Centauri Carbon file (folder Elegoo), plus one picture per plate; PARTS-SHEET-V1.17.html shows the parts and the parts they replace. Orange plate: the box frame is one piece, the old cover plate at the front (solid, no wire slot; a 9 mm notch in its top edge and in the front edge of the box top wall lets the four wires drop in from the box top) and behind it a box with two wide tiers for the converters and a narrow bottom tier for the 5991; the cap with rounded edges and nothing sticking out pushes straight onto the back of the box and is held by four hidden M2 × 10, each through a column inside the cap: two at the top corners through the 7 V converter\'s upper holes, two low through the 5991\'s upper holes. No tongues, no hook. The frame prints on its open back rim and the cap on its flat back face, with tree support and no brim. White plate (about 4 h): the V2.0 shells screw down into the V1.9 pack and have no cross tunnel; the cap is the V1.9 cap printed white, unchanged, so it closes with the same three ROBOTIS M2.6 × 6. The thighs are the 10/1 thighs in white, a colour change only: fit them only when a leg is apart anyway. Print the cap roof down with its 4 mm outer brim. Either printer works; the X1C prints the strip on top of the head on the smooth Cool Plate, the Centauri on textured PEI. Both iron the support under the crown, but expect a matte band where the crown printed on support: sand it lightly.'},
@@ -465,8 +465,8 @@ def build(ctx):
                   {'item': 'V1.6 print package: zhengxia_MicroDuck_V1.6_8-files.zip', 'qty': 1, 'kind': 'printed', 'note': 'Two parts still come from it: jaw support and neck pitch bracket (its mouth sliding ring is replaced by the V1.37 capped jaw ring). Its speaker cradle, speaker keeper, IMU holder, IMU rear cover and OpenRB tray are not used in this build. The V1.7 package is not needed at all: its cap is replaced by the V1.8 cap and its tray is retired.'}],
          instructions=[
              'Everything else comes from the 10/1 batch of 89 parts you already printed.',
-             f'Print the {len(new_prints)} parts: lower head shell, jaw frame and the two slip-fit feet (yellow); face panel, head cap and both torso shells (white); the A7Z roof saddle body and lid (V3, D-028; orange for now, white when restocked); rear electronics pack, rear converter box frame and lid, battery backpack frame and cap (BatteryV2-M2), and the two ankle outer halves and two ankle inner halves (orange, V1.24); eye trim, jaw support, capped jaw ring (V1.37), neck pitch bracket, neck pitch ring and the two one-piece lower-leg links (black, V1.28).',
-             'Print the BatteryV2-M2 package (one orange plate: the battery backpack frame and cap). Skip the V1.40 and V1.41 backpack parts, the V1.19 package (its box cap is replaced by the V1.38 cap and its backpack cap by the BatteryV2-M2 cap), the V1.18 package (its battery backpack frame is replaced by the BatteryV2-M2 frame) and the V1.39 package (the Dual Lock back plate is not fitted). Print the V1.38 package (one orange plate: the rear converter box cap), the V1.37 package (one black plate: the cup jaw ring), the V1.33 package (one white, one yellow and one black plate), the eye trim and the two loose exit-clamp halves from the black V1.30 plate, the V1.17 package (its box cap is replaced by the V1.19 cap) (its orange plate and its white plate), the V1.9 orange set without its cap, its speaker retainer and its four wire clips, the White, Yellow and Black plates from the V1.8 package (the Black plate carries the eye trim, the neck pitch ring and its two optional shims; skip its pack cover) and the jaw support and neck pitch bracket from the V1.6 package. The V1.8 ring is 4.9 mm thick; the 4 mm ring from the 10/1 batch left a 0.9 mm gap under the head-yaw servo and did nothing. If you already printed earlier versions of the head parts, reprint them: the A7Z face holds the Radxa camera on four bosses, the V1.8 eye trim has the two pilots its own two screws thread into, the V1.8 lower shell has no window in its roof behind the face and carries the upper lip, the V1.8 jaw frame carries the lower lip so nothing in the beak is glued, and the V1.33 cap (the A7Z cap in white with relieved rails and two end slots) has a plain roof with no amplifier posts and no speaker collar, an ear with a sound hole and a microphone locator in each side wall, the same sound hole and locator for an optional third microphone in the back wall, and no rear notch. The V1.9 rear pack and the rear converter box together replace the integrated power support, the regulator insert, the OpenRB tray, the fuse carrier, the IMU holder and the IMU rear cover; the V1.9 pack differs from the V1.8 pack only on the plate front, where a rib with two pilot holes replaces the IMU slot and shelf.',
+             f'Print the {len(new_prints)} parts: lower head shell, jaw frame and the two slip-fit feet (yellow); face panel, head cap and both torso shells (white); the A7Z roof saddle body and lid (V3, D-028; orange for now, white when restocked); rear electronics pack, rear converter box frame and lid, battery backpack frame and cap (BatteryV2-M3), and the two ankle outer halves and two ankle inner halves (orange, V1.24); eye trim, jaw support, capped jaw ring (V1.37), neck pitch bracket, neck pitch ring and the two one-piece lower-leg links (black, V1.28).',
+             'Print the BatteryV2-M3 package (one orange plate: the battery backpack frame and cap). Skip the V1.40 and V1.41 backpack parts, the V1.19 package (its box cap is replaced by the V1.38 cap and its backpack cap by the BatteryV2-M3 cap), the V1.18 package (its battery backpack frame is replaced by the BatteryV2-M3 frame) and the V1.39 package (the Dual Lock back plate is not fitted). Print the V1.38 package (one orange plate: the rear converter box cap), the V1.37 package (one black plate: the cup jaw ring), the V1.33 package (one white, one yellow and one black plate), the eye trim and the two loose exit-clamp halves from the black V1.30 plate, the V1.17 package (its box cap is replaced by the V1.19 cap) (its orange plate and its white plate), the V1.9 orange set without its cap, its speaker retainer and its four wire clips, the White, Yellow and Black plates from the V1.8 package (the Black plate carries the eye trim, the neck pitch ring and its two optional shims; skip its pack cover) and the jaw support and neck pitch bracket from the V1.6 package. The V1.8 ring is 4.9 mm thick; the 4 mm ring from the 10/1 batch left a 0.9 mm gap under the head-yaw servo and did nothing. If you already printed earlier versions of the head parts, reprint them: the A7Z face holds the Radxa camera on four bosses, the V1.8 eye trim has the two pilots its own two screws thread into, the V1.8 lower shell has no window in its roof behind the face and carries the upper lip, the V1.8 jaw frame carries the lower lip so nothing in the beak is glued, and the V1.33 cap (the A7Z cap in white with relieved rails and two end slots) has a plain roof with no amplifier posts and no speaker collar, an ear with a sound hole and a microphone locator in each side wall, the same sound hole and locator for an optional third microphone in the back wall, and no rear notch. The V1.9 rear pack and the rear converter box together replace the integrated power support, the regulator insert, the OpenRB tray, the fuse carrier, the IMU holder and the IMU rear cover; the V1.9 pack differs from the V1.8 pack only on the plate front, where a rib with two pilot holes replaces the IMU slot and shelf.',
              'The lower head shell and the head cap print lying flat, as in the 10/1 batch; do not reuse the older on-edge files. The rear pack prints standing on its floor, upright as it sits in the robot; the box frame stands on its open back rim and the box cap lies on its flat back face. Peel off any brim, including the 4 mm brim round the cap.',
              'Remove all support material, including thin strands in screw holes, before assembly. On the head cap, push a needle through the dia 1.6 sound hole of each ear from the outside, and pick any stringing out of the two horseshoe locators round them inside. On the lower head shell, push a 2.5 mm drill by hand through the twelve sound holes in the floor of the speaker pocket. On the eye trim, make sure the two small pilot holes in its rear face are open. On the rear pack, open the four pilot holes in the round board pads, the four pilot holes in the ends of the two back posts, the USB-C slot in the floor, the window in the left (+Y) wall and the two pilot holes in the rib on the front of the plate. On the box frame, take out every support, open the eight pilot holes in the converter bosses, the four in the 5991 bosses, the two slots in the top wall, the small notch at the top edge of the 5991 terminal window and the wire notch at the front edge of the top wall and in the top edge of the front plate, and clear the four converter windows and the 5991 terminal window in the side walls, and the USB-C window low in the left-hand wall. On each wire clip, run a 2 mm drill or a needle through the screw hole in the tab and make sure the slot into the channel is open along its whole length. On each white torso shell, the small hole in the floor of the round counterbore on top prints on its side: check that an M2 screw drops through it, and if it does not, turn a 2 mm drill through it by hand; pick any support out of the seven horn-screw counterbores on the sides so each screw head seats flat.',
              'These screw seats print over support, so clean them to a flat seat: the three cap-screw tabs on the lower head shell and the four screw seats on the jaw support. On the neck pitch bracket, pick the support out of the shallow round recess in the centre of the horn face so the bracket sits flat on the horn; the thin skin above that recess matches the original part and can stay.',
@@ -482,7 +482,7 @@ def build(ctx):
                  'It is the V1.8 lower shell: its roof just behind the face is closed on the right-hand side (the earlier shell has a window there).',
                  'The rear pack is one piece: a flat plate with a wide T-shaped top and a notch in its top edge, two screw tabs on each side, a vertical rib with two pilot holes on its front face, four round pads with pilot holes on its back, and behind them an open box with a floor, two side walls, a window in the left (+Y) wall and two tall posts at the back corners.',
                  'The box frame, seen from behind: a front plate with four holes near its corners and a thin lip along its top edge; behind it a box 64 mm wide and 79 mm tall that is open at the back. Its upper part is full width and holds the two converters, one above the other; its bottom part is a narrower tier, 31 mm wide, for the 5991. Each side wall of the upper part has two rectangular windows, one at the height of each converter, cut in from the open back edge; the bottom tier has one window in its right wall (the 5991 terminal) and a taller one in its left wall (the USB-C plug). The front plate has no slot. Inside: eight round bosses for the converters and four standoff bosses for the 5991. At the front edge of the top wall, left of the centre, a 9 mm wide notch continues down into the top edge of the front plate: the four power wires drop through it into the pack. The lid is a cap with rounded edges and nothing sticking out, with four round holes in its back: two at the top corners and two low in its narrow bottom part. Each leads into a column inside the cap for one lid screw. The windows for the converter and 5991 terminals are cut in the side walls of the cap.',
-                 'The battery backpack frame (BatteryV2-M2) is open at the back: a front wall with four screw holes, a tall upper part 64 mm wide and a narrower lower part that reaches 12 mm lower than the old backpack, an upright column for the battery right of centre, a window at the lower left back corner where the DFR1202 leads leave (plug 3 and 4 wires out, the feed lead up to plug 2), and four bosses for the cap screws. The cap (BatteryV2-M2) is a flat back plate over both parts with a 27.5 × 12.3 mm rectangular hole at the upper left (the rocker switch snaps into it), an open-top notch at the upper right edge (the balance plug comes out through it for charging) and four screw holes.'],
+                 'The battery backpack frame (BatteryV2-M3) is open at the back: a front wall with four screw holes, a tall upper part 64 mm wide and a narrower lower part that reaches 12 mm lower than the old backpack, an upright column for the battery right of centre, a window at the lower left back corner where the DFR1202 leads leave (plug 3 and 4 wires out, the feed lead up to plug 2), a wide slot in the roof over the battery lead end, open to the back, and four bosses for the cap screws. The cap (BatteryV2-M3) is a flat back plate over both parts with a 27.5 × 12.3 mm rectangular hole at the upper left (the rocker switch snaps into it), an open-top notch in its top edge in line with the roof slot (the battery leads come out through both) and four screw holes.'],
          warnings=['These parts are no longer used: from the 10/1 batch, the upper lip pad (now printed as part of the lower head shell), the jaw frame and the lower lip pad (now printed as one yellow part), the integrated power support, the open regulator insert, the eleven-fuse carrier, the old head cap with USB window, old lower head shell, old face panel with Pi mount, old eye outer ring, old neck U bracket, coaxial jaw motor support, old torso IMU clamp, old IMU rear cover, small-regulator cover, camera tilt foot, camera cradle, audio carrier and the original PCB retaining strip; from the V1.6 package, the camera retainer, the IMU holder, the IMU rear cover, the speaker cradle and the speaker keeper; and the V1.6 or V1.7 OpenRB tray (PARTS-SHEET-V1.8.html shows each one); the V1.8 pack cover, which the rear converter box frame replaces; the orange torso shells and thighs from the 10/1 batch and the orange V1.9 cap, which the V1.17 white plate replaces (keep these as spares); with the move to the A7Z, the V1.8 face panel and the V1.9 cap wire clip, which the V1.17 A7Z face and clip replace; and, with D-025, the V1.9 speaker retainer and its two screws, and the V1.17 A7Z cap, which the V1.33 cap replaces (keep it as a spare). Set them aside so they do not get mixed up with the new prints.'])
 
     step('tools', 'start', 'Tools and consumables', show=LEGS, camera=ctx.cam(LEGS, direction=FRONT, margin=1.2),
@@ -1949,7 +1949,7 @@ def build(ctx):
 
         step('bv2-frame', 'backpack', '用四颗 M2 × 6 把新框架拧到 OpenRB 盒子的柱子上',
              add=ctx.keys('bv2_frame'), approach={'bv2_frame': [-30, 0, 0]}, camera=frame_cam,
-             prepare=[{'item': '电池背包框架（BatteryV2-M2 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
+             prepare=[{'item': '电池背包框架（BatteryV2-M3 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
                       tap(4, 'M2 × 6'), driver],
              screwNotes={'M2 × 6 TAP': '从空框架里面向前拧：穿过前墙 2.5 mm 的孔，拧进 OpenRB 盒子柱子的 1.6 mm 导孔。用旧背包拆下来的四颗。'},
              instructions=[
@@ -1970,11 +1970,11 @@ def build(ctx):
                       o('3M 泡沫双面胶（Shawn 的库存）', 1, '剪一块约 22 × 22 mm，贴在板子背面中间：离焊线那一边至少 3 mm，不碰任何焊点。'),
                       o('异丙醇和布', 1)],
              instructions=[
-                 '完成后：DFR1202 竖着贴在电池柱左边的肋上，元件朝外（朝机器人左边），焊着三根线的那条短边朝下，焊 VIN 的一头朝后；三根线从焊点直着往下垂进左下的空腔，再从框架左下后角的窗口出去：插头 3 和插头 4 留在背包左下后方外面约 4 cm，输入线（末端是 XT30 公头）从窗口往上绕到框架左翼里，等一下接插头 2。',
+                 '完成后：DFR1202 竖着贴在电池柱左边的肋上，比旧背包高 4 mm，前后各留约 0.4 mm、外侧离插头 2 的位置 2 mm、上面离开关 9 mm；元件朝外（朝机器人左边），焊着三根线的那条短边朝下，焊 VIN 的一头朝后；三根线从焊点直着往下垂进左下的空腔，再从框架左下后角的窗口出去：插头 3 和插头 4 留在背包左下后方外面约 4 cm，输入线（末端是 XT30 公头）从窗口往上绕到框架左翼里，等一下接插头 2。',
                  '用异丙醇擦干净电池柱左边的肋。',
                  '泡沫胶贴在 DFR1202 背面（没有元件的那一面）中间，离焊线的那条边至少 3 mm。焊点上不贴胶。',
                  '拿住板子的两条长边，焊线的一边朝下、焊 VIN 的一头朝后（朝你），三根线垂在板子下面。',
-                 '从框架开口后面把板子平着推进去：板子贴着肋走，三根线在肋下面的空腔里跟着走，不要折。推到板子前端离前墙约 0.5 mm，压住泡沫胶 10 秒。',
+                 '从框架开口后面把板子平着推进去：板子贴着肋走，三根线在肋下面的空腔里跟着走，不要折。推到板子前端离前墙约 0.4 mm（下边离窗口上沿约 4 mm，三根线有地方慢慢弯），压住泡沫胶 10 秒。',
                  '把插头 3 和插头 4 的线从框架左下后角的窗口放出去，两个插头留在外面约 4 cm。',
                  '输入线从同一个窗口往上，放到框架左翼里（DFR1202 左边）。',
              ],
@@ -1989,10 +1989,10 @@ def build(ctx):
                       o('胶布', 1, '把电池的 DC5.5 圆头包起来，免得金属头碰到别的东西。')],
              instructions=[
                  '完成后：电池竖着站在电池柱里，三根线朝上，背面贴着泡沫垫；三根线都伸在框架后面，还没有接。',
-                 '用胶布把电池的 DC5.5 圆头包好。这根线不用。',
+                 '用胶布把电池的 DC5.5 圆头包好。这根线不用，等一下和另外两根一起从顶上伸出去。',
                  '泡沫胶贴在电池背面（远离 OpenRB 的那个大面），外面的离型纸不撕。',
                  '电池三根线朝上，从后面贴着底板把电池平推进电池柱，推到前面的挡块。',
-                 '三根线先拉到框架后面放着。',
+                 '三根线（XT30、白色平衡线、DC5.5）都朝上，从顶上那条长槽伸出去，插头放在背包外面。',
              ],
              checks=['电池站在底上，顶上没有压到线。'],
              warnings=['锂电池压坏或短路会起火：不要硬塞，不要压引线和平衡插头。'])
@@ -2001,30 +2001,27 @@ def build(ctx):
              # bench: the switch goes in from the back face of the cap, its two XT30 ends first (checks.py "switch-into-cap")
              add=bv2_capset, approach={'bv2_switch': [-35, 0, 0]}, show=[], context=[], bench=True,
              camera=ctx.cam(bv2_capset, direction=(-1.0, 0.6, 0.5), margin=1.4),
-             prepare=[{'item': '电池背包后盖（BatteryV2-M2 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
+             prepare=[{'item': '电池背包后盖（BatteryV2-M3 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
                       e('船型开关（Swann 39，旧背包上拆下来的，连着开关线）', 1)],
              instructions=[
                  '完成后：开关从后盖外面卡在左上角的长方孔里，按键露在外面，开关线的两个 XT30 从后盖里面伸出来。',
-                 '后盖外面朝上放在桌上（外面是平的，里面有几条筋）。左上角那个长方孔（机器人左边、靠上）是开关孔；右上角边上开口的小缺口是充电插头用的。',
+                 '后盖外面朝上放在桌上（外面是平的，里面有几条筋）。左上角那个长方孔（机器人左边、靠上）是开关孔；顶上右边开口的长槽是电池线伸出去用的。',
                  '开关线的两头（两个 XT30）从外面穿进长方孔，从后盖里面拉出来。',
                  '开关按键朝外、长边沿着长方孔的长边，把开关推进孔里，推到两侧弹片“咔”一下卡住，按键边框贴住后盖外面。',
              ],
              checks=['开关在孔里推不回去，也拔不出来。', '按键能按到两边。'])
 
-        step('bv2-plugs-inside', 'backpack', '后盖托在背包后面，接插头 2 和插头 1，充电插头放到右上缺口后面',
-             add=ctx.keys('bv2_plug2', 'bv2_plug1', 'bv2_balance'),
-             approach={'bv2_plug2': [-25, 0, 0], 'bv2_plug1': [-25, 0, 0], 'bv2_balance': [-25, 0, 0]},
-             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_plug1', 'bv2_plug2', 'bv2_balance'), direction=(-1.0, -0.2, 0.45), margin=1.35),
+        step('bv2-plugs-inside', 'backpack', '后盖托在背包后面，在框架里接插头 2；开关线的另一头从顶上的长槽伸出去',
+             add=ctx.keys('bv2_plug2'), approach={'bv2_plug2': [-25, 0, 0]},
+             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_plug2', 'bv2_dfr1202'), direction=(-1.0, 0.45, 0.45), margin=1.35),
              instructions=[
-                 '完成后：插头 2（开关线的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 左边、框架左墙里面；插头 1（电池的 XT30 母头插开关线的 XT30 公头）横躺在电池顶上靠右；白色 3 针平衡插头躺在框架右上角，正对后盖右上的缺口；包好的 DC5.5 线和平衡线并排，等一下从后盖右上缺口引到外面（背包里没有放它的地方）。开关这时还在“关”。',
+                 '完成后：插头 2（开关线的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 外侧、贴着框架左墙；开关线另一头的 XT30 公头和电池的三根线一起从顶上右边那条长槽伸到背包外面。开关这时还在“关”。',
                  '先确认开关按在“关”的一侧（和你平时关机时按的同一侧）。',
                  '后盖托在框架后面，里面朝框架，开关在左上。开关线挂着，不要让后盖吊在线上：放在机器人背后的桌面上托住。',
-                 '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞进 DFR1202 左边、框架左墙里面的空位。',
-                 '插头 1：电池的 XT30 母头插到开关线的 XT30 公头上，插到底，横着放在电池顶上靠右。',
-                 '白色平衡插头放在框架右上角，插头头部朝后，正对后盖右上的缺口。',
-                 '包好的 DC5.5 线顺着平衡线放到框架右上角，圆头留在框架后面，盖后盖时从右上缺口出去。',
+                 '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞进 DFR1202 外侧、框架左墙里面的空位。',
+                 '开关线的另一头（XT30 公头）从框架里面往上，顺着电池顶，从顶上那条长槽伸出去。',
              ],
-             checks=['两个 XT30 都插到底，拉一下不掉。', '所有线都在框架里面，没有一根伸出框架后沿。'],
+             checks=['插头 2 插到底，拉一下不掉。', '电池的三根线和开关线都从顶上长槽伸出去，没有一根压在电池顶上或夹在框架后沿。'],
              warnings=['XT30 只能一种方向插进去，插不进就翻过来，不要硬插。'])
 
         step('bv2-cap', 'backpack', '盖上后盖：上面两颗 M2 × 8，两翼两颗 M2 × 6',
@@ -2033,20 +2030,23 @@ def build(ctx):
              screwNotes={'M2 × 8 TAP': '上面两颗：左上和右上，穿过后盖的孔，拧进框架 5 mm 长的凸台。',
                          'M2 × 6 TAP': '两翼两颗：左下和右边中间，穿过后盖的孔，拧进框架两翼里的柱子。'},
              instructions=[
-                 '完成后：后盖盖住整个背面，四颗螺丝拧紧：上面两颗 M2 × 8，两翼两颗 M2 × 6。开关在左上，按键朝后；白色平衡插头就在后盖右上缺口的正里面，从缺口看得见。',
-                 '后盖平推上去贴住框架后沿，开关线顺进框架里面不打折，白色平衡插头留在右上缺口正里面，DC5.5 线从缺口出去。',
-                 '后盖装好后，把包好的 DC5.5 圆头贴着后盖右上用胶布贴住，别让它甩来甩去。',
+                 '完成后：后盖盖住整个背面，四颗螺丝拧紧：上面两颗 M2 × 8，两翼两颗 M2 × 6。开关在左上，按键朝后；顶上的长槽一直开到后盖上沿，四根线都从槽里伸出去，从缺口看得见。',
+                 '后盖平推上去贴住框架后沿，开关线顺进框架里面不打折，伸出顶上的四根线落进后盖上沿的缺口，不被后盖压住。',
                  '两翼两颗用 M2 × 6，拧进两翼的柱子。',
                  '上面两颗用 M2 × 8，拧进高凸台。',
                  '四颗都先带上，再拧紧到后盖贴死。',
              ],
-             checks=['后盖四边都贴住框架，按一下不晃。', '后盖边上没有夹到线。', '用手指从右上缺口能把白色插头勾出来，不用开盖。'],
+             checks=['后盖四边都贴住框架，按一下不晃。', '后盖边上没有夹到线。', '顶上四根线在槽里能轻轻拉动，没有被后盖压住。'],
              warnings=['下面两个孔绝对不能用 M2 × 8：太长，会顶到里面。'])
 
-        step('bv2-plugs', 'backpack', '接上插头 3 和插头 4',
+        step('bv2-plugs', 'backpack', '背包顶上接插头 1，平衡插头和 DC5.5 放在顶上；接上插头 3 和插头 4',
+             add=ctx.keys('bv2_plug1', 'bv2_balance', 'bv2_dc5'),
+             approach={'bv2_plug1': [0, 0, 20], 'bv2_balance': [0, 0, 20], 'bv2_dc5': [0, 0, 20]},
              camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_cap') + pack, direction=(-1.0, 0.8, -0.3), margin=1.3),
              instructions=[
-                 '完成后：插头 3（XT30）插在机器人 J4 的 XT30 公头上，插头 4（MR30）插在 A7Z 供电线的 MR30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
+                 '完成后：插头 1（电池的 XT30 母头插开关线的 XT30 公头）横躺在背包顶上靠后，白色平衡插头和包好的 DC5.5 圆头也躺在顶上靠后；插头 3（XT30）插在机器人 J4 的 XT30 公头上，插头 4（MR30）插在 A7Z 供电线的 MR30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
+                 '插头 1：电池的 XT30 母头插到开关线的 XT30 公头上，插到底，横着放在背包顶上靠后（相机 USB-C 插头的后面，不要放到它下面）。开关线不够长就重新焊一个 XT30 头接长。',
+                 '白色平衡插头和 DC5.5 圆头放在背包顶上靠后，不要压到相机线。',
                  '插头 3 的 XT30 母头插到机器人舵机输入的 XT30 公头上，插到底。',
                  '插头 4 的 MR30 母头插到 A7Z 供电线的 MR30 公头上，插到底。XT30 和 MR30 插不错。',
                  '两个插头塞进背包和身体之间的缝里。',
@@ -2071,14 +2071,14 @@ def build(ctx):
              camera=ctx.cam(ctx.keys('bv2_cap', 'bv2_balance', 'bv2_switch'), direction=(-1.0, -0.6, 0.5), margin=1.6),
              prepare=[e('HTRC B3 平衡充电器（Shawn 已有）', 1, '用它的 3 针（2S）口。')],
              instructions=[
-                 '完成后：开关在“关”，白色平衡插头插在 B3 的 3 针口上，B3 的灯显示充满以后拔下，插头放回后盖右上缺口里面。整个过程不开盖、不拔任何插头。',
+                 '完成后：开关在“关”，白色平衡插头插在 B3 的 3 针口上，B3 的灯显示充满以后拔下，插头放回背包顶上。整个过程不开盖、不拔任何插头。',
                  '先让 A7Z 关机，等 15 秒，再把开关按到“关”。开关开着充不进电：电池会同时给机器人供电。',
                  '机器人放在 B3 旁边，放在不可燃的桌面上。',
-                 '用手指从后盖右上缺口把白色 3 针平衡插头勾出来，插到 B3 的 3 针口上。线不够长就把机器人挪到紧挨着 B3。',
+                 '拿起背包顶上的白色 3 针平衡插头，插到 B3 的 3 针口上。线不够长就把机器人挪到紧挨着 B3。',
                  'B3 插上电源，开始充电。',
-                 '等 B3 的灯显示充满，先拔 B3 电源，再拔下白色插头，放回缺口里面。',
+                 '等 B3 的灯显示充满，先拔 B3 电源，再拔下白色插头，放回背包顶上。',
              ],
-             checks=['充电时开关在“关”。', '充完白色插头放回缺口里面，线没有被后盖夹住。'],
+             checks=['充电时开关在“关”。', '充完白色插头放回背包顶上，线没有被后盖夹住。'],
              warnings=['充电时人不要走开。', '只用 B3 的 3 针口（2S），不要插 4 针口。'])
 
     legend = [

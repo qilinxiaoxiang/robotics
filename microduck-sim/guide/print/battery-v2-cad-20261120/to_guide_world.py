@@ -36,6 +36,7 @@ COPY = {
     'bv2_plug1.stl': [B / 'parts/plug_1-world.stl'],
     'bv2_plug2.stl': [B / 'parts/plug_2-world.stl'],
     'bv2_balance.stl': [B / 'parts/balance_plug-world.stl'],
+    'bv2_dc5.stl': [B / 'parts/DC5_5_plug-world.stl'],
     'rear_frame.stl': [LF / 'rear_frame-world.stl'],
     'rear_lid.stl': [LF / 'rear_lid-world.stl'],
     'xl4015_left.stl': [LF / 'xl4015_top_7V-world.stl'],

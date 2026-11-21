@@ -97,6 +97,11 @@
    "rev": 1,
    "says": "the battery's balance plug is a JST XH-3P housing, 9.9 x 5.75 x 7.8 mm, on the pack's balance lead out of its top face; the HTRC B3 Pro Compact charges a 2S pack through its 3-pin port",
    "source": "JST XH drawing (XHP-3); CURRENT-STATE parts_battery_charging (B3 in hand, 3-pin port); listing B08LZ8L4YD (XH-3P)"
+  },
+  "P-LEADS-OUT": {
+   "rev": 1,
+   "says": "the battery's XT30, balance and DC5.5 leads may simply stick out of the top of the backpack with their plugs outside on top; no tidy exits; plug 1 can sit outside on top as on the robot today; a too-short switch lead is re-soldered with a new XT30 ('无所谓 不行就重新焊一个xt30的头')",
+   "source": "Shawn 2026-11-20 via the coordinator: \"无所谓 不行就重新焊一个xt30的头 你看合适就可以试试 我没见到讲压板位置有变更啊 看着还是很逼仄 电池的充放电线翘在上面就行 不用设置这么规整的出口\""
   }
  },
  "frame": [
@@ -165,13 +170,12 @@
   },
   {
    "id": "F3-lead-bay",
-   "what": "11.9 mm free height between the pack top (z 29.4 + 0.3 play) and the roof (z 41.6), over the whole column",
+   "what": "free height between the pack top (z 29.4 + 0.3 play) and the roof (z 41.6): the switch body on the left, the three battery leads rising to the F16 slot on the right",
    "problems": [
-    "the pack leads (XT30, DC5.5, balance) exit the middle of its top face",
-    "the switch body (11.5) lies over the pack's left part",
-    "plug 1 and the parked balance plug sit on the right"
+    "the pack leads exit the middle of its top face",
+    "the switch body (11.5) lies over the pack's left part"
    ],
-   "purpose": "room for the switch body, plug 1, the balance plug and the bent leads without pressing the pack",
+   "purpose": "room for the switch body and the leads bending up to the slot without pressing the pack",
    "premises": [
     "P-BAT",
     "P-SWITCH",
@@ -179,7 +183,7 @@
     "P-ENV"
    ],
    "simpler": "a lower roof would crush the switch and leads; a higher roof breaks z 43",
-   "validation": "switch, plug 1 and balance plug envelope overlap 0 (checks.py); top stops clear of the lead exit",
+   "validation": "switch envelope overlap 0 (checks.py); top stops clear of the lead exit",
    "change_when": "the pack or its lead exit changes"
   },
   {
@@ -215,7 +219,7 @@
   },
   {
    "id": "F5-dfr-rib",
-   "what": "rib thickened to y 13.2 from z -10.4 (3.1 mm above the pad edge, clear of the solder joints) to z 14.5",
+   "what": "rib thickened to y 13.2 from 3.1 mm above the DFR1202's pad edge (z -6.4) to z 18.5",
    "problems": [
     "the DFR1202 needs a flat face to take its foam tape",
     "the tape and the rib must stay off the soldered pads and their joints"
@@ -383,6 +387,39 @@
    "simpler": "a closed hole needs the plugs threaded through; turning the board pad edge up puts the leads where the DC5.5 and the switch leads are and leaves the plugs 3 and 4 a longer path back down",
    "validation": "DFR1202 lead envelope overlap 0 with frame and cap; insertion sweep of the wired board; wall check",
    "change_when": "the DFR1202 or the plug route moves"
+  },
+  {
+   "id": "F16-lead-slot-roof",
+   "what": "slot through the roof x -73.85..-63, y -24..-4.8, open to the back, 0.6 mm chamfer on its top edges",
+   "purpose": "the three battery leads go up out of the box behind the camera's USB-C plug (x >= -61.1, z >= 48.8) and away from the switch wings (y >= -2.45)",
+   "validation": "gate pairs: plug parking envelopes clear of the camera USB-C plug and the head; wall check >= 1.2 with the rim",
+   "problems": [
+    "the battery's three leads (XT30, white balance, DC5.5) and their plugs had no room inside: the DC5.5 had no place at all and plug 1 and the balance plug filled the lead bay",
+    "Shawn: the leads may stick out of the top"
+   ],
+   "premises": [
+    "P-LEADS-OUT",
+    "P-BAT",
+    "P-HARNESS",
+    "P-ENV"
+   ],
+   "simpler": "a notch per plug (M2) leaves the DC5.5 without a place; a hole in the roof needs the plugs threaded through; the slot is open to the back so the leads drop in before the cap goes on",
+   "change_when": "the pack's lead exit, the camera's USB-C plug or the flight harness moves"
+  },
+  {
+   "id": "F16-lead-slot-rim",
+   "what": "roof thickened to 2.4 mm for 2 mm around the lead slot (z 40.6..41.6 inside)",
+   "problems": [
+    "a chamfer on the 1.4 mm roof leaves knife edges under 1.2 mm (wall check, 6 regions with 0.8 mm)"
+   ],
+   "purpose": "the chamfered slot edge keeps 1.8 mm of wall",
+   "premises": [
+    "P-PRINT",
+    "P-ROBUST"
+   ],
+   "simpler": "no chamfer chafes the leads; a thicker roof everywhere costs the switch's 11.5 mm",
+   "validation": "wall check frame 0 regions; switch and battery overlap 0",
+   "change_when": "the slot moves"
   }
  ],
  "cap": [
@@ -482,20 +519,22 @@
    "change_when": "the switch is replaced"
   },
   {
-   "id": "F14-balance-notch",
-   "what": "open-top notch 12 (y -25.5..-13.5) x 9 (z 34..43) through the cap",
+   "id": "F16-lead-slot-cap",
+   "what": "open-top notch through the cap's top edge y -24..-4.8, z 37..43, in line with the roof slot",
+   "purpose": "the slot continues through the cap so the cap goes on over the standing leads",
+   "validation": "cap overlap 0; 2.5 mm of cap to the high-right screw hole; 1.0 mm to the switch panel pad",
    "problems": [
-    "the pack charges through its white 3-pin balance plug on the B3 without opening the backpack"
+    "the battery's three leads (XT30, white balance, DC5.5) and their plugs had no room inside: the DC5.5 had no place at all and plug 1 and the balance plug filled the lead bay",
+    "Shawn: the leads may stick out of the top"
    ],
-   "purpose": "the balance lead leaves the box here and the plug rests in it, outside, ready for the B3",
    "premises": [
-    "P-MIN",
-    "P-XH",
-    "P-HARNESS"
+    "P-LEADS-OUT",
+    "P-BAT",
+    "P-HARNESS",
+    "P-ENV"
    ],
-   "simpler": "a closed hole would need the plug threaded through before the cap goes on; open-top lets the lead drop in after",
-   "validation": "XH-3P (9.9 x 5.75) passes; 1.75 mm of cap to the high-right screw hole; notch z >= 34 above the flight harness",
-   "change_when": "the pack's balance lead or the charger changes"
+   "simpler": "a notch per plug (M2) leaves the DC5.5 without a place; a hole in the roof needs the plugs threaded through; the slot is open to the back so the leads drop in before the cap goes on",
+   "change_when": "the pack's lead exit, the camera's USB-C plug or the flight harness moves"
   }
  ],
  "removed": {
@@ -506,14 +545,14 @@
   "F7-button-hole": "16.3 mm hole for the PV6 LED button: the robot keeps its Swann 39 rocker (rev M); F13 takes its place in the cap's upper left.",
   "F8-pad-pockets": "floor pockets for the Keystone 615 contact pads: no dock charging now (deferred with BatteryDock-B1); the floor goes 2.1 -> 1.4.",
   "F8-cap-pad-pins": "cap pins locating the pad tabs: no pads (rev M).",
-  "F5-dfr-ledge": "ledge under the DFR1202 (z -15..-13.6): it sat under the pad edge, on the soldered joints and across the leads, so the wired board could not go in (Shawn 2026-11-20 '降压板这样肯定装不上的 现在上面焊着线呢'). The board's weight is on its tape; the leads hang free."
+  "F5-dfr-ledge": "ledge under the DFR1202 (z -15..-13.6): it sat under the pad edge, on the soldered joints and across the leads, so the wired board could not go in (Shawn 2026-11-20 '降压板这样肯定装不上的 现在上面焊着线呢'). The board's weight is on its tape; the leads hang free.",
+  "F14-balance-notch": "open-top notch 12 x 9 at the cap's upper right for the balance plug: in M3 all three battery leads leave through the wider F16 slot and their plugs sit outside on top (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\")."
  },
  "no_printed_feature": {
-  "XT30 plug 1": "the battery's XT30 into the switch lead's plug 1, lying across y in the lead bay's right part (envelope checked)",
-  "DC5.5 lead": "the pack's DC5.5 lead stays capped with tape and leaves through the balance notch beside the balance lead; the plug lies taped on the cap's upper right outside: no inside place holds its 25 mm boot and barrel with the lead's turn (free-room search 2026-11-20: 0 placements with a 5 mm tail)",
   "swap leads": "servo XT30 and A7Z MR30 leave through F10 at the lower left, as rev B and today",
   "XT30 plug 2": "the switch lead's female XT30 on the DFR1202 feed lead's male, mated pair standing upright in the left wing outboard of the DFR1202 (x -66..-55, y 23..28.6, z -11..16, envelope from a free-room box search; insertion from the back checked under the cap-high-left boss); wiring only",
-  "DFR1202 leads": "the three soldered leads hang straight down from the pad edge into the corridor and leave through F15/F10; no tie points"
+  "DFR1202 leads": "the three soldered leads hang straight down from the pad edge into the corridor and leave through F15/F10; no tie points",
+  "battery plugs outside": "plug 1 (XT30 pair), the balance plug and the DC5.5 plug lie on top of the backpack, outside, behind the camera's USB-C plug; no printed holder (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\")"
  },
  "removed_premises": {
   "P-POLOLU": "Pololu 2813 Big Pushbutton Power Switch HP, 0.8 x 1.0 x 0.16 in (20.3 x 25.4 x 4.2 mm with parts)",
