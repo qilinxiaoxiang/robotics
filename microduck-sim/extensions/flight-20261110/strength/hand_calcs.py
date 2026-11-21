@@ -20,7 +20,7 @@ EX, EY, EZ = np.eye(3)
 BJ = json.loads((BUILD / "build.json").read_text())
 batt_c = np.array([Pm.BATT["x0"] + Pm.BATT["size"][0] / 2, Pm.BATT["y0"] + Pm.BATT["size"][1] / 2,
                    Pm.TRAY["deck_z"][1] + Pm.BATT["size"][2] / 2])
-nac_c = 0.5 * (np.array(BJ["nacelle_inner_L"]["centroid"]) + np.array(BJ["nacelle_outer_L"]["centroid"]))
+nac_c = np.array(BJ["nacelle_inner_L"]["centroid"])          # one printed half since 2026-11-21 (D2)
 tray_c = np.array(BJ["tray_L"]["centroid"])
 FAN_F, FAN_R = fan_centre("front"), fan_centre("rear")
 # fan masses at their own centre (45 mm down each axis, mass_budget.json); thrust acts at the collar (FAN_F / FAN_R)

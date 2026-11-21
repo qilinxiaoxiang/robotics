@@ -200,8 +200,12 @@ VARIANTS = {"arm_root_wedge": (_WEDGE, _GATE_CASES), "wedge_slot_corner": (_WEDG
 
 
 def main():
-    cfg = dict(wing=wing_model(), nacelle_inner=nacelle_inner_model(), nacelle_outer_preload=nacelle_outer_preload_model(),
+    cfg = dict(wing=wing_model(), nacelle_inner=nacelle_inner_model(),   # outer clamp half deleted 2026-11-21 (D2)
                fc_bracket=fc_bracket_model())
+    # the two cases that load the left arm root, for a quick before/after of a cut there (2026-11-21 camera plug)
+    cfg["wing_left_root"] = dict(json.loads(json.dumps(cfg["wing"])))
+    cfg["wing_left_root"]["cases"] = {k: v for k, v in cfg["wing"]["cases"].items()
+                                      if k in ("handling_lift_by_nacelle", "thrust_1.5x_on_ground")}
     for name, (boxes, cases) in VARIANTS.items():
         cfg[f"wing_{name}"] = variant_model(cfg["wing"], name, boxes, cases)
     # bore loads: uniform traction = resultant / bore area (computed on the mini from the selected facets)

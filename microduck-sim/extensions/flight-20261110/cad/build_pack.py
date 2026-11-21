@@ -188,8 +188,8 @@ def wing_plate():
         y0, y1 = sorted((s * win["y"][0], s * win["y"][1]))
         cuts.append(L.box((xb - 1, y0, win["z"][0]), (xf + 1, y1, win["z"][1])))
         if s > 0:                     # the camera USB cable runs on the left only
-            cn = W["cam_notch"]
-            cuts.append(L.box((cn["x"][0], cn["y"][0], cn["z"][0]), (cn["x"][1], cn["y"][1], cn["z"][1])))
+            for cn in (W["cam_notch"], W["cam_cable"]):
+                cuts.append(L.box((cn["x"][0], cn["y"][0], cn["z"][0]), (cn["x"][1], cn["y"][1], cn["z"][1])))
         gw = W["gusset_window"]
         for (g0, g1) in W["gussets"]:
             y0, y1 = sorted((s * (g0 - 1), s * (g1 + 1)))

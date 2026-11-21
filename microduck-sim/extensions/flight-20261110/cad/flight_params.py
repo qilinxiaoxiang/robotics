@@ -278,7 +278,13 @@ WING = dict(
     # existing camera USB cable (guide cable cam-usb, r 2.0, passes (-46, 39.5, 50.5) -> (-52.5, 30, 52)): notch in the
     # arm web's inboard top corner, open to the inboard side (nothing at |y| < 37.9 above the transition top z 42.5), so
     # the fitted cable is laid in sideways; 1 mm round the drawn tube
-    cam_notch=dict(x=(-51.0, -44.9), y=(37.8, 43.0), z=(47.0, 54.0)),
+    # 2026-11-21 saddle V5 (Shawn "按 A 做"): the camera cable now ends in a rigid USB-A plug on the saddle shelf,
+    # x -61.1..-45.2, y 12.1..42.0, z 47.0..55.5, and its cable (r 2.0) leaves the plug's +y end at (-53.15, 42, 51.25)
+    # and bends forward on R 5 through the web to (-45, 44, 53) (saddle session keep-out: plug box plus x -55.5..-38,
+    # y 37.5..51.5, z 49..55.5). Two cuts, 1 mm round the plug and cable sides, 0.5 under the top flange (z 56): the
+    # cable cut starts at z 48 so the third tray screw's head (y 46, z 43.1..46.9) keeps its full seat on the web
+    cam_notch=dict(x=(-62.1, -44.0), y=(37.0, 43.0), z=(46.0, 56.0)),
+    cam_cable=dict(x=(-56.5, -44.0), y=(37.0, 52.5), z=(48.0, 56.0)),
     centre_step=dict(y=16.1, z=26.0, y_low=19.8),   # edge on the upper post holes' centre line (2026-11-21: at 17.0 it left a 0.3 mm crescent at the hole on the bed face)              # recessed to x_recess: |y| > 17 above z 26 (shell top lip), |y| > 19.8 above z 9 (side lip)
     # Cross harness (left fans' 6 x 16 AWG + left battery pair): the slot along the wing plate between the backpack
     # front (x -50.5) and the shell lip / saddle (x -46.1 / -46.5) is 3.8 x 11.5 mm = 44 mm2 for a ~61 mm2 bundle, so the

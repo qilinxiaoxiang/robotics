@@ -19,7 +19,7 @@ OUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(CAD))
 G = 9.81
 
-PARTS = ["wing_plate", "tray_L", "nacelle_inner_L", "nacelle_outer_L", "fc_bracket"]
+PARTS = ["wing_plate", "tray_L", "nacelle_inner_L", "fc_bracket"]   # outer clamp half deleted 2026-11-21 (D2)
 
 
 def snapshot():
@@ -88,7 +88,7 @@ def mb_pos(name):
 FAN_G = MBR["fan FL"]["g"]                       # 77 g seller figure (CURRENT-STATE parts_flight_pack)
 FAN_MASS_F, FAN_MASS_R = mb_pos("fan FL"), mb_pos("fan RL")    # fan mass centre, 45 mm down each axis
 BATT_G = Pm.BATT["mass_g"]
-SIDE = dict(fan_g=FAN_G, nacelle_g=MBR["nacelle_inner_L"]["g"] + MBR["nacelle_outer_L"]["g"], tray_g=MBR["tray_L"]["g"],
+SIDE = dict(fan_g=FAN_G, nacelle_g=MBR["nacelle_inner_L"]["g"], tray_g=MBR["tray_L"]["g"],
             batt_g=BATT_G, straps_leads_g=4.0 + 15.0)
 SIDE["total_g"] = 2 * FAN_G + SIDE["nacelle_g"] + SIDE["tray_g"] + BATT_G + SIDE["straps_leads_g"]
 PACK_G = round(sum(r["g"] for r in MB["cases"][MB_CASE]), 1)                      # 967.2 g
