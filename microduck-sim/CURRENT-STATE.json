@@ -239,8 +239,15 @@
     "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with the 1.47 A current limit; the limit training and the runtime sim apply (the current term binds at 7.6 V)",
     "mjcf_forcerange_nm": 0.96,
     "mjcf_forcerange_note": "not in force under BAM; do not plan with it",
-    "static_single_leg_hip_roll_no_pack": {"nm": 0.196, "pct_of_sim_limit": 36},
-    "static_single_leg_hip_roll_v7_pack": {"nm": 0.409, "pct_of_sim_limit": 76, "case": "v7 CAD, ARESWEI_HDS001 fans 77 g, total 1951 g"},
+    "static_single_leg_hip_roll_no_pack": {
+     "nm": 0.196,
+     "pct_of_sim_limit": 36
+    },
+    "static_single_leg_hip_roll_v7_pack": {
+     "nm": 0.409,
+     "pct_of_sim_limit": 76,
+     "case": "v7 CAD, ARESWEI_HDS001 fans 77 g, total 1951 g"
+    },
     "real_servo_current_limit": "not read on the robot (EEPROM Current Limit, address 38, leg servos)"
    },
    "meaning": "Torque limit on the leg joints that planning with the flight pack must use, and how much of it static single-leg support takes. One source for the leg torque margin.",
@@ -1402,6 +1409,18 @@
    "measure": "the probe reads both files",
    "probe": "~/.venvs/microduck-dyn/bin/python guide/firmware/mac/robot_state_check.py --probe sensor_and_zero_offsets_in_code",
    "max_age_days": 30
+  },
+  "camera_delay_vs_brain_log_s": {
+   "value": 0.0,
+   "meaning": "Head camera (U20CAM through a7z_cam.py, 10 frames/s published): a frame shows the joints and gravity that the walk_wired log holds at the frame's ARRIVAL time, +-0.02 s. a7z_cam.py stamps frames arrival minus an assumed 0.10 s (LATENCY_S), so every consumer that looks the state up at that stamp uses a state 0.10 s too old. On the robot today (2026-11-21) the installed code still does that; the staged approach runtime (guide/firmware/approach-stage-20261121, approach.CAM_LATENCY_S = 0.0) corrects it and is not installed yet.",
+   "verified_at": "2026-11-21",
+   "source": "replay of the 2026-11-06 robot traces seepick_1106d/f/h/i with their brain logs (174 sightings): the floor points of a still ball were re-projected with the state at shifted times and put in one fixed frame by leg odometry. Scatter is least 0.09-0.12 s later than the 0.10 stamp in all 10 segments where the body moved (7 walking bursts, 1 turn, 2 pick bends); walking bursts 4.5 mm -> 1.5 mm, standing with a turning body 19.0 mm -> 4.8 mm. Data: guide/firmware/approach-stage-20261121/sim-results-20261121/replay-20261106.json (replay_sightings.py beside the runtime).",
+   "measure": "on the robot: cam_latency.py run NAME (head sweep over a still ball, 40 s), then cam_latency.py fit on the Mac; in the approach stage's mac folder",
+   "limits": "ranges 0.10-0.24 m only, little real stepping in the data, and the value is relative to the log's own row stamps, not an absolute camera latency; to be confirmed by cam_latency.py on the robot",
+   "consumers": [
+    "approach-stage-20261121 approach.py CAM_LATENCY_S (ShmCamera.latest)",
+    "ball_fuse.SIG_T"
+   ]
   }
  },
  "sim_real_condition": "The as-built suite's 'real' cases take every sensor and supply flag from these facts through robot_state_check.py --print-sim-args (--volt from servo_rail_v, IMU hold only if imu_rate_hz < 49, read drops only if servo_read_drop_fraction > 0, extra sensor delay only if imu_added_delay_ms > 0). Cases with harsher settings are 'stress' cases: report them, never accept or reject a policy on them."
