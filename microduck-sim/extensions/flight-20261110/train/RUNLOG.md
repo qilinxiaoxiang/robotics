@@ -2797,3 +2797,16 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   because its probes were never run (ranking fault). No chosen.json.
 - Contract: attempt 1 fail, status approved, 1 of 2 attempts used, nothing running. Hand-back to 飞行扩展推进计划.
   Evidence train/out/b2f_fit/.
+
+## 2026-11-21 10:59 to 11:18 B2F closed by route review (kill); B2R step 0 gate passed, robot run waiting (Fable)
+
+- B2F: 790 settings, none meets every band of the 2026-10-15 probe; closed after 1 of 2 attempts by a route review,
+  decision kill. The friction question moves to sub-task 2 of SESSION-TASKS.md (a probe on the current robot carrying
+  the pack). B2H does not run. Commits 4ae44d2e, 3109b06e.
+- B2R step 0 (train/b2r_gate.sh, deploy_policy.py payload gate, Mac mini): first run 11:03 failed without a verdict
+  (open-loop stand second tipped both sets backward at 0.54 s; judge crashed on a missing distance); fixed in
+  microduck_rl 198f0ffb. PASSED at 11:13 and again at 11:18 on the MacBook's code hash 1e03df32489a.
+- train/ckpt/b2d_250 with the full pack stood in all 5 real cases (max tilt 8.2 to 12.8 deg, 0.45 to 1.23 m, 15 to 55
+  action jumps in 17 s); the deployed set with the same pack fell forward in all 5 at 1.10 to 1.56 s. The reference
+  fell everywhere, so the gate shows "does not fall", nothing about calm. Commit fa563c81.
+- Not done: no robot run. Waiting on Shawn building the pack; then one robot session (sheet train/SHEET-B2R.html).

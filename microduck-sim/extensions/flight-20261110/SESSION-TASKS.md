@@ -17,7 +17,7 @@ Shawn, 2026-11-20 14:41: "先不开，我们要先做一个能用背包走路和
 
 ### 1. Robot trial of last night's save with the pack (stage B2R)
 - Goal: with the pack fitted and the fans unpowered, does `train/ckpt/b2d_250` stand and walk on the robot.
-- State 2026-11-21: stage written (proposed), fresh-context review running in the main session, sheet due to Shawn by 13:00. Needs his approval, the pack fitted, and about 40 minutes of him at the robot.
+- State 2026-11-21 11:18: approved by Shawn ("嗯，可以把它拼起来，然后装到真机上看看，这个没问题。"); step 0, the deploy script's with-pack simulation gate, passed at 11:13 and 11:18 (b2d_250 stood in 5 of 5 real cases, the deployed set fell in 5 of 5; calm not shown). No robot run yet: waiting for the pack to be built and about 40 minutes of him at the robot. The save reaches the robot only through `deploy_policy.py deploy ... --payload-manifest ... --slots walk61,stand61`.
 - Done when: the stage has a judged attempt with the robot logs copied to the Mac, the deployed set is restored and read back, and the overview's first gap row says what the robot did.
 
 ### 2. Measure the real servos under the pack and make the simulation match (replaces B2F and B2H)
@@ -36,7 +36,7 @@ Shawn, 2026-11-20 14:41: "先不开，我们要先做一个能用背包走路和
 
 ## Timeline proposed 2026-11-21 10:30 (sent to Shawn in the planning session; not yet confirmed by him)
 
-Shawn, 2026-11-21, on fitting the pack for the robot trial: "嗯，可以把它拼起来，然后装到真机上看看，这个没问题。" The sheet's hand-copy item still needs his explicit yes.
+Shawn, 2026-11-21, on fitting the pack for the robot trial: "嗯，可以把它拼起来，然后装到真机上看看，这个没问题。" The hand copy was removed from the sheet on his objection the same day; the save goes through the deploy script's payload gate, which passed at 11:18.
 
 - 11-21: Shawn builds the pack (`guide/dist/FLIGHT-PACK-BUILD.html`) and fits it. The trial is at full pack weight only, both batteries in and unplugged (the save was trained at full weight only; B2R review finding 4). The routed wiring is 66 g; without it the pack is about 925 g against 955 g simulated and 991 g in the mass budget, so the planning session's judgment is that the soldering and wiring steps may follow the trial if they would push it past today. Sub-task 1 runs in one robot session (sheet `train/SHEET-B2R.html`). The with-pack servo probe is not in that session: `stance_switch.py` cannot run on the A7Z without a code change, and the probe gets its own sheet under sub-task 2. The sub-task 3 training sheet goes to Shawn the same evening, with the day's robot numbers as its anchors; the run goes overnight on Kaggle.
 - 11-22 onward: one round a day (overnight run, morning score, about 30 minutes of Shawn at the robot). Sub-task 2 runs beside it on the Mac mini, one day at most; if the simulation does not match the new probe logs it is dropped and calm is judged on the robot only.
@@ -44,7 +44,7 @@ Shawn, 2026-11-21, on fitting the pack for the robot trial: "嗯，可以把它�
 - 11-27: cut-off. Without such a walker by this date, take-off is out for this trip and Shawn is told that day.
 - 12-03: last robot day (proposed); 12-05 flight.
 - Hardware for sub-task 4 that needs no walker (fan and ESC wiring, a bench thrust measurement of the four fans on a scale) can be done by Shawn any day; no thrust training before the walker passes.
-- The friction fit started 09:36 on the Mac mini (stage B2F) is left to end by its own 90-minute clock. No second attempt and no B2H today; its chosen setting, if any, is a candidate that sub-task 2 checks against the new with-pack probe logs.
+- The friction fit (stage B2F) ended 10:59 with no setting that fits (790 settings); B2F is closed by a route review in the contract, and B2H does not run. The friction question moves to sub-task 2.
 
 Open design points, named for the sessions that meet them:
 - Leg torque is the tightest margin: static single-leg hip-roll torque with the pack is 0.41 N m of the 0.538 N m limit the training environment clamps at, 76 %. The one source is the `leg_torque_limit` fact in `../../CURRENT-STATE.json` (2026-11-21; `leg_load.py` now divides by that limit, the 43 % it used to print came from the MJCF force range, which is not in force). The real servos' own current limit has not been read. In simulation the with-pack walkers reach that clamp while walking (RUNLOG: p99 0.538 N m, 0.6 % to 40 % of steps at 95 % or more, by round). Sub-task 1's step 2 reads servo voltage and load with the deployed model standing under the pack before the new model is loaded.
