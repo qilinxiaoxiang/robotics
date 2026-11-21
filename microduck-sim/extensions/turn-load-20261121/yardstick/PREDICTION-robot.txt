@@ -1,0 +1,21 @@
+Prediction for the robot test of the two saves the sim does not reject, written 2026-11-21 18:55 EST, before the robot is on.
+
+Test: charger pack as today, seqtest.py (2.5 s left turn, then right turn at vtheta -0.5), heading from the gyro about gravity.
+Same-day reference, walk61 on the robot today: right turn 38 to 44 deg and then no more gain (HANDOFF.md lines 22-23).
+
+Sim under the fitted stand-in load, right turn in 6 s: walk61 46.8, t3bt_a 77.8, t3btwist-b 77.1. On six lever settings the sim read
+6 to 14 deg above the robot.
+
+If the real resistance behaves like the stand-in (a twist that grows with the angle turned):
+  t3bt_a      right turn 55 to 70 deg in 6 s
+  t3btwist-b  right turn 55 to 70 deg in 6 s
+If it does not (the stall has another cause): about 40 deg for both, the same as walk61.
+Neither save is predicted to reach the 120 deg goal.
+
+Walking 3 s at 0.25 m/s: both walk without a fall. t3bt_a did on 2026-10-31 (robot-runs-20261030-t1/t3bt/README.md), with 3.33 action
+jumps per s against walk61's 2.01; t3btwist-b has never been on the robot and is tested hand-guarded first.
+
+What each outcome decides:
+  55 deg or more on either save: the stand-in points the right way; the next training stage builds on that save's recipe with a load ramp.
+  about 40 deg on both: the stand-in is wrong; no further training against it, the cause is found on the robot first.
+  a fall or tilt stop in the first three tests of a save: that save comes off, walk61 goes back on.
