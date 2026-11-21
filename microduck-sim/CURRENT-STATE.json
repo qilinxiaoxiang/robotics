@@ -233,6 +233,25 @@
     "sim_suite.sh via --print-sim-args (--volt)"
    ]
   },
+  "leg_torque_limit": {
+   "value": {
+    "sim_limit_nm": 0.538,
+    "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with the 1.47 A current limit; the limit training and the runtime sim apply (the current term binds at 7.6 V)",
+    "mjcf_forcerange_nm": 0.96,
+    "mjcf_forcerange_note": "not in force under BAM; do not plan with it",
+    "static_single_leg_hip_roll_no_pack": {"nm": 0.196, "pct_of_sim_limit": 36},
+    "static_single_leg_hip_roll_v7_pack": {"nm": 0.409, "pct_of_sim_limit": 76, "case": "v7 CAD, ARESWEI_HDS001 fans 77 g, total 1951 g"},
+    "real_servo_current_limit": "not read on the robot (EEPROM Current Limit, address 38, leg servos)"
+   },
+   "meaning": "Torque limit on the leg joints that planning with the flight pack must use, and how much of it static single-leg support takes. One source for the leg torque margin.",
+   "verified_at": "2026-11-21",
+   "source": "extensions/flight-20261110/leg_load.py rerun 2026-11-21 (leg_load.json, limit from the BAM model as in microduck_rl/cmu/whole/dynamics/evaluate.py, vin from servo_rail_v); MJCF forcerange from microduck_rl/cmu/model/scenes/scene_battery-20261104.xml",
+   "measure": "rerun extensions/flight-20261110/leg_load.py; read EEPROM address 38 of the leg servos on the robot",
+   "max_age_days": 30,
+   "consumers": [
+    "extensions/flight-20261110 leg torque margin (TRAIN-CONTRACT.json, SESSION-TASKS.md, train/overview.json)"
+   ]
+  },
   "a7z_imu_bus": {
    "value": "BNO085 at 0x4A on A7Z i2c-7 (TWI7, header pin 3 SDA blue, pin 5 SCL yellow), TWI7 in engine mode via /boot/dtbo/zz-duck-twi7-engine.dtbo, listed by u-boot-update after sun60iw2p1-twi7.dtbo; imu_read.py 7 reads it; after an A7Z reboot (2026-10-29) it answered 0x4A but sent no SHTP packets until the A7Z was unplugged for 5 s (a reboot keeps the 3.3 V on pin 1), then read 9.79 m/s2",
    "meaning": "How the A7Z reaches the IMU. In drv mode (twi_drv_used = 1, set by Radxa's sun60iw2p1-twi7.dtbo) TWI7 wedges after boot, after zero-length writes and after reads that hit the IMU while it resets, until the driver is rebound. The engine overlay must load after Radxa's twi7 overlay; u-boot-update (run by rsetup on every overlay change) orders /boot/dtbo alphabetically, hence the zz- name.",
