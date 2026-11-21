@@ -35,7 +35,14 @@ from stand_pose import STAND_POSE  # noqa: E402
 FP = None
 try:
     import flight_params as FP  # noqa: E402  (needs cad-practice/print_fit)
-except Exception:
+except Exception as _e:
+    # 2026-11-20: the Mac mini mirror had no cad-practice, this import failed without a word and a whole batch ran on
+    # the fallback fan geometry below (lip 63 mm against the CAD's 58.4 mm). The fallback now has to be asked for.
+    import os as _os
+    if _os.environ.get("FLIGHT_SIM_FALLBACK_GEOMETRY") != "1":
+        raise SystemExit(f"sim/flight.py: cannot import cad/flight_params.py ({_e!r}). Put ~/code/robotics/cad-practice beside "
+                         "microduck-sim, or set FLIGHT_SIM_FALLBACK_GEOMETRY=1 to run on the 2026-11-10 fallback fan geometry on purpose.")
+    print("[flight] WARNING: 2026-11-10 fallback fan geometry in use (FLIGHT_SIM_FALLBACK_GEOMETRY=1)", file=sys.stderr, flush=True)
     FP = None
 
 STATE = json.loads((SIMROOT / "CURRENT-STATE.json").read_text())["facts"]
