@@ -1273,19 +1273,80 @@
     "plan": "output/microduck-fetch-20261103/PLAN.md",
     "briefs": "microduck_rl/cmu/planning/fetch-20261103/index.html",
     "discord_announcement": "sent 2026-11-03 in 16-831 · Microduck #general",
-    "claims_discord": {
-     "A": "Ryan (Shawn 2026-11-06: 'Ryne做A'); denis.manzi had claimed A in Discord 11/03, his new task not recorded",
-     "B": "DavidWang (11/04: 'i can choose task B')",
-     "C": "unassigned after Ryan moved to A",
-     "D": "Michael L. (11/04: 'I'll work on task D'; GitHub assignee linok-bc)",
-     "E": "nobody claimed in Discord"
+    "people": {
+     "Denis Manzi": "Discord mziid11, GitHub manzidenis (collaborator)",
+     "Michael Lin": "Discord barley.field, GitHub linok-bc (collaborator)",
+     "Ryan Ding": "Discord crackhegg, GitHub CrackHegg (not a collaborator)",
+     "David Wang (嘉程)": "Discord davidwang_44931, GitHub wjcdavid (collaborator)"
     },
-    "github_assignees_lag": "Only D has a GitHub assignee; A-C claims exist only in Discord"
+    "assignment_20261113": {
+     "source": "Meeting notes posted by the MicroDuck Assistant bot for Shawn in #general, 2026-11-13 22:40 UTC (messages 1570931454244950218, 1570931464839766100, 1570931476583944325). David missed the meeting.",
+     "rule": "No need to wait for Friday: whenever a part is ready it is deployed on the real duck.",
+     "approach": {
+      "owner": "Denis Manzi",
+      "what": "Find the ball and walk to it.",
+      "points": [
+       "Vision first: build on David's vision work or start from a mature detector (YOLOv5, YOLO-World); David's work must not block it.",
+       "Step 1, walking with the head constrained: walk61 ignores the head. During approach the ball must stay in view, so head motion is limited, more strictly the closer the duck gets. Train a policy that still walks forward steadily toward the ball with the head constrained (how far down it looks).",
+       "Step 2, closed loop: today's walk is look once then walk. Refresh the ball position several times a second so the duck follows a ball that moves."
+      ]
+     },
+     "pickup_and_rise": {
+      "owner": "Michael Lin",
+      "points": [
+       "Distance and angle: step forward or back and adjust heading until the pose suits a grab.",
+       "Robustness and beak closing speed: the pick should work over a wide distance range (5-7 cm needs very precise docking, 5-10 better, 5-15 best); test fast against slow closing.",
+       "Recovery after a miss: find the ball again quickly (current idea: turn 90 degrees, look near and far, turn again)."
+      ]
+     },
+     "voice": {
+      "owner": "Ryan Ding",
+      "points": [
+       "Recognition in quiet and noisy rooms; more collected or generated data; after the name call accept commands for a while and listen only toward the caller.",
+       "Understanding: keyword matching to start (fetch + orange starts, stop stops); an LLM call is fine."
+      ]
+     },
+     "sim_to_real": {
+      "owner": "Shawn",
+      "points": [
+       "Keep the effort of moving each teammate's policy from sim to the real duck small; policies must tolerate the remaining gap (play from loose or tight screws and from head parts)."
+      ]
+     },
+     "vision": {
+      "owner": "David Wang",
+      "points": [
+       "Claimed issue 3 [Fetch B] on GitHub 2026-11-08; the 11-13 notes treat his part as the vision work the approach can build on."
+      ]
+     }
+    },
+    "github_claims": {
+     "A #2": "CrackHegg (comment 2026-11-13: 'will claim this one')",
+     "B #3": "wjcdavid (comment 2026-11-08: 'I will claim task B')",
+     "C #4": "no claim; the head-constrained walking of the 11-13 approach assignment is this issue's content",
+     "D #5": "linok-bc (assignee; comment 2026-11-06, branch pick-and-rise)",
+     "E #6": "no claim"
+    },
+    "progress_20261121": {
+     "Denis Manzi (approach)": "No commit, branch, fork, pull request or issue comment in qilinxiaoxiang/microduck_rl; nothing delivered that the repository shows.",
+     "David Wang (vision)": "Fork wjcdavid/Microduck-RL, branch codex/david-vision-deployment, 2 commits on 2026-11-17 (YOLO-World three-model deployment, download and export scripts, tests, cmu/mac/vision-worldm-20261117/README.md); not merged into the team repo, no pull request, not on the robot.",
+     "Michael Lin (pickup)": "28 commits since 2026-11-01 on origin/pick-and-rise, newest 2026-11-21. Split pick in sim: dock (4-50 cm, +-90 deg) + nudge + sighted kneel-rise, full chain 0.81 held in two attempts at servo-noise level SN1. First robot test of the dock button 2026-11-20: 3 runs, 0 docks, 1 fall; cause recorded as the camera hand-off in seepick.py / ball_detect.py (the dock commander was told 'ball not visible' almost throughout), cmu/kneel/DOCK-ROBOT-TEST-20261120.md; runtime fixes pushed 2026-11-21, not yet retested on the robot.",
+     "Ryan Ding (voice)": "Claimed issue 2 on 2026-11-13; no commits in the team repo.",
+     "overlap": "Michael's dock already covers the last 0.5 m of the approach (its commander walks to the ball from 4-50 cm). What nobody has delivered is the far approach: from where the ball is first seen to within 0.5 m, closed loop."
+    },
+    "takeover_20261121": "Shawn 2026-11-21: 'Dennis那边做approach明显可能有做不完的情况 ... 我们看能不能接手做。' Shawn's session is assessing a takeover of the approach; Denis has not been told and the issues are unchanged."
    },
-   "meaning": "Fetch goal split into five team work packages published as GitHub Issues; teammates claim or transfer them.",
-   "verified_at": "2026-11-06",
-   "source": "gh issue list -R qilinxiaoxiang/microduck_rl (live readback 2026-11-06); Discord 16-831 · Microduck #general read in Shawn's Chrome 2026-11-06",
-   "measure": "gh issue list -R qilinxiaoxiang/microduck_rl --state all --json number,title,state,assignees"
+   "meaning": "Fetch goal split into team work packages; who owns which part, the points each owner was given, and what each has delivered.",
+   "verified_at": "2026-11-21",
+   "source": "gh issue list and gh issue view --comments for issues 2-6, gh api collaborators, forks and compare, git log of origin branches (all read 2026-11-21); Discord 16-831 · Microduck #general read through the bot 2026-11-21 (last 100 messages, 2026-10-24 to 2026-11-20)",
+   "measure": "gh issue list -R qilinxiaoxiang/microduck_rl --state all --json number,title,state,assignees,comments; git -C microduck_rl log --remotes=origin --since=<date> --format='%an %s'; Discord #general through the discord MCP",
+   "max_age_days": 7,
+   "superseded": [
+    {
+     "value": "claims_discord as of 2026-11-06: A Ryan (Shawn: 'Ryne做A'; denis.manzi had claimed A in Discord 11/03, his new task not recorded); B DavidWang (11/04: 'i can choose task B'); C unassigned after Ryan moved to A; D Michael L.; E nobody. Only D had a GitHub assignee.",
+     "until": "2026-11-21",
+     "why": "The 2026-11-13 meeting reassigned the work by function (approach Denis, pickup Michael, voice Ryan, sim-to-real Shawn, vision David); the entry had not been updated since 11-06."
+    }
+   ]
   },
   "stand_posture_asbuilt": {
    "value": {
