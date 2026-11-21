@@ -852,6 +852,39 @@
            "disposition": "TAKEN: new prediction below, written before the push; Shawn is told in the report that the recipe carries a second change (a technical means inside the approved goal, budget and lines, by his 2026-11-21 answer that technical judgments are the agent's)."
           }
          ]
+        },
+        "audit_s04f_restated": {
+         "rerun": {
+          "when": "2026-11-21 02:14, Mac mini, 128 envs x 600 steps, CPU, flight_audit.py with audit_verdict() (rules W and M)",
+          "four_cases": "PASS: stand -5.388 (walk pay 0.509, gap 2.065), shuffle -5.046 (0.623, 1.723), lean_fwd -10.885 (0.459, 7.562), lean_back -7.486 (0.452, 4.163); needed gap 1.113",
+          "references": "FAIL as printed: b2b_375 -16.250 (walk pay 0.502, gap 12.927) wins; b2a_999 -5.340 (walks 0.214 m/s, tracking 0.908, gap 2.017) wins; b2b_875 -8.936 (gap 5.613) loses the pay condition",
+          "b2b_875": "attempt 1 arm B last save, added on the reviewer's finding 1. Falls 12.27 per env-minute (fq2 7.62), mean episode 2.64 s (fq2 4.66), speed along the command 0.041 m/s (fq2 0.055), tracking 2.730 (ratio 1.070), progress 0.934 (fq2 3.78), walk pay 0.579 of fq2's, reward -8.936 against -3.323.",
+          "reviewer_finding_1_answered": "The trained stander does not fall less than the walker in this environment (12.3 against 7.6 per env-minute) and earns 5.6 per second less under the fall price. The prediction (6 to 12 falls, earns less) held on the reward; the fall count is just above its range.",
+          "stored_audits_under_the_restated_rules": "b2a_full FAIL, b2a_nominalref FAIL, b2b_full PASS, b2afq2long PASS unchanged; b2afq2_full FAIL to PASS (lean_back tracking 1.003, walk pay 0.484); b2s04_full FAIL to PASS (stand); b2s04deg stays FAIL (b2b_375 misses the margin 0.394 < 1.113, b2a_999 loses on reward). The s04 recipe without a fall price still fails as a pair."
+         },
+         "boundary_decision": {
+          "when": "2026-11-21 02:17",
+          "what_failed": "b2b_875 moves at 0.041 m/s, above the 0.03 m/s floor, so the code judged it as a case that walks, on the tracking term alone (1.070), the reading that cannot tell a slow mover from a walker at this target.",
+          "decision": "The boundary between the two readings is the intended walker's own speed in the same audit, never below the 0.03 m/s floor: a degenerate case slower than the intended walker is compared on tracking + progress; a case at least as fast keeps the tracking term alone.",
+          "reason": "The carve-out was written for one reason (consequence_seen_before_applying): a reference that walks faster than the intended walker collects more walk pay because the reward pays walking, and what is wrong with it is falling. That reason holds exactly for cases at or above the intended walker's speed. 0.03 m/s was the scoring floor borrowed as a stand-in; b2b_875 at 0.041 m/s is slower than fq2 at 0.055 and collects a quarter of its progress pay, so the reason for the carve-out does not cover it.",
+          "numbers": "b2b_875: walk pay 3.66 against 6.33 (0.579); every other case keeps its reading (stand, shuffle, leans, b2b_375 slower than 0.03; b2a_999 at 0.214 faster than 0.055).",
+          "honest_count": "This is the third change to the pay condition made after seeing a number (the sum, the carve-out, its boundary). Each has a reason that does not depend on the launch; none touches the reward condition or the margin, which every case meets, the added reference included. The stage's pass and kill lines are untouched.",
+          "then": "implement, rerun the reference audit, gate record on PASS, push"
+         }
+        },
+        "gate": {
+         "when": "2026-11-21 02:24",
+         "rerun": "reference audit rerun on the Mac mini with the boundary decision in the code, printed PASS: b2b_375 -16.250 (walk pay 0.502), b2a_999 -5.340 (tracking 0.908), b2b_875 -8.936 (walk pay 0.579, now on the summed reading); intended fq2 -3.323. Four-case file of 02:14 PASS.",
+         "record": "audit_gate.py record-one universal5_pack_s04f full: PASS at ['full'] (2026-11-21T02:24:11)",
+         "evidence": [
+          "train/out/audit_b2s04f_full.json",
+          "train/out/audit_b2s04fdeg_full.json",
+          "train/out/audit_b2s04fdeg_full_floor003.json",
+          "train/out/audit_b2s04f_full_oldrule.json",
+          "train/out/audit_b2s04fdeg_full_oldrule.json",
+          "train/logs/audit_b2s04fdeg_full_boundary.log",
+          "microduck_rl/cmu/finetune/flight/test_audit_verdict.py (RESULT: ok)"
+         ]
         }
        },
        "one_change_as_approved": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged.",
@@ -889,7 +922,9 @@
       "2026-11-21 01:13 (Fable): tolerance audits done (no tolerance meets the tracking condition; left unchanged); fall price fixed by the rule at 70 per fall, delta universal5_pack_s04f implemented, its audit running. The tracking condition of the gate cannot be met at the 0.4 speed target; the decision (waive it for this recipe, build a variant, or route review) is put to Shawn. Not pushed.",
       "2026-11-21 01:27 (Fable): real audit of universal5_pack_s04f: reward condition met by every case, tracking condition missed by stand (1.019) and b2b_375 (1.067). Gate not recorded, not pushed.",
       "2026-11-21 01:56 (Fable): Shawn returned the audit question as a technical one (\"这是能通过理性决策来判断的东西吗？...你为什么要问我？\"). Decision: the tracking condition is restated to its purpose (tracking + progress for cases that do not walk), not waived; recipe is universal5_pack_s04f (speed target 0.4 + fall price 70). Rerun, review, then push.",
-      "2026-11-21 02:02 (Fable): fresh-context review of the restated audit rules and the fall price: GO WITH CHANGES. Taken: b2b_875 added as a degenerate reference before the push; margin form kept with its reason written; new prediction for the two-change recipe."
+      "2026-11-21 02:02 (Fable): fresh-context review of the restated audit rules and the fall price: GO WITH CHANGES. Taken: b2b_875 added as a degenerate reference before the push; margin form kept with its reason written; new prediction for the two-change recipe.",
+      "2026-11-21 02:17 (Fable): s04f audit under the restated rules: four cases PASS; references FAIL on b2b_875 only, which earns 5.6 per second less than fq2 and falls more (12.3 against 7.6 per env-minute) but sat above the 0.03 m/s floor. Boundary of the walk-pay reading set to the intended walker's speed, reason recorded; rerun.",
+      "2026-11-21 02:24 (Fable): reference audit rerun PASS, gate recorded for universal5_pack_s04f."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",

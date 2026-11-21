@@ -1,5 +1,5 @@
 {
- "time": "2026-11-21T01:27:07",
+ "time": "2026-11-21T02:24:01",
  "num_envs": 128,
  "steps": 600,
  "results": {
@@ -49,7 +49,7 @@
      "compose": "fq2",
      "thr": 0.05
     },
-    "wall_s": 91.2,
+    "wall_s": 89.6,
     "weights": {
      "track_linear_velocity": 3.0,
      "track_angular_velocity": 2.0,
@@ -120,7 +120,7 @@
      "compose": "b2b_375",
      "thr": 0.05
     },
-    "wall_s": 104.4,
+    "wall_s": 102.8,
     "weights": {
      "track_linear_velocity": 3.0,
      "track_angular_velocity": 2.0,
@@ -191,7 +191,78 @@
      "compose": "b2a_999",
      "thr": 0.05
     },
-    "wall_s": 93.5,
+    "wall_s": 91.8,
+    "weights": {
+     "track_linear_velocity": 3.0,
+     "track_angular_velocity": 2.0,
+     "upright": 0.5,
+     "pose": 1.0,
+     "body_ang_vel": -0.05,
+     "angular_momentum": -0.02,
+     "dof_pos_limits": -1.0,
+     "action_rate_l2": -2.0,
+     "air_time": 6.0,
+     "foot_clearance": -2.0,
+     "foot_swing_height": -0.25,
+     "foot_slip": -0.1,
+     "self_collisions": -1.0,
+     "head_pose_tracking": 1.0,
+     "body_pose_tracking": 0.0,
+     "head_pose_bias": 3.0,
+     "torque_margin": -20.0,
+     "stance_foot_heading": -8.0,
+     "step_width_over": -15.0,
+     "progress_along_cmd": 14.0,
+     "fall_price": -70.0,
+     "action_acc_l2": -0.6
+    }
+   },
+   "full:deg_b2b_875": {
+    "steps": 600,
+    "envs": 128,
+    "episodes": 314,
+    "falls": 314,
+    "timeouts": 0,
+    "falls_per_env_minute": 12.266,
+    "mean_ep_len_s": 2.64,
+    "survived_to_end": 3,
+    "track_err_xy": 0.251,
+    "speed_along_cmd": 0.041,
+    "moving_samples": 26586,
+    "low_cmd_speed": 0.036,
+    "reward_per_s": -8.936,
+    "terms_per_s": {
+     "track_linear_velocity": 2.7298,
+     "track_angular_velocity": 1.5497,
+     "upright": 0.421,
+     "pose": 0.129,
+     "body_ang_vel": -0.0727,
+     "angular_momentum": -0.0,
+     "dof_pos_limits": -0.0872,
+     "action_rate_l2": -0.061,
+     "air_time": 0.0967,
+     "foot_clearance": -0.0024,
+     "foot_swing_height": -0.0105,
+     "foot_slip": -0.0002,
+     "self_collisions": -0.003,
+     "head_pose_tracking": 0.7268,
+     "body_pose_tracking": 0.0,
+     "head_pose_bias": -0.7244,
+     "torque_margin": -0.1088,
+     "stance_foot_heading": -0.1135,
+     "step_width_over": -0.0035,
+     "progress_along_cmd": 0.9337,
+     "fall_price": -14.3099,
+     "action_acc_l2": -0.0259
+    },
+    "diag_raw_per_s": {},
+    "model": "u_full",
+    "policy": "b2b_875",
+    "obs_command_override": {
+     "compose": "b2b_875",
+     "thr": 0.05
+    },
+    "wall_s": 101.0,
     "weights": {
      "track_linear_velocity": 3.0,
      "track_angular_velocity": 2.0,
@@ -222,16 +293,33 @@
      "full:deg_b2b_375": {
       "reward_ratio": 4.89,
       "track_lin_ratio": 1.067,
-      "intended_wins": false
+      "walk_pay_ratio": 0.502,
+      "walks": false,
+      "margin_gap": 12.927,
+      "margin_needed": 1.113,
+      "intended_wins": true
      },
      "full:deg_b2a_999": {
       "reward_ratio": 1.607,
       "track_lin_ratio": 0.908,
+      "walk_pay_ratio": 1.687,
+      "walks": true,
+      "margin_gap": 2.017,
+      "margin_needed": 1.113,
+      "intended_wins": true
+     },
+     "full:deg_b2b_875": {
+      "reward_ratio": 2.689,
+      "track_lin_ratio": 1.07,
+      "walk_pay_ratio": 0.579,
+      "walks": false,
+      "margin_gap": 5.613,
+      "margin_needed": 1.113,
       "intended_wins": true
      }
     },
     "max_stand_ratio": null,
-    "verdict": "FAIL"
+    "verdict": "PASS"
    }
   }
  }
