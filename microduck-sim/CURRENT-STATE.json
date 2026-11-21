@@ -233,6 +233,20 @@
     "sim_suite.sh via --print-sim-args (--volt)"
    ]
   },
+  "brain_restart_keeps_torque": {
+   "value": "Killing or restarting walk_wired.py, or rebooting or shutting down the A7Z, leaves every servo's Torque Enable and last goal as they were: the robot keeps standing in whatever pose it held. Only {\"mode\": \"off\"} (Torque off key) or cutting servo power turns torque off. A freshly started brain prints 'torque False' in monitor mode: that is its own flag, not the servo register. Restart the brain in any mode without asking Shawn to hold the duck or lay it down.",
+   "meaning": "Whether a brain restart or A7Z reboot drops the robot",
+   "verified_at": "2026-11-21",
+   "source": "Shawn 2026-10-23/24 (duck held open-loop stand through an A7Z shutdown), 2026-10-30, and 2026-11-21: \"我们早就知道重启大脑不会掉扭矩\"; walk_wired.py writes ADDR_TORQUE 0 only in the off branch",
+   "measure": "restart the brain while the robot stands: it stays standing; the new brain's first command takes over from the held goals",
+   "max_age_days": 180,
+   "consumers": ["SERVO-RESCUE.md fix step 1", "any brain restart or stand-pose deploy"],
+   "consumer_checks": [
+    {"file": "guide/firmware/pi/SERVO-RESCUE.md", "must_not_match": "Torque goes off, so lay the robot down", "why": "a stopped brain keeps servo torque; this line made the agent wait for the robot to lie down on 2026-11-21"},
+    {"file": "microduck_rl/cmu/pi/SERVO-RESCUE.md", "must_not_match": "Torque goes off, so lay the robot down", "why": "team copy of the same guide"}
+   ],
+   "claim_terms": ["掉扭矩", "扭矩(?:会)?(?:掉|关|没了)", "(?:扶住|扶好|放倒|趴下).{0,12}(?:再|才|后)?重启", "restart(?:ing)? (?:the brain )?(?:drops|turns off|loses) (?:the )?torque", "torque (?:goes|drops) off"]
+  },
   "leg_torque_limit": {
    "value": {
     "sim_limit_nm": 0.538,
