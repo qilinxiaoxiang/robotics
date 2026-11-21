@@ -34,6 +34,23 @@ Shawn, 2026-11-20 14:41: "先不开，我们要先做一个能用背包走路和
 ### 4. Fan thrust and take-off (not started)
 - Starts only after a with-pack walker stands and walks on the robot. Thrust as an input, leg load changing with thrust, take-off and landing. Needs the flight controller stack fitted.
 
+## Timeline proposed 2026-11-21 10:30 (sent to Shawn in the planning session; not yet confirmed by him)
+
+Shawn, 2026-11-21, on fitting the pack for the robot trial: "嗯，可以把它拼起来，然后装到真机上看看，这个没问题。" The sheet's hand-copy item still needs his explicit yes.
+
+- 11-21: Shawn builds the pack (`guide/dist/FLIGHT-PACK-BUILD.html`) and fits it. The walk trial needs the pack's weight and shape only; the routed wiring is 66 g of 991 g, so the soldering and wiring steps may follow the trial. Sub-task 1 and the with-pack servo probe run in one robot session. The sub-task 3 training sheet goes to Shawn the same evening, with the day's robot numbers as its anchors; the run goes overnight on Kaggle.
+- 11-22 onward: one round a day (overnight run, morning score, about 30 minutes of Shawn at the robot). Sub-task 2 runs beside it on the Mac mini, one day at most; if the simulation does not match the new probe logs it is dropped and calm is judged on the robot only.
+- 11-25: checkpoint. A with-pack walker that passes sub-task 1's line on the robot opens sub-task 4.
+- 11-27: cut-off. Without such a walker by this date, take-off is out for this trip and Shawn is told that day.
+- 12-03: last robot day (proposed); 12-05 flight.
+- Hardware for sub-task 4 that needs no walker (fan and ESC wiring, a bench thrust measurement of the four fans on a scale) can be done by Shawn any day; no thrust training before the walker passes.
+- The friction fit started 09:36 on the Mac mini (stage B2F) is left to end by its own 90-minute clock. No second attempt and no B2H today; its chosen setting, if any, is a candidate that sub-task 2 checks against the new with-pack probe logs.
+
+Open design points, named for the sessions that meet them:
+- Leg torque: `leg_load.json` gives the static single-leg figure (one leg carries everything): hip roll 43 % of the model's 0.96 N m limit with the v7 pack, 20 % without. Walking impact comes on top, and the 0.96 N m limit has not been checked on the real servos at the 7.6 V rail. Read servo current with the pack on in sub-task 1's session (`guide/firmware/pi/current_watch.py`).
+- Sub-task 3: at KP 200 the joints sag about twice as far under the pack, so an anchor on walk61's raw actions penalises the offset the pack needs. The sheet must say what the anchor targets.
+- Sub-task 4: the load on the legs falls from about 1950 g to zero as thrust rises, so the feet lose grip while the fans gain authority; who holds attitude during that hand-over (leg policy or flight controller) and the fans' thrust lag are not designed yet.
+
 ## What went wrong before (so it is not repeated)
 
 - The pass line for "calm" (3 action jumps per 10 s) was a simulation number never checked on robot logs; the deployed walk61 reads 14 to 27 there.
