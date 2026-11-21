@@ -8,7 +8,7 @@ from pathlib import Path
 
 H = Path(__file__).resolve().parent
 WORLD = H.parents[2] / "guide" / "print" / "world"
-PARTS = ["wing_plate", "tray_L", "tray_R", "nacelle_inner_L", "nacelle_outer_L", "nacelle_inner_R", "nacelle_outer_R", "fc_bracket"]
+PARTS = ["wing_plate", "tray_L", "tray_R", "nacelle_inner_L", "nacelle_inner_R", "fc_bracket"]
 
 for k in PARTS:
     src, dst = H / "build" / f"{k}-world.stl", WORLD / f"{k}.stl"

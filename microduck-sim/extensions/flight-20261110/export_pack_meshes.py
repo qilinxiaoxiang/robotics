@@ -31,7 +31,7 @@ vis = json.loads((H / "sim" / "out" / "visual" / "flightpack-nominal.json").read
 
 GROUP = {  # part id -> page group (toggle and legend colour)
     "wing_plate": "plate", "tray_L": "plate", "tray_R": "plate", "fc_bracket": "plate",
-    "nacelle_inner_L": "shell", "nacelle_outer_L": "shell", "nacelle_inner_R": "shell", "nacelle_outer_R": "shell",
+    "nacelle_inner_L": "shell", "nacelle_inner_R": "shell",  # one half per nacelle since 2026-11-21
     "dummy_fan_front_L": "fan", "dummy_fan_front_R": "fan", "dummy_fan_rear_L": "fan", "dummy_fan_rear_R": "fan",
     "dummy_battery_L": "battery", "dummy_battery_R": "battery", "dummy_fc_esc_stack": "fc", "dummy_mtf01": "flow",
     "dummy_esc_capacitor": "cap",
@@ -105,7 +105,7 @@ anchors = {  # label anchor points, stand-world mm; the page supplies the words
     "wing_plate": [round((wlo[0] + whi[0]) / 2, 1), round(whi[1] - 8, 1), round(whi[2] + 2, 1)],
     "tray_R": bottom("tray_R"),
     "fc": top("dummy_fc_esc_stack"), "mtf01": bottom("dummy_mtf01"),
-    "nacelle_L": bottom("nacelle_outer_L"),
+    "nacelle_L": bottom("nacelle_inner_L"),
     "ports": top("sd_usb_c_plug", 2.0),
 }
 out = dict(frame="stand-world mm (x forward, y left, z up) = guide frame + z 120; pack rides on trunk_base",

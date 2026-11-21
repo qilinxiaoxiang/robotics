@@ -1,4 +1,4 @@
-"""Native review of the flight pack plates (FlightPack-D1: Orange wing plate, trays, FC bracket; Black nacelle halves), copied
+"""Native review of the flight pack plates (FlightPack-D2: Orange wing plate, trays, FC bracket; Black nacelle halves), copied
 from guide/print/release-V1.41/scripts/review_v141.py. The flight parts have no support regions that must be present, so support
 is reported, not limited; per-object first layer (each new part >= 0.8 x its manifest flat contact), object count, bed fit, ETA,
 grams and brim extrusion are checked as in V1.41. Read-only on all inputs; writes review/<Color>_<Machine>-review.json.

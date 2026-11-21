@@ -269,10 +269,10 @@ def fan_keepout(which, side=+1):
          + lcyl(NAC["relief"] / 2, NAC["t1"] + 0.1, 110.0))
     if "ear_pocket" in NAC:
         p = NAC["ear_pocket"]
-        m = m + ear_boxes(p["r"], 2 * p["half_w"], *p["t"])
+        m = m + ear_boxes(p["r"], 2 * p["y_in"], *p["t"])
         # between the pocket floor and the skirt relief the collar end ring was 0.7 mm thick: open it inside the relief
         # radius; the ear's motor-side stop is the pocket floor outside that radius (relief/2 .. pocket r)
-        m = m + ear_boxes(NAC["relief"] / 2, 2 * p["half_w"], p["t"][1] - 0.01, NAC["t1"] + 0.2)
+        m = m + ear_boxes(NAC["relief"] / 2, 2 * p["y_in"], p["t"][1] - 0.01, NAC["t1"] + 0.2)
     # a lead slot in every direction the leads may leave (Pm.lead_angles): no printed material there, whichever moulding
     f, T = FAN, Pm.TOL
     for a in Pm.lead_angles(side):
@@ -294,7 +294,10 @@ def fan_dummy(which, side=+1):
     if "spinner_t" in f:
         parts.append(lcyl(f["spinner_od"] / 2 + T, f["spinner_t"][0] - T, f["spinner_t"][1], r2=1.5))
     if "ear_t" in f:
-        parts.append(ear_boxes(f["ear_r"] + T, f["ear_w"] + T, f["ear_t"][0] - T, f["ear_t"][1] + T))
+        # the ear's pad-side face is the seat (the screw clamps it onto its pad, 2026-11-21): a thicker fin raises the
+        # fan away from the pad, so the thickness tolerance is added on the open (outboard, +side) face only
+        ew = f["ear_w"] + 2 * f.get("ear_w_tol", T / 2)
+        parts.append(ear_boxes(f["ear_r"] + T, ew, f["ear_t"][0] - T, f["ear_t"][1] + T).translate([0.0, side * (ew - f["ear_w"]) / 2, 0.0]))
     # three leads leave the motor front ring radially; a 6 x 6 stub to 8 mm past the can in each possible direction
     for a in Pm.lead_angles(side):
         lead = m3.Manifold.cube([f["motor_od"] / 2 + T + 8.0, 6.0, 6.0]).translate([0.0, -3.0, -f["lead_t"][1] - 1.5])
@@ -390,36 +393,46 @@ def nacelle(side=+1):
         web_top = Pm.LIP_Z - N["t0"] * C
     solids.append(L.box((N["web_x"][0], y0, bed), (N["web_x"][1], y1, web_top)))
     holes.append((sum(N["web_x"]) / 2, Pm.fan_point("front", N["web_screw_t"], side)[2]))
+    # one M2 through each fan ear hole (P-FAN rev 4): the ear lies on local +-x, which is world (C, 0, d S)
+    ears = []
+    if "ear_screw" in N:
+        es = N["ear_screw"]
+        for w in ("front", "rear"):
+            d, p = Pm.DIR[w], Pm.fan_point(w, es["t"], side)
+            for sx in (+1, -1):
+                ears.append((p[0] + sx * es["r"] * C, p[2] + sx * es["r"] * d * S))
     keep = fan_keepout("front", side) + fan_keepout("rear", side)
     above = L.box((-300, -300, bed), (300, 300, 300))
-    # 4 mm free radius over every clamp screw axis outside the outer face, for the driver (the thick end walls of the middle
-    # web otherwise wrap over the web screw, whose axis sits only 33.6 from each fan axis)
-    drv = L.union([L.cyl(4.0, (x, side * (Pm.FAN_Y + N["outer_y"]), z), (0, side, 0), 60.0) for x, z in holes])
-    solid = (L.union(solids) - keep - drv) ^ above
+    solid = (L.union(solids) - keep) ^ above
     g = N["split_gap"] / 2
     inner_space = L.box((-300, min(0, side * (Pm.FAN_Y - g)), -300), (300, max(0, side * (Pm.FAN_Y - g)), 300))
-    outer_space = L.box((-300, min(side * (Pm.FAN_Y + g), side * 300), -300), (300, max(side * (Pm.FAN_Y + g), side * 300), 300))
     ly0, ly1 = sorted((side * N["lug_y"][0], side * N["lug_y"][1]))
     lug = L.box((N["lug_x"][0], ly0, bed), (N["lug_x"][1], ly1, N["lug_top"])) + lug_fillet(side)
     inner = (solid ^ inner_space) + ((lug - keep) ^ above)
-    outer = solid ^ outer_space
-    ci, co = [], []
-    # clamp screws: blind pilot in the inner half for the longest bite (smallest fan, seams nearly closed) + 1 mm; the head
-    # sits in a counterbore so under_head of material stays under it and the bite stays within 2.5 d over the travel
-    uh, bite_max = N["under_head"], N["bite"][1]
-    pdep = bite_max + 1.0
-    hs_d = N["head_seat"][0]
-    for k, (x, z) in enumerate(holes):
-        ci.append(L.teardrop(PIL_H, (x, side * (Pm.FAN_Y - g - pdep), z), (0, side, 0), pdep + 0.01, up=(0, 0, 1)))
-        co.append(L.teardrop(CLR_H, (x, side * (Pm.FAN_Y + g - 0.5), z), (0, side, 0), N["outer_y"] + 1.0, up=(0, 0, 1)))
-        co.append(L.teardrop(hs_d, (x, side * (Pm.FAN_Y + g + uh), z), (0, side, 0), N["outer_y"] - g - uh + 1.0, up=(0, 0, 1)))
-        wt = N["washer"]["t"]                                     # M2 washer in the 5.4 seat, head on top of it
-        clamped = uh + wt + (N["split_gap"] - N["travel"])      # smallest fan: seams 0.5 apart, bite 5.0
+    # 2026-11-21: the fans are bolted by their own ears to this half (P-FAN rev 4, features ear_screws); the outer clamp
+    # half and its five M2 x 12 held nothing after that and are deleted (Shawn: "为什么还需要螺丝1 2 3 4 5").
+    # Per ear: a land + pad block on the inner side, fin face at y_in from the split plane, bore side at the largest duct
+    # the band allows (ear_land r), so the pilot keeps 1.2 mm of wall; then the ear pilot from the pad face.
+    es, el, pk = N["ear_screw"], N["ear_land"], N["ear_pocket"]
+    yi = pk["y_in"]
+    ly = sorted((-side * yi, -side * el["y"]))            # local y = world y; the inner side is -side
+    pads = []
+    for w in ("front", "rear"):
+        for sx in (+1, -1):
+            xr = sorted((sx * el["r"], sx * (FAN["ear_r"] + 0.3)))
+            box = L.box((xr[0], ly[0], -(FAN["ear_t"][1] + 0.3)), (xr[1], ly[1], -(FAN["ear_t"][0] - 0.3)))
+            pads.append(fan_place(box, w, side))
+    inner = inner + (L.union(pads) ^ above)
+    ci = []
+    wt = N["washer"]["t"]
+    for k, (x, z) in enumerate(ears):
+        pd = es["pilot_depth"]
+        ci.append(L.teardrop(PIL_H, (x, side * (Pm.FAN_Y - yi - pd), z), (0, side, 0), pd + 0.01, up=(0, 0, 1)))
         if side > 0:
-            fit_pilot(f"nac-split-pilot-{k}", "nacelle_inner_L", Y_AX, PIL_H, [0, 0, 1], round(clamped, 2), round(pdep, 2), round(N["screw_len"] - clamped, 2))
-            fit_clear(f"nac-split-clear-{k}", "nacelle_outer_L", Y_AX, CLR_H, [0, 0, 1])
-        screw(f"nac-{nm}-{k}", f"M2 x {N['screw_len']:.0f} (with M2 washer)", f"nacelle outer {nm} to nacelle inner {nm} (closes the seams onto the taped duct)",
-              (x, side * (Pm.FAN_Y + g + uh + wt), z), (0, -side, 0), round(uh + wt, 2), f"nacelle {nm}")
+            fit_pilot(f"nac-ear-pilot-{k}", "nacelle_inner_L", Y_AX, PIL_H, [0, 0, 1], es["clamped"], pd, min(es["bite"]))
+        screw(f"nac-ear-{nm}-{k}", f"M2 x {es['len']:.0f} (with M2 washer)",
+              f"through the washer and the fan's own ear hole into nacelle inner {nm} (bolts the ear flat on its pad)",
+              (x, side * (Pm.FAN_Y - yi + FAN["ear_w"] + wt), z), (0, -side, 0), round(es["clamped"], 2), f"nacelle {nm}")
     ls, ll = N["lug_screw"], N["lug_screw_len"]
     for k, z in enumerate(N["lug_screw_z"]):
         ci.append(L.teardrop(LUG_PIL_H, (N["lug_x"][0] - 0.01, side * N["lug_screw_y"], z), X_AX, N["lug_x"][1] - N["lug_x"][0] + 0.02, up=(0, 0, 1)))
@@ -427,8 +440,8 @@ def nacelle(side=+1):
             fit_pilot(f"nac-lug-pilot-{k}", "nacelle_inner_L", X_AX, LUG_PIL_H, [0, 0, 1], WEB_T, "through", ll - WEB_T, screw=ls)
         screw(f"lug-{nm}-{k}", f"{ls} x {ll:.0f}", f"nacelle inner {nm} lug to the wing arm web (from behind)",
               (WING["x_back"], side * N["lug_screw_y"], z), (1, 0, 0), WEB_T, f"nacelle {nm} on wing")
-    inner, outer = inner - L.union(ci), outer - L.union(co)
-    return inner, outer, dict(holes=holes, top=top, bed=bed)
+    inner = inner - L.union(ci)
+    return inner, dict(holes=holes, ears=ears, top=top, bed=bed)
 
 
 # ================================================================== brackets
@@ -531,22 +544,22 @@ def dummies():
 POSES = {   # print_rot as print_fit.to_print expects (applied in order)
     "wing_plate": [((0, 1, 0), 90.0), ((0, 0, 1), -90.0)],        # front face (x -45) on the bed
     "tray_L": [], "tray_R": [],                                    # deck underside on the bed
-    "nacelle_inner_L": [], "nacelle_outer_L": [], "nacelle_inner_R": [], "nacelle_outer_R": [],   # upright, bed plane z 32.35
+    "nacelle_inner_L": [], "nacelle_inner_R": [],                 # upright, bed plane z 32.35
     "fc_bracket": [((0, 1, 0), 90.0)],                             # plate front face (x -64) on the bed
 }
 COLOUR = {"wing_plate": "Orange", "tray_L": "Orange", "tray_R": "Orange", "fc_bracket": "Orange",
-          # the four nacelle halves (148 x 140 together) do not fit the 220 mm usable square beside the wing plate: own plate
-          "nacelle_inner_L": "Black", "nacelle_outer_L": "Black", "nacelle_inner_R": "Black", "nacelle_outer_R": "Black"}
+          # the two nacelles (inner halves only since 2026-11-21) print on their own plate
+          "nacelle_inner_L": "Black", "nacelle_inner_R": "Black"}
 
 
 def main():
     wing, named = wing_plate()
-    nil, nol, ninfo = nacelle(+1)
-    nir, nor, _ = nacelle(-1)
+    nil, ninfo = nacelle(+1)
+    nir, _ = nacelle(-1)
     tl = tray()
     fcb, _ = fc_bracket()
-    parts = {"wing_plate": wing, "tray_L": tl, "tray_R": L.mirror_y(tray(cam=False)), "nacelle_inner_L": nil, "nacelle_outer_L": nol,
-             "nacelle_inner_R": nir, "nacelle_outer_R": nor, "fc_bracket": fcb}
+    parts = {"wing_plate": wing, "tray_L": tl, "tray_R": L.mirror_y(tray(cam=False)), "nacelle_inner_L": nil,
+             "nacelle_inner_R": nir, "fc_bracket": fcb}
     contract = {"wing_plate_centre": named["centre"], "wing_plate_mid": wing ^ L.box((-100, -37, -100), (0, 37, 200))}
     info = {}
     for n, man in list(parts.items()) + list(contract.items()):
@@ -573,9 +586,9 @@ def main():
         fan=Pm.FAN_ID, duct_od_range=list(Pm.CLAMP), tol=Pm.TOL, bore=NAC["bore"], tape=NAC["tape"],
         printed_seam_gap=NAC["split_gap"], screw_travel=NAC["travel"], under_head=NAC["under_head"], bite_mm=list(NAC["bite"]),
         collar_t=[round(NAC["t0"], 2), round(NAC["t1"], 2)], ear_pocket=NAC.get("ear_pocket"), lead_slots_deg=Pm.lead_angles(1),
-        says=(f"closes on duct OD {Pm.CLAMP[0]}..{Pm.CLAMP[1]} mm with one layer of 1 mm foam tape in each bore: largest fan with "
-              f"the seams {NAC['split_gap']} apart (tape at {NAC['tape']['firm']}), smallest after the screws close them "
-              f"{NAC['travel']} mm (tape at {NAC['tape']['grip']}); M2 x {NAC['screw_len']:.0f} bite {NAC['bite'][0]}..{NAC['bite'][1]} mm"))
+        says=(f"no clamp since 2026-11-21: each fan bolted by its two ears to the inner half, M2 x {NAC['ear_screw']['len']:.0f} + washer "
+              f"through each 3.1 ear hole, bite {NAC['ear_screw']['bite'][0]}..{NAC['ear_screw']['bite'][1]} mm; bore {NAC['bore']} "
+              f"untaped, duct free in it; lands to r {NAC['ear_land']['r']} beside each ear pilot"))
     print("clamp:", info["clamp"]["says"])
     info["fan"] = dict(lip_centre_z=round(Pm.LIP_Z, 2),
                        motor_end_axis={w: [round(v, 2) for v in Pm.fan_point(w, FAN["motor_t"][1])] for w in ("front", "rear")},

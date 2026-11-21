@@ -40,21 +40,26 @@ SKIP = {   # world files that are not on the robot as built, with the reason
     "xl4015_left": "retired V1.2x backpack", "xl4015_right": "retired V1.2x backpack",
     "openrb-board": "retired flat OpenRB pose", "openrb_tray": "retired flat OpenRB pose",
     "saddle_lid": "not fitted (CURRENT-STATE parts_a7z_extensions: V1.35 saddle, '盖没有盖')",
+    # 2026-11-21: V1.43 backpack V2 is released but not printed; the V1.40/V1.41 backpack is on the robot (CURRENT-STATE
+    # battery_backpack_design). Moved back with the wing centre, V2 still overlaps the wing plate root (battery 9447 mm3,
+    # frame 2570, DFR1202 1382, XIAO 315): an open conflict for the day V2 is fitted, not a fit of the robot as built.
+    "bv2_": "V1.43 backpack V2 not printed or fitted; it collides with the wing plate root (open, before V2 is fitted)",
 }
 PROTECT = {"saddle_body": 1.5, "saddle_lid": 1.5, "battery_hatch": 1.0, "bp_plugs": 2.0, "bp_plug2": 2.0, "bp_switch": 2.0,
            "bp_swap_plugs": 2.0, "sd_usb_c_plug": 2.0, "camera_cable_stub": 2.0}
 SADDLE_WINDOW = dict(x=(-47.0, -44.0), y=(-30.0, 30.0), z=(47.8, 58.0))   # rear window of the saddle (keep clear behind it)
 
-PARTS = ["wing_plate", "tray_L", "tray_R", "nacelle_inner_L", "nacelle_outer_L", "nacelle_inner_R", "nacelle_outer_R",
-         "fc_bracket"]
+PARTS = ["wing_plate", "tray_L", "tray_R", "nacelle_inner_L", "nacelle_inner_R", "fc_bracket"]
 DUMMIES = sorted(p.name[6:-10] for p in B.glob("dummy_*-world.stl"))
 DESIGNED = {   # contacts by design (face contact or a bought part seated in its printed seat)
     ("wing_plate", "rear_pack"): "centre plate on the pack posts (face contact x -45)",
     ("wing_plate", "battery_backpack_frame"): "backpack front plate on the centre plate (face contact x -48.5)",
     ("tray_L", "wing_plate"): "flange on the arm web (face contact)", ("tray_R", "wing_plate"): "flange on the arm web",
     ("nacelle_inner_L", "wing_plate"): "lug on the arm web", ("nacelle_inner_R", "wing_plate"): "lug on the arm web",
-    ("nacelle_inner_L", "nacelle_outer_L"): "split plane, 3.0 printed seam gap (screws close it)",
-    ("nacelle_inner_R", "nacelle_outer_R"): "split plane, 3.0 printed seam gap (screws close it)",
+    # each fan's two fin ears lie bolted on the nacelle's ear pads (the fin dummy is 1.8 + 2 x 0.3 thick, centred on the
+    # fan axis; the pad face is at the nominal fin face 0.9 from it)
+    ("dummy:fan_front_L", "nacelle_inner_L"): "ears bolted on their pads", ("dummy:fan_rear_L", "nacelle_inner_L"): "ears bolted on their pads",
+    ("dummy:fan_front_R", "nacelle_inner_R"): "ears bolted on their pads", ("dummy:fan_rear_R", "nacelle_inner_R"): "ears bolted on their pads",
     ("fc_bracket", "wing_plate"): "plate on the flange bosses",
     ("dummy:battery_L", "tray_L"): "pack on its deck", ("dummy:battery_R", "tray_R"): "pack on its deck",
     ("dummy:mtf01", "fc_bracket"): "under its shelf",

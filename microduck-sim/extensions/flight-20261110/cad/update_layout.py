@@ -51,7 +51,7 @@ def main():
     for s, nm in ((1, "L"), (-1, "R")):
         ys = (20.3, 200) if s > 0 else (-200, -20.3)
         vols[f"wing_{nm}"] = bounds("wing_plate", ys)
-        vols[f"nacelle_{nm}"] = union(bounds(f"nacelle_inner_{nm}"), bounds(f"nacelle_outer_{nm}"))
+        vols[f"nacelle_{nm}"] = bounds(f"nacelle_inner_{nm}")
         vols[f"fans_{nm}"] = union(bounds(f"dummy_fan_front_{nm}"), bounds(f"dummy_fan_rear_{nm}"))
         vols[f"batt_{nm}"] = union(bounds(f"dummy_battery_{nm}"), bounds(f"dummy_battery_leads_{nm}"))
         vols[f"tray_{nm}"] = bounds(f"tray_{nm}")
@@ -84,7 +84,7 @@ def main():
         it = []
         for s, nm in ((1, "L"), (-1, "R")):
             it += [dict(name=f"fan F{nm}", g=fan_g, pos=fan_com("front", s)), dict(name=f"fan R{nm}", g=fan_g, pos=fan_com("rear", s))]
-            for half in ("inner", "outer"):
+            for half in ("inner",):   # one printed half per nacelle since 2026-11-21
                 k = f"nacelle_{half}_{nm}"
                 it.append(dict(name=k, g=grams[k], pos=centroid(k)))
             it.append(dict(name=f"battery {nm}", g=Pm.BATT["mass_g"], pos=box_c(f"dummy_battery_{nm}")))

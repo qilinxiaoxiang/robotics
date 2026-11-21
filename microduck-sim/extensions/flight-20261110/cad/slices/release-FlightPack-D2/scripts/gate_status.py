@@ -1,4 +1,4 @@
-"""Print-gate status of FlightPack-D1 (robotics/AGENTS.md: release only after run_gate.py passes on guide data that includes
+"""Print-gate status of FlightPack-D2 (robotics/AGENTS.md: release only after run_gate.py passes on guide data that includes
 the flight pack). Reads the guide tree only; never edits it. When guide/data/guide-data.json names every flight-pack part and
 guide/print/world holds an STL for each, runs guide/content/interference-audit/run_gate.py (its four jobs run under the bounded
 runner) and records the receipt; otherwise records exactly what is missing. Writes STATUS.json next to the manifest.
@@ -14,7 +14,7 @@ SIM = CAD.parents[2]
 GUIDE = SIM / 'guide'
 GATE = GUIDE / 'content/interference-audit'
 PY = '/tmp/microduck-cad-venv/bin/python'
-PARTS = ['wing_plate', 'tray_L', 'tray_R', 'fc_bracket', 'nacelle_inner_L', 'nacelle_outer_L', 'nacelle_inner_R', 'nacelle_outer_R']
+PARTS = ['wing_plate', 'tray_L', 'tray_R', 'fc_bracket', 'nacelle_inner_L', 'nacelle_inner_R']
 
 
 def sha(p):

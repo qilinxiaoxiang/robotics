@@ -40,8 +40,15 @@ FANS = {
                 "with the 2.3 in lip as the scale (9.33 px/mm): straight duct OD 50.6, rear ring 52.9 (the stated 2.0 in and "
                 "the pixels disagree by 2 mm: the band below spans both), inlet flare 5.4 long, spinner tip 12.8 ahead of the "
                 "lip face, ear block t 17.9..27.6 reaching r ~31.5 (inlet view), leads leaving the motor front ring at t "
-                "41..44.5. Seller: 77 g, leads ~140 mm, 3.5 mm bullets. Ear width and hole, and which of the mirror-image "
-                "lead directions the moulding has, are not shown: the nacelle accepts every option."),
+                "41..44.5. Seller: 77 g, leads ~140 mm, 3.5 mm bullets. Which of the mirror-image lead directions the "
+                "moulding has is not shown: the nacelle accepts every option. "
+                "EARS (2026-11-21, from the 1500 px listing images 61Uz3GFNBjL inlet + side views and 61O0m+ddA4L 3/4 "
+                "photo, ratios taken inside each ear so camera perspective cancels): each ear is a radial fin in the plane "
+                "of the fan axis, 1.8 thick (inlet view: 1.77 mm wide tip beyond the lip, 8.02 px/mm), tip at r 31.3 "
+                "(inlet view, lip circle fit), axial t 17.9..27.5 (side view, 9.35 px/mm); the screw hole runs across the "
+                "fin (tangential, parallel to the nacelle split-plane normal), d 3.1 (hole / fin length 0.30..0.36 in "
+                "two photos x 9.6), centre t 23.0 (side view) and 2.85 below the tip (0.86 and 0.97 hole diameters in the "
+                "two photo ears), so r 28.4; the fin face runs from the duct to the tip."),
         tol=1.5,                                 # every position and size below may be off by this much (stated +-1.3)
         lip_od=58.4, lip_t=(0.0, 5.4),           # removable inlet ring (flare), modelled as a cylinder of its largest OD
         duct_od=50.6, duct_t=(5.4, 32.0),        # straight clampable duct (pixel); ends at the rear ring
@@ -50,7 +57,9 @@ FANS = {
         stator_t=(33.0, 43.0), stator_od=(52.0, 20.0),     # tail cone behind the rim
         motor_od=22.9, motor_t=(43.0, 71.0),     # stated can OD; motor end = overall 83.8 - spinner 12.8
         spinner_od=22.0, spinner_t=(-12.8, 0.0), # nose cone ahead of the lip face
-        ear_t=(17.9, 27.6), ear_r=31.5, ear_w=8.0,          # two moulded ears 180 deg apart, screw boss each (not used)
+        ear_t=(17.9, 27.6), ear_r=31.5, ear_w=1.8,          # two radial fin ears 180 deg apart; ear_w = fin thickness
+        ear_w_tol=0.3,                                       # fin thickness 1.8 +-0.3 (image resolution 0.12 mm/px)
+        ear_hole=dict(t=23.0, r=28.4, d=3.1, pos_tol=0.5),  # tangential through hole; an M2 (2.0) passes with 0.55 slack
         lead_t=(41.0, 44.5), lead_len=140.0, lead_od=2.4,
         mass_g=77.0,
     ),
@@ -129,12 +138,38 @@ if "ear_t" in FAN:
     # one pocket per ear, centred on the split plane (half in each half). Clearance: the ear may be tol off in position and
     # size each way, plus 0.3; across the split, also the half's own travel (the halves sit split_gap / 2 off the plane
     # when printed and close to _res / 2), so the ear never bears on a pocket side before the clamp grips.
-    hw = (FAN["ear_w"] + TOL) / 2 + TOL + 0.3 + (NAC["split_gap"] - _res) / 2
+    # 2026-11-21 (Shawn: the fans wobble in the nacelles and their own ear holes go unused): each 1.8 mm fin ear is bolted
+    # flat onto the INNER half, the way an EDF ear is meant to be used: an M2 x 6 with an M2 washer on the fin, through the
+    # 3.1 ear hole, into an inner-half pilot. The fin lies on a pad whose face is fin/2 = 0.9 from the split plane, so the
+    # fan axis stays on the nacelle axis. The ear bolts hold the fan whatever the seam gap; the clamp halves only support
+    # the duct. The outer half carries no part of this joint: its pocket is a recess (to y_out from the plane, printed)
+    # that clears the fin, washer and head even with the halves closed by the full travel.
+    # (A first try ran the screw from the outer half's washer seat into the inner half: the seat and clearance came 0.3 mm
+    # from the 26.6 tape bore, because the ear hole sits only 1.8 mm outside it.)
     NAC["ear_pocket"] = dict(t=(FAN["ear_t"][0] - TOL - 0.3, FAN["ear_t"][1] + TOL + 0.3), r=FAN["ear_r"] + TOL + 0.3,
-                             half_w=round(hw, 2))
-    # each half keeps >= 1.6 mm of skin outside the pocket (rule: nothing under 1.2 mm)
-    NAC["outer_y"] = max(NAC["outer_y"], round(hw + 1.6, 1))
-    NAC["inner_y"] = max(NAC["inner_y"], round(hw + 1.6, 1))
+                             y_in=round(FAN["ear_w"] / 2, 2), y_out=6.5)
+    # block depth each side of the split plane stays at the D1 9.4 (it was the old 7.8 pocket's skin): the M2 x 12 head
+    # tops stand level with the outer face only at that depth (clamp_screw_seats); the outer skin over the recess is 2.9
+    NAC["outer_y"] = max(NAC["outer_y"], 9.4)
+    NAC["inner_y"] = max(NAC["inner_y"], 9.4)
+    _h = FAN["ear_hole"]
+    _fin = (FAN["ear_w"] - FAN["ear_w_tol"], FAN["ear_w"] + FAN["ear_w_tol"])
+    _wt = NAC["washer"]["t"]
+    NAC["ear_screw"] = dict(t=_h["t"], r=_h["r"], len=6.0,
+                            bite=tuple(round(6.0 - _wt - f, 2) for f in reversed(_fin)),   # 3.6 .. 4.2
+                            clamped=round(_fin[1] + _wt, 2))
+    # below the pad face: deep enough for the longest common M2 (screw-agnostic holes, print_fit.pilot_depth: 8.6)
+    NAC["ear_screw"]["pilot_depth"] = F.pilot_depth("M2", NAC["ear_screw"]["clamped"])
+    # head top (socket head 2.0 tall) with the thickest fin, against the recess with the halves fully closed
+    _head_top = -FAN["ear_w"] / 2 + _fin[1] + _wt + 2.0
+    assert NAC["ear_pocket"]["y_out"] - _travel - _head_top >= 0.4, "outer recess does not clear the ear bolt head"
+    assert NAC["outer_y"] - NAC["ear_pocket"]["y_out"] >= 1.6, "outer skin over the ear recess"
+    assert 2 * 1.5 <= min(NAC["ear_screw"]["bite"]) and max(NAC["ear_screw"]["bite"]) <= _eng_max, NAC["ear_screw"]
+    # land: the tape bore (r 26.6) came within 0.9 mm of the ear pilot (r 28.4, pilot r 0.93); a land fills the bore beside
+    # each ear down to the largest duct the clamp takes (CLAMP[1]/2 = 26.25) + 0.02, which keeps 1.2 mm round the pilot.
+    # No tape goes on the lands (guide b-fans).
+    NAC["ear_land"] = dict(r=round(CLAMP[1] / 2 + 0.02, 2), t=(_h["t"] - 3.5, _h["t"] + 3.5),
+                           y=(round(FAN["ear_w"] / 2 + NAC["ear_screw"]["pilot_depth"] + 1.2, 2)))   # 1.2 floor under the pilot
 # the clamp side must hold the head seat over under_head; the pilot side must take the 5.0 mm bite plus 1 mm
 NAC["outer_y"] = max(NAC["outer_y"], round(NAC["split_gap"] / 2 + NAC["under_head"], 1))
 NAC["inner_y"] = max(NAC["inner_y"], round(NAC["split_gap"] / 2 + _eng_max + 1.0 + 1.2, 1))
@@ -244,7 +279,7 @@ WING = dict(
     # arm web's inboard top corner, open to the inboard side (nothing at |y| < 37.9 above the transition top z 42.5), so
     # the fitted cable is laid in sideways; 1 mm round the drawn tube
     cam_notch=dict(x=(-51.0, -44.9), y=(37.8, 43.0), z=(47.0, 54.0)),
-    centre_step=dict(y=17.0, z=26.0, y_low=19.8),              # recessed to x_recess: |y| > 17 above z 26 (shell top lip), |y| > 19.8 above z 9 (side lip)
+    centre_step=dict(y=16.1, z=26.0, y_low=19.8),   # edge on the upper post holes' centre line (2026-11-21: at 17.0 it left a 0.3 mm crescent at the hole on the bed face)              # recessed to x_recess: |y| > 17 above z 26 (shell top lip), |y| > 19.8 above z 9 (side lip)
     # Cross harness (left fans' 6 x 16 AWG + left battery pair): the slot along the wing plate between the backpack
     # front (x -50.5) and the shell lip / saddle (x -46.1 / -46.5) is 3.8 x 11.5 mm = 44 mm2 for a ~61 mm2 bundle, so the
     # harness runs back outboard of the backpack (|y| 32.6..37.6) and crosses behind the backpack cap below the hatch.

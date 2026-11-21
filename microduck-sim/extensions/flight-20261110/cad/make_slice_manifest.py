@@ -42,12 +42,12 @@ WHY = {
     "tray_L": "deck underside down", "tray_R": "deck underside down",
     "fc_bracket": "plate front face (x -64) down; the M3 standoff bosses stand up",
 }
-for k in ("nacelle_inner_L", "nacelle_outer_L", "nacelle_inner_R", "nacelle_outer_R"):
+for k in ("nacelle_inner_L", "nacelle_inner_R"):
     WHY[k] = "upright, the lowest collar rim (bed plane z 32.36) down; the clamp bore prints vertical (locating fit)"
 
 # Rows of each plate, in print x order per row (fits a 220 mm usable square with GAP).
 LAYOUT = {"Orange": [["wing_plate", "fc_bracket"], ["tray_L", "tray_R"]],
-          "Black": [["nacelle_inner_L"], ["nacelle_outer_L"], ["nacelle_inner_R"], ["nacelle_outer_R"]]}
+          "Black": [["nacelle_inner_L"], ["nacelle_inner_R"]]}
 
 
 def main():

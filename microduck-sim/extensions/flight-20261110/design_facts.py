@@ -152,9 +152,13 @@ def facts() -> dict:
     # ---------------------------------------------------------------- geometry
     pm = J("pack_meshes.json")
     b = pm["bounds"]
-    F.update(width=r0(b["nacelle_outer_L"][1][1] - b["nacelle_outer_R"][0][1]), nac_top=r0(b["nacelle_outer_L"][1][2]),
-             nac_bottom=r0(b["nacelle_outer_L"][0][2]), nac_len=r0(b["nacelle_outer_L"][1][0] - b["nacelle_outer_L"][0][0]),
-             nac_y_in=r0(b["nacelle_inner_L"][0][1]), nac_y_out=r0(b["nacelle_outer_L"][1][1]),
+    # since 2026-11-21 each nacelle is one printed half and the fans' outer side is open, so the outside edge is the fans'
+    nl = [b[k] for k in ("nacelle_inner_L", "dummy_fan_front_L", "dummy_fan_rear_L")]
+    nr = [b[k] for k in ("nacelle_inner_R", "dummy_fan_front_R", "dummy_fan_rear_R")]
+    lo = [min(q[0][i] for q in nl) for i in range(3)]; hi = [max(q[1][i] for q in nl) for i in range(3)]
+    F.update(width=r0(hi[1] - min(q[0][1] for q in nr)), nac_top=r0(hi[2]),
+             nac_bottom=r0(lo[2]), nac_len=r0(hi[0] - lo[0]),
+             nac_y_in=r0(b["nacelle_inner_L"][0][1]), nac_y_out=r0(hi[1]),
              cant=r0(pm["cant_deg"]),
              fan_x_front=r0(pm["fans"]["front_L"]["lip"][0]), fan_x_rear=r0(pm["fans"]["rear_L"]["lip"][0]),
              fan_y=r0(pm["fans"]["front_L"]["lip"][1]),

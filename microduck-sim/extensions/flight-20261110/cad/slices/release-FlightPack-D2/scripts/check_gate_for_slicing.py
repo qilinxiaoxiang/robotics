@@ -11,7 +11,7 @@ from pathlib import Path
 REL = Path(__file__).resolve().parents[1]
 CAD = REL.parents[1]
 WORLD = CAD.parents[2] / 'guide' / 'print' / 'world'
-PARTS = ['wing_plate', 'tray_L', 'tray_R', 'fc_bracket', 'nacelle_inner_L', 'nacelle_outer_L', 'nacelle_inner_R', 'nacelle_outer_R']
+PARTS = ['wing_plate', 'tray_L', 'tray_R', 'fc_bracket', 'nacelle_inner_L', 'nacelle_inner_R']
 
 
 def sha(p):

@@ -11,7 +11,7 @@ Sources, all read, none written:
   lengths), cad/build_pack.py constants (ESC and FC boxes of the stack dummy);
 - wiring/build_wiring.py (wiring-kit benches with the makers' board pictures, netlist, current lead lengths);
 - ../../CURRENT-STATE.json fact parts_flight_pack (what is carted, ordered or in hand);
-- cad/slices/release-FlightPack-D1/ (print times, only when the slice manifest matches the current STLs).
+- cad/slices/release-FlightPack-D2/ (print times, only when the slice manifest matches the current STLs).
 The page is a separate guide: the MicroDuck guide (guide/data/guide-data.json) is not touched.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ B = CAD / 'build'
 SIM = FLIGHT.parents[1]
 WORLD = SIM / 'guide' / 'print' / 'world'
 STATE = SIM / 'CURRENT-STATE.json'
-REL = CAD / 'slices' / 'release-FlightPack-D1'
+REL = CAD / 'slices' / 'release-FlightPack-D2'
 OUT = HERE / 'guide-data.json'
 
 sys.path.insert(0, str(CAD))
@@ -90,10 +90,8 @@ PRINTED = [  # key, name, plate colour
     ('tray_L', '左电池托盘（橙色平板，带两对绑带槽）', ORANGE),
     ('tray_R', '右电池托盘（橙色平板，带两对绑带槽）', ORANGE),
     ('fc_bracket', '飞控支架（橙色竖板，四个圆柱凸台，下面带一个小平台）', ORANGE),
-    ('nacelle_inner_L', '左机舱内半（黑色，带往里伸的方块耳朵）', BLACK),
-    ('nacelle_outer_L', '左机舱外半（黑色，外侧有五个沉孔）', BLACK),
-    ('nacelle_inner_R', '右机舱内半（黑色，带往里伸的方块耳朵）', BLACK),
-    ('nacelle_outer_R', '右机舱外半（黑色，外侧有五个沉孔）', BLACK),
+    ('nacelle_inner_L', '左机舱（黑色，两个半圆槽，每个槽两端各一个带小孔的凸台，带往里伸的方块耳朵）', BLACK),
+    ('nacelle_inner_R', '右机舱（黑色，两个半圆槽，每个槽两端各一个带小孔的凸台，带往里伸的方块耳朵）', BLACK),
 ]
 for key, name, col in PRINTED:
     add_part(key, name, col, 'flight-printed', 'new-print', stl(B / f'{key}-world.stl'))
@@ -153,8 +151,8 @@ FLIGHT_FRAME = ['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'fc', 'cap_tape', 'c
 # ---------------------------------------------------------------------------------------------- screws
 def screw_spec(s):
     sp = s['spec']
-    if sp.startswith('M2 x 12 (with M2 washer)'):
-        return 'M2 × 12 内六角 + M2 垫片', 'tap', 12.0, 'M2 垫片'
+    if sp.startswith('M2 x 6 (with M2 washer)'):
+        return 'M2 × 6 + M2 垫片', 'tap', 6.0, 'M2 垫片'
     if sp.startswith('M2 x 12'):
         return 'M2 × 12 内六角', 'machine', 12.0, None
     if sp.startswith('M3 x 6 male-female'):
@@ -171,8 +169,9 @@ def screw_spec(s):
 WHERE = {
     'post': '穿过背包前板和翼板中间，拧进 OpenRB 盒子的柱子',
     'tray': '从臂后面穿过臂板，拧进托盘的竖边',
-    'nac': '从机舱外半的沉孔拧进内半',
-    'lug': '从臂后面穿过臂板，拧进机舱内半的方块耳朵',
+    'nac-ear-L': '套一个垫片，穿过风扇耳朵上的孔，拧进耳朵下面机舱凸台的小孔',
+    'nac-ear-R': '套一个垫片，穿过风扇耳朵上的孔，拧进耳朵下面机舱凸台的小孔',
+    'lug': '从臂后面穿过臂板，拧进机舱的方块耳朵',
     'fcb': '从支架背面穿过，拧进右臂的四个凸台',
     'fc-standoff': '公头拧进支架的凸台（先手拧，再用 5.5 mm 扳手或尖嘴钳拧紧）',
     'esc-fc-spacer': '公头穿过电调的孔，拧进下面的金属柱（5.5 mm 扳手或尖嘴钳）',
@@ -271,22 +270,22 @@ for w in BENCH_SIGNAL['wires']:
 
 # ---------------------------------------------------------------------------------------------- what to print, buy, fetch
 def print_rows():
-    man = REL / 'manifest-FlightPack-D1.json'
+    man = REL / 'manifest-FlightPack-D2.json'
     times, ok = {}, False
     if man.exists():
         m = json.loads(man.read_text())
         ok = all(Path(r['path']).exists() and sha(Path(r['path'])) == r['sha256'] for r in m['parts'])
-        for f in sorted(REL.rglob('*FlightPack-D1_*')):
-            mt = re.search(r'FlightPack-D1_(Orange|Black)_([A-Za-z0-9-]+?)_(\d+h\d+m)', f.name)
+        for f in sorted(REL.rglob('*FlightPack-D2_*')):
+            mt = re.search(r'FlightPack-D2_(Orange|Black)_([A-Za-z0-9-]+?)_(\d+h\d+m)', f.name)
             if mt:
                 times.setdefault(mt.group(1), {})[mt.group(2)] = mt.group(3)
     def t(colour):
         if not ok or colour not in times:
-            return '【打印时间待定：切片文件 release-FlightPack-D1 还没发布或和当前 CAD 对不上，发布后重建本页自动填入】'
+            return '【打印时间待定：切片文件 release-FlightPack-D2 还没发布或和当前 CAD 对不上，发布后重建本页自动填入】'
         return '打印时间 ' + '，'.join(f'{k} {v}' for k, v in sorted(times[colour].items()))
     return [
         f'橙色一盘：翼板、左右电池托盘、飞控支架（按 100% 填充打印，切片文件里已经设好）。{t("Orange")}',
-        f'黑色一盘：左右机舱的内半和外半，共四块。{t("Black")}',
+        f'黑色一盘：左右两个机舱，共两块。{t("Black")}',
         '打印好不用修、不用钻、不用锉：拿下来去掉支撑直接用。',
     ]
 
@@ -353,19 +352,19 @@ assert len(LUG_SPECS) == 1 and LUG_SPECS[0].startswith('M3 x '), LUG_SPECS
 LUG_ZH = LUG_SPECS[0].replace(' x ', ' × ')                       # 'M3 × 12' (Shawn 2026-11-11 '改成 M3')
 N_LUG = sum(s['id'].startswith('lug-') for s in SCREWS)
 N_POST = sum(s['spec'].startswith('M2 x 12 (existing') for s in SCREWS)
-N_CLAMP = sum(s['spec'].startswith('M2 x 12 (with M2 washer)') for s in SCREWS)
+N_EAR = sum(s['spec'].startswith('M2 x 6 (with M2 washer)') for s in SCREWS)   # one per fan ear, 2026-11-21
 N_M2 = {n: sum(re.fullmatch(f'M2 x {n}', s['spec']) is not None for s in SCREWS) for n in (4, 8, 10)}
-assert N_POST == 4 and N_CLAMP and all(N_M2.values()), (N_POST, N_CLAMP, N_M2)
+assert N_POST == 4 and N_EAR == 8 and all(N_M2.values()), (N_POST, N_EAR, N_M2)
 TOOLS = [
     '烙铁（焊 12 AWG 和 XT60 要用大烙铁头、温度调高）、焊锡、助焊剂、夹线的第三只手',
     '剥线钳（12 AWG、16 AWG）、斜口钳',
     '5.5 mm 扳手或尖嘴钳（拧 M3 金属柱的六角）',
     '热风枪（或打火机）缩热缩管',
-    f'1.5 mm 内六角起子（拧 {N_POST + N_CLAMP} 颗 M2 × 12 内六角螺丝）',
-    '平时拧 M2 螺丝用的小螺丝刀（M2 × 4、× 8、× 10）',
+    f'1.5 mm 内六角起子（拧 {N_POST} 颗 M2 × 12 内六角螺丝）',
+    '平时拧 M2 螺丝用的小螺丝刀（M2 × 4、× 6、× 8、× 10）',
     f'配 {LUG_ZH} 螺丝头的螺丝刀（按从俱乐部拿到的螺丝选）',
-    '1 mm 厚双面泡棉胶（3M 那种）和剪刀',
-    f'Zuorery M2 螺丝盒里的 M2 × 12 内六角螺丝 {N_POST + N_CLAMP} 颗和 M2 垫片 {N_CLAMP} 个',
+    '1 mm 厚双面泡棉胶（3M 那种）和剪刀（只用一小条粘电容）',
+    f'Zuorery M2 螺丝盒里的 M2 × 12 内六角螺丝 {N_POST} 颗和 M2 垫片 {N_EAR} 个',
     'Mac 和一根 USB-C 数据线（转向检查时连飞控）',
     '一条细纸条（转向检查时看风往哪边吹）',
 ]
@@ -397,8 +396,8 @@ step(id='overview', still='inventory page: everything shown, nothing installed y
                   ['二、要买（状态来自 CURRENT-STATE.json）：'] + ['· ' + r for r in buy_rows()] +
                   ['三、去俱乐部拿：'] + ['· ' + r for r in club_rows()] +
                   ['四、工具和自备的东西：'] + ['· ' + r for r in TOOLS] +
-                  [f'M2 × 12 内六角一共 {N_POST + N_CLAMP} 颗，都从 Zuorery 盒里拿，是同一种螺丝：{N_CLAMP} 颗夹两个机舱（每颗配一个 M2 垫片），{N_POST} 颗把翼板和背包拧到 OpenRB 盒子上。',
-                   f'其它 M2 是自攻螺丝：M2 × 10 {N_M2[10]} 颗、M2 × 8 {N_M2[8]} 颗、M2 × 4 {N_M2[4]} 颗。',
+                  [f'M2 × 12 内六角 {N_POST} 颗，从 Zuorery 盒里拿，只用来把翼板和背包拧到 OpenRB 盒子上。',
+                   f'其它 M2 是自攻螺丝：M2 × 10 {N_M2[10]} 颗、M2 × 8 {N_M2[8]} 颗、M2 × 6 {N_EAR} 颗（每只风扇耳朵一颗，各配一个 M2 垫片）、M2 × 4 {N_M2[4]} 颗。',
                    f'{LUG_ZH} {N_LUG} 颗，只用在两个机舱耳朵上（每边 3 颗）。'],
      warnings=['全部焊接都在第 1 章桌上做完，XT60 头也在桌上焊好。焊好的线带着 XT60 从后面放进翼板的开口槽、穿过支架的方窗，不用拆线。',
                '首次上电（除了第 2 章的转向检查）和第一次飞行不在这一章。'])
@@ -562,32 +561,20 @@ for side, zh, front, rear in (('L', '左', 'fan_FL', 'fan_RL'), ('R', '右', 'fa
     fcol = '绿色电机' if side == 'L' else '红色电机'
     rcol = '红色电机' if side == 'L' else '绿色电机'
     out = [0, 30, 0] if side == 'L' else [0, -30, 0]
-    step(id=f'b-fans-{side}', chapter='bench', bench=True, title=f'{zh}机舱内半贴泡棉胶，放进两个风扇',
+    step(id=f'b-fans-{side}', chapter='bench', bench=True, title=f'两个风扇放进{zh}机舱，每只耳朵一颗 M2 × 6 拧在凸台上',
          add=[f'nacelle_inner_{side}', front, rear], approach={front: [0, 45 if side == 'L' else -45, 0], rear: [0, 45 if side == 'L' else -45, 0]},
-         prepare=[dict(item=f'{zh}机舱内半（黑色）', qty=1, kind='printed'), dict(item=f'{fcol}风扇（放前面）', qty=1, kind='electronic'),
-                  dict(item=f'{rcol}风扇（放后面）', qty=1, kind='electronic'), dict(item='1 mm 双面泡棉胶', qty=1, kind='other')],
-         instructions=[f'{zh}机舱内半侧躺在桌上，剖面（将来贴外半的那一面，平的）朝上，两个半圆槽朝上；用一只手扶住。',
-                       '每个半圆槽里贴一层 1 mm 泡棉胶：沿着槽壁并排贴满，从槽的上沿贴到下沿，不要叠两层。',
-                       '槽壁上的小方坑（耳槽）和侧面的长缝（出线缝）不要贴住。',
-                       '撕掉泡棉胶的离型纸。',
-                       f'{fcol}的风扇放进前面的槽（离方块耳朵远的那个）：进风口（带尖头的那头）朝机舱的上沿，出风口朝打印时贴床的那个平面；转到风扇的两只小耳朵一只在槽的前端、一只在后端，落进剖面上的两个耳槽。',
-                       f'{rcol}的风扇放进后面的槽（靠方块耳朵的那个），同样进风口朝上沿、两只耳朵落进耳槽。',
-                       '每个风扇的三根线从最近的出线缝出来。'],
-         checks=[f'{fz}是{fcol}，{rz}是{rcol}。', '两个风扇都坐到底，耳朵在耳槽里。'])
-    step(id=f'b-close-{side}', chapter='bench', bench=True, title=f'盖上{zh}机舱外半，五颗 M2 × 12 加垫片轻轻夹住风扇',
-         show=[f'nacelle_inner_{side}', front, rear], add=[f'nacelle_outer_{side}'], approach={f'nacelle_outer_{side}': out},
-         screws=screws_for(f'nacelle {side}', f'b-close-{side}'),
-         prepare=[dict(item=f'{zh}机舱外半（黑色）', qty=1, kind='printed'),
-                  dict(item='M2 × 12 内六角（Zuorery 盒）', qty=5, kind='fastener'), dict(item='M2 垫片', qty=5, kind='fastener'),
-                  dict(item='1.5 mm 内六角起子', qty=1, kind='tool')],
-         instructions=['外半的两个半圆槽也同样贴一层 1 mm 泡棉胶，撕掉离型纸。',
-                       '外半剖面朝下，盖到两个风扇上，风扇耳朵的另一半落进外半的耳槽。',
-                       '五颗 M2 × 12 内六角各套一个 M2 垫片，从外半的五个沉孔拧进去。',
-                       '五颗先都拧到刚吃上，再轮流每颗拧半圈。',
-                       '拧到两半把风扇夹稳、用手转不动风扇壳就停：大约是平时手拧紧的一半力气。'],
-         checks=['五颗都只拧到两半夹稳风扇，一颗都没有拧紧。',
-                 '两半之间留一条缝是正常的（风扇细就缝小，粗就缝大），不要为了合缝继续拧。'],
-         warnings=['只用平时手拧紧一半的力气，夹稳风扇就停。绝对不要拧紧：拧紧机舱夹圈会裂。'])
+         screws=screws_for(f'nacelle {side}', f'b-fans-{side}'),
+         prepare=[dict(item=f'{zh}机舱（黑色）', qty=1, kind='printed'), dict(item=f'{fcol}风扇（放前面）', qty=1, kind='electronic'),
+                  dict(item=f'{rcol}风扇（放后面）', qty=1, kind='electronic'),
+                  dict(item='M2 × 6 自攻螺丝', qty=4, kind='fastener'), dict(item='M2 垫片', qty=4, kind='fastener')],
+         instructions=[f'{zh}机舱侧躺在桌上，两个半圆槽朝上，方块耳朵在下面靠桌；用一只手扶住。每个槽的前后两端各有一个小凸台，凸台上有一个小孔。',
+                       f'{fcol}的风扇放进前面的槽（离方块耳朵远的那个）：进风口（带尖头的那头）朝机舱的上沿，出风口朝打印时贴床的那个平面；转动风扇，让它的两只小耳朵（带孔的薄片）一只平躺在槽前端的凸台上、一只平躺在后端的凸台上，耳朵上的孔对准凸台上的小孔。',
+                       f'{rcol}的风扇放进后面的槽（靠方块耳朵的那个），同样进风口朝上沿、两只耳朵平躺在凸台上，孔对准小孔。',
+                       '每个风扇的三根线从最近的出线缝出来。',
+                       '四颗 M2 × 6 各套一个 M2 垫片，从上往下穿过耳朵上的孔，拧进凸台：先四颗都拧到刚吃上，再轮流拧到垫片压住耳朵、拧不动就停。'],
+         checks=[f'{fz}是{fcol}，{rz}是{rcol}。', '四只耳朵都平贴在凸台上，每只耳朵上一颗螺丝加垫片。',
+                 '抓住风扇壳前后左右推、转，风扇不晃不转。'],
+         warnings=['耳朵螺丝拧到垫片压住耳朵就停，不要使劲：耳朵是塑料薄片，拧过头会压裂。'])
 
 # ---- chapter 2: on the robot
 OPEN_CTX = DUCK_CTX + ['sd_a7z_pcb', 'sd_heatsink_6530b']
@@ -646,12 +633,12 @@ for side, zh in (('L', '左'), ('R', '右')):
 for side, zh, front, rear in (('L', '左', 'fan_FL', 'fan_RL'), ('R', '右', 'fan_FR', 'fan_RR')):
     up = [0, 60 if side == 'L' else -60, 40]
     step(id=f'r-nac-{side}', chapter='robot', title=f'{zh}机舱拧到{zh}臂外端', context=OPEN_CTX,
-         show=FLIGHT_FRAME + ['battery_backpack_frame', 'tray_L', 'tray_R'] + (['nacelle_inner_L', 'nacelle_outer_L', 'fan_FL', 'fan_RL'] if side == 'R' else []),
-         add=[f'nacelle_inner_{side}', f'nacelle_outer_{side}', front, rear],
-         group={'label': f'{zh}机舱（两个风扇已经夹在里面）', 'approach': up},
+         show=FLIGHT_FRAME + ['battery_backpack_frame', 'tray_L', 'tray_R'] + (['nacelle_inner_L', 'fan_FL', 'fan_RL'] if side == 'R' else []),
+         add=[f'nacelle_inner_{side}', front, rear],
+         group={'label': f'{zh}机舱（两个风扇已经用耳朵螺丝拧在里面）', 'approach': up},
          screws=screws_for(f'nacelle {side} on wing', f'r-nac-{side}'),
-         instructions=[f'{zh}机舱进风口朝上，内半上往里伸的方块耳朵贴住{zh}臂外端的正面，耳朵上的三个小孔对准臂上的三个孔。',
-                       f'三颗 {LUG_ZH} 从臂背后最外面的格子里穿过臂板，拧进{zh}机舱内半的方块耳朵，拧到机舱贴紧不晃。'],
+         instructions=[f'{zh}机舱进风口朝上，往里伸的方块耳朵贴住{zh}臂外端的正面，耳朵上的三个小孔对准臂上的三个孔。',
+                       f'三颗 {LUG_ZH} 从臂背后最外面的格子里穿过臂板，拧进{zh}机舱的方块耳朵，拧到机舱贴紧不晃。'],
          checks=['机舱比托盘高，进风口上面什么都没有。'])
 
 step(id='r-left-wires', still='routing flexible leads (drawn as cables)', chapter='robot', title='左边的线束：从电调绕到背包后面，再沿背包左侧进左臂',
@@ -707,7 +694,7 @@ step(id='r-spin', still='powered direction check, nothing installed', chapter='r
                    '转向：风向对了以后，从上往下看进风口：左前和右后应该顺时针转，右前和左后应该逆时针转。',
                    '测完拔掉 XT60 和 USB-C。'],
      checks=['四个风扇都是纸条被吸进去。', '从上看：左前、右后顺时针；右前、左后逆时针。'],
-     warnings=['如果风向都对、但绿色电机从上看是逆时针：卖家说的 CW 是从电机那头看的。那就要把每个机舱里前后两个风扇对调（拆外半、换位置、重贴泡棉胶），这一步还没测到之前不要飞。',
+     warnings=['如果风向都对、但绿色电机从上看是逆时针：卖家说的 CW 是从电机那头看的。那就要把每个机舱里前后两个风扇对调（拧下这个机舱的四颗耳朵螺丝，前后两个风扇换位置，再拧回去），这一步还没测到之前不要飞。',
                '转向检查是这一章唯一一次通电。首次正式上电和起飞见飞行设置文档（不在本章）。'])
 
 step(id='r-a7z', still='plugging a flexible lead (drawn as a cable and a wiring drawing)', chapter='robot', title='A7Z ↔ 飞控线：一头插飞控 UART1，三根杜邦头插 A7Z 的 14、16、18 号针',
@@ -774,7 +761,7 @@ def add_duck_body() -> list[str]:
 
 def standalone() -> dict:
     return dict(schemaVersion=1, lang='zh', title='MicroDuck 飞行背包组装', subtitle='四个 50 mm 涵道风扇、两块 4S 电池、飞控堆叠',
-                revision='FlightPack-D1',
+                revision='FlightPack-D2',
                 units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(PARTS.values()), chapters=CHAPTERS, steps=STEPS, cables=CABLES, screws=SCREWS_OUT, legend=LEGEND)
 

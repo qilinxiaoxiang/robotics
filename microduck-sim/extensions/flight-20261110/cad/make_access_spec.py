@@ -38,7 +38,7 @@ def main():
     # battery change unscrews them today) come after
     closed = [k for k in robot if not k.startswith(("battery_backpack_cap", "battery_hatch", "bp_battery", "battery_backpack_bars"))]
     trays = ["tray_L", "tray_R"]
-    nac = ["nacelle_inner_L", "nacelle_outer_L", "nacelle_inner_R", "nacelle_outer_R"] + sum(BENCH_FAN.values(), [])
+    nac = ["nacelle_inner_L", "nacelle_inner_R"] + sum(BENCH_FAN.values(), [])
     present = {
         "wing plate and backpack on the pack": (closed + ["wing_plate"], None),
         "tray L on wing": (robot + ["wing_plate"] + trays, None),
@@ -48,8 +48,8 @@ def main():
         "FC bracket on wing (before the stack)": (robot + ["wing_plate", "fc_bracket"] + trays + nac, None),
         "flow module": (robot + ["wing_plate", "fc_bracket", "dummy_fc_esc_stack"] + trays + nac, None),
         "stack": (robot + ["wing_plate", "fc_bracket", "dummy_esc_capacitor"] + trays + nac, None),
-        "nacelle L": (["nacelle_inner_L", "nacelle_outer_L"] + BENCH_FAN["L"], None),
-        "nacelle R": (["nacelle_inner_R", "nacelle_outer_R"] + BENCH_FAN["R"], None),
+        "nacelle L": (["nacelle_inner_L"] + BENCH_FAN["L"], None),
+        "nacelle R": (["nacelle_inner_R"] + BENCH_FAN["R"], None),
     }
     screws = []
     for s in json.loads((CP.B / "screws.json").read_text()):
