@@ -165,7 +165,8 @@ def check_footprints(prep: dict, colour: str, files: list[dict]) -> None:
                 assert lo[0] - r <= v[0] and lo[1] - r <= v[1] and v[2] <= hi[0] + r and v[3] <= hi[1] + r, (machine, name, v, lo.tolist(), hi.tolist(), r)
 
 
-def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict], thumbs: list, names: dict, prep: dict) -> Image.Image:
+def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict], thumbs: list, names: dict, prep: dict,
+                  folder_of: dict = FOLDERS) -> Image.Image:
     W, pad, cw, ch = 1500, 24, 460, 380
     cols = 3
     rows = (len(parts) + cols - 1) // cols
@@ -175,7 +176,7 @@ def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict
     d.text((pad, pad), f'MicroDuck {version} · {colour} plate · {(n := sum(p["quantity"] for p in parts))} part{"s" if n != 1 else ""}', fill=(29, 29, 31), font=font(40))
     y = pad + 58
     for f in files:
-        d.text((pad, y), f'{FOLDERS[f["machine"]]}/  {f["filename"]}', fill=(93, 93, 99), font=font(22)); y += 32
+        d.text((pad, y), f'{folder_of[f["machine"]]}/  {f["filename"]}', fill=(93, 93, 99), font=font(22)); y += 32
     d.text((pad, y + 8), 'Load this colour, print one file on one printer. Right: the parts on the bed. Below: each part.', fill=(93, 93, 99), font=font(22))
     bm, off = bed_map(prep, colour)
     img.paste(bm, (W - pad - bm.size[0], pad))
@@ -211,9 +212,24 @@ def main() -> None:
         shutil.rmtree(out)
     names = sheet.INCREMENTAL_NAMES_BY_VERSION.get(version, {})
     written = []
+    # The club X1C prints on a Cool Plate (2026-11-12). When the release has Cool Plate X1C slices, they replace the
+    # Textured PEI X1C files everywhere: folder X1C-CoolPlate/, plate picture filename, thumbnail and footprint check.
+    folder_of = dict(FOLDERS)
+    if (rel / 'delivery-x1c-cool').is_dir():
+        for f in index['files']:
+            if f['machine'] != 'Bambu X1 Carbon':
+                continue
+            res = json.loads((rel / 'run-x1c-cool' / f['color'] / 'result.json').read_text())
+            cool = Path(res['delivered']['path'])
+            assert res.get('passed') is True and cool.parent == rel / 'delivery-x1c-cool' and sha(cool) == res['delivered']['sha256'], cool
+            f.update(path=str(cool), filename=cool.name, sha256=res['delivered']['sha256'])
+        folder_of['Bambu X1 Carbon'] = 'X1C-CoolPlate'
+        for png in sorted((rel / 'delivery-x1c-cool').glob('*.png')):
+            dst = out / 'X1C-CoolPlate' / png.name; dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(png, dst); written.append(str(dst))
     for f in index['files']:
         src = Path(f['path']); assert sha(src) == f['sha256'], src
-        dst = out / FOLDERS[f['machine']] / f['filename']; dst.parent.mkdir(parents=True, exist_ok=True)
+        dst = out / folder_of[f['machine']] / f['filename']; dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst); assert sha(dst) == f['sha256'], dst; written.append(str(dst))
     for colour in sorted({f['color'] for f in index['files']}):
         files = [f for f in index['files'] if f['color'] == colour]
@@ -227,7 +243,7 @@ def main() -> None:
         check_footprints(prep, colour, files)
         parts = [p for p in prep['parts'] if p['color'] == colour]
         pic = out / f'{colour}-plate.png'
-        plate_picture(version, colour, parts, files, thumbs, names, prep).save(pic, optimize=True); written.append(str(pic))
+        plate_picture(version, colour, parts, files, thumbs, names, prep, folder_of).save(pic, optimize=True); written.append(str(pic))
     for src in sorted((rel / 'delivery-h2s').glob('*')) if (rel / 'delivery-h2s').is_dir() else []:
         if src.name.endswith('.gcode.3mf'):
             colour = src.name.split('_')[2]
