@@ -2810,3 +2810,17 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   action jumps in 17 s); the deployed set with the same pack fell forward in all 5 at 1.10 to 1.56 s. The reference
   fell everywhere, so the gate shows "does not fall", nothing about calm. Commit fa563c81.
 - Not done: no robot run. Waiting on Shawn building the pack; then one robot session (sheet train/SHEET-B2R.html).
+
+## 2026-11-21 18:00 pack redesigned (FlightPack-D2), robot trial waits; pack mass corrected (Fable planning session)
+- 17:30 the CAD session released FlightPack-D2 (outer nacelle halves and clamp screws deleted); it must be reprinted
+  (H2S: Black 2 h 31 min, Orange 3 h 44 min) and built. Shawn 17:35: "背包都要重新打印了，今天根本不可能上机，明天都不一定。"
+  B2R's robot steps wait for it. Sub-task 3 (training sheet) no longer waits for the trial (SESSION-TASKS.md).
+- Correction: the 11:18 gate's manifest `flightpack-nominal.json` is a 938.6 g pack (11-10 snapshot); the training
+  environment's full pack is 955.1 g (`flightpack-load100.json`). The stage had quoted 955 g for the gate.
+- D2 gate rerun NOT made. An Opus helper found `sim/manifest.py` stops with KeyError 'M3 x 12' on the current
+  `cad/build/screws.json` (no M3 hardware in its screw table, so since D1), and `cad/slices/grams.json` (17:33) carries
+  each inner nacelle half at 63.5 g (D1 inner 33.4 + outer 30.1; the part is 31.53 cm3, 39.1 g solid). Its scratch
+  estimate with CAD-volume printed parts and guessed M3 masses: D2 pack 939.2 g, COM 1.7 mm from the gate's manifest.
+  `mass_budget.json` says 920.1 g (was 991.0). Nothing weighed. grams.json reported to the CAD session.
+- To do before the D2 gate: M3 masses in the generator (sourced), corrected grams.json, manifest argument in
+  `b2r_gate.sh`.

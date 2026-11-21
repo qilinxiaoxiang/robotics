@@ -1703,7 +1703,7 @@
       ],
       "your_part": "1. 把背包组装好放在机器人旁边，先不装上去（第一步要不带包走）；两块电池放进背包，电池插头不接。2. 机器人自己的电池充满，手机遥控器打开。3. 全程一只手护着；走路是按住才走，每次按约 4 秒。4. 批这张单。没有任何手工放文件的步骤：新模型过不了上机脚本的带包检查，就不上机器人。",
       "steps": [
-       "零、上机之前（已做完，11-21 上午，Mac mini）：上机脚本的带包检查放行。仿真里新模型背着包，五种真实情况都没摔，走了 1.17、0.991、0.45、1.23、0.532 米，最大倾斜 12.8 度；现在部署的模型背同一个包，五种情况全部在 1.1 到 1.56 秒内摔倒。对照全摔，所以这次检查只说明“新模型不摔”，没有比出“稳不稳”。",
+       "零、上机之前（已做完，11-21 上午，Mac mini）：上机脚本的带包检查放行。仿真里新模型背着包，五种真实情况都没摔，走了 1.17、0.991、0.45、1.23、0.532 米，最大倾斜 12.8 度；现在部署的模型背同一个包，五种情况全部在 1.1 到 1.56 秒内摔倒。对照全摔，所以这次检查只说明“新模型不摔”，没有比出“稳不稳”。（更正：这次检查用的背包是 939 克，训练用的是 955 克。背包当天 17:30 改成新版 D2，按同一套算法估约 939 克，还没有用新版的重量表正式重跑；没有任何零件称过。）",
        "一、不带包，原模型走 3 次：今天这台机器人的“稳”是多少，当对照。",
        "二、装上背包，原模型：固定站姿时手一直扶着，不要松（仿真里背着包半秒就向后倒，固定站姿本来就不带平衡）；按“平衡站”后慢慢松手、手留在旁边，预计它一两秒内会向前倒，倒就接住，这一项就算做完，不用重复；它要是站住了，再站 10 秒、走 3 次。读舵机电压和负载。",
        "三、切换：你按“固定站姿”再按“停”，扶住机器人；我运行上机脚本，它放文件、读回校验值、重启程序，我说“已切换”你再继续。",
@@ -1831,7 +1831,8 @@
         "microduck_rl/cmu/deploy/runs/_walk61-1e03df32489a/suite-current+flightpack-nominal-b9e06cf2.jsonl (deployed set, same model)",
         "train/logs/b2r_gate.log, train/logs/b2r_gate_heartbeat.txt",
         "microduck_rl commits fb975401 (payload gate) and 198f0ffb (first-tick start, fall rule), local"
-       ]
+       ],
+       "pack_mass_note": "Correction 2026-11-21 18:00. The gate's manifest flightpack-nominal.json (an 11-10 snapshot) carries a 938.6 g pack (1251.9 g total less the 313.2 g of flightpack-none.json); the 955.1 g quoted on this stage is the training environment's full pack (flightpack-load100.json, 1268.3 less 313.2). So step 0 ran 16.5 g under the trained weight. Pack redesign the same day: release FlightPack-D2 at 17:30 deletes the outer nacelle halves and their clamp screws and must be reprinted (H2S: Black 2 h 31 min, Orange 3 h 44 min). Shawn 17:35: \"背包都要重新打印了，今天根本不可能上机，明天都不一定。\" D2 pack mass: 920.1 g in mass_budget.json (was 991.0); about 939.2 g, COM 1.7 mm from the gate's manifest, by sim/manifest.py's accounting with printed parts from CAD volume and estimated M3 hardware (a scratch estimate by an Opus helper, nothing written to the repo). No part has been weighed. Step 0 is not rerun for D2 yet: sim/manifest.py stops with KeyError 'M3 x 12' on the current screw list, and cad/slices/grams.json (17:33) carries each inner nacelle half at 63.5 g, which is D1's inner plus outer half. By the estimate the 11:18 result already stands for a pack of the D2 weight; that is an estimate, not a gate run. The robot steps wait for the built D2 pack."
       }
      ],
      "route_reviews": [],
@@ -1840,7 +1841,8 @@
       "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed",
       "2026-11-21 amended on Shawn's words (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"): deploy_policy.py gained --payload-manifest and --slots, the hand copy is removed, the save is loaded only if the script's gate passes on the current robot carrying the pack; still proposed",
       "2026-11-21 approval recorded from Shawn's words of the same day; attempt 1 opened for step 0, the gate on the Mac mini",
-      "2026-11-21 step 0 done: the payload gate passed on the Mac mini after one repair of the suite (first-tick start, fall rule); sheet steps 0 and 2 updated with the result and the prediction for the deployed model under the pack"
+      "2026-11-21 step 0 done: the payload gate passed on the Mac mini after one repair of the suite (first-tick start, fall rule); sheet steps 0 and 2 updated with the result and the prediction for the deployed model under the pack",
+      "2026-11-21 18:00 pack redesigned (FlightPack-D2, reprint), robot steps wait for it; the gate's pack mass corrected to 938.6 g (training 955.1 g); D2 manifest blocked on sim/manifest.py's M3 masses and cad/slices/grams.json"
      ],
      "as_first_written_1021": {
       "sheet_zh": {
