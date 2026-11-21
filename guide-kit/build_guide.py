@@ -326,6 +326,25 @@ def validate_guide(data: dict, rep: Report) -> None:
             rep.warn(f'{where}: adds no parts, draws no cables and has no instructions')
     for cid in sorted(cable_ids - used_cables):
         rep.warn(f'cable "{cid}" is not used by any step')
+    # Screws: the viewer keeps a finished screw on screen only while its throughPart or intoPart is drawn, and moves it
+    # with them; a screw with neither stays at its seat in every later step, floating where its part is not drawn or has
+    # not arrived yet (2026-11-21 flight pack: all 44 screws had no owner).
+    step_ids = {s.get('id') for s in data.get('steps', []) if isinstance(s, dict)}
+    for i, sc in enumerate(data.get('screws', []) or []):
+        where = f'screw {sc.get("id", i)!r}' if isinstance(sc, dict) else f'screws[{i}]'
+        if not isinstance(sc, dict):
+            rep.error(f'{where}: must be an object')
+            continue
+        if sc.get('step') not in step_ids:
+            rep.error(f'{where}: unknown step {sc.get("step")!r}')
+        if not (is_vec3(sc.get('center')) and is_vec3(sc.get('axis'))):
+            rep.error(f'{where}: center and axis must be [x,y,z]')
+        owners = [sc.get(k) for k in ('throughPart', 'intoPart') if sc.get(k) is not None]
+        if not owners:
+            rep.error(f'{where}: needs throughPart or intoPart (a screw without an owning part floats in later steps)')
+        for o in owners:
+            if o not in keys:
+                rep.error(f'{where}: owner part "{o}" is not a part key')
     for leg in data.get('legend', []) or []:
         if not (isinstance(leg, dict) and leg.get('kind') and isinstance(leg.get('color'), str) and HEX.match(leg['color'])):
             rep.error(f'legend entry needs kind and "#rrggbb" color: {leg!r}'[:200])

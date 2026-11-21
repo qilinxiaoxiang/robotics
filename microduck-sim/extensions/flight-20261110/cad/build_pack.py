@@ -432,7 +432,7 @@ def nacelle(side=+1):
             fit_pilot(f"nac-ear-pilot-{k}", "nacelle_inner_L", Y_AX, PIL_H, [0, 0, 1], es["clamped"], pd, min(es["bite"]))
         screw(f"nac-ear-{nm}-{k}", f"M2 x {es['len']:.0f} (with M2 washer)",
               f"through the washer and the fan's own ear hole into nacelle inner {nm} (bolts the ear flat on its pad)",
-              (x, side * (Pm.FAN_Y - yi + FAN["ear_w"] + wt), z), (0, -side, 0), round(es["clamped"], 2), f"nacelle {nm}")
+              (x, side * (Pm.FAN_Y - yi + FAN["ear_w"] + FAN["ear_w_tol"] + wt), z), (0, -side, 0), round(es["clamped"], 2), f"nacelle {nm}")   # head seat on the thickest fin (check_screws)
     ls, ll = N["lug_screw"], N["lug_screw_len"]
     for k, z in enumerate(N["lug_screw_z"]):
         ci.append(L.teardrop(LUG_PIL_H, (N["lug_x"][0] - 0.01, side * N["lug_screw_y"], z), X_AX, N["lug_x"][1] - N["lug_x"][0] + 0.02, up=(0, 0, 1)))
@@ -529,7 +529,15 @@ def dummies():
     D["a7z_link"] = L.union([L.box((-17.7, 2.5, 64.1 - 0.01), (-12.7, 10.2, 68.0))] + tube_path(1.5, A7Z_LINK))
     mx, my = MTF_C
     sz = MTF01["size"]
-    D["mtf01"] = L.box((mx - sz[0] / 2, my - sz[1] / 2, SHELF_Z[0] - sz[2]), (mx + sz[0] / 2, my + sz[1] / 2, SHELF_Z[0]))
+    # maker side view (micoair.com MTF-01 dimension drawing, scaled by the 29.3 board length): 1.6 board under the shelf,
+    # two lens barrels about 8 mm across centred about 5.2 mm either side of the board centre along its length, about
+    # 10.5 below the board, and a lens holder about 6 mm square, 4 mm tall between them; the four mounting holes sit
+    # clear of all three (2026-11-21: the old 29.3 x 17 x 14.5 box put the M2 x 4 heads inside the module)
+    bt, bh = MTF01["pcb_t"], MTF01["barrel_h"]
+    z0 = SHELF_Z[0] - bt
+    D["mtf01"] = L.union([L.box((mx - sz[0] / 2, my - sz[1] / 2, z0), (mx + sz[0] / 2, my + sz[1] / 2, SHELF_Z[0])),
+                          L.box((mx - 3.0, my - 3.0, z0 - 4.0), (mx + 3.0, my + 3.0, z0 + 0.01))]
+                         + [L.cyl(MTF01["barrel_d"] / 2, (mx + sx * MTF01["barrel_x"], my, z0 - bh), (0, 0, 1), bh + 0.01) for sx in (-1, 1)])
     # socket on the back face + plug and wire bend: a dummy of its own, so the pair check holds it clear of the shelf
     so, pl = MTF_SOCK, MTF_PLUG
     D["mtf_plug"] = L.union([L.box((so["x"][0], so["y"][0], SHELF_Z[0]), (so["x"][1], so["y"][1], SHELF_Z[0] + so["h"])),

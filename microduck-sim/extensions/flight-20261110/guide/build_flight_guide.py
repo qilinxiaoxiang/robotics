@@ -42,6 +42,7 @@ sys.path.insert(0, str(FLIGHT / 'wiring'))
 import build_pack as BP        # noqa: E402  constants only (FCB_X, FC_BOSS, FC_CENTRE, STACK)
 import check_parts as CP       # noqa: E402  BACKPACK, BACKPACK_SHIFT (the backpack's flight pose, as the CAD checks place it)
 import flight_params as Pm     # noqa: E402
+from screw_owners import screw_owner   # noqa: E402  throughPart/intoPart per screw
 import build_wiring as W       # noqa: E402  benches, netlist, FAN_LEN / BAT_LEN from lead_lengths.json
 sys.path.insert(0, str(HERE))
 import bench_figures as BF     # noqa: E402  SVG cut list (to scale) and bullet-soldering figure for the bench steps
@@ -192,12 +193,16 @@ def screws_for(step_name, step_id, ids=None):
         prefix = prefix if prefix in WHERE else prefix.split('-')[0]
         e = dict(step=step_id, spec=spec, kind=kind, center=s['seat'], axis=s['axis'], diameterMm=3.0 if spec.startswith('M3') else 2.0,
                  lengthMm=length, where=WHERE[prefix], id=s['id'])
+        e.update(screw_owner(s['id']))   # cad/screw_owners.py, shared with cad/check_screws.py
+        assert e.get('intoPart'), s['id']
         if washer:
             e['washer'] = washer
         out.append(e)
     assert out, (step_name, ids)
     SCREW_LIST.extend(out)
     return out
+
+
 
 
 # ---------------------------------------------------------------------------------------------- cables (routes from lead_lengths.json)

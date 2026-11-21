@@ -288,6 +288,14 @@ WING = dict(
     harness_rear=dict(x=(-86.8 - 3.4, -80.6 - 3.4), y=(-33.0, 37.6), z=(4.0, 16.0)),   # ends at the ESC's inboard edge on the right
 )
 WING["harness_cross_x"] = round(sum(WING["harness_rear"]["x"]) / 2, 2)    # route line of the rear crossing (lead_lengths)
+# lug screws: all three inside the lug with the 2.45 mm side wall above the bed and below the lug top, and the top
+# screw's M3 head (5.5) 0.3 under the arm's top flange on the web's back face (2026-11-21 check_screws: the fixed
+# (37.0, 44.5, 52.0) put the lowest M3 0.63 mm below the bed with its pilot half open; z 54 put the top head 12 % into
+# the flange)
+_lr = 1.55                                                     # print_fit M3 horizontal pilot 3.1 / 2
+_z0 = NAC["bed_z"] + _lr + 2.45
+_z2 = min(NAC["lug_top"] - _lr - 2.45, WING["arm_z"][1] - WING["flange_t"] - 5.5 / 2 - 0.3)
+NAC["lug_screw_z"] = (round(_z0, 2), round((_z0 + _z2) / 2, 2), round(_z2, 2))
 
 # ------------------------------------------------------------------ battery tray (printed flat)
 BATT = dict(size=(74.0 + 4.0, 33.0, 31.0), listed=(74.0, 33.0, 31.0), mass_g=151.0,    # +4 mm length slack (listing +-1..5)
@@ -307,7 +315,8 @@ TRAY = dict(deck_z=(22.0, 26.0), x=(-45.0, 42.4), y=(37.9, 80.5),
 
 # ------------------------------------------------------------------ electronics (procurement.json cad_handoff)
 FC = dict(board=(36.0, 36.0, 8.0), esc=(41.0, 41.0, 6.0), pattern=30.5, hole=4.0, mass_g=24.0, hw_g=6.0)
-MTF01 = dict(size=(29.3, 17.0, 14.5), holes=(24.3, 12.0), hole_d=2.5, mass_g=4.5, cone_half_deg=21.0)
+MTF01 = dict(size=(29.3, 17.0, 14.5), holes=(24.3, 12.0), hole_d=2.5, mass_g=4.5, cone_half_deg=21.0,
+             pcb_t=1.6, barrel_d=8.3, barrel_x=5.2, barrel_h=10.5)   # side view of the maker drawing, +0.3 on the barrel
 CAP = dict(d=13.0, h=25.0)
 # XT60 housing across its axis, mm (Amass XT60 as commonly listed, 15.8 x 8.2 x 16; the Amass PDF in wiring.json sources
 # was not readable on 2026-11-10, so this is a listing figure): sizes the battery lead window and the FC plate window
