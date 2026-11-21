@@ -283,7 +283,11 @@ MOUNT_FIX = (0.7071068, 0.7071068, 0.0, 0.0)
 # stand61 on the as-built mass model, the real joints matched the simulation within 2.4 deg while body gravity read
 # x +0.070 against the model's +0.001; with a 4 deg sensor pitch the model reads +0.058 and the ankles match within
 # 0.6 deg. IMU_PITCH_TRIM rotates the body frame back by that much (brain_sim_check.py --imu-pitch is the same angle).
-IMU_PITCH_TRIM_DEG = 4.0
+# 2026-11-21, charger pack back on (lighter and further forward than the battery backpack): right turns in place stalled
+# (-1 deg/s against -22 on 11-20) with the body at x +0.04 and the left hip pitch / knee carrying 62 / 186 mA against
+# 33 / 131 on 11-20, i.e. the weight on the toes. The trim drops 3 deg so the policy sees the trunk 3 deg further forward
+# and balances that much further back.
+IMU_PITCH_TRIM_DEG = 1.0
 # Roll was never trimmed. 2026-11-12 (play-locate-20261112/README.md): at quiet stand the robot reads +2 to +3 deg of
 # roll in every log since 11-02 (the sim 0), and a sim sensor rolled by brain_sim_check.py --imu-roll -3 reproduces the
 # robot's stand reading, its walking roll and its left-leg-heavy gait. IMU_ROLL_TRIM_DEG uses the sim's sign (-3 undoes
