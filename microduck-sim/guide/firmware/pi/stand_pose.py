@@ -16,4 +16,7 @@ STAND_POSE = dict(NEUTRAL_POSE)
 # (cmu plugged manifest, COM calibrated to the robot's fall: NEUTRAL falls back at 2.5 s with the COM 3 mm further back
 # than the model) neck 0.25 holds over COM offsets -1 to -4 mm, 0.1 m/s pushes both ways and friction 0.4, rests at
 # 1.4 deg, and stand61 takes over at max action 0.27 rad (guide/firmware/mac/stand-saddle-20261026/).
-STAND_POSE["neck_pitch"] = 0.25
+# 2026-11-21, charger pack back on with the V4 saddle: at neck 0.25 the robot leaned about 8 deg forward in the open-loop
+# stand (brain log stage1121-135557, gravity x +0.13..+0.22) and could not hold. Shawn: "重心往后调几度". The neck goes back
+# to NEUTRAL's 0.35 (10-26: 0.35 -> 0.25 moved the lean about 9 deg forward).
+STAND_POSE["neck_pitch"] = 0.35
