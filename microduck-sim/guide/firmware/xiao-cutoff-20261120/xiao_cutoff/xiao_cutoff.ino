@@ -1,13 +1,14 @@
 // MicroDuck power V2: low-voltage cutoff and button shutdown on a Seeed XIAO SAMD21 (PS-2, PV-2).
 // Board: Seeed SAMD Boards -> "Seeeduino XIAO" (FQBN Seeeduino:samd:seeed_XIAO_m0).
-// Wiring (guide chapter 12, step bv2-harness):
-//   A0 <- Pololu VOUT through 100 k (top) / 33 k (to GND)
-//   A1 <- battery XH middle pin through 100 k / 100 k
-//   A2 <- charge contact + (1N5822 input end) through 100 k / 33 k
-//   A3 <- button NO contact (10 k side) through 100 k / 33 k
-//   D6 -> 1N4148 -> Pololu 2813 OFF (100 k OFF to GND on the Pololu side)
-//   5V / GND from the DFR1202 5 V output
-// The decision rules live in cutoff_logic.h (host-tested in ../test).
+// Wiring, battery backpack M4 (guide chapter 12; concept-m4/m4-wiring.png in guide/print/battery-v2-cad-20261120):
+//   A0 <- Pololu VOUT small pin through 6.8 k + 6.8 k (top, at the Pololu end) / 4.7 k (to GND, at the XIAO)
+//   A1 <- middle pin of the 3-pin tap header (the battery's balance plug pushes onto it) through 62 k + 62 k / 62 k
+//   A2 -> GND (no dock contacts in M4)
+//   A3 -> GND (the button is on the Pololu's A/B pins; A3 must not float, or it could read as a 2 s hold)
+//   D6 -> 1N4148 (D1) -> Pololu 2813 OFF
+//   5V <- 1N4148 (D2) <- DFR1202 VOUT pad; GND <- Pololu GND small pin. The XIAO runs only while the robot is on, and D2
+//   keeps the XIAO's USB from back-feeding the A7Z during calibration.
+// Divider ratios and trims: calibration.h. The decision rules live in cutoff_logic.h (host-tested in ../test).
 //
 // Live feedback:
 //   - the orange user LED (pin 13, active low): one short blink a second = watching, all fine; two short blinks =
@@ -17,20 +18,12 @@
 //     for the 5 V back-feed caveat before plugging USB in while the XIAO sits in the harness.
 
 #include "cutoff_logic.h"
+#include "calibration.h"
 
-// ---------------------------------------------------------------- calibration (edit here)
-// Divider ratios from the nominal resistors; *_TRIM corrects each channel after a bench check against a meter:
-// TRIM = meter volts / printed volts. VREF is the 3.3 V analog supply (Seeed wiki: 12-bit reads, 0-3.3 V).
-static const float VREF = 3.30f;
-static const float ADC_FULL = 4095.0f;
-static const float DIV_PACK = (100.0f + 33.0f) / 33.0f;   // A0
-static const float DIV_MID = (100.0f + 100.0f) / 100.0f;  // A1
-static const float DIV_DOCK = (100.0f + 33.0f) / 33.0f;   // A2
-static const float DIV_ON = (100.0f + 33.0f) / 33.0f;     // A3
-static const float PACK_TRIM = 1.000f;
-static const float MID_TRIM = 1.000f;
-static const float DOCK_TRIM = 1.000f;
-static const float ON_TRIM = 1.000f;
+// ---------------------------------------------------------------- calibration: edit calibration.h
+using cal::VREF; using cal::ADC_FULL;
+using cal::DIV_PACK; using cal::DIV_MID; using cal::DIV_DOCK; using cal::DIV_ON;
+using cal::PACK_TRIM; using cal::MID_TRIM; using cal::DOCK_TRIM; using cal::ON_TRIM;
 static const int N_AVG = 16;            // reads averaged per channel per step
 static const uint32_t STEP_MS = 50;     // decision period
 static const uint32_t STATUS_MS = 500;  // serial status period
@@ -47,7 +40,7 @@ static uint16_t raw_pack, raw_mid, raw_dock, raw_on;
 static float v_pack, v_mid, v_dock, v_on;
 
 static uint16_t read_avg(int pin) {
-  analogRead(pin);  // discard the first read after the mux change (100 k source impedance)
+  analogRead(pin);  // discard the first read after the mux change (A1 source impedance 41 k)
   uint32_t sum = 0;
   for (int i = 0; i < N_AVG; i++) sum += analogRead(pin);
   return (uint16_t)(sum / N_AVG);
@@ -95,7 +88,7 @@ void setup() {
   pinMode(CUT_PIN_LED, OUTPUT);
   led(false);
   analogReadResolution(12);
-  // longest sampling time: the dividers present about 25 k (A1 50 k); the core sets SAMPCTRL 5 (wiring.c)
+  // longest sampling time: the dividers present 3.5 k (A0) and 41 k (A1); the core sets SAMPCTRL 5 (wiring.c)
   ADC->SAMPCTRL.reg = ADC_SAMPCTRL_SAMPLEN(63);
   while (ADC->STATUS.bit.SYNCBUSY) {}
   Serial.begin(115200);

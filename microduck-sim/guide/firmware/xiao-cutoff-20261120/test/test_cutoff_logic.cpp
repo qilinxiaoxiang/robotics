@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <functional>
 #include "../xiao_cutoff/cutoff_logic.h"
+#include "../xiao_cutoff/calibration.h"
 
 using cutoff::Config;
 using cutoff::Inputs;
@@ -156,7 +157,37 @@ static void case_latch() {
   CHECK(r.cut && r.st.cut && r.cut_t == 3000, "cut=%d latched=%d at %u", r.cut, r.st.cut, r.cut_t);
 }
 
+static void case_m4_grounded_inputs() {
+  std::puts("M4: A2 and A3 tied to GND (ADC noise up to 0.05 V): never charging, never a press, healthy pack never cut");
+  Result r = run([](uint32_t t) { Sample s = healthy(7.9f); s.dock = (t / 50) % 2 ? 0.05f : 0.0f; s.on = s.dock; return s; },
+                 600000);
+  CHECK(!r.cut && !r.st.charging && !r.st.pressed && r.st.btn_armed, "cut=%d chg=%d pressed=%d armed=%d", r.cut,
+        r.st.charging, r.st.pressed, r.st.btn_armed);
+  std::puts("M4: with A2 and A3 grounded the pack and cell cuts still fire");
+  Result r2 = run([](uint32_t t) { Sample s = healthy(t < 10000 ? 7.6f : 6.2f); return s; }, 20000);
+  CHECK(r2.cut && r2.reason == cutoff::PACK_LOW && r2.cut_t == 13000, "cut=%d at %u", r2.cut, r2.cut_t);
+  Result r3 = run([](uint32_t t) { return Sample{7.2f, t < 10000 ? 3.6f : 3.0f, 0.0f, 0.0f}; }, 20000);
+  CHECK(r3.cut && r3.reason == cutoff::CELL_LOW && r3.cut_t == 13000, "cut=%d reason=%s at %u", r3.cut,
+        cutoff::reason_name(r3.reason), r3.cut_t);
+}
+
+static float adc_v(float v, float div) { return v / div; }
+
+static void case_m4_dividers() {
+  std::puts("M4 dividers: 8.4 V pack and 4.2 V cell stay inside 0-3.3 V; trips read at the expected pin voltages");
+  CHECK(std::fabs(cal::DIV_PACK - 18.3f / 4.7f) < 1e-4, "DIV_PACK %.4f", cal::DIV_PACK);
+  CHECK(std::fabs(cal::DIV_MID - 3.0f) < 1e-6, "DIV_MID %.4f", cal::DIV_MID);
+  CHECK(adc_v(8.4f, cal::DIV_PACK) < cal::VREF - 0.3f, "A0 at 8.4 V = %.3f", adc_v(8.4f, cal::DIV_PACK));
+  CHECK(adc_v(8.4f, cal::DIV_MID) < cal::VREF, "A1 at 8.4 V (a wrong pin on the tap) = %.3f", adc_v(8.4f, cal::DIV_MID));
+  CHECK(std::fabs(adc_v(6.3f, cal::DIV_PACK) - 1.618f) < 0.005f, "A0 at 6.3 V = %.3f", adc_v(6.3f, cal::DIV_PACK));
+  CHECK(std::fabs(adc_v(3.1f, cal::DIV_MID) - 1.033f) < 0.005f, "A1 at 3.1 V = %.3f", adc_v(3.1f, cal::DIV_MID));
+  // one ADC count in pack volts: the 6.3 V trip resolves to about 3 mV
+  CHECK(cal::VREF / cal::ADC_FULL * cal::DIV_PACK < 0.005f, "pack volts per count %.4f", cal::VREF / cal::ADC_FULL * cal::DIV_PACK);
+}
+
 int main() {
+  case_m4_grounded_inputs();
+  case_m4_dividers();
   case_healthy();
   case_slow_sag();
   case_one_weak_cell();

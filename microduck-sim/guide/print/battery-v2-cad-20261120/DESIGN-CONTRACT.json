@@ -1,6 +1,6 @@
 {
  "schema": "design-contract/1",
- "design": "Battery backpack V2 rev M (minimal), printable frame and cap, both Orange. Only the battery is new: the 2S 3000 mAh pack (74 x 34 x 20 envelope) stands upright, leads up, 6.3 mm right of centre in the rev B column; the lower tier ends at z -46 so the seated robot keeps 10 mm or more under the backpack; nothing grows above z 43 or wider than |y| 32.05. What the robot has today moves in unchanged: the Swann 39 rocker switch on its switch lead (plug 1 takes the battery's XT30), the DFR1202 as it is wired today (pad edge down, its three soldered leads hanging into the lower-left corridor and out through a window under the step) taped by its bare back face to the column's left rib, and the servo XT30 and A7Z MR30 swap leads out of the lower left. The switch sits in the cap's upper left with its rocker facing back (8 mm behind the cap, above the flight harness). The battery's three leads (XT30, white balance, DC5.5) leave through one wide slot over the pack's lead end in the roof and the cap's top edge, behind the camera's USB-C plug; plug 1, the balance plug and the DC5.5 plug sit outside on top. Charging is switch off and the balance plug into the HTRC B3, with nothing opened or unplugged. No Pololu, XIAO, LED button, contact pads, diode or dock. The cap is a back plate over both tiers held by two M2 x 8 (high) and two M2 x 6 (low); the frame screws onto the OpenRB pack posts with the four M2 x 6 as today. No snaps, hooks, flexures or latches of ours.",
+ "design": "Battery backpack V2 M4 = M3 + Pololu 2813 + XIAO SAMD21 low-voltage cutoff (2026-11-21). The M3 frame is unchanged (same STL). Only the cap changes: the Swann 39 rocker leaves, its cutout is closed and its two panel pads are gone; a 4.5 mm button hole at the cap's upper left (y 20.5, z 29.0) takes a 6 x 6 tact switch (RoboClub breadboard pushbutton, 5 mm overall) whose plunger sits 0.2 mm below the cap face; the switch sits in a printed pocket on the cap and is held from behind by a separate printed retainer bar and two M2 x 4 into two bosses on the cap (a 4.3 mm switch uses the 4.3 retainer with feet, a printed plunger and two M2 x 6). The Pololu 2813 is taped by its back under the roof in the rocker's old room (component side down), the XIAO is taped to the right wall, both with foam tape and no printed feature. The battery's balance plug is pushed onto a 3-pin header (the middle cell tap for the XIAO) parked on top at the back edge. What follows is M3, unchanged: Battery backpack V2 rev M (minimal), printable frame and cap, both Orange. Only the battery is new: the 2S 3000 mAh pack (74 x 34 x 20 envelope) stands upright, leads up, 6.3 mm right of centre in the rev B column; the lower tier ends at z -46 so the seated robot keeps 10 mm or more under the backpack; nothing grows above z 43 or wider than |y| 32.05. What the robot has today moves in unchanged: the Swann 39 rocker switch on its switch lead (plug 1 takes the battery's XT30), the DFR1202 as it is wired today (pad edge down, its three soldered leads hanging into the lower-left corridor and out through a window under the step) taped by its bare back face to the column's left rib, and the servo XT30 and A7Z MR30 swap leads out of the lower left. The switch sits in the cap's upper left with its rocker facing back (8 mm behind the cap, above the flight harness). The battery's three leads (XT30, white balance, DC5.5) leave through one wide slot over the pack's lead end in the roof and the cap's top edge, behind the camera's USB-C plug; plug 1, the balance plug and the DC5.5 plug sit outside on top. Charging is switch off and the balance plug into the HTRC B3, with nothing opened or unplugged. No Pololu, XIAO, LED button, contact pads, diode or dock. The cap is a back plate over both tiers held by two M2 x 8 (high) and two M2 x 6 (low); the frame screws onto the OpenRB pack posts with the four M2 x 6 as today. No snaps, hooks, flexures or latches of ours.",
  "approved": {
   "by": "Shawn",
   "date": "2026-11-20",
@@ -11,8 +11,11 @@
    "新电池包的3D打印件和拼装指南也单独出一份吧",
    "可以，加购物车",
    "降压板这样肯定装不上的 现在上面焊着线呢",
-   "无所谓 不行就重新焊一个xt30的头 你看合适就可以试试 我没见到讲压板位置有变更啊 看着还是很逼仄 电池的充放电线翘在上面就行 不用设置这么规整的出口"
+   "无所谓 不行就重新焊一个xt30的头 你看合适就可以试试 我没见到讲压板位置有变更啊 看着还是很逼仄 电池的充放电线翘在上面就行 不用设置这么规整的出口",
+   "那直接按这个做电池包呗",
+   "美国下单"
   ],
+  "m4": "2026-11-21: Shawn approved building the pack with the XIAO low-voltage cutoff ('那直接按这个做电池包呗', after the M4 concept: M3 + Pololu 2813 + XIAO SAMD21, concept-m4/notes.md, m4-concept.png, m4-wiring.png) and ordered the Pololu 2813 in the US for it ('美国下单'; CURRENT-STATE parts_battery_charging). M4 keeps the M3 frame and reprints the cap only. The concept's slide-in button seat could not be inserted (the switch legs cross its shelf) and its shelf would print as an 8 mm overhang; the built seat is a pocket plus a screwed retainer bar (no snap, flexure or clip), and the button moved from (y 18, z 30) to (y 20.5, z 29.0) to clear the battery top and the Pololu.",
   "history": "2026-11-20: rev B (outline approved with '可以，加购物车', 05:46) carried a Pololu power switch, XIAO cutoff, LED button and dock pads. Shawn then deferred the dock ('对准以后再说'), corrected that the white plug meant the battery's own 3-pin balance plug ('不是不是 你完全误解了 我说的把白色头是电池上的3针头'), and asked for the minimal change above; the coordinator relayed '重做背包' with the scope: rev B frame and cap, new electronics left out, the switch and DFR1202 moved in, the balance plug reachable through the cap. Rev M follows that; its changes from rev B are in build_v2.py's docstring and features.json (removed features with reasons). The rocker standing 8 mm behind the cap replaces rev B's 'nothing grows behind x -75.55' (P-ENV rev 2): the switch has no other place in this outline. M2 (2026-11-20) drew the DFR1202 as it is wired ('降压板这样肯定装不上的 现在上面焊着线呢'). M3 (2026-11-20, '无所谓 不行就重新焊一个xt30的头 你看合适就可以试试 我没见到讲压板位置有变更啊 看着还是很逼仄 电池的充放电线翘在上面就行 不用设置这么规整的出口'; 讲压板 = 降压板): the battery's three leads leave through one wide slot in the roof and the cap's top edge and their plugs (plug 1, balance, DC5.5) sit outside on top; the balance notch and the lead-bay plug places are gone; the DFR1202 is raised 4 mm, centred in the depth and moved 0.4 mm outboard with plug 2 against the left wall. A deeper box for more room at the board's ends overlaps the flight cross harness (1393 mm3), so the depth stays."
  },
  "concept_render": "../battery-v2-concept-20261119/concept-sheet.png",
@@ -95,20 +98,66 @@
    }
   },
   {
-   "part": "parts/Swann_39_switch",
-   "says": "the switch moved in from today's backpack sits in the cap's upper left, above the flight harness (z 28), rocker at most 8.1 mm behind the cap",
+   "part": "parts/push_button",
+   "says": "M4: the 6 x 6 x 5 push button sits in the cap's upper left (left of the battery, under the Pololu), its plunger 0.2 mm below the cap face so a flat impact cannot press it (concept: 'cap about 0.2 mm below the cover face')",
    "bounds": {
-    "z_min": {
-     "gt": 28.3
-    },
-    "z_max": {
-     "lt": 43.0
-    },
     "x_min": {
-     "gt": -83.7
+     "gt": -75.40,
+     "lt": -75.30
     },
     "y_min": {
-     "gt": -2.0
+     "gt": 11.0
+    },
+    "z_max": {
+     "lt": 35.6
+    }
+   }
+  },
+  {
+   "part": "parts/Pololu_2813",
+   "says": "M4: the Pololu 2813 hangs under the roof in the rocker's old room, component side down ('Pololu 2813 replaces the Swann rocker')",
+   "bounds": {
+    "z_min": {
+     "gt": 35.0
+    },
+    "z_max": {
+     "lt": 41.6
+    },
+    "y_min": {
+     "gt": 4.0
+    },
+    "y_max": {
+     "lt": 30.35
+    }
+   }
+  },
+  {
+   "part": "parts/XIAO_SAMD21",
+   "says": "M4: the XIAO SAMD21 is taped to the right wall, USB end toward the cap",
+   "bounds": {
+    "y_max": {
+     "lt": -24.0
+    },
+    "x_min": {
+     "gt": -73.85
+    }
+   }
+  },
+  {
+   "part": "battery_v2_cap",
+   "says": "M4: the cap carries nothing behind its back face (the rocker is gone)",
+   "bounds": {
+    "x_min": {
+     "gt": -75.6
+    }
+   }
+  },
+  {
+   "part": "parts/balance_tap",
+   "says": "M4: the balance plug on its 3-pin tap header sits outside on top",
+   "bounds": {
+    "z_min": {
+     "gt": 43.0
     }
    }
   },
@@ -134,15 +183,6 @@
    }
   },
   {
-   "part": "parts/balance_plug",
-   "says": "the balance plug sits outside on top",
-   "bounds": {
-    "z_min": {
-     "gt": 43.0
-    }
-   }
-  },
-  {
    "part": "parts/DC5_5_plug",
    "says": "the DC5.5 plug sits outside on top",
    "bounds": {
@@ -155,8 +195,9 @@
  "forbidden_parts": [
   "battery_hatch",
   "battery_backpack_bar",
-  "parts/Pololu_2813",
-  "parts/XIAO_SAMD21",
+  "parts/Swann_39_switch",
+  "parts/Swann_39_snap_wings",
+  "parts/balance_plug",
   "parts/16_mm_LED_button",
   "parts/contact_pad_plus",
   "parts/contact_pad_minus",
