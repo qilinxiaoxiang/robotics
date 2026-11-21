@@ -1655,10 +1655,10 @@
      "status": "proposed",
      "sheet_zh": {
       "title": "带包上机试验：昨晚的存档，全重，风扇不通电",
-      "does": "把昨晚训出的带包存档临时装到机器人上，背包全重（两块电池放进去、电池插头不接、风扇不通电），试站和走。同一场先用现在部署的模型做对照：不带包走 3 次，带包站和走 3 次。每一次做完我一分钟内告诉你：摔没摔、最大倾斜、动作突跳、舵机电压。做完换回原来的模型并核对。",
+      "does": "新模型上机器人之前，先过仓库里上机脚本的检查：脚本在带包的仿真模型上，把新模型和现在部署的模型各跑一遍，新模型每一项都不比部署的差才放行。放行后由同一个脚本放文件、核对校验值；做完由它换回原模型。把昨晚训出的带包存档临时装到机器人上，背包全重（两块电池放进去、电池插头不接、风扇不通电），试站和走。同一场先用现在部署的模型做对照：不带包走 3 次，带包站和走 3 次。每一次做完我一分钟内告诉你：摔没摔、最大倾斜、动作突跳、舵机电压。做完换回原来的模型并核对。",
       "does_not": "不开风扇、不接电池插头；不替换现在部署的模型（只临时加载）；不改机器人上的任何程序；不做舵机小步测试（那个脚本在现在的机器人上跑不了，要改程序，另立一单）；这次的结果不改昨晚那一级“没过”的记录。",
       "pass": "新模型带全重背包：平衡站 10 秒 3 次都不触发倾倒保护；走 5 次（每次约 4 秒，速度 0.25）里最多 1 次摔或保护；并且走路突跳每 10 秒不超过 27 次。前两条做到、突跳超过 27：记为“站得住但抖”，不算过，但它的真机记录就是下一轮训练的目标。",
-      "kill": "新模型前 3 次走路里摔或保护 2 次，或有 2 次走路突跳超过每 10 秒 100 次（护舵机）：当场停，换回原模型。",
+      "kill": "上机脚本的带包检查不放行：新模型不上机器人，今天只做第一、二步（原模型带包）。新模型前 3 次走路里摔或保护 2 次，或有 2 次走路突跳超过每 10 秒 100 次（护舵机）：当场停，换回原模型。",
       "budget": "不花算力；要你先把背包装好，并在机器人旁约 45 分钟，一只手护着；最多 2 次。",
       "prediction": "仿真里这个存档带全重背包 60 次 0 摔，站着突跳 0.5 到 1.5，走路 28.5，速度每秒 0.11 米。我对真机的估计：3 次都站住约六成；5 次走路最多摔 1 次约四成；走路突跳不超过 27 约一成半。仿真以前低估过站着的抖动（s2r6_4 仿真 0.5，真机 172）。",
       "risks": [
@@ -1667,14 +1667,15 @@
        "机器人自己的 2S 小电池要带两倍的负载，电压低于 6.6 伏程序会停走。开始前请充满；因电压停下的那次不算摔，充电后重做。",
        "背包没有称过重。仿真按 955 克算，物料表是 991 克。手边有秤的话请称一次带包和不带包的机器人，没有也照做。"
       ],
-      "your_part": "1. 把背包组装好放在机器人旁边，先不装上去（第一步要不带包走）；两块电池放进背包，电池插头不接。2. 机器人自己的电池充满，手机遥控器打开。3. 全程一只手护着；走路是按住才走，每次按约 4 秒。4. 批这张单，其中一条要你明确点头：仓库里的上机脚本自带的仿真检查只认不带包的机器人，带包模型过不了，所以由我照 11 月 19 日的做法手工放文件，再用那个脚本核对和换回。",
+      "your_part": "1. 把背包组装好放在机器人旁边，先不装上去（第一步要不带包走）；两块电池放进背包，电池插头不接。2. 机器人自己的电池充满，手机遥控器打开。3. 全程一只手护着；走路是按住才走，每次按约 4 秒。4. 批这张单。没有任何手工放文件的步骤：新模型过不了上机脚本的带包检查，就不上机器人。",
       "steps": [
+       "零、上机之前（不用你在场）：上机脚本在带包的仿真模型上检查新模型，对照是现在部署的模型带同一个背包。五种真实情况里，摔倒、最大倾斜、走的距离、动作突跳每一项都不能比对照差。结果我在上机前告诉你；不放行就不做第三到第六步。",
        "一、不带包，原模型走 3 次：今天这台机器人的“稳”是多少，当对照。",
        "二、装上背包，原模型：固定站姿 10 秒（你手扶着，看它撑不撑得住），平衡站 10 秒，走 3 次。看旧模型带包行不行，读舵机电压和负载。",
-       "三、切换：你按“固定站姿”再按“停”，扶住机器人；我放文件、切换、读回校验值，说“已切换”你再继续。",
+       "三、切换：你按“固定站姿”再按“停”，扶住机器人；我运行上机脚本，它放文件、读回校验值、重启程序，我说“已切换”你再继续。",
        "四、新模型平衡站 10 秒，3 次。",
        "五、新模型走 5 次，每次按住约 4 秒。走完第 3 次判是否当场停。",
-       "六、换回：同第三步的按法，我换回原模型并读回校验值，说“已换回”才算结束。"
+       "六、换回：同第三步的按法，我用上机脚本换回原模型并读回校验值，说“已换回”才算结束。"
       ]
      },
      "question": "With the flight pack fitted and its fans unpowered, does last night's save b2d_250 stand and walk on the real robot, and how do its action jumps compare with walk61's on the same robot?",
@@ -1687,12 +1688,13 @@
       "policy": "train/ckpt/b2d_250/walk61.onnx and stand61.onnx (the same file, sha256 starting 270fe9a9b7e96c6a; B2 attempt 2, seed 2, iteration 250; started from fq2 iteration 1999). Input obs [1,61], output actions [1,14]; all 8 metadata keys equal the deployed walk61's. Never train/ckpt/b2d_250_guardstop.",
       "policy_set": "a copy of the deployed set (microduck_rl cmu/whole/runtime-overlay/models) with BOTH walk61.onnx and stand61.onnx replaced by the b2d_250 file, as it was trained and scored (one policy for standing and walking). walk_brain.py runs the stand61 slot for a zero command before the first step, so with the deployed stand61 left in place the stand runs would not test b2d_250 (review finding 1). sitstand61, groundpick61 and the kicks stay the deployed files and are not used.",
       "fallback_is_open_loop": "at 30 degrees of tilt, or when the action exceeds 3.0 rad in 3 of 10 ticks, walk_wired.py writes {\"mode\": \"stand\"}: the open-loop STAND pose at KP 400, which does not rebalance (walk_wired.py, walk_brain.py header). It is not a safe landing with the pack; Shawn's hand is the protection on every run. Step 2 checks, hand on the robot, whether that pose holds the pack statically, because the policy switch in steps 3 and 6 passes through it.",
-      "copy_route": "microduck_rl cmu/deploy/deploy_policy.py gates a candidate on the no-pack robot model (cmu/model/current.json) against walk61 and replaces only the walk61 slot; it has no with-pack option, so `deploy` cannot carry this trial (read from the code, not run). With Shawn's explicit approval of this sheet the set is copied by hand as on 2026-11-19: rsync --checksum to a7z:~/policies/b2d-250-pack/ with a MANIFEST.json (sha256 of every file, this stage id, date), sha256sum read back, then ~/duck-policy names that directory. The brain is restarted only while its control file holds monitor or off: Shawn presses Fixed stand, then Stop (Stop in walk mode writes a zero walk command, not monitor) and holds the robot. `deploy_policy.py status` is read before and after; `deploy_policy.py rollback --restart` restores, and the start log must show walk61 md5 2b68446b and stand61 275af7d3 (CURRENT-STATE.json walking_policy). Torque is not touched.",
+      "copy_route": "`deploy_policy.py deploy train/ckpt/b2d_250/walk61.onnx --name b2d-250-pack --payload-manifest train/manifests/flightpack-nominal.json --slots walk61,stand61 --restart` from the robot's MacBook: the gate of method.gate (cached rows are reused only when the simulation code, the models and the payload manifest are unchanged), then rsync --checksum of the gated set to a7z:~/policies/b2d-250-pack/ with its MANIFEST.json (sha256 of every file, the gate verdict, the payload manifest's hash, the slots), sha256sum read back against the gated files, ~/duck-policy set to that directory, and the idle brain restarted. No file is copied by hand and nothing is copied when the gate does not pass (2026-11-21, Shawn: \"手工批绝对不认\"; the script had no with-pack gate until that day). The brain is restarted only while its control file holds monitor or off: Shawn presses Fixed stand, then Stop (Stop in walk mode writes a zero walk command, not monitor) and holds the robot. `deploy_policy.py status` is read before and after; `deploy_policy.py rollback --restart` restores, and the start log must show walk61 md5 2b68446b and stand61 275af7d3 (CURRENT-STATE.json walking_policy). Torque is not touched.",
       "pack": "full pack only: both batteries in, XT60 plugs not connected, fans unpowered. Training put the full pack on every environment (flight_worker.py universal5_pack payload weights full 1.0); the 50 % and 75 % cells were only scored, and the no-battery pack, whose centre of mass sits further forward, was neither trained nor scored, so no run is made without the batteries (review finding 4). Simulated full pack 955.1 g, mass budget v7 991.0 g; no pack part has been weighed. Static hip-roll torque with the pack 0.41 N m of a 0.538 N m limit, 76 % (feasibility statement of line B; leg_load.json's 43 % uses a 0.96 N m limit and is not the figure to plan with).",
       "runs": "Shawn drives from the phone remote: Balance stand gives walk mode with a zero command; walking is hold-to-walk at vx 0.25, held about 4 s, and the real command length is read from the log. Gains as deployed (KP_RL 200 walking, KP 400 fixed stand). After each run a slice of the brain log is copied off the A7Z (tail, never parsed there) and read on the Mac: tilt stop or not, peak tilt, action jumps over 0.5 rad per 10 s over the commanded time, lowest servo rail voltage, peak leg load or current. A stop by the low-battery guard (6.6 V) is a separate outcome, not a fall: recharge and repeat that run.",
       "same_session_reference": "step 1: deployed walk61 without the pack, 3 walks, the calm reference on today's robot (the 14.0 to 26.6 range dates from 2026-10-30, before the 2026-11-13 hip rescue and the 2026-11-20 hip-roll zero change). Step 2: deployed set with the pack: fixed stand 10 s, Balance stand 10 s, 3 walks; reported beside b2d_250, and it stops early on Shawn's judgement if the old model cannot carry the pack.",
       "servo_probe": "dropped: guide/firmware/mac/stance_switch.py opens the servo link at 1 Mbaud on a Mac USB port and has no baud or IMU-bus option, so it cannot run on the A7Z (/dev/ttyAS2 at 500000, IMU bus 7) without a code change. A probe with the pack on is sub-task 2's own sheet.",
-      "order": "steps as in sheet_zh.steps; the kill is read after the third b2d_250 walk and after any walk above 100 jumps per 10 s."
+      "order": "steps as in sheet_zh.steps; the kill is read after the third b2d_250 walk and after any walk above 100 jumps per 10 s.",
+      "gate": "Before anything is copied: microduck_rl cmu/deploy/deploy_policy.py with --payload-manifest train/manifests/flightpack-nominal.json (the full pack on the current robot, the manifest B2 scored the save with) and --slots walk61,stand61. It runs cmu/simcheck/sim_suite.py on the current robot carrying that payload, once for the deployed set (the reference, cached) and once for the candidate set, and passes only on 'matches or beats the reference on every real case' (the suite's own rule: no fall where the reference stood, max tilt within 2 deg, distance at least 0.9 of the reference, action jumps within 2). The rule and its slacks are the deploy script's, unchanged; only the model the cases run on is the robot with the pack. Run on the Mac mini by train/b2r_gate.sh under train/mini_lock.sh (two suites, minutes, 0 USD). A rejection is an outcome of this stage, not something to work round: steps 3 to 6 are then not run, steps 1 and 2 are, and the rows of both suites go to the next training sheet."
      },
      "prediction": "Simulation, b2d_250 with the full pack: 0 falls of 60 standing and walking at both gains; standing 1.5 action jumps per 10 s; walking 28.5 at the nominal gain and 40.0 at gain400; speed 0.107 and 0.127 m/s. Robot (designer's estimate, 2026-11-21 before the trial): 3 of 3 stands about 0.6; at most 1 fall or tilt stop in 5 walks about 0.4; walking jumps at 27 or fewer about 0.15. Deployed walk61 with the pack (step 2): not predicted by any record; guess 0.3 that it walks. Simulation has under-read standstill jumps before (s2r6_4: 0.5 in simulation, 172 on the robot).",
      "pass": {
@@ -1748,14 +1750,14 @@
       "anchor_limit": "both anchors come from walks without a pack; no policy has ever walked on this robot with the pack, so 27 is walk61's own no-pack ceiling applied to a body twice as heavy. Step 1 re-reads it on today's robot; if today's walk61 reads above 27 the designer reports both numbers and Shawn decides the line."
      },
      "kill": {
-      "condition": "2 falls or tilt stops in the first 3 b2d_250 walks, or 2 walks above 100 action jumps per 10 s (servo protection under double load)",
+      "condition": "deploy_policy.py's payload gate rejects b2d_250 (then it is never loaded; steps 1 and 2 still run), or 2 falls or tilt stops in the first 3 b2d_250 walks, or 2 walks above 100 action jumps per 10 s (servo protection under double load)",
       "then": "stop at once, restore the deployed set and read it back; the with-pack robot logs of this session become the target of the next training sheet, which is written either way"
      },
      "robot_on_steps": [
       "Shawn builds the pack (guide/dist/FLIGHT-PACK-BUILD.html) and has it beside the robot, batteries in, XT60 plugs not connected; fits it after step 1",
       "Shawn charges the robot's own 2S pack and opens the phone remote",
       "Shawn guards the robot by hand on every run and drives Fixed stand, Balance stand, hold-to-walk and Stop for about 45 minutes",
-      "Shawn approves this sheet, including the hand copy in place of deploy_policy.py's no-pack gate"
+      "Shawn approves this sheet (no hand copy: the save goes on the robot only through deploy_policy.py's payload gate)"
      ],
      "budget": {
       "usd": 0,
@@ -1768,7 +1770,8 @@
      "route_reviews": [],
      "history": [
       "2026-11-21 written by the designer after B2's missed line was found to have no robot anchor; proposed, nothing on the robot before Shawn's approval",
-      "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed"
+      "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed",
+      "2026-11-21 amended on Shawn's words (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"): deploy_policy.py gained --payload-manifest and --slots, the hand copy is removed, the save is loaded only if the script's gate passes on the current robot carrying the pack; still proposed"
      ],
      "as_first_written_1021": {
       "sheet_zh": {
