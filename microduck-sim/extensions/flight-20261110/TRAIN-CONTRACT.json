@@ -547,7 +547,7 @@
     {
      "id": "B2",
      "kind": "change",
-     "status": "approved",
+     "status": "running",
      "sheet_zh": {
       "title": "B2 背包模型：训练时变化舵机力度（已批；开训前改过一处，见说明）",
       "does": "训一个只在背包形态下用的走路和站立模型，输入和官方模型一样（61 个，机器人上都拿得到）。两个版本在 Kaggle 的两张卡上同时跑，只算一份额度：主版本从 11 月 11 日的背包模型出发，对照版本从官方模型出发。两个版本用同一套训练环境：每个环境都背整包，每回合随机改变舵机力度（0.8 到 2.2 倍），并带上机器人真实的控制延迟和上一轮防抖的奖励。开训前改过一处（21:20）：原计划主版本沿用 11 月 11 日那次的环境和奖励，只加舵机力度变化。开训前的检查没让它过，查出两条原因：一是那套奖励在“跟住速度指令”这一项上，站着不动比背包模型走路得分还高（力度不变化时也一样）；二是那套环境里没有控制延迟，舵机力度翻倍几乎不会让模型摔（每分钟 0.4 次），而带延迟的环境里同一个模型每分钟摔 6 到 8 次，和过筛时“两倍力度几乎全摔”对得上。所以在旧环境里练力度变化，练不到真正出问题的地方。主版本因此改用对照版本的环境和奖励，起点、力度变化、过线、止损、额度都不变。",
@@ -664,7 +664,7 @@
         "Not predicted: arm A collapsed between iteration 375 and 500 (from 2 counted falls of 60 to 60 of 60, standing too); arm A walks 2.3 to 2.6 times walk61's speed with 50 to 60 action jumps per 10 s; arm B was stopped by the tracking guard at 875. The fallback reading written for 'neither holds' (one frame of 61 inputs cannot tell the gain) is not tested by this result: arm A's 375 holds gain400 stand and two of three gain400 walk cells, and its failure is jerky fast walking, not the gain."
        ],
        "reading_fable": {
-        "by": "Fable, 2026-11-21 about 00:50 EST, from train/out/b2_score/{summary,screen}.json, both runs' progress.csv and tfevents (read by the handover session), style_terms.progress_along_cmd",
+        "by": "Fable, 2026-11-21 about 00:15 EST, from train/out/b2_score/{summary,screen}.json, both runs' progress.csv and tfevents (read by the handover session), style_terms.progress_along_cmd",
         "what_attempt_1_showed": [
          "Varying the servo gain in training does what the stage asked for: fq2 fell 53 to 60 of 60 at gain400; save 375 of arm A stands 0 of 60 in all six standing cells and falls 5, 3 and 9 of 60 inside the window in the three gain400 walking cells.",
          "Arm A is not walking 'too fast against the command': the filter commands 0.25 m/s and the save walks 0.21 to 0.24 m/s. walk61 without the pack walks 0.089 m/s at the same command and fq2 with the pack 0.10 to 0.11. The reward asked for the full commanded speed: progress_along_cmd (weight 14, the largest term) pays the fraction of the commanded speed reached, full pay only at the command (up to 0.3 m/s).",
@@ -678,7 +678,7 @@
         "decision": "Attempt 2 with one change, not the route review: the kill is not met, attempt 1 answered the gain question mostly yes, and the failure has one named cause that one run can refute.",
         "correction_to_the_23_55_entry": "'over-fast at the commanded speed' should read 'at the commanded speed, which is 2.6 times walk61's'; the csv has speed along the command 0.2008 at iteration 999 against a warm-up base of 0.0176.",
         "confirmed_by_training_records": {
-         "source": "helper digest 2026-11-21 01:05 (tfevents of both runs, flight_worker.py, style_terms.py, the velocity task config); per-second rates are per-episode sums divided by the mean episode length, approximate",
+         "source": "helper digest 2026-11-21 00:20 (tfevents of both runs, flight_worker.py, style_terms.py, the velocity task config); per-second rates are per-episode sums divided by the mean episode length, approximate",
          "findings": [
           "Arm A's reward per second rose while its episodes halved: total 4.10 (iteration 375), 4.24 (500), 4.75 (999); inside it progress_along_cmd 4.59, 6.33, 8.26 per second. The optimiser was paid for the faster walk.",
           "The task has no termination penalty: a fall costs only the reward not collected afterwards.",
@@ -690,6 +690,41 @@
          "second_cause_candidate_not_changed_in_attempt_2": "no price on a fall. Attempt 2 changes the speed target only; if its saves still trade falls for reward, the fall price is the route review's first reward question.",
          "digest_file": "scratchpad b2diag/DIGEST.md of session 1ebe7a36 (not kept in the repository)"
         }
+       }
+      },
+      {
+       "n": 2,
+       "hypothesis": "Attempt 1 failed because the reward asks the loaded robot for the full commanded speed. If the linear speed the reward asks for is 0.4 of the command (0.10 m/s at the Brain's 0.25 m/s, what walk61 and fq2 walk today), the same fine-tuning from fq2 1999 keeps the gain robustness seen at save 375, with action jumps near or below fq2's, no falls on stopping, and saves that stay good to the last one.",
+       "prediction": "Written 2026-11-21 about 00:18 (commit 66e4ac8d, 00:19), before any run. At least one run has a save with at most 6 window falls of 60 in all six gain400 with-pack cells: about 55 % sure. That save's six nominal cells at most 6 of 60 and whole-episode walking falls under 10 of 60 (no falls on stopping): about 65 %. Full-pack nominal walking speed between 0.07 and 0.13 m/s: about 80 %. Nominal walking jumps at or under the line of 3.0 per 10 s: about 30 % (fq2 starts at 5.0 to 6.5; the action-rate and action-acceleration costs weigh more once speed pays less). The whole line met by one run: about 25 %. Both runs' last saves at most 12 counted falls of 60 in the screening: about 45 %. If the saves collapse after a good middle save again, the speed pull was not the cause of the collapse and the route review starts from the optimiser (learning rate, noise), not the reward.",
+       "command": "from microduck_rl: python3 cmu/finetune/flight/kaggle_flight.py push run --run-name b2c-s04-seed1 --pair-run-name b2d-s04-seed2 -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack_s04 --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700 -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack_s04 --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 2 --track-grace 700",
+       "launch_match": [
+        "kaggle_flight\\.py push\\b.*b2c-s04-seed1",
+        "b2_score\\.(sh|py)\\b",
+        "flight_audit\\.py\\b.*universal5_pack_s04"
+       ],
+       "started": "2026-11-21T00:23:24-05:00",
+       "verdict": "running",
+       "one_change": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged.",
+       "arms": {
+        "A1": "from fq2 1999, seed 1, run b2c-s04-seed1",
+        "A2": "from fq2 1999, seed 2, run b2d-s04-seed2",
+        "dropped": "the walk61 start (arm B of attempt 1): answered, it stands and never walks",
+        "why_two_seeds": "attempt 1's adjacent saves scored 7, 2 and 60 counted falls of 60: one run cannot tell a recipe from a lucky save"
+       },
+       "pass_line": "unchanged (pass.metric, pass.threshold): per run one save chosen by the screening rule, then 60 episodes in the 12 with-pack cells. The stage passes when the chosen save of at least one run meets the whole line.",
+       "extra_reading_not_part_of_the_pass": "for each run the screening count of its last save (999). A pass whose run's last save counts more than 12 falls of 60 in the screening is recorded as 'one good save, recipe unstable' and the recipe is not reused for the thrust stage without a fix.",
+       "pre_launch_plan": [
+        "implement the delta; check with lin_speed_scale 1.0 that both terms return attempt 1's values",
+        "incentive audit on the Mac mini (128 envs, CPU, under train/mini_lock.sh): fq2 1999 as the intended walker against the four degenerate policies of the audit plus two from attempt 1: b2b_375 (stands at the walk command) and b2a_999 (the fast walker that falls); the gate needs PASS and both new ones must earn less than fq2",
+        "fresh-context review of this sheet against Shawn's words"
+       ],
+       "budget_use": "about 1.5 Kaggle hours of the 2.5 left in the stage (4 approved, about 1.5 used), 0 USD; this is the stage's second and last attempt",
+       "if_it_fails": "two failed attempts: the stage stops and the route review is written (skill training-effort, section 4)",
+       "approval": {
+        "by": "Shawn",
+        "date": "2026-11-21",
+        "words": "现在开",
+        "source": "chat, session 1ebe7a36, about 00:22 EST, in reply to the sheet for the second try (one change: the reward asks for 0.4 of the commanded speed; two seeds; about 1.5 Kaggle hours, 0 USD)"
        }
       }
      ],
@@ -703,7 +738,8 @@
       "2026-11-20 21:20: pre-launch audits: arm B PASS; arm A as approved FAIL on the tracking check, with and without the varied gain; fq2 falls under the varied gain only in the environment with the loop delay. Arm A changed before launch to delta universal5_pack from fq2 1999 (attempts[0].pre_launch, amended_after_approval). Hypothesis and prediction rewritten before the push; the earlier texts are kept under superseded_before_launch. Nothing had been launched.",
       "2026-11-20 21:26: fresh-context review before the launch (attempts[0].review). Pass line tightened: a walking cell must walk (0.03 m/s), in the screening too. Wording of the pre-launch causes corrected to what the audits show.",
       "2026-11-20 23:55 (Opus 5.5, HANDOVER.md): attempt 1 scored, verdict FAIL, kill not met (1 of 2 attempts used). Arm A b2a_375: fall line missed only in pack_gain400_walk (9 of 60), walks 0.21 to 0.24 m/s with 51 to 62 jumps per 10 s (limit 3.0) and falls after the window in 25 to 60 of 60 walking episodes; every arm A save from 500 on falls 10 of 10 in every cell. Arm B stands still at the walk command in every save. Hand-back trigger: the verdict is fail (a second attempt needs a new hypothesis). Status set from running to approved: attempt 2 is allowed by the budget but has no hypothesis, prediction, command or launch_match, so nothing launches. Question for Fable: is attempt 2 a fix of arm A's recipe (it collapses after 375 and its walking is jerky and over-fast at the commanded speed), or does this reading send the stage to its route review now?",
-      "2026-11-21 00:55 (Fable, hand-back taken): attempt 1's failure read (attempts[0].reading_fable). Decision: attempt 2 with one change (the reward asks for 0.4 of the commanded linear speed), two seeds from fq2 1999, pass and kill lines unchanged; drafted in attempt_2_draft, not opened. Waits for Shawn's nod; nothing runs."
+      "2026-11-21 00:18 (Fable, hand-back taken; first written with the wrong clock time 00:55): attempt 1's failure read (attempts[0].reading_fable). Decision: attempt 2 with one change (the reward asks for 0.4 of the commanded linear speed), two seeds from fq2 1999, pass and kill lines unchanged; drafted in attempt_2_draft, not opened. Waits for Shawn's nod; nothing runs.",
+      "2026-11-21 00:23 (Fable): Shawn approved the second attempt (\"现在开\"). Attempt 2 opened; order before the push: code check, incentive audit on the Mac mini, fresh-context review."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",
@@ -738,35 +774,7 @@
      "question_as_approved": "Does fq2's recipe (pack on every environment, 61 inputs, fine-tuned from fq2 iteration 1999) with the servo gain varied in training produce a policy that holds the with-pack cells at the nominal gain and at gain400?",
      "changes_vs_previous_as_approved": [
       "servo gain varied in training: one kp scale per environment, redrawn at every reset, uniform 0.8 to 2.2 on every leg and neck servo (GAIN_DR of microduck_rl/cmu/finetune/flight/flight_worker.py), added to fq2's recipe (delta packwalk_tq, torque hinge weight -12, robot compiled with the pack, 61 inputs); start weights fq2 iteration 1999"
-     ],
-     "attempt_2_draft": {
-      "n": 2,
-      "state": "draft, not opened: needs Shawn's nod on this sheet (no training launch without it, Kaggle too)",
-      "hypothesis": "Attempt 1 failed because the reward asks the loaded robot for the full commanded speed. If the linear speed the reward asks for is 0.4 of the command (0.10 m/s at the Brain's 0.25 m/s, what walk61 and fq2 walk today), the same fine-tuning from fq2 1999 keeps the gain robustness seen at save 375, with action jumps near or below fq2's, no falls on stopping, and saves that stay good to the last one.",
-      "one_change": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged.",
-      "arms": {
-       "A1": "from fq2 1999, seed 1, run b2c-s04-seed1",
-       "A2": "from fq2 1999, seed 2, run b2d-s04-seed2",
-       "dropped": "the walk61 start (arm B of attempt 1): answered, it stands and never walks",
-       "why_two_seeds": "attempt 1's adjacent saves scored 7, 2 and 60 counted falls of 60: one run cannot tell a recipe from a lucky save"
-      },
-      "pass_line": "unchanged (pass.metric, pass.threshold): per run one save chosen by the screening rule, then 60 episodes in the 12 with-pack cells. The stage passes when the chosen save of at least one run meets the whole line.",
-      "extra_reading_not_part_of_the_pass": "for each run the screening count of its last save (999). A pass whose run's last save counts more than 12 falls of 60 in the screening is recorded as 'one good save, recipe unstable' and the recipe is not reused for the thrust stage without a fix.",
-      "prediction": "Written 2026-11-21 about 00:55, before any run. At least one run has a save with at most 6 window falls of 60 in all six gain400 with-pack cells: about 55 % sure. That save's six nominal cells at most 6 of 60 and whole-episode walking falls under 10 of 60 (no falls on stopping): about 65 %. Full-pack nominal walking speed between 0.07 and 0.13 m/s: about 80 %. Nominal walking jumps at or under the line of 3.0 per 10 s: about 30 % (fq2 starts at 5.0 to 6.5; the action-rate and action-acceleration costs weigh more once speed pays less). The whole line met by one run: about 25 %. Both runs' last saves at most 12 counted falls of 60 in the screening: about 45 %. If the saves collapse after a good middle save again, the speed pull was not the cause of the collapse and the route review starts from the optimiser (learning rate, noise), not the reward.",
-      "pre_launch": [
-       "implement the delta; check with lin_speed_scale 1.0 that both terms return attempt 1's values",
-       "incentive audit on the Mac mini (128 envs, CPU, under train/mini_lock.sh): fq2 1999 as the intended walker against the four degenerate policies of the audit plus two from attempt 1: b2b_375 (stands at the walk command) and b2a_999 (the fast walker that falls); the gate needs PASS and both new ones must earn less than fq2",
-       "fresh-context review of this sheet against Shawn's words"
-      ],
-      "command": "from microduck_rl: python3 cmu/finetune/flight/kaggle_flight.py push run --run-name b2c-s04-seed1 --pair-run-name b2d-s04-seed2 -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack_s04 --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700 -- (the same with --seed 2)",
-      "launch_match": [
-       "kaggle_flight\\.py push\\b.*b2c-s04-seed1",
-       "b2_score\\.(sh|py)\\b",
-       "flight_audit\\.py\\b.*universal5_pack_s04"
-      ],
-      "budget_use": "about 1.5 Kaggle hours of the 2.5 left in the stage (4 approved, about 1.5 used), 0 USD; this is the stage's second and last attempt",
-      "if_it_fails": "two failed attempts: the stage stops and the route review is written (skill training-effort, section 4)"
-     }
+     ]
     },
     {
      "id": "B3",
