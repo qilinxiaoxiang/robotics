@@ -248,7 +248,10 @@ def main():
                     break
         if cdir is not None and (cdir / 'DESIGN-CONTRACT.json').exists():
             checker = Path(__file__).resolve().parents[3] / 'guide/print/design_contract.py'
-            rc = subprocess.run([sys.executable, str(checker), str(cdir)]).returncode
+            # the checker needs numpy and trimesh: run it with the job's own interpreter when the job is a Python command
+            # (the runner itself is usually started with a bare system python, 2026-11-21 false contract failure)
+            py = command[0] if Path(command[0]).name.startswith('python') else sys.executable
+            rc = subprocess.run([py, str(checker), str(cdir)]).returncode
             ledger_write({'event': 'contract', 'pid': process.pid, 'dir': str(cdir), 'exitCode': rc})
             if rc:
                 print(f'design contract check failed ({cdir / "DESIGN-CONTRACT.json"}): the build does not match what Shawn approved; '
