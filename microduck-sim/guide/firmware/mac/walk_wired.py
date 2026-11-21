@@ -11,15 +11,16 @@ with a latched hardware error (overload, overheating) gets the Reboot instructio
 power cycle; the control file then reads monitor, and the next stand or walk command enables torque as above.
 Stopping this process leaves the servos holding their last goals.
 
-Battery guard (pi/battery.py), --supply auto by default: once the servos read 7.2 V or more (only the 2S pack does),
-Present Input Voltage is read once a second; under 7.0 V it warns, at 6.6 V it replaces the control file: walking gets
+Battery guard (pi/battery.py, thresholds and their measured capacity there), --supply auto by default: once the servos
+read 7.5 V or more (only the 2S pack does), Present Input Voltage is read once a second; under 7.4 V it warns, at
+7.2 V it replaces the control file: walking gets
 zero velocity, so walk61 stops its own steps and keeps the robot balanced (no open-loop ramp to STAND, which falls in
 the simulation), stand mode returns to plain STAND, torque stays on, and once that pose is held (1.5 s at zero command)
 /tmp/duck_battery_stop.json is written. With torque still off it stays in monitor. While that marker exists torque is
-not switched on until the servos read 7.6 V or more (a charged or swapped pack), which deletes it. --supply battery
-applies the guard from the start; --supply bench switches it off (the bench rail sags under 6.6 V while walking,
+not switched on until the servos read 7.8 V or more (a charged or swapped pack), which deletes it. --supply battery
+applies the guard from the start; --supply bench switches it off (the bench rail sags under 7.2 V while walking,
 which the guard reads as an empty pack) but keeps the Alert-bit packets and the hardware-error watch. A failed voltage read is a skipped sample and never
-releases torque. After the stop, 6.4 V on three samples (no walking load left to sag) sits the robot down and turns torque
+releases torque. After the stop, 7.1 V on three samples (about 9 % of the pack left) sits the robot down and turns torque
 off, by 6 s at the latest; 3 s after that torque off the brain fsyncs its log and powers the A7Z off cleanly
 (systemctl poweroff, then sudo -n), so the camera and name call stop draining the pack (--no-floor-poweroff keeps it
 running). --supply-file (the phone's backpack switch) changes the guard while running, also while driving. Armed, the loop also reads Hardware Error Status once a second; a fault other than the battery's
@@ -114,9 +115,9 @@ from duck_sound import Voice  # noqa: E402
 from hold import DOWN_RATE, HOLD_FILE, KP_STEP, UP_RATE, HoldEstimator, legs_current_ma, read_hold_file  # noqa: E402
 from jaw_ctl import GOAL_CURRENT_MA, JAW_ID, POSE_JOINTS, JawCtl  # noqa: E402
 from dxl_fast import _packet, crc16  # noqa: E402
-from battery import (ADDR_HW_ERROR, ADDR_PRESENT_VOLTAGE, ADDR_SHUTDOWN, ALARM_S, INPUT_VOLTAGE_BIT, STOP_MARKER,  # noqa: E402
-                     BatteryGuard, apply_supply_switch, floor_command, status_ok, stop_command, stop_settled,
-                     voltage_alert_only)
+from battery import (ADDR_HW_ERROR, ADDR_PRESENT_VOLTAGE, ADDR_SHUTDOWN, ALARM_S, ARM_ABOVE_DV, INPUT_VOLTAGE_BIT,  # noqa: E402
+                     STOP_MARKER, WARN_BELOW_DV, BatteryGuard, apply_supply_switch, floor_command, status_ok,
+                     stop_command, stop_settled, voltage_alert_only)
 
 ADDR_TORQUE, ADDR_P_GAIN, ADDR_GOAL, ADDR_VEL = 64, 84, 116, 128
 # The per-tick state read: Present Current (126, 2 B signed, 1 mA; the XL330 measures it at its supply input), Present
@@ -842,7 +843,7 @@ def main():
                     help="walk_brain's learned straight-walk yaw trim, read at start and updated after each forward walk")
     ap.add_argument("--log", default="/tmp/duck_wired_log.jsonl")
     ap.add_argument("--supply", choices=("auto", "bench", "battery"), default="auto",
-                    help="battery guard: auto arms at 7.2 V (2S pack), battery from the start, bench off")
+                    help=f"battery guard: auto arms at {ARM_ABOVE_DV / 10} V (2S pack), battery from the start, bench off")
     ap.add_argument("--battery-marker", default=STOP_MARKER)
     ap.add_argument("--supply-file", help="backpack switch file (bench or battery), read once a second; it overrides --supply")
     ap.add_argument("--no-floor-poweroff", action="store_true",
@@ -1357,7 +1358,7 @@ def main():
                 print(f"battery guard not armed: the servos read {guard.dv / 10:.1f} V, a bench rail; on the 2S pack "
                       "restart with --supply battery", flush=True)
             elif event == "warn":
-                print(f"BATTERY LOW: {guard.dv / 10:.1f} V, under 7.0 V; stop walking soon and charge the pack",
+                print(f"BATTERY LOW: {guard.dv / 10:.1f} V, under {WARN_BELOW_DV / 10} V; stop walking soon and charge the pack",
                       flush=True)
             elif event == "stop":
                 print(f"BATTERY STOP: {guard.dv / 10:.1f} V; walking stops and the robot keeps standing", flush=True)
