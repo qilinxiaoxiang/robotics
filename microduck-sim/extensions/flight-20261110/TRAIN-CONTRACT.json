@@ -924,6 +924,15 @@
          "when": "2026-11-21 03:02",
          "kernel": "shawnxiang9527/microduck-b2c-s04-seed1",
          "note": "kernel version 2, source dataset f609bae93849316f with the guard fix, identical command, from iteration 0"
+        },
+        "side_evidence": {
+         "recorded": "2026-11-21 03:26",
+         "source": "train/out/b2_score_a2_guardstop/summary.json, scored by the Opus session on the Mac mini; files of kernel version 1 moved aside under names ending _guardstop (MacBook and mirror), nothing deleted",
+         "numbers": "iteration 250, both seeds (b2c_250, b2d_250), 60 episodes per cell: 0 window falls and 0 whole-episode falls in all 12 cells; jumps 0.5 (nominal) and 1.0 (gain400) per 10 s; walking speed -0.0002 to 0.002 m/s at the 0.25 m/s command, one cell 0.0225 (b2d_250, load050 gain400). Both stand still at the walk command. Iteration 125 (actor still frozen): 58 raw screening falls of 60.",
+         "training_rows_at_250": "mean episode 522 and 536 steps of 1000, about two episodes in three still end in a fall; speed along the command with exploration noise 0.043 and 0.053 m/s, rising",
+         "reading": "125 iterations after the actor was unfrozen the policy has stopped falling in the filter cells by standing still. This is the reviewer's finding 1 (rule_review): with 70 per fall, falling less is worth more than walking; the audit's stander references (12 to 18 falls per env-minute) did not represent what training under the price finds. Whether walking returns in the remaining 750 iterations (the progress term pays from the first centimetre per second, up to full pay at 0.1 m/s) is what kernel version 2 will show.",
+         "what_is_done_with_it": "Not a result and not used to stop version 2: the kill and pass lines are read on the last saves. The prediction of 02:02 stays as written (a run ends not walking: about 30 %); on this evidence the designer now holds that outcome more likely than not, said here before the result. Note for scoring: the worker's speed checks after iteration 700 read the noisy training speed (0.04 to 0.05 m/s here, above the 0.012 floor) and would not stop a policy that stands still when run without noise; the scorer's 0.03 m/s floor and the 0.054 m/s speed line catch it.",
+         "if_version_2_ends_standing": "second failed attempt: the stage stops; the route review starts from this chain (start policy falls 7.6 times per env-minute in the training environment, so any price on falling large enough to stop the fast-and-falling walker also pays standing)."
         }
        },
        "push_first": {
@@ -956,7 +965,8 @@
       "2026-11-21 02:24 (Fable): reference audit rerun PASS, gate recorded for universal5_pack_s04f.",
       "2026-11-21 02:25 (Fable): attempt 2 pushed to Kaggle (shawnxiang9527/microduck-b2c-s04-seed1), two seeds, cap 1.7 h each.",
       "2026-11-21 03:01 (Fable): attempt 2's kernel stopped both runs at iteration 250 on the reward guard, which a negative reward always trips at --guard-fraction 0.0. Tool fault, not a result: guard fixed in the worker, identical command pushed again; attempt count, lines and prediction unchanged.",
-      "2026-11-21 03:02 (Fable): attempt 2 pushed again (shawnxiang9527/microduck-b2c-s04-seed1, kernel version 2, source dataset f609bae93849316f with the guard fix, identical command, from iteration 0)."
+      "2026-11-21 03:02 (Fable): attempt 2 pushed again (shawnxiang9527/microduck-b2c-s04-seed1, kernel version 2, source dataset f609bae93849316f with the guard fix, identical command, from iteration 0).",
+      "2026-11-21 03:26 (Fable): side evidence from the stopped kernel (not a result): at iteration 250 both seeds hold every cell with 0 falls by standing still (0.000 to 0.002 m/s). Version 2 runs to its end; lines unchanged."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",
