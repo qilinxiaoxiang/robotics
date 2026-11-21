@@ -1654,22 +1654,27 @@
      "kind": "transfer",
      "status": "proposed",
      "sheet_zh": {
-      "title": "带包上机试验：昨晚的存档，风扇不通电",
-      "does": "把昨晚训出的带包存档临时装到机器人上，背包装好、风扇不接电：先不放电池（约三分之二重）站和走，再放电池（全重）站和走。每一次做完我一分钟内告诉你摔没摔、最大倾斜多少、动作突跳多少。做完换回原来的模型。",
-      "does_not": "不开风扇；不替换现在部署的模型（只临时加载，做完换回并核对）；不改机器人上的任何程序；这次的结果不改昨晚那一级“没过”的记录。",
-      "pass": "全重（放电池）时：站 10 秒 3 次都不触发倾倒保护；按 0.25 走 4 秒 5 次里最多 1 次摔或保护。突跳只报数：每 10 秒不超过 27 次才算和官方模型一样稳。",
-      "kill": "不放电池时前 3 次走路里摔或保护 2 次，或现在部署的站立模型带包站不住 10 秒：当场停，换回原模型；这次的真机记录就是下一轮训练要对的目标。",
-      "budget": "不花算力；需要你把背包装上机器人，并在机器人旁约 40 分钟用手护着；最多 2 次。",
-      "prediction": "仿真里这个存档带包 60 次 0 摔，站着突跳 0.5 到 1.5，走路 18.5 到 28.5。我对真机的估计：站住约六成，走不摔约四成，走路突跳高于 27（看得出抖）约八成。",
-      "your_part": "1. 把背包装上机器人，风扇的线不接，先不放电池。2. 试验时用手护着，用手机遥控器发站和走。3. 批这张单；其中一条要你明确点头：仓库里的上机脚本自带的仿真检查只认不带包的机器人，带包模型过不了那道检查，所以这次照 11 月 19 日的做法由我手工放文件，用那个脚本核对和换回。",
+      "title": "带包上机试验：昨晚的存档，全重，风扇不通电",
+      "does": "把昨晚训出的带包存档临时装到机器人上，背包全重（两块电池放进去、电池插头不接、风扇不通电），试站和走。同一场先用现在部署的模型做对照：不带包走 3 次，带包站和走 3 次。每一次做完我一分钟内告诉你：摔没摔、最大倾斜、动作突跳、舵机电压。做完换回原来的模型并核对。",
+      "does_not": "不开风扇、不接电池插头；不替换现在部署的模型（只临时加载）；不改机器人上的任何程序；不做舵机小步测试（那个脚本在现在的机器人上跑不了，要改程序，另立一单）；这次的结果不改昨晚那一级“没过”的记录。",
+      "pass": "新模型带全重背包：平衡站 10 秒 3 次都不触发倾倒保护；走 5 次（每次约 4 秒，速度 0.25）里最多 1 次摔或保护；并且走路突跳每 10 秒不超过 27 次。前两条做到、突跳超过 27：记为“站得住但抖”，不算过，但它的真机记录就是下一轮训练的目标。",
+      "kill": "新模型前 3 次走路里摔或保护 2 次，或有 2 次走路突跳超过每 10 秒 100 次（护舵机）：当场停，换回原模型。",
+      "budget": "不花算力；要你先把背包装好，并在机器人旁约 45 分钟，一只手护着；最多 2 次。",
+      "prediction": "仿真里这个存档带全重背包 60 次 0 摔，站着突跳 0.5 到 1.5，走路 28.5，速度每秒 0.11 米。我对真机的估计：3 次都站住约六成；5 次走路最多摔 1 次约四成；走路突跳不超过 27 约一成半。仿真以前低估过站着的抖动（s2r6_4 仿真 0.5，真机 172）。",
+      "risks": [
+       "倾倒保护不是退路：倾斜到 30 度时程序切到“固定站姿”，那个姿势不会自己找平衡，背包又让机器人重了一倍。每一次都要你的手接住，尤其背上有两块锂电池。",
+       "腿的力可能不够：带包站着时髋关节侧摆的静态力矩是 0.41 牛米，可用上限 0.538，已经用到 76 %，走路只会更高。第二步先用原模型带包站一下，读舵机电压和负载，撑不住就停。",
+       "机器人自己的 2S 小电池要带两倍的负载，电压低于 6.6 伏程序会停走。开始前请充满；因电压停下的那次不算摔，充电后重做。",
+       "背包没有称过重。仿真按 955 克算，物料表是 991 克。手边有秤的话请称一次带包和不带包的机器人，没有也照做。"
+      ],
+      "your_part": "1. 把背包组装好放在机器人旁边，先不装上去（第一步要不带包走）；两块电池放进背包，电池插头不接。2. 机器人自己的电池充满，手机遥控器打开。3. 全程一只手护着；走路是按住才走，每次按约 4 秒。4. 批这张单，其中一条要你明确点头：仓库里的上机脚本自带的仿真检查只认不带包的机器人，带包模型过不了，所以由我照 11 月 19 日的做法手工放文件，再用那个脚本核对和换回。",
       "steps": [
-       "一、原模型带包站 10 秒（不放任何新文件）：确认现在的站立模型扛得住背包，它是之后摔倒保护的退路。",
-       "二、我放文件、切换、核对校验值；你看到我说“已切换”再继续。",
-       "三、新模型原地站 10 秒，3 次。",
-       "四、新模型按 0.25 走 4 秒，3 次。这里判是否当场停。",
-       "五、放上两块电池（全重），重复站 3 次、走 5 次。",
-       "六、背包还在身上时做一次 5 分钟的舵机小步测试并留下记录（10 月那次的原始数据丢了）。",
-       "七、换回原模型，我读回校验值确认。"
+       "一、不带包，原模型走 3 次：今天这台机器人的“稳”是多少，当对照。",
+       "二、装上背包，原模型：固定站姿 10 秒（你手扶着，看它撑不撑得住），平衡站 10 秒，走 3 次。看旧模型带包行不行，读舵机电压和负载。",
+       "三、切换：你按“固定站姿”再按“停”，扶住机器人；我放文件、切换、读回校验值，说“已切换”你再继续。",
+       "四、新模型平衡站 10 秒，3 次。",
+       "五、新模型走 5 次，每次按住约 4 秒。走完第 3 次判是否当场停。",
+       "六、换回：同第三步的按法，我换回原模型并读回校验值，说“已换回”才算结束。"
       ]
      },
      "question": "With the flight pack fitted and its fans unpowered, does last night's save b2d_250 stand and walk on the real robot, and how do its action jumps compare with walk61's on the same robot?",
@@ -1679,33 +1684,34 @@
       "B2Y"
      ],
      "method": {
-      "policy": "train/ckpt/b2d_250/walk61.onnx, sha256 starting 270fe9a9b7e96c6a (B2 attempt 2, seed 2, iteration 250; started from fq2 iteration 1999). Input obs [1,61], output actions [1,14]; all 8 metadata keys equal the deployed walk61's. Never train/ckpt/b2d_250_guardstop (kernel version 1, stands still).",
-      "policy_set": "a copy of the deployed set (microduck_rl cmu/whole/runtime-overlay/models) with only walk61.onnx replaced by b2d_250; stand61, sitstand61, groundpick61 and the kicks stay the deployed files, so stand mode and the tilt fallback run the deployed stand61. If step 1 shows the deployed stand61 cannot hold the pack, the trial stops (kill).",
-      "copy_route": "microduck_rl cmu/deploy/deploy_policy.py gates a candidate on the no-pack robot model (cmu/model/current.json) against walk61; a with-pack policy is outside what that gate can judge, so `deploy` would stop. With Shawn's explicit approval of this sheet the set is copied by hand as on 2026-11-19: rsync --checksum to a7z:~/policies/b2d-250-pack/ with a MANIFEST.json (sha256 of every file, this stage id, date), sha256sum read back, then ~/duck-policy names that directory and the idle brain is restarted. `deploy_policy.py status` is read before and after; `deploy_policy.py rollback --restart` restores, and the start log must show walk61 md5 2b68446b and stand61 275af7d3 (CURRENT-STATE.json walking_policy). Brain restarts only while the control file holds monitor or off; torque is not touched.",
-      "pack": "simulated full pack 955.1 g (train/manifests/flightpack-load100.json minus flightpack-none.json), mass budget v7 991.0 g, centre of mass equal within about 1 mm; without the two 151 g batteries 653 g (68 %), inside the trained range of 50 to 100 %. No pack part has been weighed. Static leg load with the v7 pack: hip roll 43 %, hip pitch 32 %, ankle 26 %, knee 10 % of the 0.96 N m limit (leg_load.json).",
-      "runs": "Shawn drives from the phone remote. Stand: walk mode with zero command, 10 s. Walk: vx 0.25 for 4 s, the robot-tested command. Gains as deployed (KP_RL 200 walking, KP 400 stand mode). After each run a slice of the brain log is copied off the A7Z (tail, never parsed there) and read on the Mac: tilt stop or not, peak tilt, action jumps over 0.5 rad per 10 s in the run.",
-      "protection": "walk_wired.py leaves walk mode for stand mode at 30 degrees of tilt or when the action exceeds 3.0 rad in 3 of 10 ticks; Shawn guards by hand on every run.",
-      "servo_probe": "step 6, report only: with the pack on, the 2026-10-15 small-step probe is repeated and its log kept (the October logs are gone). The script and its exact command are confirmed against the current runtime before the session; if it does not run on the current runtime the step is dropped and said so.",
-      "order": "steps as in sheet_zh.steps; the kill is read after step 4."
+      "policy": "train/ckpt/b2d_250/walk61.onnx and stand61.onnx (the same file, sha256 starting 270fe9a9b7e96c6a; B2 attempt 2, seed 2, iteration 250; started from fq2 iteration 1999). Input obs [1,61], output actions [1,14]; all 8 metadata keys equal the deployed walk61's. Never train/ckpt/b2d_250_guardstop.",
+      "policy_set": "a copy of the deployed set (microduck_rl cmu/whole/runtime-overlay/models) with BOTH walk61.onnx and stand61.onnx replaced by the b2d_250 file, as it was trained and scored (one policy for standing and walking). walk_brain.py runs the stand61 slot for a zero command before the first step, so with the deployed stand61 left in place the stand runs would not test b2d_250 (review finding 1). sitstand61, groundpick61 and the kicks stay the deployed files and are not used.",
+      "fallback_is_open_loop": "at 30 degrees of tilt, or when the action exceeds 3.0 rad in 3 of 10 ticks, walk_wired.py writes {\"mode\": \"stand\"}: the open-loop STAND pose at KP 400, which does not rebalance (walk_wired.py, walk_brain.py header). It is not a safe landing with the pack; Shawn's hand is the protection on every run. Step 2 checks, hand on the robot, whether that pose holds the pack statically, because the policy switch in steps 3 and 6 passes through it.",
+      "copy_route": "microduck_rl cmu/deploy/deploy_policy.py gates a candidate on the no-pack robot model (cmu/model/current.json) against walk61 and replaces only the walk61 slot; it has no with-pack option, so `deploy` cannot carry this trial (read from the code, not run). With Shawn's explicit approval of this sheet the set is copied by hand as on 2026-11-19: rsync --checksum to a7z:~/policies/b2d-250-pack/ with a MANIFEST.json (sha256 of every file, this stage id, date), sha256sum read back, then ~/duck-policy names that directory. The brain is restarted only while its control file holds monitor or off: Shawn presses Fixed stand, then Stop (Stop in walk mode writes a zero walk command, not monitor) and holds the robot. `deploy_policy.py status` is read before and after; `deploy_policy.py rollback --restart` restores, and the start log must show walk61 md5 2b68446b and stand61 275af7d3 (CURRENT-STATE.json walking_policy). Torque is not touched.",
+      "pack": "full pack only: both batteries in, XT60 plugs not connected, fans unpowered. Training put the full pack on every environment (flight_worker.py universal5_pack payload weights full 1.0); the 50 % and 75 % cells were only scored, and the no-battery pack, whose centre of mass sits further forward, was neither trained nor scored, so no run is made without the batteries (review finding 4). Simulated full pack 955.1 g, mass budget v7 991.0 g; no pack part has been weighed. Static hip-roll torque with the pack 0.41 N m of a 0.538 N m limit, 76 % (feasibility statement of line B; leg_load.json's 43 % uses a 0.96 N m limit and is not the figure to plan with).",
+      "runs": "Shawn drives from the phone remote: Balance stand gives walk mode with a zero command; walking is hold-to-walk at vx 0.25, held about 4 s, and the real command length is read from the log. Gains as deployed (KP_RL 200 walking, KP 400 fixed stand). After each run a slice of the brain log is copied off the A7Z (tail, never parsed there) and read on the Mac: tilt stop or not, peak tilt, action jumps over 0.5 rad per 10 s over the commanded time, lowest servo rail voltage, peak leg load or current. A stop by the low-battery guard (6.6 V) is a separate outcome, not a fall: recharge and repeat that run.",
+      "same_session_reference": "step 1: deployed walk61 without the pack, 3 walks, the calm reference on today's robot (the 14.0 to 26.6 range dates from 2026-10-30, before the 2026-11-13 hip rescue and the 2026-11-20 hip-roll zero change). Step 2: deployed set with the pack: fixed stand 10 s, Balance stand 10 s, 3 walks; reported beside b2d_250, and it stops early on Shawn's judgement if the old model cannot carry the pack.",
+      "servo_probe": "dropped: guide/firmware/mac/stance_switch.py opens the servo link at 1 Mbaud on a Mac USB port and has no baud or IMU-bus option, so it cannot run on the A7Z (/dev/ttyAS2 at 500000, IMU bus 7) without a code change. A probe with the pack on is sub-task 2's own sheet.",
+      "order": "steps as in sheet_zh.steps; the kill is read after the third b2d_250 walk and after any walk above 100 jumps per 10 s."
      },
-     "prediction": "Simulation, b2d_250 with the pack: 0 falls of 60 in every cell at both gains; standing 0.5 to 1.5 action jumps per 10 s; walking 18.5 to 28.5 at the nominal gain and 32.0 to 40.0 at gain400; speed 0.107 to 0.147 m/s. Robot (designer's estimate, 2026-11-21 before the trial): stands all three times about 0.6; at most 1 fall in 5 walks at full weight about 0.4; walking jumps above 27 per 10 s about 0.8. Simulation has under-read standstill jumps before (s2r6_4: 0.5 in simulation, 172 on the robot).",
+     "prediction": "Simulation, b2d_250 with the full pack: 0 falls of 60 standing and walking at both gains; standing 1.5 action jumps per 10 s; walking 28.5 at the nominal gain and 40.0 at gain400; speed 0.107 and 0.127 m/s. Robot (designer's estimate, 2026-11-21 before the trial): 3 of 3 stands about 0.6; at most 1 fall or tilt stop in 5 walks about 0.4; walking jumps at 27 or fewer about 0.15. Deployed walk61 with the pack (step 2): not predicted by any record; guess 0.3 that it walks. Simulation has under-read standstill jumps before (s2r6_4: 0.5 in simulation, 172 on the robot).",
      "pass": {
-      "metric": "on the robot with the full pack (batteries in, fans unpowered): tilt-protection stops in stands of 10 s, falls or tilt stops in walks of 4 s at vx 0.25, and action jumps over 0.5 rad per 10 s in the walks",
-      "threshold": "3 of 3 stands of 10 s without a tilt stop, and at most 1 fall or tilt stop in 5 walks of 4 s at vx 0.25; action jumps are reported, and the walk is called as calm as walk61 only at 27 or fewer per 10 s",
+      "metric": "on the robot with the full pack (batteries in, unpowered), b2d_250 in both slots: tilt-protection stops in Balance stands of 10 s; falls or tilt stops in walks held about 4 s at vx 0.25; median action jumps over 0.5 rad per 10 s over the walks",
+      "threshold": "3 of 3 stands of 10 s without a tilt stop, and at most 1 fall or tilt stop in 5 walks, and a median of 27 or fewer action jumps per 10 s over the walks. The first two without the third is recorded as 'stays up, not calm': not a pass",
       "measured_by": "walk_wired brain log of each run, a slice copied to the Mac and read there; Shawn's own observation of each run",
       "anchors": [
        {
         "number": "1",
         "measure": "falls or tilt stops in plain walks at vx 0.25 on the robot",
         "robot_good": {
-         "policy": "walk61 (deployed)",
-         "value": "4 of 67 walks did not stay upright, about 0.3 in 5",
-         "source": "run ledger of the 2026-10-30 walks, B2Y reference_table"
+         "policy": "walk61 (deployed), no pack",
+         "value": "63 of 67 walks stayed upright in the run ledger of 2026-11-02 to 2026-11-06, about 0.3 not upright per 5 walks; repeated in step 1 of this trial",
+         "source": "CURRENT-STATE.json servo_rail_v ledger rows; step 1 logs of this trial"
         },
         "robot_bad": {
-         "policy": "T1 (2026-10-30)",
-         "value": "fell sideways at 3.4 s in the plain 0.25 walk; s2r6_4 tilt stop after 4.4 s standing (2026-11-19)",
-         "source": "CURRENT-STATE.json walking_policy candidates and on_trial"
+         "policy": "T1 (2026-10-30), no pack",
+         "value": "the plain 0.25 walk fell sideways at 3.4 s; 0.15 m/s with the neck at -0.8 fell at 2.7 s",
+         "source": "CURRENT-STATE.json walking_policy candidates"
         },
         "yardstick_stage": "B2Y"
        },
@@ -1713,13 +1719,13 @@
         "number": "27",
         "measure": "action jumps over 0.5 rad per 10 s in a walk, from the robot's brain log",
         "robot_good": {
-         "policy": "walk61 (deployed)",
-         "value": "14.0 to 26.6 per 10 s, mean 20.7",
-         "source": "robot walks of 2026-10-30, B2Y reference_table"
+         "policy": "walk61 (deployed), no pack",
+         "value": "14.0 to 26.6 per 10 s, mean 20.7, on 2026-10-30; re-read on today's robot in step 1",
+         "source": "robot walks of 2026-10-30 in B2Y reference_table; step 1 logs of this trial"
         },
         "robot_bad": {
-         "policy": "T1 (2026-10-30)",
-         "value": "218 per 10 s with the default head (fell); t2b with the neck at -0.4: 140.4",
+         "policy": "T1 (2026-10-30), no pack",
+         "value": "218 per 10 s with the default head (fell); t2b with the neck at -0.4: 140.4 (shook, stayed up)",
          "source": "robot-runs-20261030-t1 and its t2b folder, B2Y reference_table"
         },
         "yardstick_stage": "B2Y"
@@ -1728,7 +1734,7 @@
       "not_anchored": [
        {
         "number": "3",
-        "reason": "number of stands in the trial, a trial size chosen to keep the session near 40 minutes"
+        "reason": "number of stands in the trial, a trial size chosen to keep the session near 45 minutes"
        },
        {
         "number": "10",
@@ -1736,26 +1742,20 @@
        },
        {
         "number": "5",
-        "reason": "number of walks at full weight, a trial size; one fall in five is the allowance"
-       },
-       {
-        "number": "4",
-        "reason": "seconds per walk, the robot-tested walk length for walk61 (CURRENT-STATE.json walking_policy)"
-       },
-       {
-        "number": "0.25",
-        "reason": "the robot-tested forward command for walk61 (CURRENT-STATE.json walking_policy)"
+        "reason": "number of walks with b2d_250, a trial size; one fall in five is the allowance"
        }
-      ]
+      ],
+      "anchor_limit": "both anchors come from walks without a pack; no policy has ever walked on this robot with the pack, so 27 is walk61's own no-pack ceiling applied to a body twice as heavy. Step 1 re-reads it on today's robot; if today's walk61 reads above 27 the designer reports both numbers and Shawn decides the line."
      },
      "kill": {
-      "condition": "2 falls or tilt stops in the first 3 walks without the batteries (68 % pack weight), or the deployed stand61 does not hold the pack for 10 s in step 1",
-      "then": "stop at once, restore the deployed set and read it back; the with-pack robot logs of this session become the target of the next training sheet (B2T), which is written either way"
+      "condition": "2 falls or tilt stops in the first 3 b2d_250 walks, or 2 walks above 100 action jumps per 10 s (servo protection under double load)",
+      "then": "stop at once, restore the deployed set and read it back; the with-pack robot logs of this session become the target of the next training sheet, which is written either way"
      },
      "robot_on_steps": [
-      "Shawn fits the pack on the robot (fans' leads unplugged), first without the batteries, later with them",
-      "Shawn guards the robot by hand and drives stand and walk from the phone remote for about 40 minutes",
-      "Shawn approves this sheet, including the hand copy of step 2 in place of deploy_policy.py's no-pack gate"
+      "Shawn builds the pack (guide/dist/FLIGHT-PACK-BUILD.html) and has it beside the robot, batteries in, XT60 plugs not connected; fits it after step 1",
+      "Shawn charges the robot's own 2S pack and opens the phone remote",
+      "Shawn guards the robot by hand on every run and drives Fixed stand, Balance stand, hold-to-walk and Stop for about 45 minutes",
+      "Shawn approves this sheet, including the hand copy in place of deploy_policy.py's no-pack gate"
      ],
      "budget": {
       "usd": 0,
@@ -1767,8 +1767,125 @@
      "attempts": [],
      "route_reviews": [],
      "history": [
-      "2026-11-21 written by the designer after B2's missed line was found to have no robot anchor; proposed, nothing on the robot before Shawn's approval"
-     ]
+      "2026-11-21 written by the designer after B2's missed line was found to have no robot anchor; proposed, nothing on the robot before Shawn's approval",
+      "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed"
+     ],
+     "as_first_written_1021": {
+      "sheet_zh": {
+       "title": "带包上机试验：昨晚的存档，风扇不通电",
+       "does": "把昨晚训出的带包存档临时装到机器人上，背包装好、风扇不接电：先不放电池（约三分之二重）站和走，再放电池（全重）站和走。每一次做完我一分钟内告诉你摔没摔、最大倾斜多少、动作突跳多少。做完换回原来的模型。",
+       "does_not": "不开风扇；不替换现在部署的模型（只临时加载，做完换回并核对）；不改机器人上的任何程序；这次的结果不改昨晚那一级“没过”的记录。",
+       "pass": "全重（放电池）时：站 10 秒 3 次都不触发倾倒保护；按 0.25 走 4 秒 5 次里最多 1 次摔或保护。突跳只报数：每 10 秒不超过 27 次才算和官方模型一样稳。",
+       "kill": "不放电池时前 3 次走路里摔或保护 2 次，或现在部署的站立模型带包站不住 10 秒：当场停，换回原模型；这次的真机记录就是下一轮训练要对的目标。",
+       "budget": "不花算力；需要你把背包装上机器人，并在机器人旁约 40 分钟用手护着；最多 2 次。",
+       "prediction": "仿真里这个存档带包 60 次 0 摔，站着突跳 0.5 到 1.5，走路 18.5 到 28.5。我对真机的估计：站住约六成，走不摔约四成，走路突跳高于 27（看得出抖）约八成。",
+       "your_part": "1. 把背包装上机器人，风扇的线不接，先不放电池。2. 试验时用手护着，用手机遥控器发站和走。3. 批这张单；其中一条要你明确点头：仓库里的上机脚本自带的仿真检查只认不带包的机器人，带包模型过不了那道检查，所以这次照 11 月 19 日的做法由我手工放文件，用那个脚本核对和换回。",
+       "steps": [
+        "一、原模型带包站 10 秒（不放任何新文件）：确认现在的站立模型扛得住背包，它是之后摔倒保护的退路。",
+        "二、我放文件、切换、核对校验值；你看到我说“已切换”再继续。",
+        "三、新模型原地站 10 秒，3 次。",
+        "四、新模型按 0.25 走 4 秒，3 次。这里判是否当场停。",
+        "五、放上两块电池（全重），重复站 3 次、走 5 次。",
+        "六、背包还在身上时做一次 5 分钟的舵机小步测试并留下记录（10 月那次的原始数据丢了）。",
+        "七、换回原模型，我读回校验值确认。"
+       ]
+      },
+      "method": {
+       "policy": "train/ckpt/b2d_250/walk61.onnx, sha256 starting 270fe9a9b7e96c6a (B2 attempt 2, seed 2, iteration 250; started from fq2 iteration 1999). Input obs [1,61], output actions [1,14]; all 8 metadata keys equal the deployed walk61's. Never train/ckpt/b2d_250_guardstop (kernel version 1, stands still).",
+       "policy_set": "a copy of the deployed set (microduck_rl cmu/whole/runtime-overlay/models) with only walk61.onnx replaced by b2d_250; stand61, sitstand61, groundpick61 and the kicks stay the deployed files, so stand mode and the tilt fallback run the deployed stand61. If step 1 shows the deployed stand61 cannot hold the pack, the trial stops (kill).",
+       "copy_route": "microduck_rl cmu/deploy/deploy_policy.py gates a candidate on the no-pack robot model (cmu/model/current.json) against walk61; a with-pack policy is outside what that gate can judge, so `deploy` would stop. With Shawn's explicit approval of this sheet the set is copied by hand as on 2026-11-19: rsync --checksum to a7z:~/policies/b2d-250-pack/ with a MANIFEST.json (sha256 of every file, this stage id, date), sha256sum read back, then ~/duck-policy names that directory and the idle brain is restarted. `deploy_policy.py status` is read before and after; `deploy_policy.py rollback --restart` restores, and the start log must show walk61 md5 2b68446b and stand61 275af7d3 (CURRENT-STATE.json walking_policy). Brain restarts only while the control file holds monitor or off; torque is not touched.",
+       "pack": "simulated full pack 955.1 g (train/manifests/flightpack-load100.json minus flightpack-none.json), mass budget v7 991.0 g, centre of mass equal within about 1 mm; without the two 151 g batteries 653 g (68 %), inside the trained range of 50 to 100 %. No pack part has been weighed. Static leg load with the v7 pack: hip roll 43 %, hip pitch 32 %, ankle 26 %, knee 10 % of the 0.96 N m limit (leg_load.json).",
+       "runs": "Shawn drives from the phone remote. Stand: walk mode with zero command, 10 s. Walk: vx 0.25 for 4 s, the robot-tested command. Gains as deployed (KP_RL 200 walking, KP 400 stand mode). After each run a slice of the brain log is copied off the A7Z (tail, never parsed there) and read on the Mac: tilt stop or not, peak tilt, action jumps over 0.5 rad per 10 s in the run.",
+       "protection": "walk_wired.py leaves walk mode for stand mode at 30 degrees of tilt or when the action exceeds 3.0 rad in 3 of 10 ticks; Shawn guards by hand on every run.",
+       "servo_probe": "step 6, report only: with the pack on, the 2026-10-15 small-step probe is repeated and its log kept (the October logs are gone). The script and its exact command are confirmed against the current runtime before the session; if it does not run on the current runtime the step is dropped and said so.",
+       "order": "steps as in sheet_zh.steps; the kill is read after step 4."
+      },
+      "prediction": "Simulation, b2d_250 with the pack: 0 falls of 60 in every cell at both gains; standing 0.5 to 1.5 action jumps per 10 s; walking 18.5 to 28.5 at the nominal gain and 32.0 to 40.0 at gain400; speed 0.107 to 0.147 m/s. Robot (designer's estimate, 2026-11-21 before the trial): stands all three times about 0.6; at most 1 fall in 5 walks at full weight about 0.4; walking jumps above 27 per 10 s about 0.8. Simulation has under-read standstill jumps before (s2r6_4: 0.5 in simulation, 172 on the robot).",
+      "pass": {
+       "metric": "on the robot with the full pack (batteries in, fans unpowered): tilt-protection stops in stands of 10 s, falls or tilt stops in walks of 4 s at vx 0.25, and action jumps over 0.5 rad per 10 s in the walks",
+       "threshold": "3 of 3 stands of 10 s without a tilt stop, and at most 1 fall or tilt stop in 5 walks of 4 s at vx 0.25; action jumps are reported, and the walk is called as calm as walk61 only at 27 or fewer per 10 s",
+       "measured_by": "walk_wired brain log of each run, a slice copied to the Mac and read there; Shawn's own observation of each run",
+       "anchors": [
+        {
+         "number": "1",
+         "measure": "falls or tilt stops in plain walks at vx 0.25 on the robot",
+         "robot_good": {
+          "policy": "walk61 (deployed)",
+          "value": "4 of 67 walks did not stay upright, about 0.3 in 5",
+          "source": "run ledger of the 2026-10-30 walks, B2Y reference_table"
+         },
+         "robot_bad": {
+          "policy": "T1 (2026-10-30)",
+          "value": "fell sideways at 3.4 s in the plain 0.25 walk; s2r6_4 tilt stop after 4.4 s standing (2026-11-19)",
+          "source": "CURRENT-STATE.json walking_policy candidates and on_trial"
+         },
+         "yardstick_stage": "B2Y"
+        },
+        {
+         "number": "27",
+         "measure": "action jumps over 0.5 rad per 10 s in a walk, from the robot's brain log",
+         "robot_good": {
+          "policy": "walk61 (deployed)",
+          "value": "14.0 to 26.6 per 10 s, mean 20.7",
+          "source": "robot walks of 2026-10-30, B2Y reference_table"
+         },
+         "robot_bad": {
+          "policy": "T1 (2026-10-30)",
+          "value": "218 per 10 s with the default head (fell); t2b with the neck at -0.4: 140.4",
+          "source": "robot-runs-20261030-t1 and its t2b folder, B2Y reference_table"
+         },
+         "yardstick_stage": "B2Y"
+        }
+       ],
+       "not_anchored": [
+        {
+         "number": "3",
+         "reason": "number of stands in the trial, a trial size chosen to keep the session near 40 minutes"
+        },
+        {
+         "number": "10",
+         "reason": "seconds per stand, the same length as the stand runs of B1R's sheet"
+        },
+        {
+         "number": "5",
+         "reason": "number of walks at full weight, a trial size; one fall in five is the allowance"
+        },
+        {
+         "number": "4",
+         "reason": "seconds per walk, the robot-tested walk length for walk61 (CURRENT-STATE.json walking_policy)"
+        },
+        {
+         "number": "0.25",
+         "reason": "the robot-tested forward command for walk61 (CURRENT-STATE.json walking_policy)"
+        }
+       ]
+      },
+      "kill": {
+       "condition": "2 falls or tilt stops in the first 3 walks without the batteries (68 % pack weight), or the deployed stand61 does not hold the pack for 10 s in step 1",
+       "then": "stop at once, restore the deployed set and read it back; the with-pack robot logs of this session become the target of the next training sheet (B2T), which is written either way"
+      },
+      "robot_on_steps": [
+       "Shawn fits the pack on the robot (fans' leads unplugged), first without the batteries, later with them",
+       "Shawn guards the robot by hand and drives stand and walk from the phone remote for about 40 minutes",
+       "Shawn approves this sheet, including the hand copy of step 2 in place of deploy_policy.py's no-pack gate"
+      ]
+     },
+     "pre_launch_review": {
+      "date": "2026-11-21",
+      "by": "fresh-context reviewer (Opus), read-only, against the runtime code, the deploy script, CURRENT-STATE.json and the contract",
+      "findings_and_changes": [
+       "1 stand runs did not test b2d_250 (stand61 slot runs before the first step): b2d_250 now in both slots",
+       "2 the tilt fallback is the open-loop STAND pose, not stand61: stated as a risk, hand guard on every run, fixed stand checked with the pack in step 2",
+       "3 the pack build is a real job (soldering chapter): named in robot_on_steps and your_part; weighing asked once, not required. The reviewer's M2 x 12 stock concern does not hold: the guide names the Zuorery socket-head box",
+       "4 'inside the trained range' was false (trained at full pack only; no-battery pack neither trained nor scored): the no-battery runs are removed, full pack only",
+       "5 the pass line could pass a shaking robot: 27 or fewer is now part of the pass; 'stays up, not calm' is a named non-pass; a stop at 100 jumps per 10 s is added",
+       "6 anchors: the 63 of 67 figure is now sourced to the 2026-11-02 to 11-06 ledger; same-session walk61 walks added (steps 1 and 2); the no-pack origin of 27 is stated as a limit",
+       "7 supply: voltage logged per run, a low-battery stop counted separately; the 76 % of 0.538 N m torque figure replaces the 43 % of 0.96",
+       "8 restore needs Fixed stand then Stop before the brain restarts: written into steps 3 and 6",
+       "9 stance_switch.py cannot run on the A7Z without a code change: step dropped",
+       "10 the remote has no 4 s walk button: hold-to-walk, real length read from the log"
+      ]
+     }
     },
     {
      "id": "B3",

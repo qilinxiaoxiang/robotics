@@ -427,6 +427,27 @@ running total of worst cases; real spend read from `modal billing report` before
   `screen_checkpoints.py` for the five decision cases per checkpoint, a template argument in `ckpt2onnx.py`.
   Details: HISTORY-PLAN.md section 8.
 
+## universal3 acceptance (2026-11-18; simulation on the Mac mini only, nothing trained or deployed)
+- 01:06-01:27 fk-uni3 (stopped at iteration 1500 on the time cap) had only the six screen cases per checkpoint in
+  eval/ (11-12 14:40-14:56) and no score. Ran the other 30 dev cases (seeds 0..19, 20 episodes) for `uni3_1500`
+  (= the run's final ONNX, same hash as u3_final) and `uni3_best` (= fk-uni3_best.onnx) with
+  `accept_universal.py run`, then `score --ref fq2_1999,uni_a`. Same-machine check first: uni_a comx+10 walk rerun
+  to eval/repro1118_uni_a_comx+10_walk.json gave the stored numbers exactly (19 falls, 0.188 m/s, p99 0.54,
+  width 119.1). `score` crashed on uni3_1500 (speed floor compared a null speed, every episode fell); fixed so a
+  null speed fails the floor.
+- out/accept_uni3_1500.json FAIL, 23 of 30 gate lines (uni_a 10): the walker runs at 0.26-0.30 m/s and falls. With-pack falls
+  118 of 280 (uni_a 37, fq2 1): nominal walk 20/20 at about 2.9 s, mass+10 walk 20, comx+10 walk 20 (stand 0),
+  comx-10 walk 14 and stand 2, walking shove 20, landing walk 20 and stand 2; no pack walk 12; load025/050/075/nobatt
+  walk falls 14/8/13/19; head-down walks 12-20 of 20; walk p99 0.54; step width 107.7-113.15 mm.
+- out/accept_uni3_best.json FAIL, 12 of 30 gate lines, close to uni_a and no better: comx+10 stand 13 (uni_a 5),
+  comx+10 walk 20 (19), walking shove 12 (11), mass+10 walk 2 (2), nominal walk 1 (0), head-down walk at no pack 1
+  (0), at full 1 (3); walk p99 0.53 (0.53); load075 saturation 0.0107 (0.0108); step width 122.5-123.65 mm
+  (122.7-123.75). With-pack falls 48 of 280.
+- Decision cases over the checkpoints (falls of 20; uni_a, 250, 500, 750, 1000, 1250, 1500, best): comx+10 walk 19,
+  20, 20, 20, 20, 20, 20, 20; walking shove 11, 12, 20, 20, 20, 20, 20, 12; nominal walk 0, 1, 19, 20, 20, 19, 20, 1;
+  no-pack walk 0, 0, 12, 18, 20, 7, 12, 0. comx+10 walk stayed flat and the nominal and no-pack lines got worse, so
+  HISTORY-PLAN.md section 6 selects design A against a one-frame control. Not launched.
+
 
 ## AWS launcher (2026-11-12 evening; smoke only, no training run)
 - 18:45-20:05 `train/aws_train.py` (+ `aws_boot.sh`, `aws_pull.py`, `AWS.md`): one spot GPU instance per run in
@@ -2749,3 +2770,14 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   0.25, reported); band 0.75 to 1.15. The simulated loaded knee is already stuck with no added friction.
 - Contract: attempt 2 invalid, status approved, 2 of 2 attempts written, nothing running, 0 USD. Hand-back to Fable.
   Evidence train/out/b2i_score/attempt2_check_before_batch.txt and A_check_first.json.
+
+## 2026-11-21 10:40 B2R written and reviewed (robot trial of b2d_250 with the full pack), proposed
+
+- Stage B2R in TRAIN-CONTRACT.json, status proposed; sheet for Shawn: train/SHEET-B2R.html (built by train/sheet_build.py B2R). Nothing is on the robot.
+- Fresh-context review (Opus, read-only) returned ten findings; all are answered in B2R.pre_launch_review. The two blocking ones: the stand61 slot runs for a zero command before the first step, so b2d_250 now goes in both slots; the 30 degree guard hands over to the open-loop STAND pose, which does not rebalance, so Shawn's hand is the only protection and the fixed stand is checked with the pack first.
+- Pack mass: simulated full pack 955.1 g, mass budget v7 991.0 g, centre of mass equal within about 1 mm; no pack part has been weighed. Training put the full pack on every environment; the no-battery pack was neither trained nor scored, so the trial runs at full weight only.
+- Static hip-roll torque with the pack: 0.41 N m of 0.538 N m (76 %), from line B's feasibility statement. leg_load.json's 43 % uses a 0.96 N m limit and is not the planning figure.
+- stance_switch.py cannot run on the A7Z as it is (1 Mbaud on a Mac USB port, no baud or IMU-bus option); the servo probe is not part of B2R.
+- Copy route: deploy_policy.py gates on the no-pack model and replaces only walk61, so the set is copied by hand as on 2026-11-19 (rsync --checksum to a7z:~/policies/b2d-250-pack/, MANIFEST.json, sha256 readback, ~/duck-policy), `status` before and after, `rollback --restart` to restore. This needs Shawn's approval of the sheet.
+- t2b's recipe (walk61 start, behaviour-cloning anchor to walk61's actions, beta 2.0) lives only on branch cmu/grasp; last night's b2c and b2d started from fq2 with no anchor and a different reward and randomisation set. Basis of sub-task 3 in SESSION-TASKS.md.
+- Execution of B2R moves to the session "飞行扩展推进计划" at Shawn's direction (one sub-task per fresh session).
