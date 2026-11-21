@@ -1172,7 +1172,8 @@
       "2026-11-21 07:55 (Fable): cell text corrected before launch on the executing session's finding: --neck-pitch holds the neck command from the walk command at 2.0 s on, as in the robot logs; the probe is run unchanged.",
       "2026-11-21 07:59 (Opus 5.5, HANDOVER.md): attempt 1 opened from attempt_1_draft, status approved -> running. The launch guard holds every b2y_score run until an attempt is open, so the two scorer checks of HANDOVER.md 0.2 run inside this attempt, before the batch. Neck timing as implemented: brain_sim_check.py --neck-pitch sends the neck command from the walk command on (2.0 s) to the end, as on the robot (t2b/2_walk_neck.jsonl, 10_walk_at_010_neck04.jsonl); question put to Fable before the batch.",
       "2026-11-21 08:02 (Opus 5.5): scorer checks PASS on the Mac mini (walk61 gain400 seeds 5000-5002: whole-episode jumps 74/38/58 equal b0_yardstick code, walk-window 43/38/58 <= whole; t2b neck seed 5000: logged neck command -0.400 min, -0.396 max). One scorer fix before the checks passed: the probe never closes its tick log, so the scorer closes it before reading (recount 73 vs 74 before). Neck timing: Fable answered launch as is (its session transcript: \"我已回复按原样开跑\"). Launched python3 train/b2y_score.py chain: Mac mini pid 55520, parent 1, 840 episodes in 4 chunks.",
-      "2026-11-21 08:40 (Opus 5.5, HANDOVER.md): attempt 1 scored, verdict PASS (scorer), all four lines met: W 15.08, L 22.62; (a) 18.0, (b) 23.54, (c) 111.84, (d) gap 1.25 < 7.54. Status running -> passed on the scorer's PASS. Hand-back triggers: the reference check of HANDOVER.md section 4 does not hold (walk61 gain400 8 window falls of 60 on seeds 5000 to 5059, limit 6), and the simulation falls in walks the robot walked (t2b default head 17, t2b neck 23, t1 neck 60 of 60 inside the walk command). (b) passes by 0.92. A scorer fault (walk gain not reset in reused workers) was fixed and its one affected nominal cell rerun; the same leak very likely ran B0's jitter cells at gain 400 (b0_yardstick.py runs nominal, gain400, jitter in one pool and never resets walk_brain.KP_RL): not rerun here, for the route review."
+      "2026-11-21 08:40 (Opus 5.5, HANDOVER.md): attempt 1 scored, verdict PASS (scorer), all four lines met: W 15.08, L 22.62; (a) 18.0, (b) 23.54, (c) 111.84, (d) gap 1.25 < 7.54. Status running -> passed on the scorer's PASS. Hand-back triggers: the reference check of HANDOVER.md section 4 does not hold (walk61 gain400 8 window falls of 60 on seeds 5000 to 5059, limit 6), and the simulation falls in walks the robot walked (t2b default head 17, t2b neck 23, t1 neck 60 of 60 inside the walk command). (b) passes by 0.92. A scorer fault (walk gain not reset in reused workers) was fixed and its one affected nominal cell rerun; the same leak very likely ran B0's jitter cells at gain 400 (b0_yardstick.py runs nominal, gain400, jitter in one pool and never resets walk_brain.KP_RL): not rerun here, for the route review.",
+      "2026-11-21 08:37 (Fable): reading of the result recorded (verdict untouched): the gain400 walk-window count reproduces walk61 and repeats, but does not resolve t2b's neck shake (margin 0.92 under the stage's min_effect 1.25) and the cell drops walks the robot completed. Not adopted as a with-pack pass line; B2I comes first."
      ],
      "as_first_written": {
       "question": "Read in the gain400 cell and held to walk61 in the same run, does the walking action-jump count separate the walkers the real robot has ranked (walk61 and t2b good; T1 and ft3 bad) on seeds not used before, and how far does walk61's own median move between runs? Reported beside it, deciding nothing: what B2 attempt 2's chosen and last saves read on that measure.",
@@ -1251,21 +1252,34 @@
       "number": "gain400, jumps counted inside the walk command, held to walk61 in the same run: W 15.08, L 22.62; t2b default head 18.0 (calm, at most L), t2b neck -0.4 23.54 and t1 0.10 m/s neck -0.4 111.84 (jerky, above L); walk61 medians 16.0 and 14.75 on two seed sets. Not established: walk61 gain400 8 window falls of 60 on seeds 5000 to 5059 (reference limit 6), and the simulation falls in walks the robot walked (t2b 17 and 23, t1 neck 60 of 60 inside the walk command); (b) passes by 0.92.",
       "date": "2026-11-21",
       "evidence": "train/out/b2y_score/summary.json"
+     },
+     "designer_reading": {
+      "when": "2026-11-21 08:37",
+      "by": "Fable",
+      "verdict_untouched": "the scorer's PASS stands as recorded by the executing session (all four lines met as written)",
+      "what_the_numbers_say": [
+       "Reproduced: walk61's walking count. W 15.08 per 10 s inside the walk command against 20.7 on the robot (14.0 to 26.6), and it repeats across seed sets (16.0 and 14.75).",
+       "Flagged: T1 with the neck command at 0.10 m/s reads 111.84 (robot 135.1), but it falls in 60 of 60 simulated episodes where the robot walk stayed up.",
+       "Not resolved: t2b with neck -0.4 reads 23.54 against t2b with the default head 18.0, quartiles 11.8 to 40.1 against 10.7 to 36.7. Line (b) is met by 0.92, less than the stage's own min_effect (1.25, the gap between walk61's two medians). The robot's two walks differ eightfold (140.4 against 16.7); the cell does not show it.",
+       "Too harsh on falls: inside the walk command the cell drops walks the robot completed (walk61 20 and 12 of 60, t2b default head 17, t2b neck 23), and walk61 reads 8 window falls of 60 on seeds 5000s (3 on 6000s; 2 and 0 in earlier runs), above the reference line of 6 in HANDOVER.md section 4."
+      ],
+      "use": "The gain400 walk-window count is NOT adopted as a pass line for a with-pack sheet. It stays a reported number, read against W. gain400 remains what B0 validated it as: a filter that rejects, harsher than the robot. A calm-walking line needs a simulation condition that reproduces t2b's neck shake and does not drop walks the robot completed: that is B2I's question, at the robot's own gain.",
+      "tool_fault_noted": "the executing session found brain_sim_check leaves walk_brain.KP_RL at the last --kp-rl value in a reused worker; fixed in b2y_score (reset and asserted per episode), one cell rerun. B0's jitter cells very likely ran at gain 400; they were already set aside as a yardstick (B0 result) and decide nothing, so they are not rerun. B1 and B2 scoring record the gain held on entry per episode (kp_rl_found_on_entry) and are not affected."
      }
     },
     {
      "id": "B2I",
      "kind": "yardstick",
-     "status": "proposed",
+     "status": "approved",
      "sheet_zh": {
       "title": "B2I 用已有的真机测试数据把仿真舵机调准",
       "does": "不训练，不碰真机。10 月 15 日到 19 日在真机上测过：站着时给腿一个小的角度修正（0.03 到 0.05 弧度），膝盖完全不动、脚踝只动 0 到 15 %，而仿真里同样的修正能动 75 到 115 %。也就是真机舵机带着体重时“发涩”，仿真没有。这一步在仿真里把舵机摩擦调到能复现这组测试，然后看：不用把力度翻倍，仿真在真机自己的力度 200 下，能不能复现没拿来调参的几件真机事实（坏模型原地抖动摔倒、walk61 站得稳、walk61 走路的突跳次数）。",
       "does_not": "不训练；不改任何已有成绩；不做新的真机测试（如果已有数据不够，这一步的结论就是“需要一次专门的真机测试”，届时把要做什么写清楚再请你做）。",
-      "pass": "同一组参数、力度 200：小修正测试落在真机的范围里；坏模型原地 60 次里至少摔 31 次；walk61 原地 60 次最多摔 6 次且不抖；walk61 走路最多摔 6 次、突跳每 10 秒 10 到 40 次。",
+      "pass": "先要有一组摩擦参数能复现 10 月 15 日的小修正测试（带体重推不动、抬起来能动、力度调到 1200 能动）。再用这组参数、真机自己的力度 200：坏模型原地 60 次至少摔 31 次且抖；walk61 原地稳；walk61 走路少摔、突跳每 10 秒 10 到 40 次；t2b 抬头走稳；t2b 低头走的突跳至少是抬头走的 3 倍（真机是 8 倍）。",
       "kill": "2 次之后没有一组参数能同时做到：仿真调不准，力度翻倍那一格继续当替身，下一步改为设计一次专门的真机舵机测试。",
       "budget": "0 美元，0 Kaggle 小时，Mac mini 最多 4 小时，最多 2 次。"
      },
-     "question": "With BAM's friction terms set so that the runtime simulation reproduces the robot's loaded small-step probe of 2026-10-15 and the unloaded probe of 2026-10-19, does the simulation at the robot's own position gain (200), with no doubled gain, reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61's quiet standing, and walk61's walking jump count?",
+     "question": "Is there one setting of the runtime simulation's servo friction (BAM friction scale, hardness of the joint friction constraint) that reproduces the robot's loaded and unloaded small-step probes of 2026-10-15, and does the simulation with that setting at the robot's own position gain 200 reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61 standing quiet and walking at its robot jump count without falling, and t2b's shake with the neck command against its calm default-head walk?",
      "why": "gain400 is a stand-in whose mechanism is not the robot's. On record: the robot is softer and stickier than the simulated servo, not stiffer (loaded 0.03 to 0.05 rad steps at P 400: robot knees 0 %, ankles 0 to 15 %, hips 8 to 19 %, simulation 75 to 115 %; walking amplitude ratio 0.17 to 0.45 against 0.24 to 0.75; position spread over goal spread 0.35 to 0.45 against 0.6 to 0.7 at simulated gain 400). The 2026-11-19 gap sweep tried the friction scale only from 0.2 to 1.5 and no deadband or stiction term; 0.05 rad at P 400 is about 0.057 N m that did not move a loaded knee, while BAM's friction for that load is roughly a half to a third of that (inferred from bam/params/xl330/m6.json; to be computed in the stage).",
      "mature_route": "Actuator identification on one's own hardware before randomising around it: Duclusaud et al., 'Extended Friction Models for the Physics Simulation of Servo Actuators', arXiv 2410.08650 (the BAM model this project uses, with upstream bench parameters for the XL330, never fitted on this robot's loaded legs); train/CHATTER-LITERATURE.md item 5. Tools on record: brain_sim_check.py --bam-friction-scale and --stiction-hard.",
      "changes_vs_previous": [
@@ -1274,19 +1288,18 @@
      "depends_on": [
       "B0"
      ],
-     "waits_for": "B2Y to close (one active stage per line; the Mac mini runs one job at a time)",
      "data": {
       "fit_on": "2026-10-15 loaded standing steps at P 400, 800 and 1200 and the knee sag at KP 400; 2026-10-19 unloaded steps (ankles 97 to 103 %, t50 55 to 58 ms at P 400 and 80 to 86 ms at P 200); numbers in memory microduck-walk-history-sim-vs-robot.md and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019",
       "held_out": "s2r6_4 standing on the robot at KP 200: 172 jumps per 10 s, fall at 4.4 s (train/a7z-20261119/robot_s2r6_4_stand_fall.jsonl); walk61 standing 0 jumps; walk61 walking 20.7 jumps per 10 s inside the walk command (14.0 to 26.6), amplitude ratio 0.17 to 0.45, lag 4 to 5 ticks; the robot ledger's 63 of 67 walks upright"
      },
      "pass": {
-      "metric": "one parameter set, runtime simulation at KP_RL 200, no pack: the fitted probes replayed in simulation; then 60 episodes per cell of s2r6_4 standing, walk61 standing and walk61 walking on seeds not used before, falls in the robot-tested window and walk-window jumps (B2Y's count)",
-      "threshold": "DRAFT, to be fixed before approval: loaded step fractions inside the robot's ranges at P 400 and P 1200 and unloaded ankle steps at least 90 %; s2r6_4 standing at least 31 window falls of 60; walk61 standing at most 6 of 60 with median jumps at most 2; walk61 walking at most 6 window falls of 60 and median walk-window jumps between 10 and 40",
-      "measured_by": "a B2I script on the Mac mini under train/mini_lock.sh, zero cloud cost"
+      "metric": "step A fit, then step B cells at gain 200 with the fitted setting",
+      "threshold": "A setting fits (step A), and with it: (1) s2r6_4 standing at least 31 window falls of 60 and median jumps at least 50 per 10 s (robot: fall at 4.4 s, 172); (2) deployed set standing at most 6 window falls of 60 and median jumps at most 2; (3) walk61 walking at most 6 window falls and at most 9 falls inside the walk command of 60, median walk-window jumps between 10 and 40 (robot 14.0 to 26.6; ledger 63 of 67 walks upright); (4) t2b default head at most 9 falls inside the walk command and median walk-window jumps at most 1.5 x walk61's; (5) t2b with neck -0.4 median walk-window jumps at least 3 x its default-head median (robot 8.4 x). Reported: the control cells, speed, quartiles, and for walk61 walking the joint amplitude ratio and lag against the robot's 0.17 to 0.45 and 4 to 5 ticks.",
+      "measured_by": "train/b2i_score.py on the Mac mini under train/mini_lock.sh (step A may run in the same script first), zero cloud cost; results under train/out/b2i_score/"
      },
      "kill": {
-      "condition": "after 2 attempts no single parameter set meets the fit and the held-out lines",
-      "then": "the probes on record do not identify the servo: gain400 stays the stand-in, and the next sheet is a designed robot probe (loaded steps and sweeps at KP 200 with current logged), a robot-on step for Shawn"
+      "condition": "after 2 attempts no setting fits step A, or the fitted setting misses a held-out line",
+      "then": "the probes on record do not identify the servo well enough for a nominal simulation: gain400 stays the stand-in for falls, calm walking is judged on the robot, and the next sheet is a robot session (a designed leg probe at KP 200 with current logged, and the first with-pack trial protocol), Shawn's to approve. A partial result (which held-out lines hold) is reported line by line."
      },
      "budget": {
       "usd": 0,
@@ -1297,8 +1310,44 @@
      "attempts": [],
      "route_reviews": [],
      "history": [
-      "2026-11-21 07:57 (Fable): drafted from B2's route review and the digest of the gap sweep, the two simulations' actuator models and the robot probes on record. Not approved, not launchable; thresholds and the probe-replay method are fixed after B2Y closes, then a fresh-context review."
-     ]
+      "2026-11-21 07:57 (Fable): drafted from B2's route review and the digest of the gap sweep, the two simulations' actuator models and the robot probes on record. Not approved, not launchable; thresholds and the probe-replay method are fixed after B2Y closes, then a fresh-context review.",
+      "2026-11-21 08:37 (Fable): sheet fixed after B2Y: fit step with stated bands, five held-out cells at gain 200 with a control, t2b's head and neck walks added to the held-out set. Fresh-context review before the attempt opens."
+     ],
+     "draft_of_0757": {
+      "question": "With BAM's friction terms set so that the runtime simulation reproduces the robot's loaded small-step probe of 2026-10-15 and the unloaded probe of 2026-10-19, does the simulation at the robot's own position gain (200), with no doubled gain, reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61's quiet standing, and walk61's walking jump count?",
+      "pass": {
+       "metric": "one parameter set, runtime simulation at KP_RL 200, no pack: the fitted probes replayed in simulation; then 60 episodes per cell of s2r6_4 standing, walk61 standing and walk61 walking on seeds not used before, falls in the robot-tested window and walk-window jumps (B2Y's count)",
+       "threshold": "DRAFT, to be fixed before approval: loaded step fractions inside the robot's ranges at P 400 and P 1200 and unloaded ankle steps at least 90 %; s2r6_4 standing at least 31 window falls of 60; walk61 standing at most 6 of 60 with median jumps at most 2; walk61 walking at most 6 window falls of 60 and median walk-window jumps between 10 and 40",
+       "measured_by": "a B2I script on the Mac mini under train/mini_lock.sh, zero cloud cost"
+      },
+      "kill": {
+       "condition": "after 2 attempts no single parameter set meets the fit and the held-out lines",
+       "then": "the probes on record do not identify the servo: gain400 stays the stand-in, and the next sheet is a designed robot probe (loaded steps and sweeps at KP 200 with current logged), a robot-on step for Shawn"
+      },
+      "data": {
+       "fit_on": "2026-10-15 loaded standing steps at P 400, 800 and 1200 and the knee sag at KP 400; 2026-10-19 unloaded steps (ankles 97 to 103 %, t50 55 to 58 ms at P 400 and 80 to 86 ms at P 200); numbers in memory microduck-walk-history-sim-vs-robot.md and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019",
+       "held_out": "s2r6_4 standing on the robot at KP 200: 172 jumps per 10 s, fall at 4.4 s (train/a7z-20261119/robot_s2r6_4_stand_fall.jsonl); walk61 standing 0 jumps; walk61 walking 20.7 jumps per 10 s inside the walk command (14.0 to 26.6), amplitude ratio 0.17 to 0.45, lag 4 to 5 ticks; the robot ledger's 63 of 67 walks upright"
+      }
+     },
+     "method": {
+      "step_A_fit": "Replay the robot's 2026-10-15 probe in brain_sim_check's standing path (stand mode, no policy, the E1 sequence of single-joint goal steps: ankle 0.03, hip 0.04, knee 0.05, head 0.15 rad; fraction of the step reached after 1 s) at stand gain P 400 and P 1200 with the robot standing, and at P 400 with the trunk held (unloaded, E2), no pack, 7.2 V. Grid: --bam-friction-scale 1, 2, 3, 4, 6 x --stiction-hard off, 3, 10 (15 settings, deterministic, seconds each). A setting FITS when: loaded P 400 knees at most 0.20, ankles at most 0.30, hips at most 0.35 (robot 0, 0 to 0.15, 0.08 to 0.19); loaded P 1200 every leg joint at least 0.80 (robot 0.92 to 1.07); unloaded P 400 hips at least 0.80 and knees at least 0.70 (robot 0.96 to 1.00 and 0.83 to 0.92); head at least 0.60 (robot 0.73 to 1.06); the robot stays up through the sequence. Of the settings that fit, the one with the smallest summed distance to the robot's range midpoints is used. If none fits, the attempt fails at step A and step B does not run.",
+      "step_B_held_out": "With that setting, KP_RL 200 (no --kp-rl), no pack, b2y_score's episode and walk-window count, 60 episodes per cell, seeds 7000 to 7059 (not used before): s2r6_4 standing; deployed set standing; walk61 walking; t2b walking default head; t2b walking neck -0.4. The same five cells with the friction setting off (scale 1, hardness off) run beside them as the control.",
+      "sources": "robot numbers: memory microduck-walk-history-sim-vs-robot.md section microduck-servo-deadband (E1, E2) and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019; robot walks and counts: B2Y reference_table; sequence: guide/firmware/mac/stance_switch.py"
+     },
+     "attempt_1_draft": {
+      "hypothesis": "The simulated XL330 lacks the robot's load-induced stiction (the robot ignores 0.03 to 0.05 rad steps under load; the simulation moves them 75 to 115 %); with stiction fitted to those probes the simulation at gain 200 shows the robot's limit-cycle chatter without a doubled gain.",
+      "prediction": "A setting fits step A: about 60 % (the knobs may not give load-dependent stiction that leaves the unloaded steps free). Given a fit: (1) s2r6_4 standstill chatter and falls about 40 %; (2) deployed set standing quiet about 80 %; (3) walk61 walking in the jump band without falling about 35 % (more stiction may stop it walking or drop it); (4) t2b default head about 50 %; (5) t2b neck at least 3 x about 25 %. All lines: about 10 %. The likeliest outcome is a partial one that names which robot facts stiction explains.",
+      "command": "python3 train/b2i_score.py chain (step A fit, then step B detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2i_score_heartbeat.txt); then status, then pull",
+      "launch_match": [
+       "b2i_score\\.(sh|py)\\b"
+      ]
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-20",
+      "words": "如果你觉得这轮已经比较完善了，那你就负责后续推进工作。",
+      "source": "session 1ebe7a36, his third message on 2026-11-20; read as covering simulation evaluation that costs no cloud quota and touches no robot, as recorded for B1 and B2Y. Nothing this stage finds changes a training environment or a pass line without a later sheet he approves."
+     }
     },
     {
      "id": "B3",
