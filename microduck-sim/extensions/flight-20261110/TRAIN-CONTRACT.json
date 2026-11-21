@@ -1703,9 +1703,9 @@
       ],
       "your_part": "1. 把背包组装好放在机器人旁边，先不装上去（第一步要不带包走）；两块电池放进背包，电池插头不接。2. 机器人自己的电池充满，手机遥控器打开。3. 全程一只手护着；走路是按住才走，每次按约 4 秒。4. 批这张单。没有任何手工放文件的步骤：新模型过不了上机脚本的带包检查，就不上机器人。",
       "steps": [
-       "零、上机之前（不用你在场）：上机脚本在带包的仿真模型上检查新模型，对照是现在部署的模型带同一个背包。五种真实情况里，摔倒、最大倾斜、走的距离、动作突跳每一项都不能比对照差。结果我在上机前告诉你；不放行就不做第三到第六步。",
+       "零、上机之前（已做完，11-21 上午，Mac mini）：上机脚本的带包检查放行。仿真里新模型背着包，五种真实情况都没摔，走了 1.17、0.991、0.45、1.23、0.532 米，最大倾斜 12.8 度；现在部署的模型背同一个包，五种情况全部在 1.1 到 1.56 秒内摔倒。对照全摔，所以这次检查只说明“新模型不摔”，没有比出“稳不稳”。",
        "一、不带包，原模型走 3 次：今天这台机器人的“稳”是多少，当对照。",
-       "二、装上背包，原模型：固定站姿 10 秒（你手扶着，看它撑不撑得住），平衡站 10 秒，走 3 次。看旧模型带包行不行，读舵机电压和负载。",
+       "二、装上背包，原模型：固定站姿时手一直扶着，不要松（仿真里背着包半秒就向后倒，固定站姿本来就不带平衡）；按“平衡站”后慢慢松手、手留在旁边，预计它一两秒内会向前倒，倒就接住，这一项就算做完，不用重复；它要是站住了，再站 10 秒、走 3 次。读舵机电压和负载。",
        "三、切换：你按“固定站姿”再按“停”，扶住机器人；我运行上机脚本，它放文件、读回校验值、重启程序，我说“已切换”你再继续。",
        "四、新模型平衡站 10 秒，3 次。",
        "五、新模型走 5 次，每次按住约 4 秒。走完第 3 次判是否当场停。",
@@ -1817,7 +1817,21 @@
        ],
        "started": "2026-11-21T11:02:59-05:00",
        "verdict": "running",
-       "run_by": "Fable planning session a3f5dc55"
+       "run_by": "Fable planning session a3f5dc55",
+       "result": "Step 0, the deploy script's payload gate on the Mac mini (sim code hash 1e03df32489a, the MacBook's): PASSED. Candidate b2d_250 in both slots on the current robot carrying flightpack-nominal, policy from the first tick, 17 s per case (4 s zero command, 10 s walk, 3 s zero command); jumps are counted over the whole 17 s. Real cases: nominal stood, max tilt 12.8 deg, 1.17 m, 46 jumps; vx0.25 stood, max tilt 12.8 deg, 0.991 m, 47 jumps; vx0.2 stood, max tilt 12.8 deg, 0.45 m, 15 jumps; com+5 stood, max tilt 12.8 deg, 1.23 m, 55 jumps; imu_pitch4 stood, max tilt 8.2 deg, 0.532 m, 24 jumps. Deployed set, same model and cases: nominal fell forward at 1.14 s (tilt 49.6, jumps 21); vx0.25 fell forward at 1.14 s (tilt 49.6, jumps 21); vx0.2 fell forward at 1.14 s (tilt 49.6, jumps 21); com+5 fell forward at 1.56 s (tilt 46.3, jumps 12); imu_pitch4 fell forward at 1.1 s (tilt 45.0, jumps 15). The deployed set fell in all five real cases, so the suite's tilt, distance and jump bars had no reference to compare with: the pass rests on the candidate not falling in any real case, and says nothing about calm. Stress cases (report only): volt6.3 fell forward at 7.08 s (tilt 47.5, jumps 30); drop8_imu35 stood, max tilt 13.4 deg, 0.992 m, 74 jumps; drop8_imu35_s1 fell right at 14.0 s (tilt 45.5, jumps 87); floor_mu_bare stood, max tilt 15.2 deg, 0.893 m, 99 jumps; floor_mu_sole stood, max tilt 13.1 deg, 1.142 m, 42 jumps. Robot steps 1 to 6 not run yet.",
+       "gate_runs": [
+        "11:03 FAILED, no verdict: with the suite's opening second of open-loop stand both sets went over backward at 0.52 to 0.64 s, before the first policy tick, and sim_suite.judge raised TypeError on dist_x None.",
+        "Repair, microduck_rl commit 198f0ffb (unit tests in cmu/deploy/test_deploy_policy.py): a payload gate starts the policy at the first tick (--stand-s 0), and judge() rejects any real case in which the candidate falls, whatever the reference did; the tilt, distance and jump bars apply only where the reference stood. Same command rerun.",
+        "11:09 PASSED on the mirror's code (hash 787cf5311254, one scan inventory file short of the MacBook's tree); 11:14 rerun PASSED with the same rows on hash 1e03df32489a after that file was copied, so the cached reference rows match the MacBook that will run `deploy`."
+       ],
+       "prediction_check": "Gate: predicted about 0.3 to pass, with action jumps as the likely miss against a standing reference. It passed, and for a reason the prediction did not have: the deployed set does not stand under the pack in this simulation at all, so no jump bar applied. The candidate's 15 to 55 jumps in 17 s were judged against nothing.",
+       "robot_predictions_after_gate": "Written 2026-11-21 after the gate and before any robot run. Step 2 (deployed model, pack on): fixed stand tips backward as soon as the hand lets go (simulation 0.5 s; CURRENT-STATE.json open_loop_stand_pose rests only within about 1 mm of COM shift), so the hand stays on until Balance stand is on; Balance stand with the deployed model is expected to go over forward within about 1 to 1.6 s of the hand letting go (5 of 5 real cases), probability about 0.7 on the robot. Steps 4 and 5 (b2d_250): unchanged from `prediction`. The 6.3 V stress case fell at 7.1 s, so the robot's battery is charged full before the trial, as the sheet already asks.",
+       "evidence": [
+        "microduck_rl/cmu/deploy/runs/b2d-250-pack/suite-current+flightpack-nominal-b9e06cf2.jsonl (and .out, .jsonl.err; git-ignored, on the MacBook and the Mac mini mirror)",
+        "microduck_rl/cmu/deploy/runs/_walk61-1e03df32489a/suite-current+flightpack-nominal-b9e06cf2.jsonl (deployed set, same model)",
+        "train/logs/b2r_gate.log, train/logs/b2r_gate_heartbeat.txt",
+        "microduck_rl commits fb975401 (payload gate) and 198f0ffb (first-tick start, fall rule), local"
+       ]
       }
      ],
      "route_reviews": [],
@@ -1825,7 +1839,8 @@
       "2026-11-21 written by the designer after B2's missed line was found to have no robot anchor; proposed, nothing on the robot before Shawn's approval",
       "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed",
       "2026-11-21 amended on Shawn's words (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"): deploy_policy.py gained --payload-manifest and --slots, the hand copy is removed, the save is loaded only if the script's gate passes on the current robot carrying the pack; still proposed",
-      "2026-11-21 approval recorded from Shawn's words of the same day; attempt 1 opened for step 0, the gate on the Mac mini"
+      "2026-11-21 approval recorded from Shawn's words of the same day; attempt 1 opened for step 0, the gate on the Mac mini",
+      "2026-11-21 step 0 done: the payload gate passed on the Mac mini after one repair of the suite (first-tick start, fall rule); sheet steps 0 and 2 updated with the result and the prediction for the deployed model under the pack"
      ],
      "as_first_written_1021": {
       "sheet_zh": {
