@@ -96,16 +96,31 @@ def main() -> int:
     p = rel(rel_['downloadsCopy'])
     if p.is_dir():
         index = json.loads((rel(rel_['archive']).parent / 'delivery-index.json').read_text())
-        want = sorted((f['filename'], f['sha256']) for f in index['files'])
+        # The club X1C has a Cool Plate (Shawn 2026-11-12): when the release lists x1cCoolPlate, X1C-CoolPlate/ holds that
+        # file and its plate picture (scripts/make_x1c_coolplate.py, x1c_coolplate_to_delivery.py) in place of X1C/ with the
+        # pipeline's Textured PEI file; each needs a passing result whose delivered bytes are the file.
+        cools = rel_.get('x1cCoolPlate') or []
+        x1c_sub = 'X1C-CoolPlate' if cools else 'X1C'
+        want = sorted((f['filename'], f['sha256']) for f in index['files'] if not (cools and f['machine'] == 'Bambu X1 Carbon'))
         have = sorted((f.name, sha(f)) for sub in ('X1C', 'Elegoo') for f in (p / sub).glob('*') if f.is_file() and not f.name.startswith('.'))
+        if cools:
+            exp = []; ok_ = True
+            for h in cools:
+                src = rel(h['file']); res = json.loads(rel(h['result']).read_text())
+                exp += [(f.name, sha(f)) for f in (src, src.parent / f"{res['color']}_X1C_CoolPlate_plate.png")]
+                ok_ &= res.get('passed') is True and res.get('bed') == 'Cool Plate' and res['delivered']['sha256'] == sha(src)
+            got = sorted((f.name, sha(f)) for f in (p / 'X1C-CoolPlate').glob('*') if f.is_file() and not f.name.startswith('.'))
+            c['downloadsX1CCoolPlateFiles'] = len(got)
+            if not ok_ or got != sorted(exp):
+                fail('release', 'downloadsCopy_x1c_coolplate', str(p / 'X1C-CoolPlate'))
         extra = sorted(f.name for f in p.iterdir() if f.is_file() and not f.name.startswith('.'))
         previews = sorted(f'{col}-plate.png' for col in {f['color'] for f in index['files']})   # make_delivery_folder.py
         # An extra-printer slice (V1.33 h2s: the club H2S, make_h2s.py) sits in its own H2S/ subfolder: its delivered file and
         # plate picture, byte for byte, from a passing result.
-        subs = ['Elegoo', 'X1C']
+        subs = sorted(['Elegoo', x1c_sub])
         # Since 2026-11-01 every release carries one H2S slice per colour, so h2s may be a list of such entries.
         if rel_.get('h2s'):
-            hs = rel_['h2s'] if isinstance(rel_['h2s'], list) else [rel_['h2s']]; subs = ['Elegoo', 'H2S', 'X1C']; exp = []; ok_ = True
+            hs = rel_['h2s'] if isinstance(rel_['h2s'], list) else [rel_['h2s']]; subs = sorted(['Elegoo', 'H2S', x1c_sub]); exp = []; ok_ = True
             for h in hs:
                 src = rel(h['file']); res = json.loads(rel(h['result']).read_text())
                 exp += [(f.name, sha(f)) for f in (src, src.parent / f"{res['color']}_H2S_plate.png")]
@@ -134,11 +149,19 @@ def main() -> int:
     variants = rel_.get('sizeVariants', {})
     keys = {pt['key']: pt for pt in manifest['parts']}
     for key, v in variants.items():
-        rec = json.loads(rel(v['evidence']).read_text())
+        top = rec = json.loads(rel(v['evidence']).read_text())
         for step in v['recordPath']:
             rec = rec[step]
-        fits = ([rec[k]['intersectionMm3'] for k in ('vsJawSupport', 'vsHeadBottom')] == [0.0, 0.0] and rec['wallCheck']['passed'] is True
-                and all(n['minMm'] != 0 for n in rec['vsNeighbours'].values()))
+        if v.get('kind') == 'cad_checks':
+            # A spare checked by a CAD checks.py (V1.43 4.3 mm button retainer and plunger, battery-v2-cad-20261120/checks):
+            # its fit record has no overlaps, its wall check no failing region, and the checks file reports no failures.
+            wall = top
+            for step in v['wallPath']:
+                wall = wall[step]
+            fits = rec.get('overlaps') == {} and wall.get('fail_regions') == [] and top.get('fails') == []
+        else:
+            fits = ([rec[k]['intersectionMm3'] for k in ('vsJawSupport', 'vsHeadBottom')] == [0.0, 0.0] and rec['wallCheck']['passed'] is True
+                    and all(n['minMm'] != 0 for n in rec['vsNeighbours'].values()))
         if key not in keys or v['of'] not in keys or sha(rel(keys[v['of']]['path'])) not in world.values() or not fits:
             fail('release', 'size_variant_unchecked', key)
     c['sizeVariants'] = sorted(variants)

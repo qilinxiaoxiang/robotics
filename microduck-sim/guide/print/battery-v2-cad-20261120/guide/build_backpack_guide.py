@@ -9,7 +9,7 @@ Shawn 2026-11-20: "新电池包的3D打印件和拼装指南也单独出一份�
 (guide/content/steps.py), read here from the built guide/data/guide-data.json (same meshes, same screws, same guide frame,
 audited by the MicroDuck print gate). This page takes the chapter's steps as they are, the backpack parts and screws, and
 the rest of the robot as grey context (the same body set as the flight-pack page), and puts a first page in front of them
-with what to print (times and grams from slices/release-BatteryV2-M4 and -M4F), what to buy, what to take from RoboClub
+with what to print (times and grams from guide/print/release-V1.43, the one plate for everything unprinted), what to buy, what to take from RoboClub
 and what moves over from the old backpack.
 The bench converter box is not drawn: the robot carries the old battery backpack today, which the guide does not model.
 """
@@ -24,8 +24,7 @@ HERE = Path(__file__).resolve().parent
 CAD = HERE.parent
 SIM = CAD.parents[2]
 SRC = SIM / 'guide' / 'data' / 'guide-data.json'
-REL = CAD / 'slices' / 'release-BatteryV2-M4'      # cap + button prints
-RELF = CAD / 'slices' / 'release-BatteryV2-M4F'    # the same plus the unchanged M3 frame
+REL = SIM / 'guide' / 'print' / 'release-V1.43'   # the one Orange plate with everything unprinted (backpack M4 + saddle V4)
 OUT = HERE / 'guide-data.json'
 
 BODY_ZH = {'left-leg': '左腿（鸭子原有）', 'right-leg': '右腿（鸭子原有）', 'neck': '脖子（鸭子原有）',
@@ -97,7 +96,7 @@ def main():
         if s['id'] == 'bv2-strip':
             t['still'] = 'the old backpack comes off; the old backpack is not drawn, the robot is shown without it'
         steps.append(t)
-    times, times_f = print_times(REL), print_times(RELF)
+    times = print_times(REL)
     overview = {
         'id': 'overview', 'chapter': 'start', 'title': '新电池背包 M4：先把东西备齐',
         'still': 'inventory page: the finished robot with the new backpack is shown, nothing is installed',
@@ -105,15 +104,12 @@ def main():
         'instructions': [
             '图里是装好新背包的鸭子：灰色是鸭子原有的部分，彩色是这份指南要装的东西。',
             'M4 = 大电池背包 M3 加一个低压保护：船型开关换成 Pololu 2813 电源开关板，后盖左上角一个小按钮按一下开、再按一下关；一块 XIAO 盯着电池电压，电池低于 6.3 V 或任一节低于 3.1 V 持续 3 秒就自己关电，电池不会再被放坏。框架和 M3 完全一样。充电不用开盖：关机，把电池白色 3 针插头从背包顶上的排针拔下来，插到 HTRC B3 上。',
-            '一、要打印（橙色一盘，不用支撑；每台机器一个文件夹，Orange-plate.png 是这一盘的样子）：',
-            '· 框架已经打过（M3 的框架）：只打 ~/Downloads/zhengxia_MicroDuck_BatteryV2-M4/ 这一盘：后盖、平的按钮压条，加上备用的带脚压条和小按帽（按钮是 4.3 mm 高时用），共四件。',
+            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.43/ 这一盘（橙色，每台机器一个文件夹，Orange-plate.png 是这一盘的样子）。一盘 7 件：背包框架、后盖、平的按钮压条，备用的带脚压条和小按帽（按钮是 4.3 mm 高时用），还有 A7Z 座 V4 的座体和顶板（第 7 章用）。',
             *times,
-            '· 框架还没打：改打 ~/Downloads/zhengxia_MicroDuck_BatteryV2-M4F/ 这一盘，比上面多一个框架，共五件。',
-            *times_f,
-            '· 不要打 V1.42 那一盘里的后盖：那是 M3 的船型开关后盖，M4 用不上（V1.42 里的框架可以用）。',
-            '· 打印好不用修、不用钻、不用锉，拿下来直接用。',
+            '· 以前的 V1.42、BatteryV2-M4、BatteryV2-M4F 文件都不要再打，V1.43 已经包含了它们要打的东西；V1.42 里那个船型开关后盖 M4 用不上，不打。',
+            '· 打印好不用修、不用钻、不用锉；只有 A7Z 座体底下有少量树状支撑，掰掉就行。',
             '二、要买：',
-            '· Pololu 2813 电源开关板（pololu.com，已放进购物车，付款后约 11 月 25 日到）。',
+            '· Pololu 2813 电源开关板（pololu.com，已下单，订单 1J607281，FedEx 2Day，约 11 月 25 日到）。',
             '· Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD，已下单）。',
             '三、从 RoboClub 拿（都在 INVENTORY.md 列的抽屉里）：',
             '· Seeed XIAO SAMD21 一块（C 柜 XIAO 抽屉，密封袋）。',
@@ -137,7 +133,7 @@ def main():
     assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap', 'bv2-retainer'}, {s['step'] for s in screws}
     data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M4 组装（带低压保护）',
                 subtitle='2S 3000 mAh 电池竖装，后盖按钮开关机，XIAO 低压自动关电，充电只插白色 3 针头',
-                revision='BatteryV2-M4', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
+                revision='BatteryV2-M4 (print V1.43)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(body.values()) + list(bv2.values()), chapters=CHAPTERS, steps=[overview] + steps,
                 cables=[], screws=screws, legend=[])
     OUT.write_text(json.dumps(data, ensure_ascii=False))

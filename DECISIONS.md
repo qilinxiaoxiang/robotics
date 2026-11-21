@@ -358,3 +358,11 @@
 - **Implementation:** `microduck-sim/guide/print/a7z-saddle/` V4: a printed roof plate held by the two existing roof screws (now M2 x 10), the saddle floor flat and taped to the plate's flat top, floor pockets locating it on the screw heads. Release `guide/print/release-V1.42/` puts the saddle body and plate on one Orange plate with the BatteryV2-M3 backpack frame and cap; the V1.35 lid is reused.
 - **Why:** The roof screws sit under the board, so the saddle itself cannot be screwed down; the plate is screwed first and turns the curved roof into a flat face that tape holds over its whole area.
 - **Evidence that changes the decision:** The saddle still lifting off the plate on the robot, or the plate loosening on its screws.
+
+## D-044 — MicroDuck V1.43: one Orange plate for everything unprinted
+
+- **Date:** 2026-11-21
+- **User-confirmed constraints:** Shawn asked why the backpack M4 prints were not merged with the earlier unprinted plate ("为什么不和之前的打印合成一盘"); the standing rule is one package per release holding everything still to print.
+- **Implementation:** `microduck-sim/guide/print/release-V1.43/` puts the battery backpack V2 rev M4 frame, cap, 5 mm button retainer and the 4.3 mm retainer and plunger spares (from BatteryV2-M4F) and the A7Z saddle V4 body and roof plate (from V1.42) on one Orange plate, each in its source pose (X1C Cool Plate 1 h 59 min, Elegoo 2 h 10 min, H2S 2 h 07 min, about 57 g). It replaces the unprinted V1.42, BatteryV2-M3, -M4 and -M4F; the V1.42 rocker-switch cap is retired before printing. Print gate passed on the rebuilt guide; PARTS-SHEET-V1.43 lists the printed parts it retires (V1.40 backpack frame, V1.41 cap and hatch, V1.35 saddle body).
+- **Why:** One plate means one file per printer and nothing to cross-reference between packages.
+- **Evidence that changes the decision:** A part on the plate failing to print beside the others (then split by colour or part as the delivery rule allows).

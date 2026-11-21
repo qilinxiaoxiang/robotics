@@ -82,6 +82,7 @@ ALLOWLIST = {
     "/PARTS-SHEET-V1.38.html": "PARTS-SHEET-V1.38.html",
     "/PARTS-SHEET-V1.39.html": "PARTS-SHEET-V1.39.html",
     "/PARTS-SHEET-V1.40.html": "PARTS-SHEET-V1.40.html",
+    "/PARTS-SHEET-V1.43.html": "PARTS-SHEET-V1.43.html",   # V1.43: one Orange plate, backpack V2 M4 + saddle V4; retired parts
     "/RIG-BUILD.html": "RIG-BUILD.html",   # 17-720 OMX-F sensing and cooling rig build guide
     "/Zero2W-Sensor-Wiring.html": "Zero2W-Sensor-Wiring.html",   # 17-720 RIG pin-level wiring (Zero 2 W, BMP388, C1001, fan)
     "/Zero2W-Sensor-Wiring.png": "Zero2W-Sensor-Wiring.png",

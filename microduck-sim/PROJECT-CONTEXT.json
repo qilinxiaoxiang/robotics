@@ -715,6 +715,57 @@
    "currentPrintRelease": "build-pack-20260913/redesign-20260913/printing/15-COMPLETE-INCREMENTAL-20261009/run/delivery-index.json"
   },
   "current_incremental_print_release": {
+   "version": "V1.43",
+   "status": "RELEASED",
+   "problem_ids": [
+    "P5",
+    "P6"
+   ],
+   "decision": "D-044",
+   "manifest": "guide/print/release-V1.43/manifest-V1.43.json",
+   "sourceBoundVerification": "guide/print/release-V1.43/run/final-binding-check.json",
+   "nativeReview": "guide/print/release-V1.43/run/native-review.json",
+   "archive": "guide/print/release-V1.43/run/zhengxia_V1.43_SD-files.zip",
+   "archiveSha256": "34732811ef83fc250e860de855e643893a08657c083dd528e3dd71110f20c430",
+   "downloadsCopy": "~/Downloads/zhengxia_MicroDuck_V1.43",
+   "partsSheet": "guide/print/release-V1.43/PARTS-SHEET-V1.43.html",
+   "h2s": [
+    {
+     "file": "guide/print/release-V1.43/delivery-h2s/zhengxia_V1.43_Orange_Bambu-H2S_2h07m.gcode.3mf",
+     "result": "guide/print/release-V1.43/run-h2s/Orange/result.json",
+     "script": "guide/print/make_h2s.py",
+     "note": "Club Bambu H2S, Orange, Generic PLA @BBL H2S, 2h07m, 56.1 g."
+    }
+   ],
+   "x1cCoolPlate": [
+    {
+     "file": "guide/print/release-V1.43/delivery-x1c-cool/zhengxia_V1.43_Orange_Bambu-X1C-CoolPlate_1h59m.gcode.3mf",
+     "result": "guide/print/release-V1.43/run-x1c-cool/Orange/result.json",
+     "script": "guide/print/release-V1.43/scripts/make_x1c_coolplate.py",
+     "note": "The club X1C has a Cool Plate (Shawn 2026-11-12); the Downloads folder carries X1C-CoolPlate/ in place of the pipeline's Textured PEI X1C/ (scripts/x1c_coolplate_to_delivery.py). 1h59m, 57.3 g."
+    }
+   ],
+   "sizeVariants": {
+    "battery_v2_btn_retainer43": {
+     "of": "battery_v2_btn_retainer",
+     "kind": "cad_checks",
+     "evidence": "guide/print/battery-v2-cad-20261120/checks/checks.json",
+     "recordPath": ["alt43"],
+     "wallPath": ["wall_check", "btn_retainer43"],
+     "note": "Spare retainer for a 4.3 mm tall 6 x 6 button; the guide draws the 5 mm retainer."
+    },
+    "battery_v2_btn_plunger43": {
+     "of": "battery_v2_btn_retainer",
+     "kind": "cad_checks",
+     "evidence": "guide/print/battery-v2-cad-20261120/checks/checks.json",
+     "recordPath": ["alt43"],
+     "wallPath": ["wall_check", "btn_plunger43"],
+     "note": "Spare plunger that goes with the 4.3 mm retainer; not drawn."
+    }
+   },
+   "baseline": "V1.43 is one Orange plate with everything still unprinted (Shawn 2026-11-21: \"为什么不和之前的打印合成一盘\"): battery backpack V2 rev M4 frame (same STL as M3), cap with the 6 x 6 button, 5 mm button retainer, 4.3 mm retainer and plunger spares (print/battery-v2-cad-20261120/, guide chapter 12) and the A7Z roof saddle V4 body and roof plate (print/a7z-saddle/, D-043). It replaces the unprinted V1.42 (whose M3 rocker-switch cap is retired before printing), BatteryV2-M3, BatteryV2-M4 and BatteryV2-M4F. Fitted, it retires the V1.40 backpack frame, the V1.41 cap and hatch and the V1.35 saddle body; the V1.35 saddle lid stays.",
+   "notes": "2026-11-21. X1C Cool Plate 1h59m 57.3 g (Textured PEI 2h0m), Elegoo 2h10m 56.6 g, H2S 2h07m 56.1 g; native reviews pass on both machines (7 objects, first layer, bed fit); orientation_check keeps every pose (rank 1). Geometry unchanged from the V1.42 and BatteryV2-M4F releases; print gate passed on the guide rebuilt for V1.43. Guide, BATTERY-PACK-BUILD and PARTS-SHEET-V1.43 deployed to the Mac mini, served bytes equal. Not printed. V1.42 was not recorded in this pointer (release-V1.42/).",
+   "previous": {
    "version": "V1.41",
    "status": "RELEASED",
    "problem_ids": [
@@ -825,6 +876,7 @@
      }
     ]
    }
+   }
   },
   "servo_power_path": {
    "date": "2026-10-12",
@@ -916,7 +968,9 @@
     "/PARTS-SHEET-V1.30.html": "guide/print/release-V1.30/PARTS-SHEET-V1.30.html",
     "/PARTS-SHEET-V1.31.html": "guide/print/release-V1.31/PARTS-SHEET-V1.31.html",
     "/PARTS-SHEET-V1.32.html": "guide/print/release-V1.32/PARTS-SHEET-V1.32.html",
-    "/PARTS-SHEET-V1.33.html": "guide/print/release-V1.33/PARTS-SHEET-V1.33.html"
+    "/PARTS-SHEET-V1.33.html": "guide/print/release-V1.33/PARTS-SHEET-V1.33.html",
+    "/PARTS-SHEET-V1.43.html": "guide/print/release-V1.43/PARTS-SHEET-V1.43.html",
+    "/BATTERY-PACK-BUILD.html": "guide/print/battery-v2-cad-20261120/guide/dist/BATTERY-PACK-BUILD.html"
    },
    "physicalAcceptance": [
     {

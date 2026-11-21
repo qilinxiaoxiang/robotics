@@ -430,9 +430,9 @@ def build_parts() -> dict:
     # 2026-11-21 M4 = M3 + Pololu 2813 + XIAO cutoff (Shawn "那直接按这个做电池包呗"): same frame; the cap loses the rocker
     # opening and gains a 6 x 6 button with a screwed retainer bar; the Pololu is taped under the roof, the XIAO on the
     # right wall; the balance plug lives on a 3-pin header on top (bv2_tap). bv2_switch and bv2_balance are gone.
-    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（BatteryV2-M3 打印件，M4 不变，橙色）', 'torso', 'new-print', None),
-                      'bv2_cap': ('电池背包后盖（BatteryV2-M4 打印件，橙色，左上方按钮孔、上沿电池线缺口）', 'torso', 'new-print', None),
-                      'bv2_btn_retainer': ('按钮压条（BatteryV2-M4 打印件，橙色），两颗 M2 × 4 把按钮压在后盖里', 'torso', 'new-print', None),
+    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（V1.43 橙色打印件，和 M3 框架相同）', 'torso', 'new-print', None),
+                      'bv2_cap': ('电池背包后盖（V1.43 橙色打印件，M4 后盖：左上方按钮孔、上沿电池线缺口）', 'torso', 'new-print', None),
+                      'bv2_btn_retainer': ('按钮压条（V1.43 橙色打印件），两颗 M2 × 4 把按钮压在后盖里', 'torso', 'new-print', None),
                       'bv2_button': ('6 × 6 轻触按钮（RoboClub 面包板按钮，5 mm 高），装在后盖左上角，两条对角的腿接 Pololu 的 A、B', 'controller', 'owned', '#2b2b2b'),
                       'bv2_pololu': ('Pololu 2813 电源开关板（元件朝下），贴在背包顶板下面、原来开关的位置', 'controller', 'purchased', '#1a5c2e'),
                       'bv2_pololu_tape': ('Pololu 背后的两层 1 mm 泡沫胶', 'controller', 'owned', '#d9d0b8'),
@@ -812,7 +812,7 @@ def main() -> None:
         'schemaVersion': 1,
         'title': 'MicroDuck build guide: torso, neck, head and wiring',
         'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 M4 (2S 3000 mAh, Pololu 2813 switch on a cap button, XIAO low-voltage cutoff, charging through the battery balance plug on the HTRC B3)',
-        'revision': 'guide-20261121-battery-v2-m4',
+        'revision': 'guide-20261121-release-v143',
         'units': 'mm',
         'frame': 'x forward, y left, z up',
         'parts': out_parts,

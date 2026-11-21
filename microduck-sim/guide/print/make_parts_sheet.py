@@ -786,6 +786,42 @@ INCREMENTAL_NOTES_BY_VERSION['V1.41'] = dict(
     battery_backpack_cap='Prints back face down, as V1.40. Check both ear pockets in the roof are open.',
     battery_hatch='New. Clear any support from the window and the ears before fitting.')
 
+# V1.43 (2026-11-21): everything still unprinted on one orange plate, replacing the unprinted V1.42, BatteryV2-M3, -M4 and
+# -M4F: battery backpack V2 rev M4 (frame, cap with button, button retainers, plunger) and the A7Z roof saddle V4 (body, roof
+# plate). The V1.42 rocker-switch cap was never printed. release-V1.43/retired/ holds the printed parts it replaces
+# (scripts/fetch_retired.py; the V1.40 frame picture is its release source build, the released world bytes are not kept).
+RETIRED_INCREMENTAL['V1.43'] = [
+    ('Battery backpack frame (V1.40 print)', 'Orange', HERE / 'release-V1.43' / 'retired' / 'battery_backpack_frame-V1.40.stl',
+     'Made for the small Tattu 650 mAh pack.', 'Battery backpack V2 frame'),
+    ('Battery backpack cap (V1.41 print)', 'Orange', HERE / 'release-V1.43' / 'retired' / 'battery_backpack_cap-V1.41.stl',
+     'Goes with the old frame.', 'Battery backpack V2 cap with the button'),
+    ('Battery hatch (V1.41 print)', 'Orange', HERE / 'release-V1.43' / 'retired' / 'battery_hatch-V1.41.stl',
+     'The V2 backpack has no hatch; the battery is charged through the white 3-pin plug without opening it.', None),
+    ('A7Z saddle body (V1.35 print)', 'Orange', HERE / 'release-V1.43' / 'retired' / 'saddle_body-V1.35.stl',
+     'Taped on by its curved floor, it kept falling off.', 'A7Z saddle V4 body on the roof plate'),
+]
+INTRO_BY_VERSION['V1.43'] = ('V1.43 is one orange plate with everything still to print, so there is only one file per printer: the battery '
+                             'backpack V2 M4 (frame, cap with the 6 x 6 power button, the flat button retainer, and a spare retainer with feet '
+                             'plus a small plunger for a 4.3 mm button) and the A7Z saddle V4 (the body with a flat floor and the roof plate '
+                             'it is taped to). It replaces the V1.42, BatteryV2-M4 and BatteryV2-M4F files; the V1.42 cap with the rocker '
+                             'switch opening is not printed at all. The V1.35 saddle lid stays.')
+RETIRED_HEADING_BY_VERSION['V1.43'] = 'Replace these'
+RETIRED_LEAD_BY_VERSION['V1.43'] = ('Keep them until the new parts are on the robot. From the old backpack the switch lead, the DFR1202 and '
+                                    'its leads and the four M2 x 6 move over (guide chapter 12); the V1.35 saddle lid stays.')
+INCREMENTAL_NAMES_BY_VERSION['V1.43'] = dict(
+    battery_v2_frame='Battery backpack V2 frame', battery_v2_cap='Battery backpack V2 cap with the button',
+    battery_v2_btn_retainer='Button retainer (5 mm button)', battery_v2_btn_retainer43='Button retainer with feet (4.3 mm button, spare)',
+    battery_v2_btn_plunger43='Button plunger (4.3 mm button, spare)', saddle_body='A7Z saddle V4 body', roof_plate='A7Z roof plate')
+INCREMENTAL_NOTES_BY_VERSION['V1.43'] = dict(
+    battery_v2_frame='Prints front face down with the open back up. Screws onto the OpenRB box with the four M2 x 6 of the old frame.',
+    battery_v2_cap='Prints back face down, ribs and button pocket up. Check the 6 x 6 button hole and the two retainer holes are open.',
+    battery_v2_btn_retainer='Flat bar; holds a 5 mm tall 6 x 6 button in the cap pocket with two M2 x 4.',
+    battery_v2_btn_retainer43='Use it only if the button is 4.3 mm tall, with the plunger: two M2 x 6 through its feet.',
+    battery_v2_btn_plunger43='Small cap that brings a 4.3 mm button up to the cap face; goes with the retainer with feet.',
+    saddle_body=('Prints standing on its flat floor; tree support only under the rear port window top and the front wall slot. The floor '
+                 'underside is the taped face: keep it clean.'),
+    roof_plate='Prints flat top down, no support. Screws to the torso roof with the two roof screws (M2 x 10); the saddle is taped on its flat top.')
+
 def page_html(version: str, body: list[str]) -> str:
     css = CSS
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
