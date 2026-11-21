@@ -783,6 +783,16 @@
           "implemented": "delta universal5_pack_s04f = universal5_pack_s04 + fall_price 70 (style_terms.fall_price_cost, paid once at a fell_over termination, never at a time-out); test_fall_price.py 12 of 12"
          },
          "state": "The audit's reward condition is met by s04f on arithmetic (the real audit of the delta is running). Its second condition, that the tracking term alone must not pay a degenerate case more than the walker, cannot be met at this speed target by any tolerance. The gate is not relaxed by the agent: nothing is pushed until Shawn decides."
+        },
+        "audit_s04f": {
+         "when": "2026-11-21 01:40, Mac mini, 128 envs x 600 steps, CPU, the real delta universal5_pack_s04f",
+         "numbers": "reward per s / falls per env-minute / tracking ratio: fq2 1999 -3.323 / 7.62 / 1.000; stand -5.388 / 7.19 / 1.019; shuffle -5.046 / 7.50 / 0.993; lean_fwd -10.885 / 10.59 / 0.956; lean_back -7.486 / 8.52 / 0.992; b2b_375 -16.250 / 18.36 / 1.067; b2a_999 -5.340 / 13.91 / 0.908",
+         "verdict": "FAIL as printed, on the tracking condition only (stand, b2b_375). The reward condition is met by all six degenerate cases; the arithmetic of round_2 is reproduced to three digits.",
+         "evidence": [
+          "train/out/audit_b2s04f_full.json",
+          "train/out/audit_b2s04fdeg_full.json"
+         ],
+         "gate": "not recorded; nothing pushed; waits for Shawn's decision on the tracking condition"
         }
        }
       }
@@ -801,7 +811,8 @@
       "2026-11-21 00:23 (Fable): Shawn approved the second attempt (\"现在开\"). Attempt 2 opened; order before the push: code check, incentive audit on the Mac mini, fresh-context review.",
       "2026-11-21 00:27 (Fable): fresh-context review of attempt 2 said FIX FIRST; pass line tightened (both last saves must hold, whole-episode falls in the nominal cells), kill read with the walking floor, the worker's speed floor scaled to 0.012. All before the push; Shawn is told in the report.",
       "2026-11-21 00:42 (Fable): attempt 2's pre-launch incentive audit FAILED for the approved one-change recipe (b2a_999 earns 1.96 times fq2 under the scaled speed target: no price on a fall). Not pushed. Amendment plan in attempts[1].pre_launch: fall price and tracking tolerance, rules for both fixed before the next audit.",
-      "2026-11-21 01:13 (Fable): tolerance audits done (no tolerance meets the tracking condition; left unchanged); fall price fixed by the rule at 70 per fall, delta universal5_pack_s04f implemented, its audit running. The tracking condition of the gate cannot be met at the 0.4 speed target; the decision (waive it for this recipe, build a variant, or route review) is put to Shawn. Not pushed."
+      "2026-11-21 01:13 (Fable): tolerance audits done (no tolerance meets the tracking condition; left unchanged); fall price fixed by the rule at 70 per fall, delta universal5_pack_s04f implemented, its audit running. The tracking condition of the gate cannot be met at the 0.4 speed target; the decision (waive it for this recipe, build a variant, or route review) is put to Shawn. Not pushed.",
+      "2026-11-21 01:27 (Fable): real audit of universal5_pack_s04f: reward condition met by every case, tracking condition missed by stand (1.019) and b2b_375 (1.067). Gate not recorded, not pushed."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",
