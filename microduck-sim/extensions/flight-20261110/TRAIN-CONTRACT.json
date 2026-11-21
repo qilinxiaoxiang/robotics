@@ -812,7 +812,14 @@
          "numbers_on_the_restated_condition": "audit_b2s04f_*: fq2 6.33; stand 3.22 (0.51); shuffle 3.94 (0.62); lean_fwd 2.91 (0.46); lean_back 2.86 (0.45); b2b_375 3.18 (0.50); b2a_999 10.68 (1.69)",
          "consequence_seen_before_applying": "b2a_999 exceeds fq2 on the restated sum (it walks 0.21 m/s and collects the full progress pay; fq2 reaches 0.055 m/s). It is not a non-walker: what is wrong with it is falling, which the reward condition prices (it earns -5.34 against fq2's -3.32 with the fall price). The restated condition therefore applies to the cases that do not walk (stand, shuffle, lean_fwd, lean_back, a policy with speed along the command under the 0.03 m/s walking floor); a degenerate reference that walks keeps the old condition unchanged (tracking term alone, b2a_999: 0.908) besides the reward condition. Written before any rerun.",
          "what_is_not_touched": "the stage's pass and kill lines; the reward condition; the degenerate cases; the 128 envs x 600 steps; the fall price rule",
-         "then": "implement in flight_audit.py, rerun the s04f audit pair, a fresh-context reviewer tries to refute the restatement, gate record on PASS, push"
+         "then": "implement in flight_audit.py, rerun the s04f audit pair, a fresh-context reviewer tries to refute the restatement, gate record on PASS, push",
+         "margin_condition": {
+          "found": "2026-11-21 01:56, reading flight_audit.py lines 318 to 335 before the rerun: for loop-delay jobs (every universal5 delta) a third condition applies, reward_ratio = degenerate / intended at most 0.80 for every degenerate case. The earlier reports to Shawn named two conditions; this one was missed.",
+          "why_it_breaks": "With a fall price the rewards per second are negative (fq2 -3.32). A ratio of two negative numbers turns the condition round: a worse case gets a larger ratio (stand -5.39 / -3.32 = 1.62).",
+          "restated_condition": "margin: intended minus degenerate is at least 0.20 x G, where G is the intended walker's reward per second without the fall_price term. Without a fall price and with positive rewards this is the old condition exactly (degenerate at most 0.80 of intended).",
+          "numbers": "audit_b2s04f_*: G 5.564, needed gap 1.113; gaps: stand 2.07, shuffle 1.72, lean_fwd 7.56, lean_back 4.16, b2b_375 12.93, b2a_999 2.02: all met",
+          "on_the_s04_audit_without_fall_price": "the old condition was missed by b2b_375 (0.929) besides the two failures reported; the fall price is what moves it"
+         }
         }
        },
        "one_change_as_approved": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged."
