@@ -1,11 +1,11 @@
-"""Put the battery backpack V2 rev M and the screwed bench box into guide/print/world for build_guide_data.py and the
-print gate (guide chapter 12, rev M minimal backpack, 2026-11-20).
+"""Put the battery backpack V2 rev M4 and the screwed bench box into guide/print/world for build_guide_data.py and the
+print gate (guide chapter 12; M4 = M3 + Pololu 2813 + XIAO cutoff, 2026-11-21).
 
-- bv2_*.stl: the rev M frame and cap and every bought part of the backpack, copied unchanged from build/ (guide frame =
-  backpack frame: front face x -45 on the four OpenRB pack posts, screwed straight on; no Dual Lock plate, CURRENT-STATE
-  backpack_swap_plugs 2026-11-10 "现在没装背板，是直接battery pack装在openRB盒子上的"). bv2_switch.stl is the Swann 39 body
-  envelope only: its two snap wings are spring clips that fold through the cutout, so their keep-out box (checks.py)
-  is not drawn as a solid in the guide (with it the bench push into the cap collides with the cap, run_gate 2026-11-20).
+- bv2_*.stl: the M4 frame (same as M3), cap and button retainer (the 5 mm-switch one; the 4.3 mm retainer and plunger
+  are spares, checked in checks.py, not drawn) and every bought part of the backpack, copied unchanged from build/
+  (guide frame = backpack frame: front face x -45 on the four OpenRB pack posts, screwed straight on; no Dual Lock
+  plate, CURRENT-STATE backpack_swap_plugs 2026-11-10 "现在没装背板，是直接battery pack装在openRB盒子上的"). The Swann
+  rocker and the bare balance plug of M3 are gone: bv2_tap.stl is the battery's balance plug pushed onto the 3-pin header.
 - Rev M has no dock: the dock base, leaves and jack (print/battery-dock-20261120/, deferred) are not drawn. Any bv2_* or
   dock_* file in world/ that this script does not write is stale and is removed, because the gate globs both prefixes.
 - rear_frame.stl, rear_lid.stl, xl4015_left.stl, xl4015_right.stl, pd5991.stl: the bench box back in its screwed pose,
@@ -32,10 +32,15 @@ COPY = {
     'bv2_dfr1202.stl': [B / 'parts/DFR1202-world.stl'],
     'bv2_dfr_tape.stl': [B / 'parts/DFR1202_tape-world.stl'],
     'bv2_dfr_leads.stl': [B / 'parts/DFR1202_solder_joints-world.stl', B / 'parts/DFR1202_leads-world.stl'],
-    'bv2_switch.stl': [B / 'parts/Swann_39_switch-world.stl'],
+    'bv2_pololu.stl': [B / 'parts/Pololu_2813-world.stl'],
+    'bv2_pololu_tape.stl': [B / 'parts/Pololu_2813_tape-world.stl'],
+    'bv2_xiao.stl': [B / 'parts/XIAO_SAMD21-world.stl'],
+    'bv2_xiao_tape.stl': [B / 'parts/XIAO_SAMD21_tape-world.stl'],
+    'bv2_button.stl': [B / 'parts/push_button-world.stl'],
+    'bv2_btn_retainer.stl': [B / 'battery_v2_btn_retainer-world.stl'],
     'bv2_plug1.stl': [B / 'parts/plug_1-world.stl'],
     'bv2_plug2.stl': [B / 'parts/plug_2-world.stl'],
-    'bv2_balance.stl': [B / 'parts/balance_plug-world.stl'],
+    'bv2_tap.stl': [B / 'parts/balance_tap-world.stl'],
     'bv2_dc5.stl': [B / 'parts/DC5_5_plug-world.stl'],
     'rear_frame.stl': [LF / 'rear_frame-world.stl'],
     'rear_lid.stl': [LF / 'rear_lid-world.stl'],

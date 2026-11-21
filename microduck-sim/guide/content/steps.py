@@ -228,7 +228,7 @@ def build(ctx):
     # slack folds into the gap between the speaker and the amplifier board.
     spk_cut = r5(max(L.get('spk-plus', 10), L.get('spk-minus', 10)) + 15)
 
-    new_prints = ctx.keys('shell_left', 'shell_right', 'rear_pack', 'rear_frame', 'rear_lid', 'bv2_frame', 'bv2_cap', 'head_cap', 'head_bottom', 'jaw_frame', 'face_panel', 'eye_trim',
+    new_prints = ctx.keys('shell_left', 'shell_right', 'rear_pack', 'rear_frame', 'rear_lid', 'bv2_frame', 'bv2_cap', 'bv2_btn_retainer', 'head_cap', 'head_bottom', 'jaw_frame', 'face_panel', 'eye_trim',
                           'jaw_support', 'mouth_sliding_ring', 'neck_pitch', 'neck_pitch_ring',
                           'ankle', 'right_ankle', 'ankle_cheek', 'right_ankle_cheek', 'lower', 'right_lower', 'foot', 'right_foot',
                           'saddle_body', 'saddle_lid', 'roof_plate')
@@ -300,6 +300,10 @@ def build(ctx):
         'range': 'range-of-motion check by hand with torque off',
         'current': 'current measurement, no part moves',
         'bv2-strip': 'the old backpack or bench box comes off; nothing new goes on',
+        'bv2-flash': 'firmware upload on the Mac, no part moves',
+        'bv2-solder-power': 'soldering on the bench, no part moves',
+        'bv2-solder-signal': 'soldering on the bench, no part moves',
+        'bv2-bench-test': 'power test on the bench, no part moves',
         'bv2-plugs': 'plugs 3 and 4 mated behind the backpack, no part moves',
         'bv2-power-up': 'battery power-up and readbacks, no part moves',
         'bv2-charge': 'charging through the balance plug with the switch off, no part moves',
@@ -1906,37 +1910,46 @@ def build(ctx):
                        'Weigh the robot and note where it balances. Without the battery the torso is lighter than the training model; record the new mass for the simulation team before training a new policy. With the chapter 12 battery backpack V2 rev M the backpack is about 75 g heavier than today\'s (178 g against 103 g, the 110 g battery replacing the 43 g one) and its own balance point moves about 7 mm lower and 2 mm forward (print/battery-v2-cad-20261120/checks/mass_com.json); weigh the robot again then, and the simulation model gets a dated variant with the backpack before any walking.'],
          checks=['The mouth closes without force.', 'Mass and balance point are recorded.'])
 
-    # ------------------------------------------------------------------ 12. Battery backpack V2 rev M (2026-11-20)
+    # ------------------------------------------------------------------ 12. Battery backpack V2 M4 (2026-11-21)
     # Sources: print/battery-v2-cad-20261120/ (build_v2.py, features.json, SCREWS.json, DESIGN-CONTRACT.json, checks.py insertion
-    # sweep). Rev M, the minimal backpack: Shawn 2026-11-20 "就是把电池换大 然后重做背包 充电用电池的3针头直接插在充电器上充
-    # 这样也不用拆包 最小改造". Only the battery is new; the Swann 39 rocker switch with its switch lead (plug 1, plug 2), the
-    # DFR1202 with its feed lead and the swap leads (plug 3 servo XT30, plug 4 A7Z MR30) move over unchanged from today's
-    # backpack (build-pack-20260913/power/battery-backpack-20261015/README.md section 5: nothing to solder). No dock, no
-    # Pololu, XIAO, LED button or contact pads. World files: battery-v2-cad-20261120/to_guide_world.py; screws: its
-    # update_fasteners.py (BV2-fix, BV2-cap). Guide frame = backpack frame (x forward, y left, z up): the frame's front face
-    # x -45 sits on the four OpenRB pack posts, screwed straight on; no Dual Lock plate (CURRENT-STATE backpack_swap_plugs
-    # 2026-11-10). The same steps make the standalone page (battery-v2-cad-20261120/guide/build_backpack_guide.py). The chapter
-    # text is Chinese (rule assembly-guides-chinese-foolproof); the rest of the guide stays English.
+    # sweep, concept-m4/notes.md and m4-wiring.png). M4 = the rev M minimal backpack (Shawn 2026-11-20 "就是把电池换大 然后重做
+    # 背包 ... 最小改造") plus the XIAO low-voltage cutoff (Shawn 2026-11-21 "那直接按这个做电池包呗"): the Swann 39 rocker
+    # leaves; a Pololu 2813 takes its place on the old switch lead (plug 1 in, plug 2 out), switched by a 6 x 6 button in the
+    # cap on its A/B pins; a XIAO SAMD21 (firmware guide/firmware/xiao-cutoff-20261120) reads the pack and the middle cell and
+    # pulls the Pololu OFF pin. The DFR1202 and the swap leads (plug 3 servo XT30, plug 4 A7Z MR30) move over as in rev M. No
+    # dock. World files: battery-v2-cad-20261120/to_guide_world.py; screws: its update_fasteners.py (BV2-fix, BV2-cap,
+    # BV2-btn). Guide frame = backpack frame (x forward, y left, z up): the frame's front face x -45 sits on the four OpenRB
+    # pack posts, screwed straight on; no Dual Lock plate (CURRENT-STATE backpack_swap_plugs 2026-11-10). The same steps make
+    # the standalone page (battery-v2-cad-20261120/guide/build_backpack_guide.py). The chapter text is Chinese (rule
+    # assembly-guides-chinese-foolproof); the rest of the guide stays English.
     if ctx.has('bv2_frame'):
-        bv2_capset = ctx.keys('bv2_cap', 'bv2_switch')
+        bv2_capset = ctx.keys('bv2_cap', 'bv2_button', 'bv2_btn_retainer')
         frame_cam = ctx.cam(ctx.keys('bv2_frame'), direction=(-1.0, -0.45, 0.35), margin=1.35)
         rear_cam = ctx.cam(ctx.keys('bv2_frame', 'bv2_cap') + pack, direction=REAR, margin=1.3)
         o = lambda item, qty, note=None: {'item': item, 'qty': qty, 'kind': 'other', **({'note': note} if note else {})}
         e = lambda item, qty, note=None: {'item': item, 'qty': qty, 'kind': 'electronic', **({'note': note} if note else {})}
         t = lambda item, note=None: {'item': item, 'qty': 1, 'kind': 'tool', **({'note': note} if note else {})}
         driver = t('细杆螺丝刀（杆径不超过 4 mm）')
+        iron = t('电烙铁和焊锡（RoboClub 焊台）')
+        stripper = t('剥线钳')
+        shrink = o('热缩管（套在每个焊点和电阻上）', 1)
         battery = e('Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD）', 1,
                     '带三根线：红黑粗线上的 XT30 母头（主电源）、白色 3 针平衡插头（充电用）、一根 DC5.5 圆头线（不用）。到货先用万用表量 XT30：7.0 到 8.4 V。')
+        pololu = e('Pololu 2813 电源开关板（Pushbutton Power Switch HP，pololu.com 订单）', 1,
+                   '一面有元件（两颗大 MOSFET 和板载按钮），另一面是平的。一条短边上有一排四个大孔：VIN、GND、GND、VOUT；另外有一排小孔，其中用到 OFF、GND、A、B、VOUT 五个。')
+        xiao = e('Seeed XIAO SAMD21（RoboClub C 柜 XIAO 抽屉，密封袋）', 1, '先按“给 XIAO 烧固件”一步烧好程序，再焊线。')
+        wire26 = o('26 AWG 细线（RoboClub），几种颜色', 1, '每根剪 12 cm；剪好后在两头各剥 3 mm。')
 
         bench_box = [k for k in box if k in installed]
-        step('bv2-strip', 'backpack', '拆下旧电池背包，留下开关、DFR1202、全部插头线和四颗 M2 × 6',
+        step('bv2-strip', 'backpack', '拆下旧电池背包，留下开关线、DFR1202、全部插头线和四颗 M2 × 6',
              remove=bench_box, show=[k for k in installed if k not in bench_box],
              camera=ctx.cam(pack, direction=REAR, margin=1.6),
              prepare=[o('机器人背后现在装的旧电池背包（V1.40 框架、V1.41 后盖）', 1,
-                        '要留下的东西：船型开关（连着它的开关线，两头各一个 XT30）、DFR1202（连着它的输入线和插头 3、插头 4 两根线）和固定框架的四颗 M2 × 6。旧框架、旧后盖、两根压条和舱盖不再装回；Tattu 650 电池留作备用。'),
+                        '要留下的东西：船型开关连着的开关线（两头各一个 XT30，开关本身后面会剪下不用）、DFR1202（连着它的输入线和插头 3、插头 4 两根线）和固定框架的四颗 M2 × 6。旧框架、旧后盖、两根压条和舱盖不再装回；Tattu 650 电池留作备用。'),
                       driver],
              instructions=[
-                 '完成后：机器人背后只剩 OpenRB 盒子，四根柱子上的螺孔空着；工作台上放着开关（带开关线）和 DFR1202（带输入线、插头 3 线和插头 4 线），一根线都没有剪、没有焊。',
+                 '完成后：机器人背后只剩 OpenRB 盒子，四根柱子上的螺孔空着；工作台上放着船型开关（带开关线）和 DFR1202（带输入线、插头 3 线和插头 4 线）。',
+                 '如果机器人上已经装着 BatteryV2-M3 背包：关机后拧下后盖四颗螺丝，取下后盖；拔开背包顶上的插头 1 和框架里的插头 2；把电池从电池柱里抽出来；把 DFR1202 从肋上轻轻掰下来（泡沫胶撕掉），连同三根线从框架后面拿到桌上。框架留在机器人上，后面“装框架”一步跳过。M3 后盖和船型开关不再用。',
                  '先让 A7Z 关机（手机页面或 ssh 运行 sudo shutdown -h now），等 15 秒，扶住机器人，再按旧背包底下的船型开关关电。',
                  '拔下背包左下后方伸出来的插头 3（XT30）和插头 4（MR30）。',
                  '拧下旧后盖背面的三颗 M2 × 8，把后盖连同电池和压条一起向后拉下来。',
@@ -1951,9 +1964,119 @@ def build(ctx):
                      '开关两头的 XT30 和 DFR1202 的三根线都完好，焊点没有被扯松。'],
              warnings=['不要拽着引线拔零件。锂电池引线被扯断或短路会起火。'])
 
+        step('bv2-flash', 'backpack', '给 XIAO 烧固件（在 Mac 上，XIAO 还没焊线）',
+             prepare=[xiao, o('USB-C 数据线', 1, '一头插 Mac，一头插 XIAO。')],
+             instructions=[
+                 '完成后：XIAO 里是低压保护程序；单独插在 Mac 上时它 3 秒后亮起常亮的橙灯（没有电池时这就是对的）。',
+                 'XIAO 用 USB-C 线插到 Mac 上。',
+                 'Mac 终端运行：cd ~/code/robotics/microduck-sim/guide/firmware/xiao-cutoff-20261120',
+                 '接着运行：arduino-cli compile --fqbn Seeeduino:samd:seeed_XIAO_m0 --output-dir build xiao_cutoff',
+                 '运行 arduino-cli board list，记下 XIAO 的端口（/dev/cu.usbmodem 开头）。',
+                 '运行 arduino-cli upload --fqbn Seeeduino:samd:seeed_XIAO_m0 -p 端口 --input-dir build（端口换成上一步记下的）。',
+                 '看 XIAO 上的橙灯：先每秒闪一下，3 秒后变成常亮。',
+                 '拔下 USB 线。',
+             ],
+             checks=['上传结束没有报错。', '橙灯 3 秒后常亮（没接电池，程序认为电压太低，这是对的）。'],
+             warnings=['找不到端口：用镊子把 XIAO 上 RST 旁边两个小焊盘快速碰两下（进入下载模式），再上传。'])
+
+        step('bv2-button', 'backpack', '在桌上给按钮焊两根线，从里面放进新后盖左上角的按钮座',
+             # bench: the switch drops into the pocket from the cap's inner side (checks.py "button-into-cap")
+             add=ctx.keys('bv2_cap', 'bv2_button'), approach={'bv2_button': [12, 0, 0]}, show=[], context=[], bench=True,
+             camera=ctx.cam(ctx.keys('bv2_cap', 'bv2_button'), direction=(1.0, 0.6, 0.5), margin=1.4),
+             prepare=[{'item': '电池背包后盖（BatteryV2-M4 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
+                      e('6 × 6 轻触按钮（RoboClub 面包板按钮抽屉），四条腿，总高 5 mm', 1,
+                        '总高（腿以上）是 4.3 mm 的那种也能用：换成同一盘打印出来的 4.3 mm 压条和小按帽，下一步写着怎么装。'),
+                      wire26, iron, stripper, shrink],
+             instructions=[
+                 '完成后：按钮的两条对角的腿各焊着一根 12 cm 细线；按钮按键朝外，坐在后盖左上角的方座里，按键对准后盖上的圆孔。',
+                 '剪两根 12 cm 的 26 AWG 细线（两种颜色），两头各剥 3 mm。',
+                 '按钮翻过来，腿朝上。四条腿里挑对角的两条（斜对着的两条腿永远不是同一边，按下才接通）。',
+                 '两根线各焊在这两条对角的腿尖上，焊点套热缩管。另外两条腿不焊、不剪。',
+                 '后盖里面朝上放在桌上（里面有几条筋，左上角有一个小方座，方座两边各一个带孔的小圆柱）。',
+                 '按钮按键朝下，对准方座中间的圆孔，从上面放进方座，放平。两条焊了线的腿和另外两条腿都从方座上下两边的缺口伸出来。',
+             ],
+             checks=['从后盖外面看，圆孔里是按钮的按键，比后盖表面略低一点。', '两根线从方座里出来不打折。'],
+             warnings=['不要在按钮装进后盖以后再焊：烙铁会烫化后盖。'])
+
+        step('bv2-retainer', 'backpack', '用按钮压条和两颗 M2 × 4 把按钮压在后盖里',
+             add=ctx.keys('bv2_btn_retainer'), approach={'bv2_btn_retainer': [10, 0, 0]}, show=[], context=[], bench=True,
+             camera=ctx.cam(ctx.keys('bv2_cap', 'bv2_button', 'bv2_btn_retainer'), direction=(1.0, 0.6, 0.5), margin=1.4),
+             prepare=[{'item': '按钮压条（BatteryV2-M4 打印件，橙色，平的那根）', 'qty': 1, 'kind': 'printed'},
+                      tap(2, 'M2 × 4'), driver],
+             screwNotes={'M2 × 4 TAP': '在桌上从后盖里面拧：穿过压条两头 2.5 mm 的孔，拧进按钮座两边小圆柱的 1.95 mm 导孔。'},
+             instructions=[
+                 '完成后：平的压条横压在按钮背上，两头各一颗 M2 × 4 拧进小圆柱；按钮在后盖里不晃，从外面按得下去。',
+                 '压条平放在按钮背上，两个孔对准两边小圆柱的孔。按钮的四条腿在压条上下两边露出来。',
+                 '两颗 M2 × 4 先带上，再轻轻拧紧到压条贴住小圆柱。',
+                 '从后盖外面用指尖按一下圆孔里的按键：能听到或摸到“咔”一下。',
+                 '如果你的按钮是 4.3 mm 高：先把同一盘打印的小按帽（一块小方片带一个圆柱）圆柱朝外放进圆孔，再放按钮，再用带两只脚的那根压条，两颗 M2 × 6 代替 M2 × 4。',
+             ],
+             checks=['按钮按下有“咔”一下，松手自己弹回。', '压条两颗螺丝拧紧，按钮不晃。'],
+             warnings=['5 mm 的按钮只能配平的压条和 M2 × 4：M2 × 6 会从后盖外面顶出来。'])
+
+        step('bv2-solder-power', 'backpack', '剪下船型开关，把开关线的两段焊到 Pololu 四个大孔上',
+             prepare=[pololu, e('船型开关连着的开关线（拆旧背包时留下的）', 1), iron, stripper, shrink,
+                      t('斜口钳'), o('20 AWG 红黑线（RoboClub），备用', 1, '只有某段线不够长时才用。')],
+             instructions=[
+                 '完成后：开关线变成两段，四根线焊在 Pololu 一排四个大孔里；带 XT30 公头的那段接 VIN 和旁边的 GND，带 XT30 母头的那段接 VOUT 和旁边的 GND。船型开关不再用。',
+                 '用斜口钳贴着船型开关的焊片，把接在开关上的线一根一根剪下来。',
+                 '剪完应该是两段线：一段末端是 XT30 公头（红黑两根），一段末端是 XT30 母头（红黑两根）。如果有一根黑线是整根没经过开关，就在它中间剪断。',
+                 '量一下带 XT30 公头那段：从插头到线头不到 8 cm，就用 20 AWG 红黑线接长到 8 cm，接头套热缩管。',
+                 '四个线头各剥 5 mm，拧紧铜丝，上一点锡。',
+                 'Pololu 元件面朝上。四个大孔那一排里，按板上印的字找 VIN、GND、GND、VOUT。',
+                 '带 XT30 公头那段：红线从元件面插进 VIN 孔，黑线插进挨着 VIN 的 GND 孔。',
+                 '带 XT30 母头那段：红线插进 VOUT 孔，黑线插进挨着 VOUT 的 GND 孔。',
+                 '翻过来，在平的那一面焊好四个孔，焊点要把孔填满。',
+                 '把平面一侧露出来的铜丝剪平，焊点高度不超过 1.5 mm（后面要在这一面贴泡沫胶）。',
+             ],
+             checks=['四根线拉一下都不动。', '红线和黑线没有接反：公头那段红线在 VIN，母头那段红线在 VOUT。', '相邻两个大孔的焊锡没有连在一起。'],
+             warnings=['VIN 和 VOUT 接反，按钮就控制不了电源。焊之前再对一遍板上的字。'])
+
+        step('bv2-solder-signal', 'backpack', '焊保护电路：XIAO、两个分压、两个二极管、按钮线和 3 针排针',
+             prepare=[e('电阻 6.8 kΩ（RoboClub D 柜电阻抽屉）', 2), e('电阻 4.7 kΩ（RoboClub D 柜电阻抽屉）', 1),
+                      e('电阻 62 kΩ（RoboClub D 柜电阻抽屉）', 3),
+                      e('小信号二极管 1N4148（RoboClub F 柜 small-signal 100 V 0.2 A 抽屉）', 2, '玻璃小管，一头有黑色色环。'),
+                      e('0.1 英寸直排针（RoboClub），掰下 3 针一段', 1),
+                      wire26, iron, stripper, shrink, t('万用表（量电阻）')],
+             instructions=[
+                 '完成后：XIAO、Pololu、DFR1202、3 针排针和后盖上的按钮用细线连成一串，每个焊点和电阻都套着热缩管。',
+                 '接线总表（焊完逐条对照）：① Pololu 小孔 VOUT → 6.8 kΩ → 6.8 kΩ → XIAO A0；② XIAO A0 → 4.7 kΩ → XIAO GND；③ 排针中间一针 → 62 kΩ → 62 kΩ → XIAO A1；④ XIAO A1 → 62 kΩ → XIAO GND；⑤ XIAO D6 → 1N4148（色环朝 Pololu）→ Pololu 小孔 OFF；⑥ DFR1202 VOUT 焊盘 → 1N4148（色环朝 XIAO）→ XIAO 5V；⑦ XIAO GND → Pololu 小孔 GND；⑧ XIAO A2、A3 → XIAO GND；⑨ 按钮两根线 → Pololu 小孔 A、B（不分正反）。排针两边两针不接。',
+                 '先用万用表量一遍电阻：两个 6.8 kΩ、一个 4.7 kΩ、三个 62 kΩ，数值在 ±2 % 以内。',
+                 'A0 分压：两个 6.8 kΩ 头尾焊成一串；一头焊在一根 12 cm 细线上，这根线另一头焊到 Pololu 小孔 VOUT（从元件面插进去，在平面焊）。串的另一头焊到 XIAO 的 A0。',
+                 '4.7 kΩ 一头焊 XIAO A0，一头焊 XIAO GND，贴着 XIAO 弯好。',
+                 'A1 分压：两个 62 kΩ 头尾焊成一串；一头焊在 3 针排针的中间一针上，另一头焊一根 12 cm 细线，线的另一头焊到 XIAO 的 A1。',
+                 '第三个 62 kΩ 一头焊 XIAO A1，一头焊 XIAO GND，贴着 XIAO 弯好。',
+                 '一个 1N4148：没有色环的一头焊 XIAO D6，有色环的一头焊一根 12 cm 细线，线的另一头焊到 Pololu 小孔 OFF。',
+                 '另一个 1N4148：有色环的一头焊 XIAO 5V，没有色环的一头焊一根 12 cm 细线，线的另一头焊到 DFR1202 的 VOUT 焊盘上（插头 4 红线焊着的那个焊盘，加一点锡把两根线焊在一起）。',
+                 '一根 12 cm 细线：一头焊 XIAO GND，另一头焊到 Pololu 小孔 GND。',
+                 'XIAO 的 A2 和 A3 各用一小段线焊到 XIAO GND。',
+                 '按钮的两根线：一根焊 Pololu 小孔 A，一根焊 Pololu 小孔 B。',
+                 'Pololu 平面一侧露出来的细线头全部剪平，焊点高度不超过 1.5 mm。',
+                 '每个电阻、二极管和焊点都套上热缩管，用热风或烙铁侧面收紧。',
+             ],
+             checks=['对着接线总表 ① 到 ⑨ 逐条看一遍，没有漏接。', '两个二极管的色环方向和总表 ⑤ ⑥ 一致。',
+                     '没有裸露的电阻腿或焊点碰到别的线。'],
+             warnings=['二极管方向反了，XIAO 就关不了机或者没有电：焊之前看清色环。', 'A3 不能悬空，必须接 GND：悬空可能被当成按住按钮。'])
+
+        step('bv2-bench-test', 'backpack', '在桌上通电试一次：按按钮开，再按一次关',
+             prepare=[battery],
+             instructions=[
+                 '完成后：电池接上，按一下后盖上的按钮，XIAO 的橙灯每秒闪一下（正常监视）；再按一下，橙灯灭。',
+                 '所有东西放在不可燃的桌面上，摊开，线不要互相压着。',
+                 '插头 2：Pololu 输出那段的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底。',
+                 '电池白色 3 针平衡插头插到 3 针排针上（三个孔对准三根针，推到底）。',
+                 '电池 XT30 母头插到 Pololu 输入那段的 XT30 公头上（这就是插头 1）。这时什么都不亮。',
+                 '按一下后盖上的按钮，松手。XIAO 的橙灯开始每秒闪一下。',
+                 '再按一下按钮，松手。橙灯灭。',
+                 '拔开插头 1，拔开插头 2，拔下 3 针排针上的平衡插头。',
+             ],
+             checks=['按一下就开，再按一下就关。', '开着的时候 XIAO 橙灯每秒闪一下，不是常亮也不是快闪。'],
+             warnings=['按了以后 XIAO 不亮：马上拔开插头 1，查 Pololu 四个大孔有没有接反、XIAO 5V 上那个 1N4148 的色环是不是朝 XIAO。',
+                       '橙灯常亮或 3 秒后自己关机：电池电压低于 6.3 V 或分压电阻焊错，先充电再试，还不行就对照接线总表查 ① 到 ④。'])
+
         step('bv2-frame', 'backpack', '用四颗 M2 × 6 把新框架拧到 OpenRB 盒子的柱子上',
              add=ctx.keys('bv2_frame'), approach={'bv2_frame': [-30, 0, 0]}, camera=frame_cam,
-             prepare=[{'item': '电池背包框架（BatteryV2-M3 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
+             prepare=[{'item': '电池背包框架（BatteryV2-M3 或 M4F 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
                       tap(4, 'M2 × 6'), driver],
              screwNotes={'M2 × 6 TAP': '从空框架里面向前拧：穿过前墙 2.5 mm 的孔，拧进 OpenRB 盒子柱子的 1.6 mm 导孔。用旧背包拆下来的四颗。'},
              instructions=[
@@ -1970,11 +2093,12 @@ def build(ctx):
              add=ctx.keys('bv2_dfr_tape', 'bv2_dfr1202', 'bv2_dfr_leads'),
              approach={'bv2_dfr_tape': [-25, 0, 0], 'bv2_dfr1202': [-25, 0, 0], 'bv2_dfr_leads': [-25, 0, 0]},
              camera=frame_cam,
-             prepare=[e('DFR1202 5 V 降压板（上一步拆下来的，三根线还焊在上面，不剪不焊）', 1),
+             prepare=[e('DFR1202 5 V 降压板（拆下来的那块，三根原来的线还焊着，VOUT 焊盘上多了去 XIAO 的细线）', 1),
                       o('3M 泡沫双面胶（Shawn 的库存）', 1, '剪一块约 22 × 22 mm，贴在板子背面中间：离焊线那一边至少 3 mm，不碰任何焊点。'),
                       o('异丙醇和布', 1)],
              instructions=[
-                 '完成后：DFR1202 竖着贴在电池柱左边的肋上，比旧背包高 4 mm，前后各留约 0.4 mm、外侧离插头 2 的位置 2 mm、上面离开关 9 mm；元件朝外（朝机器人左边），焊着三根线的那条短边朝下，焊 VIN 的一头朝后；三根线从焊点直着往下垂进左下的空腔，再从框架左下后角的窗口出去：插头 3 和插头 4 留在背包左下后方外面约 4 cm，输入线（末端是 XT30 公头）从窗口往上绕到框架左翼里，等一下接插头 2。',
+                 '完成后：DFR1202 竖着贴在电池柱左边的肋上，前后各留约 0.4 mm；元件朝外（朝机器人左边），焊着线的那条短边朝下，焊 VIN 的一头朝后；三根粗线从焊点直着往下垂进左下的空腔，再从框架左下后角的窗口出去：插头 3 和插头 4 留在背包左下后方外面约 4 cm，输入线（末端是 XT30 公头）从窗口往上绕到框架左翼里，等一下接插头 2。去 XIAO 的细线先挂在框架后面。',
+                 'XIAO、Pololu、后盖和排针都用线连在 DFR1202 上：把它们放在机器人背后的桌面上托住，不要吊在线上。',
                  '用异丙醇擦干净电池柱左边的肋。',
                  '泡沫胶贴在 DFR1202 背面（没有元件的那一面）中间，离焊线的那条边至少 3 mm。焊点上不贴胶。',
                  '拿住板子的两条长边，焊线的一边朝下、焊 VIN 的一头朝后（朝你），三根线垂在板子下面。',
@@ -1984,6 +2108,32 @@ def build(ctx):
              ],
              checks=['DFR1202 用手推不动。', '三根线从焊点出来先直着往下，焊点旁边没有一根线被折弯或压住。', '电池柱里面（DFR1202 右边的竖槽）没有线挡着。'],
              warnings=['不要扯焊在板子上的线，也不要在焊点处折线：焊点一断就要重焊。'])
+
+        step('bv2-plug2', 'backpack', '在框架左翼里接插头 2：Pololu 输出线插 DFR1202 输入线',
+             add=ctx.keys('bv2_plug2'), approach={'bv2_plug2': [-25, 0, 0]},
+             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_plug2', 'bv2_dfr1202'), direction=(-1.0, 0.45, 0.45), margin=1.35),
+             instructions=[
+                 '完成后：插头 2（Pololu 输出那段的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 外侧、贴着框架左墙；Pololu 还在框架外面，挂在这段线上。',
+                 '插头 2：Pololu 输出那段的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底。',
+                 '把插好的插头 2 竖着塞进 DFR1202 外侧、框架左墙里面的空位。',
+                 'Pololu 放回机器人背后的桌面上。',
+             ],
+             checks=['插头 2 插到底，拉一下不掉。'],
+             warnings=['XT30 只能一种方向插进去，插不进就翻过来，不要硬插。'])
+
+        step('bv2-xiao', 'backpack', 'XIAO 背面贴泡沫胶，USB-C 朝后，贴到框架右墙里面',
+             add=ctx.keys('bv2_xiao_tape', 'bv2_xiao'), approach={'bv2_xiao_tape': [-25, 0, 0], 'bv2_xiao': [-25, 0, 0]},
+             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_xiao'), direction=(-1.0, -0.6, 0.45), margin=1.35),
+             prepare=[o('3M 泡沫双面胶 1 mm（Shawn 的库存）', 1, '剪一块约 17 × 15 mm，贴在 XIAO 背面（没有元件的那面）中间。')],
+             instructions=[
+                 '完成后：XIAO 竖着贴在框架右墙里面（机器人右边）、电池柱右边的上层空间里，元件朝里，USB-C 口朝后，USB-C 那头比框架后沿往里缩约 1.5 mm；下边在右边下层立墙顶上约 1 mm，上边在右上角螺丝凸台下面约 1 mm。',
+                 '用异丙醇擦干净框架右墙里面。',
+                 '泡沫胶贴在 XIAO 背面中间，避开背面的焊点。',
+                 'XIAO 的 USB-C 口朝后、长边水平，从框架开口后面贴着右墙推进去：下边比右边下层立墙的顶高约 1 mm，上边不碰右上角的螺丝凸台，USB-C 那头比框架后沿往里缩约 1.5 mm。压住 10 秒。',
+                 '从 DFR1202 过来的细线贴着电池柱底下、在电池的位置后面横过来，不要挡住电池柱的口。',
+             ],
+             checks=['XIAO 用手推不动。', 'USB-C 口朝后，后盖打开时插得进 USB 线。', 'XIAO 没有伸出框架后沿。', '电池柱的口没有线挡着。'],
+             warnings=['电阻和焊点不要贴在右墙上：只用泡沫胶贴 XIAO 本身。'])
 
         step('bv2-battery', 'backpack', '电池背面贴泡沫垫，竖着推进电池柱',
              add=ctx.keys('bv2_foam', 'bv2_battery'), group={'label': '电池和贴在它背面的泡沫垫', 'approach': [-40, 0, 0]},
@@ -2001,89 +2151,83 @@ def build(ctx):
              checks=['电池站在底上，顶上没有压到线。'],
              warnings=['锂电池压坏或短路会起火：不要硬塞，不要压引线和平衡插头。'])
 
-        step('bv2-switch', 'backpack', '在桌上把开关从外面按进新后盖左上角的方孔',
-             # bench: the switch goes in from the back face of the cap, its two XT30 ends first (checks.py "switch-into-cap")
-             add=bv2_capset, approach={'bv2_switch': [-35, 0, 0]}, show=[], context=[], bench=True,
-             camera=ctx.cam(bv2_capset, direction=(-1.0, 0.6, 0.5), margin=1.4),
-             prepare=[{'item': '电池背包后盖（BatteryV2-M3 打印件，橙色）', 'qty': 1, 'kind': 'printed'},
-                      e('船型开关（Swann 39，旧背包上拆下来的，连着开关线）', 1)],
+        step('bv2-pololu', 'backpack', 'Pololu 背面贴两层泡沫胶，元件朝下贴到顶板下面左边',
+             add=ctx.keys('bv2_pololu_tape', 'bv2_pololu'),
+             approach={'bv2_pololu_tape': [[-30, 0, -3], [0, 0, -3], [0, 0, 0]], 'bv2_pololu': [[-30, 0, -3], [0, 0, -3], [0, 0, 0]]},
+             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_pololu', 'bv2_battery'), direction=(-1.0, 0.5, -0.45), margin=1.35),
+             prepare=[o('3M 泡沫双面胶 1 mm（Shawn 的库存），两层叠起来', 1, '剪两块约 20 × 15 mm 叠在一起，贴在 Pololu 平面中间，离左边那排大孔的焊点至少 2 mm。')],
              instructions=[
-                 '完成后：开关从后盖外面卡在左上角的长方孔里，按键露在外面，开关线的两个 XT30 从后盖里面伸出来。',
-                 '后盖外面朝上放在桌上（外面是平的，里面有几条筋）。左上角那个长方孔（机器人左边、靠上）是开关孔；顶上右边开口的长槽是电池线伸出去用的。',
-                 '开关线的两头（两个 XT30）从外面穿进长方孔，从后盖里面拉出来。',
-                 '开关按键朝外、长边沿着长方孔的长边，把开关推进孔里，推到两侧弹片“咔”一下卡住，按键边框贴住后盖外面。',
+                 '完成后：Pololu 平贴在背包顶板下面、电池上方偏左（原来船型开关的位置），元件朝下，四个大孔那一排在左边（机器人左边）；输入线从顶上长槽伸出去，输出线顺着左墙往下到插头 2，细线顺着后面横到右边的 XIAO，按钮线挂在后面等后盖。',
+                 '两层泡沫胶叠好，贴在 Pololu 平的那一面中间，不要盖到焊点。',
+                 'Pololu 元件面朝下、四个大孔那一排朝机器人左边，从框架开口后面、电池顶上方平着送进去，送到底以后往上一按，泡沫胶贴住顶板下面，压住 10 秒。',
+                 'Pololu 输入那段线（末端 XT30 公头）往上，从顶上那条长槽伸到背包外面，和电池的三根线放在一起。',
+                 'Pololu 输出那段线顺着左墙往下，多出来的长度弯在插头 2 上面的左翼里。',
+                 '去 XIAO 的几根细线从 Pololu 后边往下，在电池背面下半部横到右边，平贴着，不打结。',
              ],
-             checks=['开关在孔里推不回去，也拔不出来。', '按键能按到两边。'])
-
-        step('bv2-plugs-inside', 'backpack', '后盖托在背包后面，在框架里接插头 2；开关线的另一头从顶上的长槽伸出去',
-             add=ctx.keys('bv2_plug2'), approach={'bv2_plug2': [-25, 0, 0]},
-             camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_plug2', 'bv2_dfr1202'), direction=(-1.0, 0.45, 0.45), margin=1.35),
-             instructions=[
-                 '完成后：插头 2（开关线的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 外侧、贴着框架左墙；开关线另一头的 XT30 公头和电池的三根线一起从顶上右边那条长槽伸到背包外面。开关这时还在“关”。',
-                 '先确认开关按在“关”的一侧（和你平时关机时按的同一侧）。',
-                 '后盖托在框架后面，里面朝框架，开关在左上。开关线挂着，不要让后盖吊在线上：放在机器人背后的桌面上托住。',
-                 '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞进 DFR1202 外侧、框架左墙里面的空位。',
-                 '开关线的另一头（XT30 公头）从框架里面往上，顺着电池顶，从顶上那条长槽伸出去。',
-             ],
-             checks=['插头 2 插到底，拉一下不掉。', '电池的三根线和开关线都从顶上长槽伸出去，没有一根压在电池顶上或夹在框架后沿。'],
-             warnings=['XT30 只能一种方向插进去，插不进就翻过来，不要硬插。'])
+             checks=['Pololu 用手推不动，元件不碰电池顶。', '左边四个大孔的线没有被拉紧。', '电池背面横过的细线平贴着，没有一根压在框架后沿上。'],
+             warnings=['Pololu 不要贴反：元件朝上就贴不住，还会顶到顶板。'])
 
         step('bv2-cap', 'backpack', '盖上后盖：上面两颗 M2 × 8，两翼两颗 M2 × 6',
-             add=bv2_capset, group={'label': '后盖和开关', 'approach': [-25, 0, 0]}, camera=rear_cam,
+             add=bv2_capset, group={'label': '后盖、按钮和按钮压条', 'approach': [-25, 0, 0]}, camera=rear_cam,
              prepare=[tap(2, 'M2 × 8'), tap(2, 'M2 × 6'), driver],
              screwNotes={'M2 × 8 TAP': '上面两颗：左上和右上，穿过后盖的孔，拧进框架 5 mm 长的凸台。',
                          'M2 × 6 TAP': '两翼两颗：左下和右边中间，穿过后盖的孔，拧进框架两翼里的柱子。'},
              instructions=[
-                 '完成后：后盖盖住整个背面，四颗螺丝拧紧：上面两颗 M2 × 8，两翼两颗 M2 × 6。开关在左上，按键朝后；顶上的长槽一直开到后盖上沿，四根线都从槽里伸出去，从缺口看得见。',
-                 '后盖平推上去贴住框架后沿，开关线顺进框架里面不打折，伸出顶上的四根线落进后盖上沿的缺口，不被后盖压住。',
+                 '完成后：后盖盖住整个背面，四颗螺丝拧紧：上面两颗 M2 × 8，两翼两颗 M2 × 6。按钮在左上角，从外面按得到；顶上的长槽一直开到后盖上沿，电池的三根线和 Pololu 输入线都从槽里伸出去。',
+                 '按钮线和 Pololu 之间的那两根细线顺进框架里面，弯在按钮座右边，不打折。',
+                 '后盖平推上去贴住框架后沿，伸出顶上的四根线落进后盖上沿的缺口，不被后盖压住。',
                  '两翼两颗用 M2 × 6，拧进两翼的柱子。',
                  '上面两颗用 M2 × 8，拧进高凸台。',
                  '四颗都先带上，再拧紧到后盖贴死。',
              ],
-             checks=['后盖四边都贴住框架，按一下不晃。', '后盖边上没有夹到线。', '顶上四根线在槽里能轻轻拉动，没有被后盖压住。'],
+             checks=['后盖四边都贴住框架，按一下不晃。', '后盖边上没有夹到线。', '顶上四根线在槽里能轻轻拉动，没有被后盖压住。', '从外面按按钮有“咔”一下。'],
              warnings=['下面两个孔绝对不能用 M2 × 8：太长，会顶到里面。'])
 
-        step('bv2-plugs', 'backpack', '背包顶上接插头 1，平衡插头和 DC5.5 放在顶上；接上插头 3 和插头 4',
-             add=ctx.keys('bv2_plug1', 'bv2_balance', 'bv2_dc5'),
-             approach={'bv2_plug1': [0, 0, 20], 'bv2_balance': [0, 0, 20], 'bv2_dc5': [0, 0, 20]},
+        step('bv2-plugs', 'backpack', '背包顶上接插头 1，平衡插头插到 3 针排针上；接上插头 3 和插头 4',
+             add=ctx.keys('bv2_plug1', 'bv2_tap', 'bv2_dc5'),
+             approach={'bv2_plug1': [0, 0, 20], 'bv2_tap': [0, 0, 20], 'bv2_dc5': [0, 0, 20]},
              camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_cap') + pack, direction=(-1.0, 0.8, -0.3), margin=1.3),
              instructions=[
-                 '完成后：插头 1（电池的 XT30 母头插开关线的 XT30 公头）横躺在背包顶上靠后，白色平衡插头和包好的 DC5.5 圆头也躺在顶上靠后；插头 3（XT30）插在机器人 J4 的 XT30 公头上，插头 4（MR30）插在 A7Z 供电线的 MR30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
-                 '插头 1：电池的 XT30 母头插到开关线的 XT30 公头上，插到底，横着放在背包顶上靠后（相机 USB-C 插头的后面，不要放到它下面）。开关线不够长就重新焊一个 XT30 头接长。',
-                 '白色平衡插头和 DC5.5 圆头放在背包顶上靠后，不要压到相机线。',
+                 '完成后：插头 1（电池的 XT30 母头插 Pololu 输入线的 XT30 公头）横躺在背包顶上靠后；电池白色平衡插头插在 3 针排针上，竖着立在背包顶上靠后的边上；包好的 DC5.5 圆头躺在顶上靠后；插头 3（XT30）插在机器人 J4 的 XT30 公头上，插头 4（MR30）插在 A7Z 供电线的 MR30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
+                 '插头 1：电池的 XT30 母头插到 Pololu 输入线的 XT30 公头上，插到底，横着放在背包顶上靠后（相机 USB-C 插头的后面，不要放到它下面）。插上以后什么都不亮：Pololu 还关着。',
+                 '电池白色平衡插头插到 3 针排针上，推到底，排针朝下立在背包顶上靠后的边上。',
+                 'DC5.5 圆头放在背包顶上靠后，不要压到相机线。',
                  '插头 3 的 XT30 母头插到机器人舵机输入的 XT30 公头上，插到底。',
                  '插头 4 的 MR30 母头插到 A7Z 供电线的 MR30 公头上，插到底。XT30 和 MR30 插不错。',
                  '两个插头塞进背包和身体之间的缝里。',
              ],
              checks=['两个插头都插到底，拉一下不掉。', '插头和线都不在腿的活动范围里。'])
 
-        step('bv2-power-up', 'backpack', '开机：按开关，A7Z 启动，舵机电压正常',
-             camera=rear_cam, prepare=[t('万用表（直流电压档）')],
+        step('bv2-power-up', 'backpack', '开机：按一下按钮，A7Z 启动；关机：A7Z 关机后再按一下',
+             camera=rear_cam,
              instructions=[
-                 '完成后：按下开关，A7Z 开机能连上，舵机读到的电压在 7.0 到 8.4 V。',
+                 '完成后：按一下后盖左上角的按钮，A7Z 开机能连上，舵机读到的电压在 7.0 到 8.4 V；关机时先关 A7Z，再按一下按钮。',
                  '新电池到货一般只有一半电：第一次开机前先按下一步“充电”充满。',
                  '让机器人侧躺在桌上（不要站着开机）。',
-                 '把开关按到“开”的一侧。',
+                 '按一下后盖左上角的按钮，松手。',
                  '等 A7Z 启动：手机遥控页面或 ssh 能连上。',
                  '读一次舵机电压：在 7.0 到 8.4 V 之间。',
-                 '关机还和以前一样：先在 A7Z 上关机（sudo shutdown -h now），等 15 秒，扶住机器人，再把开关按到“关”。',
+                 '关机：先在 A7Z 上关机（sudo shutdown -h now），等 15 秒，扶住机器人，再按一下按钮，松手。机器人的灯全灭。',
+                 '电池快没电时（电池低于 6.3 V 或任一节低于 3.1 V，持续 3 秒），XIAO 会自己把电源关掉，不用管它；这时去充电。摔倒时电压掉一下不会关机。',
              ],
-             checks=['A7Z 启动并能连上。', '舵机读到的电压在 7.0 到 8.4 V。'],
-             warnings=['开机后 A7Z 连不上：马上关开关，开盖查插头 1、插头 2 有没有插到底。'])
+             checks=['按一下开，A7Z 启动并能连上。', '舵机读到的电压在 7.0 到 8.4 V。', '关 A7Z 后按一下按钮，机器人的灯全灭。'],
+             warnings=['按了以后 A7Z 连不上：再按一下按钮关掉，开盖查插头 1、插头 2 有没有插到底。',
+                       '按了按钮 3 秒后又自己关了：电池没电了，先充电。'])
 
-        step('bv2-charge', 'backpack', '充电：关开关，白色 3 针插头直接插到 HTRC B3 上',
-             camera=ctx.cam(ctx.keys('bv2_cap', 'bv2_balance', 'bv2_switch'), direction=(-1.0, -0.6, 0.5), margin=1.6),
+        step('bv2-charge', 'backpack', '充电：关机后把白色 3 针插头从排针上拔下，插到 HTRC B3 上',
+             camera=ctx.cam(ctx.keys('bv2_cap', 'bv2_tap'), direction=(-1.0, -0.6, 0.5), margin=1.6),
              prepare=[e('HTRC B3 平衡充电器（Shawn 已有）', 1, '用它的 3 针（2S）口。')],
              instructions=[
-                 '完成后：开关在“关”，白色平衡插头插在 B3 的 3 针口上，B3 的灯显示充满以后拔下，插头放回背包顶上。整个过程不开盖、不拔任何插头。',
-                 '先让 A7Z 关机，等 15 秒，再把开关按到“关”。开关开着充不进电：电池会同时给机器人供电。',
+                 '完成后：机器人关着，白色平衡插头插在 B3 的 3 针口上，B3 的灯显示充满以后拔下，插回背包顶上的 3 针排针。整个过程不开盖。',
+                 '先让 A7Z 关机，等 15 秒，再按一下按钮关电。开着充不进电：电池会同时给机器人供电。',
                  '机器人放在 B3 旁边，放在不可燃的桌面上。',
-                 '拿起背包顶上的白色 3 针平衡插头，插到 B3 的 3 针口上。线不够长就把机器人挪到紧挨着 B3。',
+                 '把背包顶上的白色 3 针平衡插头从排针上拔下来，插到 B3 的 3 针口上。线不够长就把机器人挪到紧挨着 B3。',
                  'B3 插上电源，开始充电。',
-                 '等 B3 的灯显示充满，先拔 B3 电源，再拔下白色插头，放回背包顶上。',
+                 '等 B3 的灯显示充满，先拔 B3 电源，再拔下白色插头，插回背包顶上的 3 针排针。',
              ],
-             checks=['充电时开关在“关”。', '充完白色插头放回背包顶上，线没有被后盖夹住。'],
-             warnings=['充电时人不要走开。', '只用 B3 的 3 针口（2S），不要插 4 针口。'])
+             checks=['充电时机器人是关着的。', '充完白色插头插回排针，推到底。'],
+             warnings=['充电时人不要走开。', '只用 B3 的 3 针口（2S），不要插 4 针口。',
+                       '充完忘了插回排针也能开机，但 XIAO 只看整包电压、不看单节；记得插回去。'])
 
     legend = [
         {'kind': 'dxl', 'color': '#6a3df0', 'label': 'DYNAMIXEL bus (X3P kit cables)'},
