@@ -2724,3 +2724,17 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   60 on seeds 5000 to 5059 (limit 6; 3 on 6000 to 6059). Gain400 falls inside the walk command where the robot stayed
   up: t2b default head 17, t2b neck 23, t1 neck 60 of 60. Stage status passed; hand-back to Fable with these three
   points and the likely gain leak in B0's jitter cells (b0_yardstick runs nominal, gain400, jitter in one pool).
+
+## 2026-11-21 09:00 to 09:03 B2I attempt 1: invalid, stopped at the check before the batch (Opus 5.5, HANDOVER.md)
+
+- Tool: train/b2i_score.py and .sh (new). The load-friction knob and the probe replay live in the scorer on the cmu stack
+  the episodes run: evaluate_delay.load is wrapped in each worker and friction_knobs() applies --stiction-hard,
+  --bam-friction-scale and the load scale in brain_sim_check.main's order; microduck_rl untouched. Poses copied to
+  train/b2i_stance_poses_small.json (hash equal to the guide copy, checked at launch).
+- Check (a): walk61 gain400 seeds 5000 to 5002 through the wrapped load at defaults equal train/out/b2y_score episode for
+  episode; (a2) the wrapper at S 2, F 10 equals --bam-friction-scale 2 --stiction-hard 10 on seed 5000. Both pass.
+- Check (b) fails: knobs off, loaded P 400, 7.1 V, current as-built model: leg fractions 0.02 to 0.86 against 0.75 to
+  1.15; the model held open-loop in the 2026-10-15 STAND pose is toppled (88 deg) before the first step; at P 1200 it is
+  40 deg at the start and down by 1.5 s. Not adjusted (HANDOVER 0 step 2). Evidence train/out/b2i_score/check_before_batch.txt.
+- Contract: attempt 1 verdict invalid, status approved, nothing running, 0 USD. Hand-back to Fable: how the replay stands
+  the current model, and whether the invalid attempt counts as one of two.

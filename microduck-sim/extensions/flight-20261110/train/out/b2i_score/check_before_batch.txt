@@ -1,0 +1,22 @@
+B2I checks before the batch (HANDOVER.md 0 step 2), Mac mini under train/mini_lock.sh, `zsh train/mini.sh run '$PY train/b2i_score.py _check'`, 2026-11-21.
+
+Run 1 (09:0x):
+[check] (a) seed 5000: b2i fell_at None, fall_dir None, max_tilt 17.2, speed 0.0593, action_jumps 74, win_jumps 43, win_per10 28.67, whole_per10 37.0 | b2y equal True
+[check] (a) seed 5001: b2i fell_at 11.64, fall_dir left, max_tilt 45.7, speed 0.0268, action_jumps 38, win_jumps 38, win_per10 39.42, whole_per10 32.6 | b2y equal True
+[check] (a) seed 5002: b2i fell_at 7.66, fall_dir backward, max_tilt 47.1, speed 0.0042, action_jumps 58, win_jumps 58, win_per10 102.47, whole_per10 75.7 | b2y equal True
+[check] (a2) seed 5000 KP 200: wrapper S2 F10 fell_at 6.78, fall_dir left, max_tilt 48.7, speed 0.0036, action_jumps 30, win_jumps 30, win_per10 62.76, whole_per10 44.2 | flags fell_at 6.78, fall_dir left, max_tilt 48.7, speed 0.0036, action_jumps 30, win_jumps 30, win_per10 62.76, whole_per10 44.2 | equal True
+[check] (b) knobs off, loaded P 400 at 7.1 V: fell True tilt 90.95; left_hip_pitch [0.559, 0.019]; right_hip_pitch [0.5844, 0.0202]; left_knee [0.8479, 0.3851]; right_knee [0.857, 0.3602]; left_ankle [0.4921, 0.2004]; right_ankle [0.5041, 0.2027]; head [0.7279, 0.7071, 1.0154, 0.9588]; all leg steps in (0.75, 1.15): False
+[check]     BAM terms of the actuator (off): {'friction_base': 0.004771183165566, 'friction_stribeck': 0.004676345799486616, 'load_friction_motor': 0.2667860954283698, 'load_friction_external': 8.515871897059342e-06, 'load_friction_motor_stribeck': 1.0722918395099123e-05, 'load_friction_external_stribeck': 0.08077928978935671}
+[check]     lifted P 400 (off), not a check: sole min z at the end 0.09971683603267105; left_hip_pitch [0.7263, 0.4931]; right_hip_pitch [0.7269, 0.4932]; left_knee [0.8595, 0.6531]; right_knee [0.8595, 0.653]; left_ankle [0.639, 0.2181]; right_ankle [0.639, 0.2181]
+[check] (a) PASS | (b) FAIL
+
+Run 2, the one instrumented rerun (the replay's own mj_step is the unwrapped one; tilt recorded at every pose start):
+[check] (b) identical numbers to run 1
+[check]     loaded P 400 (off): tilt at start 88.17 deg, at each pose start [(0.0, 'STAND', 88.17), (1.5, 'ankle_back03', 88.5), (3.0, 'STAND', 89.75), (4.5, 'hip_back', 90.52), (6.0, 'STAND', 90.82), (7.5, 'knee_back', 90.81), (9.0, 'STAND', 90.81), (10.5, 'head_p15', 90.81), (12.0, 'STAND', 89.42)], first tilt gain of 5/10/30 deg {}
+[check]     loaded P 1200 (off), not a check: fell True tilt 95.84, at pose starts [(0.0, 'STAND', 40.19), (1.5, 'ankle_back03', 89.58), (3.0, 'STAND', 90.23), (4.5, 'hip_back', 90.3), (6.0, 'STAND', 90.33), (7.5, 'knee_back', 90.36), (9.0, 'STAND', 90.38), (10.5, 'head_p15', 90.4), (12.0, 'STAND', 88.18)]; left_hip_pitch [0.8554, 0.995]; right_hip_pitch [0.9219, 1.034]; left_knee [1.0635, 1.1726]; right_knee [1.0702, 1.1734]; left_ankle [1.0917, 1.171]; right_ankle [1.0976, 1.1722]
+
+Reading: (a) holds, the wrapped load changes nothing at its defaults and equals the existing flags. (b) fails before any step:
+the current as-built model held in the 2026-10-15 STAND pose (open-loop, no policy) is already toppled (88 deg) when the
+sequence starts at P 400 after the 1 s settle, and at P 1200 is at 40 deg at the start and over by 1.5 s. The fractions are
+read off a robot lying on the floor. Not run: the unmodified cmu stance_switch.py --sim at 7.1 and 7.4 V (the launch
+guard covers only b2i_score; not worked around).

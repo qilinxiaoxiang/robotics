@@ -1309,12 +1309,33 @@
       "wall_hours": 4,
       "max_attempts": 2
      },
-     "attempts": [],
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-21T09:00:21-05:00",
+       "hypothesis": "The simulated XL330 lacks the robot's load-induced stiction (the robot ignores 0.03 to 0.05 rad steps under load and follows them when lifted; the simulation moves them 75 to 115 % under load). With the load-friction terms fitted to those probes the simulation at gain 200 shows the robot's stick-and-jump chatter without a doubled gain.",
+       "prediction": "A setting fits step A: about 60 %; it also meets the P 800 and lifted P 200 checks: about 40 %. Given that: (1) s2r6_4 chatter and falls about 40 %; (2) deployed set standing quiet about 80 %; (3) walk61 walking in the band without falling, repeating, about 35 %; (4) t2b default head about 50 %; (5) t2b neck at least 3 x without falling about 25 %; (6) T1 neck slow walk about 30 %; (7) T1 default head about 60 %. All lines: about 5 %. The likeliest outcome is a fit whose held-out lines hold in part, which names the robot facts stiction explains and the ones it does not.",
+       "command": "python3 train/b2i_score.py chain (replay check, step A grid, then step B, detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2i_score_heartbeat.txt); then status, then pull",
+       "launch_match": [
+        "b2i_score\\.(sh|py)\\b"
+       ],
+       "verdict": "invalid",
+       "note": "Opus 5.5 under HANDOVER.md 0 (08:50). The load knob and the replay live in train/b2i_score.py on the cmu stack the episodes run (microduck_rl is read only; the guide brain_sim_check/stance_switch copies are not on the mirror and not what flight_eval runs): evaluate_delay.load is wrapped in the worker processes and friction_knobs() applies --stiction-hard, --bam-friction-scale and the new load scale in brain_sim_check.main's order and arithmetic; checks (a) reproduction of b2y_score with every knob at default, (a2) wrapper equals the existing flags, (b) knobs-off loaded P 400 fractions 0.75 to 1.15 run first on the Mac mini.",
+       "result": "Stopped at the check before the batch (method.step_A_check_first); step A's grid and step B did not run. Check (a): walk61 gain400 seeds 5000 to 5002 through the wrapped evaluate_delay.load with every knob at its default reproduce train/out/b2y_score episode for episode (74/38/58 jumps, falls None/11.64/7.66, equal on all 8 fields); (a2) the wrapper at friction scale 2, hardness 10 equals --bam-friction-scale 2 --stiction-hard 10 on seed 5000 (30 jumps, fall 6.78, all fields equal). Check (b) FAILED: the replay with both knobs at 1, loaded P 400, 7.1 V, current as-built model, gives leg fractions (out of STAND, back) left hip 0.56/0.02, right hip 0.58/0.02, left knee 0.85/0.39, right knee 0.86/0.36, left ankle 0.49/0.20, right ankle 0.50/0.20 (band 0.75 to 1.15), head 0.73/0.71 neck, 1.02/0.96 head pitch; the robot fell (max tilt 91 deg). Instrumented rerun: tilt is already 88 deg when the sequence starts, i.e. the model held open-loop in the 2026-10-15 STAND pose topples during the 1 s settle before the first step; at P 1200 tilt is 40 deg at the start and 90 deg by 1.5 s. The fractions are of a robot on the floor. Lifted P 400 (not a check, feet 0.10 m clear): hips 0.73/0.49, knees 0.86/0.65, ankles 0.64/0.22. BAM terms present on the xl330 m6 actuator: friction_base, friction_stribeck and four of the six load terms (load_friction_base and load_friction_stribeck are absent from m6.json).",
+       "evidence": "train/out/b2i_score/check_before_batch.txt; train/b2i_score.py (_check, replay); train/b2i_stance_poses_small.json",
+       "finished": "2026-11-21T09:03:30-05:00",
+       "prediction_check": [
+        "No line of the prediction was tested: the stage stopped at the check its method puts before any grid. The prediction gave a fit about 60 %; the check that precedes the fit failed for a reason the prediction did not consider (the replay's open-loop stand falls on the current model)."
+       ]
+      }
+     ],
      "route_reviews": [],
      "history": [
       "2026-11-21 07:57 (Fable): drafted from B2's route review and the digest of the gap sweep, the two simulations' actuator models and the robot probes on record. Not approved, not launchable; thresholds and the probe-replay method are fixed after B2Y closes, then a fresh-context review.",
       "2026-11-21 08:37 (Fable): sheet fixed after B2Y: fit step with stated bands, five held-out cells at gain 200 with a control, t2b's head and neck walks added to the held-out set. Fresh-context review before the attempt opens.",
-      "2026-11-21 08:44 (Fable): amended before any attempt after the fresh-context review (11 findings, all accepted): replay tool named, load-friction knob, two bound joints left out of the fit, P 800 and lifted P 200 as checks outside the choice, T1's two walks and fall caps added, walk61 on two seed sets, attempt 2 on new seeds, what a pass means."
+      "2026-11-21 08:44 (Fable): amended before any attempt after the fresh-context review (11 findings, all accepted): replay tool named, load-friction knob, two bound joints left out of the fit, P 800 and lifted P 200 as checks outside the choice, T1's two walks and fall caps added, walk61 on two seed sets, attempt 2 on new seeds, what a pass means.",
+      "2026-11-21 09:00 (Opus 5.5, HANDOVER.md): attempt 1 opened from attempt_1_draft; status approved -> running; checks before the batch next, on the Mac mini.",
+      "2026-11-21 09:03 (Opus 5.5, HANDOVER.md): attempt 1 verdict invalid; status running -> approved, no attempt open, nothing running. Checks before the batch on the Mac mini: (a) and (a2) pass (the wrapped load reproduces b2y_score at defaults and equals the existing flags); (b) fails: knobs off, loaded P 400, 7.1 V, current as-built model, the robot is toppled (88 deg) before the first step of the 2026-10-15 sequence (P 1200: 40 deg at the start, down by 1.5 s), leg fractions 0.02 to 0.86 against 0.75 to 1.15. Not adjusted, as HANDOVER 0 step 2 says. Implementation note: the load knob and the replay are in train/b2i_score.py on the cmu stack the episodes run (evaluate_delay.load wrapped per worker), not in the guide copies, which are not on the mirror. Hand-back trigger: the written sheet no longer fits (method.step_A_check_first: the replay is not the recorded one). Question: how should the probe replay stand the current model for the 2026-10-15 sequence (for example hold the policy's or the robot's current stance, rebuild the 10-15 mass, or another route), and does this invalid attempt count as one of the two?"
      ],
      "draft_of_0757": {
       "question": "With BAM's friction terms set so that the runtime simulation reproduces the robot's loaded small-step probe of 2026-10-15 and the unloaded probe of 2026-10-19, does the simulation at the robot's own position gain (200), with no doubled gain, reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61's quiet standing, and walk61's walking jump count?",
