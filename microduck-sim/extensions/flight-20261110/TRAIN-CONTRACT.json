@@ -1076,7 +1076,7 @@
     {
      "id": "B2Y",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "passed",
      "sheet_zh": {
       "title": "B2Y 重做“走路稳不稳”这把尺子",
       "does": "不训练。真机上有两次“没摔但抖得厉害”的走路记录（t2b 低头走、T1 低头慢走，每 10 秒 135 到 140 次突跳），还有一次走得稳的（t2b 抬头走，16.7 次）。在 Mac mini 上用没用过的随机种子各走 60 次，看“舵机力度翻倍那一格里、只数走路那 15 秒的突跳，不超过同批 walk61 的 1.5 倍”这条规则，能不能把抖的两次判成不稳、把稳的那次判成稳；walk61 自己用两批种子各测一遍，看重复测的波动。",
@@ -1140,12 +1140,39 @@
        "b2y_score\\.(sh|py)\\b"
       ]
      },
-     "attempts": [],
+     "attempts": [
+      {
+       "n": 1,
+       "hypothesis": "The simulation's gain400 cell reproduces the robot's walking jump count where the nominal cell does not, including for walks that stay up and shake, so the B1 limit form applied there ranks the robot's walks as the robot did.",
+       "prediction": "(a) t2b default head at most L: about 75 %. (b) t2b with neck -0.4 above L: about 55 % (the nominal simulation missed this shake; an earlier simulation with gyro noise and friction reproduced it). (c) t1 at 0.10 m/s with neck -0.4 above L: about 65 % (t1 reads 92.5 at 0.25 m/s in this cell, with falls). (d) walk61's two medians within 0.5 x W: about 80 %. All four: about 30 %. Expected W on the walk-window count: 14 to 22. If (b) or (c) fails the most likely reading is that gain400 reproduces the standstill chatter and not a neck-induced shake.",
+       "command": "python3 train/b2y_score.py chain (pushes files, starts train/b2y_score.sh chain detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2y_score_heartbeat.txt); then status, then pull",
+       "launch_match": [
+        "b2y_score\\.(sh|py)\\b"
+       ],
+       "started": "2026-11-21T07:59:01-05:00",
+       "verdict": "pass",
+       "result": "PASS (scorer stage verdict), all four lines met. W 15.08 (walk61 gain400, 120 episodes with a count), L 22.62. (a) t2b default head 18.0 <= 22.62: met. (b) t2b neck -0.4 23.54 > 22.62: met, by 0.92 (4 %). (c) t1 0.10 m/s neck -0.4 111.84 > 22.62: met. (d) walk61 medians 16.0 and 14.75, gap 1.25 < 7.54: met. Per cell (jumps per 10 s): walk61_s5000 gain400: walk-window 16.0 (quartiles 8.67 to 62.45, n 60), whole-episode 23.0; falls window 8, in the walk command 20, whole episode 24; speed 0.0437; walk61_s6000 gain400: walk-window 14.75 (quartiles 8.67 to 25.8, n 60), whole-episode 23.0; falls window 3, in the walk command 12, whole episode 19; speed 0.0386; t2b_head gain400: walk-window 18.0 (quartiles 10.67 to 36.7, n 60), whole-episode 29.0; falls window 3, in the walk command 17, whole episode 27; speed 0.0745; t2b_neck gain400: walk-window 23.54 (quartiles 11.83 to 40.13, n 60), whole-episode 28.5; falls window 1, in the walk command 23, whole episode 29; speed 0.1074; t1_neck_vx010 gain400: walk-window 111.84 (quartiles 90.15 to 146.28, n 59), whole-episode 75.7; falls window 27, in the walk command 60, whole episode 60; speed None; t1_head gain400: walk-window 182.81 (quartiles 164.17 to 214.81, n 32), whole-episode 87.9; falls window 52, in the walk command 60, whole episode 60; speed None; ft3_head gain400: walk-window 141.78 (quartiles 112.73 to 161.39, n 56), whole-episode 77.2; falls window 40, in the walk command 60, whole episode 60; speed None; walk61_s5000 nominal: walk-window 0.67 (quartiles 0.67 to 1.5, n 60), whole-episode 0.5; falls window 0, in the walk command 0, whole episode 0; speed 0.0894; walk61_s6000 nominal: walk-window 1.33 (quartiles 0.67 to 1.33, n 60), whole-episode 1.0; falls window 0, in the walk command 0, whole episode 0; speed 0.0896; t2b_head nominal: walk-window 2.0 (quartiles 1.33 to 2.67, n 60), whole-episode 1.5; falls window 0, in the walk command 0, whole episode 0; speed 0.12; t2b_neck nominal: walk-window 1.33 (quartiles 0.67 to 2.0, n 60), whole-episode 1.0; falls window 0, in the walk command 0, whole episode 0; speed 0.1126; t1_neck_vx010 nominal: walk-window 4.0 (quartiles 3.17 to 5.33, n 60), whole-episode 3.0; falls window 0, in the walk command 0, whole episode 0; speed 0.0706; t1_head nominal: walk-window 8.67 (quartiles 7.33 to 10.0, n 60), whole-episode 7.0; falls window 0, in the walk command 0, whole episode 0; speed 0.1873; ft3_head nominal: walk-window 3.67 (quartiles 2.67 to 4.67, n 60), whole-episode 3.0; falls window 0, in the walk command 0, whole episode 0; speed 0.1269. Reference check (HANDOVER.md section 4) does NOT hold: walk61 gain400 window falls 8 of 60 on seeds 5000 to 5059 (limit 6; 3 on seeds 6000 to 6059); walk61 nominal speed 0.0894 and 0.0896 (within 30 % of 0.089). Robot did not fall in (a), (b), (c); the simulation does at gain400: t2b default head 17 of 60 inside the walk command, t2b neck 23, t1 neck 60 (27 in the window). Nominal cells against the old 3.0 line (whole-episode median): all within except t1 default head 7.0. Neck command from the walk command at 2.0 s to 20.0 s (logged -0.400, max -0.394 from 2.5 s). Scorer fault found and fixed inside this attempt: brain_sim_check sets walk_brain.KP_RL only when --kp-rl is given and never resets it, so the first batch's walk61_s5000 nominal cell (chunk 2, after gain400 cells in the same worker pool) ran at gain 400 (identical to the gain400 cell); the scorer now resets the gain to the robot's 200 before every episode and asserts it after; that one cell was rerun (all 60 episodes at 200); the gain400 cells pass the flag every episode and are unaffected; the first batch's file and summary are kept as *_gainleak.json.",
+       "evidence": "train/out/b2y_score/summary.json and the 14 cell files (<cell>__<cond>.json, per-episode records with walk-window and whole-episode counts, walk gain); first batch's leaked cell in walk61_s5000__nominal_gainleak.json and summary_gainleak.json; Mac mini heartbeat train/logs/b2y_score_heartbeat.txt",
+       "finished": "2026-11-21T08:33:28-05:00",
+       "prediction_check": [
+        "(a) t2b default head at most L (about 75 %): met, 18.0 against 22.62.",
+        "(b) t2b neck -0.4 above L (about 55 %): met, but only just, 23.54 against 22.62; its quartiles (11.8 to 40.1) overlap t2b default head's (10.7 to 36.7) almost completely.",
+        "(c) t1 0.10 m/s neck -0.4 above L (about 65 %): met by far, 111.84; but every one of its 60 episodes falls inside the walk command (27 in the window), where the robot stayed up.",
+        "(d) walk61's two medians within 0.5 x W (about 80 %): met, gap 1.25 against 7.54.",
+        "All four (about 30 %): happened.",
+        "Expected W 14 to 22: 15.08, inside.",
+        "Most likely reading of a (b) or (c) fail (gain400 reproduces standstill chatter, not a neck-induced shake): not tested, as neither failed; (b)'s thin margin leaves that reading open."
+       ]
+      }
+     ],
      "route_reviews": [],
      "history": [
       "2026-11-21 07:46 (Fable): written from B2's route review. Item 0 (reference table from robot logs and existing score files) is done and recorded here; items 1 and 2 need one Mac mini scoring batch.",
       "2026-11-21 07:51 (Fable): amended before any launch after the fresh-context review: the pass now turns on the two robot walks that stayed up and shook (neck command), walk61 runs on two seed sets, jumps are counted inside the walk command only, B2's saves are no longer read here, ft3 is reported only.",
-      "2026-11-21 07:55 (Fable): cell text corrected before launch on the executing session's finding: --neck-pitch holds the neck command from the walk command at 2.0 s on, as in the robot logs; the probe is run unchanged."
+      "2026-11-21 07:55 (Fable): cell text corrected before launch on the executing session's finding: --neck-pitch holds the neck command from the walk command at 2.0 s on, as in the robot logs; the probe is run unchanged.",
+      "2026-11-21 07:59 (Opus 5.5, HANDOVER.md): attempt 1 opened from attempt_1_draft, status approved -> running. The launch guard holds every b2y_score run until an attempt is open, so the two scorer checks of HANDOVER.md 0.2 run inside this attempt, before the batch. Neck timing as implemented: brain_sim_check.py --neck-pitch sends the neck command from the walk command on (2.0 s) to the end, as on the robot (t2b/2_walk_neck.jsonl, 10_walk_at_010_neck04.jsonl); question put to Fable before the batch.",
+      "2026-11-21 08:02 (Opus 5.5): scorer checks PASS on the Mac mini (walk61 gain400 seeds 5000-5002: whole-episode jumps 74/38/58 equal b0_yardstick code, walk-window 43/38/58 <= whole; t2b neck seed 5000: logged neck command -0.400 min, -0.396 max). One scorer fix before the checks passed: the probe never closes its tick log, so the scorer closes it before reading (recount 73 vs 74 before). Neck timing: Fable answered launch as is (its session transcript: \"我已回复按原样开跑\"). Launched python3 train/b2y_score.py chain: Mac mini pid 55520, parent 1, 840 episodes in 4 chunks.",
+      "2026-11-21 08:40 (Opus 5.5, HANDOVER.md): attempt 1 scored, verdict PASS (scorer), all four lines met: W 15.08, L 22.62; (a) 18.0, (b) 23.54, (c) 111.84, (d) gap 1.25 < 7.54. Status running -> passed on the scorer's PASS. Hand-back triggers: the reference check of HANDOVER.md section 4 does not hold (walk61 gain400 8 window falls of 60 on seeds 5000 to 5059, limit 6), and the simulation falls in walks the robot walked (t2b default head 17, t2b neck 23, t1 neck 60 of 60 inside the walk command). (b) passes by 0.92. A scorer fault (walk gain not reset in reused workers) was fixed and its one affected nominal cell rerun; the same leak very likely ran B0's jitter cells at gain 400 (b0_yardstick.py runs nominal, gain400, jitter in one pool and never resets walk_brain.KP_RL): not rerun here, for the route review."
      ],
      "as_first_written": {
       "question": "Read in the gain400 cell and held to walk61 in the same run, does the walking action-jump count separate the walkers the real robot has ranked (walk61 and t2b good; T1 and ft3 bad) on seeds not used before, and how far does walk61's own median move between runs? Reported beside it, deciding nothing: what B2 attempt 2's chosen and last saves read on that measure.",
@@ -1219,6 +1246,11 @@
        }
       ],
       "checked_and_correct": "robot recounts (walk61 20.7, t2b 16.7, T1 218), simulated medians, the 28.5 arithmetic, seeds 5000 to 5059 unused"
+     },
+     "result": {
+      "number": "gain400, jumps counted inside the walk command, held to walk61 in the same run: W 15.08, L 22.62; t2b default head 18.0 (calm, at most L), t2b neck -0.4 23.54 and t1 0.10 m/s neck -0.4 111.84 (jerky, above L); walk61 medians 16.0 and 14.75 on two seed sets. Not established: walk61 gain400 8 window falls of 60 on seeds 5000 to 5059 (reference limit 6), and the simulation falls in walks the robot walked (t2b 17 and 23, t1 neck 60 of 60 inside the walk command); (b) passes by 0.92.",
+      "date": "2026-11-21",
+      "evidence": "train/out/b2y_score/summary.json"
      }
     },
     {

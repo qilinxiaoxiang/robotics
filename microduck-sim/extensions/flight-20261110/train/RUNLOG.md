@@ -2702,3 +2702,25 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   (22 before the 17.0 s stop command). Last saves b2c_999, b2d_999: 0 of 60 in the screening (line (b) met). Reference
   walk61 0/60, 0.0894 m/s, 1.0 jump. Kill text not met (gain400 cells held). Contract attempts[1] closed fail with the
   prediction check, stage status approved, checker BLOCKED until a route review. Hand-back to Fable.
+
+## 2026-11-21 Stage B2Y: walk-window action-jump yardstick (Opus session, HANDOVER.md section 0)
+
+- 07:59 Attempt 1 opened from attempt_1_draft. Scorer `train/b2y_score.py` / `b2y_score.sh` written on the b2_score
+  pattern (b0_yardstick policies and walk episode, per-tick log, walk-window count 2.0 to 17.0 s or to the fall).
+  The launch guard holds every b2y_score run until an attempt is open, so the scorer checks ran inside the attempt.
+- 07:59 to 08:00 Scorer checks on the Mac mini: walk61 gain400 seeds 5000 to 5002 whole-episode jumps 74/38/58 equal
+  b0_yardstick's, walk-window 43/38/58 at most the whole; t2b neck seed 5000 logged neck command -0.400 (max -0.394).
+  Fixed first: the probe never closes its tick log, so the scorer closes it before reading (recount 73 vs 74).
+  Neck command runs from the walk command at 2.0 s to the end, as on the robot (Fable: launch as is; cells.episode
+  corrected in 351ed797).
+- 08:01 to 08:25 `python3 train/b2y_score.py chain` on the Mac mini (pid 55520, parent 1), 840 episodes in 4 chunks.
+  The walk61_s5000 nominal cell came out identical to its gain400 cell: brain_sim_check sets walk_brain.KP_RL only
+  when --kp-rl is given and never resets it, and that cell shared a worker pool with gain400 cells. Scorer now resets
+  the gain to CURRENT-STATE's 200 before every episode and asserts the gain after; first batch's file kept as
+  `*_gainleak.json`. 08:31 to 08:33 same command again (pid 59673): only that cell reran (60 episodes at 200).
+- 08:33 Verdict PASS (scorer), all four lines: W 15.08, L 22.62; (a) t2b default head 18.0; (b) t2b neck 23.54
+  (above L by 0.92); (c) t1 0.10 m/s neck 111.84; (d) walk61 16.0 vs 14.75. Reported: t1 default head 182.8, ft3 141.8
+  at gain400; nominal cells 0.67 to 8.67 walk-window. Reference check does not hold: walk61 gain400 8 window falls of
+  60 on seeds 5000 to 5059 (limit 6; 3 on 6000 to 6059). Gain400 falls inside the walk command where the robot stayed
+  up: t2b default head 17, t2b neck 23, t1 neck 60 of 60. Stage status passed; hand-back to Fable with these three
+  points and the likely gain leak in B0's jitter cells (b0_yardstick runs nominal, gain400, jitter in one pool).

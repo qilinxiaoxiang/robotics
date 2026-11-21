@@ -1,0 +1,853 @@
+{
+ "stage": "B2Y",
+ "written": "2026-11-21T08:25:26",
+ "model_files_sha256_16": {
+  "walk61": {
+   "walk61.onnx": "e36332d383997d51",
+   "stand61.onnx": "1569268713e40dee"
+  },
+  "t2b": {
+   "walk61.onnx": "94480e971e9bf4fb",
+   "stand61.onnx": "1569268713e40dee"
+  },
+  "t1": {
+   "walk61.onnx": "8ce165fd2f1a02e8",
+   "stand61.onnx": "1569268713e40dee"
+  },
+  "ft3": {
+   "walk61.onnx": "c94c5e21d39c6adf",
+   "stand61.onnx": "1569268713e40dee"
+  }
+ },
+ "conditions": {
+  "gain400": [
+   "--kp-rl",
+   "400"
+  ],
+  "nominal": []
+ },
+ "episode": "flight_eval.episode, case walk: stand mode to 0.3 s, zero command to 2.0 s, command 2.0 to 17.0 s, zero command to 20.0 s; neck command (neck cells) from 2.0 s to 20.0 s",
+ "count": {
+  "walk_window": "jumps (> 0.5 rad on any action) on ticks 2.0 s <= t < 17.0 s and t <= fell_at, per 10 s of upright time in that window; no count under 1.5 s upright; median statistics.median over the episodes with a count",
+  "whole_episode": "b0_yardstick.summarise: action_jumps / max(fell_at or 20.0, 0.5) x 10, median sorted[n // 2]"
+ },
+ "cells": {
+  "walk61_s5000__gain400": {
+   "cell": "walk61_s5000",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 16.0,
+    "quartiles": [
+     8.67,
+     62.45
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 23.0,
+    "quartiles": [
+     16.5,
+     47.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 8,
+   "falls_whole_episode": 24,
+   "fall_times": [
+    4.8,
+    4.92,
+    5.06,
+    5.16,
+    5.28,
+    5.78,
+    5.82,
+    6.0,
+    6.32,
+    6.82,
+    7.66,
+    7.82,
+    7.92,
+    8.28,
+    10.42,
+    10.56,
+    11.5,
+    11.64,
+    12.06,
+    12.8,
+    18.62,
+    19.06,
+    19.26,
+    19.54
+   ],
+   "falls_in_walk_command": 20,
+   "speed_mean_upright": 0.0437
+  },
+  "walk61_s6000__gain400": {
+   "cell": "walk61_s6000",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 6000,
+   "walk_window_jumps_per_10s": {
+    "median": 14.75,
+    "quartiles": [
+     8.67,
+     25.8
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 23.0,
+    "quartiles": [
+     16.0,
+     30.5
+    ],
+    "n": 60
+   },
+   "falls_in_window": 3,
+   "falls_whole_episode": 19,
+   "fall_times": [
+    3.74,
+    5.54,
+    5.62,
+    7.44,
+    8.72,
+    9.64,
+    11.42,
+    12.06,
+    12.1,
+    13.14,
+    15.74,
+    16.16,
+    18.5,
+    18.64,
+    19.14,
+    19.36,
+    19.84,
+    19.92,
+    19.94
+   ],
+   "falls_in_walk_command": 12,
+   "speed_mean_upright": 0.0386
+  },
+  "t2b_head__gain400": {
+   "cell": "t2b_head",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 18.0,
+    "quartiles": [
+     10.67,
+     36.7
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 29.0,
+    "quartiles": [
+     19.5,
+     38.8
+    ],
+    "n": 60
+   },
+   "falls_in_window": 3,
+   "falls_whole_episode": 27,
+   "fall_times": [
+    5.5,
+    5.96,
+    6.0,
+    6.74,
+    7.24,
+    7.54,
+    10.42,
+    10.56,
+    11.38,
+    13.46,
+    13.98,
+    14.5,
+    14.96,
+    15.6,
+    16.04,
+    16.1,
+    16.98,
+    17.98,
+    18.7,
+    18.84,
+    18.96,
+    19.08,
+    19.32,
+    19.44,
+    19.58,
+    19.68,
+    19.82
+   ],
+   "falls_in_walk_command": 17,
+   "speed_mean_upright": 0.0745
+  },
+  "t2b_neck__gain400": {
+   "cell": "t2b_neck",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 23.54,
+    "quartiles": [
+     11.83,
+     40.13
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 28.5,
+    "quartiles": [
+     22.0,
+     39.5
+    ],
+    "n": 60
+   },
+   "falls_in_window": 1,
+   "falls_whole_episode": 29,
+   "fall_times": [
+    4.7,
+    6.64,
+    6.98,
+    7.22,
+    7.74,
+    8.04,
+    9.24,
+    9.28,
+    9.42,
+    9.66,
+    9.7,
+    10.42,
+    10.5,
+    10.64,
+    12.64,
+    12.86,
+    12.88,
+    13.5,
+    13.56,
+    15.26,
+    15.68,
+    15.94,
+    16.14,
+    18.18,
+    18.44,
+    18.74,
+    18.8,
+    19.12,
+    19.26
+   ],
+   "falls_in_walk_command": 23,
+   "speed_mean_upright": 0.1074,
+   "neck_cmd_abs_min_median_max": [
+    -0.4,
+    -0.4,
+    -0.394
+   ]
+  },
+  "t1_neck_vx010__gain400": {
+   "cell": "t1_neck_vx010",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 111.84,
+    "quartiles": [
+     90.15,
+     146.28
+    ],
+    "n_with_count": 59
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 75.7,
+    "quartiles": [
+     61.3,
+     98.1
+    ],
+    "n": 60
+   },
+   "falls_in_window": 27,
+   "falls_whole_episode": 60,
+   "fall_times": [
+    3.46,
+    3.7,
+    3.76,
+    4.08,
+    4.1,
+    4.4,
+    4.42,
+    4.48,
+    4.54,
+    4.6,
+    4.66,
+    4.78,
+    4.82,
+    4.96,
+    5.0,
+    5.02,
+    5.14,
+    5.18,
+    5.36,
+    5.4,
+    5.48,
+    5.58,
+    5.68,
+    5.86,
+    5.9,
+    5.94,
+    5.98,
+    6.24,
+    6.32,
+    6.46,
+    6.56,
+    6.6,
+    6.66,
+    6.7,
+    6.76,
+    6.86,
+    6.9,
+    7.0,
+    7.06,
+    7.34,
+    7.42,
+    7.8,
+    7.88,
+    7.9,
+    7.94,
+    7.96,
+    8.2,
+    8.42,
+    8.68,
+    8.96,
+    9.6,
+    10.16,
+    10.2,
+    10.22,
+    10.48,
+    11.58,
+    12.36,
+    13.94,
+    14.68,
+    16.38
+   ],
+   "falls_in_walk_command": 60,
+   "speed_mean_upright": null,
+   "neck_cmd_abs_min_median_max": [
+    -0.4,
+    -0.4,
+    -0.394
+   ]
+  },
+  "t1_head__gain400": {
+   "cell": "t1_head",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 182.81,
+    "quartiles": [
+     164.17,
+     214.81
+    ],
+    "n_with_count": 32
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 87.9,
+    "quartiles": [
+     55.2,
+     110.3
+    ],
+    "n": 60
+   },
+   "falls_in_window": 52,
+   "falls_whole_episode": 60,
+   "fall_times": [
+    3.02,
+    3.04,
+    3.04,
+    3.1,
+    3.12,
+    3.16,
+    3.16,
+    3.16,
+    3.18,
+    3.18,
+    3.2,
+    3.2,
+    3.22,
+    3.22,
+    3.22,
+    3.24,
+    3.26,
+    3.26,
+    3.26,
+    3.26,
+    3.3,
+    3.32,
+    3.34,
+    3.36,
+    3.38,
+    3.42,
+    3.46,
+    3.48,
+    3.6,
+    3.82,
+    3.84,
+    3.9,
+    3.94,
+    4.0,
+    4.06,
+    4.08,
+    4.08,
+    4.24,
+    4.3,
+    4.38,
+    4.62,
+    4.68,
+    4.76,
+    4.8,
+    4.8,
+    4.8,
+    4.82,
+    5.28,
+    5.62,
+    5.66,
+    5.84,
+    5.94,
+    6.1,
+    6.1,
+    6.14,
+    6.16,
+    6.46,
+    6.94,
+    7.16,
+    7.44
+   ],
+   "falls_in_walk_command": 60,
+   "speed_mean_upright": null
+  },
+  "ft3_head__gain400": {
+   "cell": "ft3_head",
+   "cond": "gain400",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 141.78,
+    "quartiles": [
+     112.73,
+     161.39
+    ],
+    "n_with_count": 56
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 77.2,
+    "quartiles": [
+     66.5,
+     97.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 40,
+   "falls_whole_episode": 60,
+   "fall_times": [
+    3.06,
+    3.14,
+    3.36,
+    3.44,
+    3.56,
+    3.62,
+    3.64,
+    3.66,
+    3.7,
+    3.7,
+    3.7,
+    3.74,
+    3.76,
+    3.76,
+    3.84,
+    4.0,
+    4.12,
+    4.18,
+    4.44,
+    4.48,
+    4.48,
+    4.54,
+    4.56,
+    4.62,
+    4.66,
+    4.72,
+    4.76,
+    4.8,
+    5.0,
+    5.18,
+    5.3,
+    5.36,
+    5.4,
+    5.4,
+    5.44,
+    5.48,
+    5.62,
+    5.88,
+    5.9,
+    5.98,
+    6.02,
+    6.1,
+    6.1,
+    6.24,
+    6.3,
+    6.34,
+    6.46,
+    6.66,
+    6.7,
+    6.76,
+    6.8,
+    6.94,
+    7.18,
+    8.48,
+    8.68,
+    8.96,
+    9.26,
+    9.44,
+    10.42,
+    15.9
+   ],
+   "falls_in_walk_command": 60,
+   "speed_mean_upright": null
+  },
+  "walk61_s5000__nominal": {
+   "cell": "walk61_s5000",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 16.0,
+    "quartiles": [
+     8.67,
+     62.45
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 23.0,
+    "quartiles": [
+     16.5,
+     47.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 8,
+   "falls_whole_episode": 24,
+   "fall_times": [
+    4.8,
+    4.92,
+    5.06,
+    5.16,
+    5.28,
+    5.78,
+    5.82,
+    6.0,
+    6.32,
+    6.82,
+    7.66,
+    7.82,
+    7.92,
+    8.28,
+    10.42,
+    10.56,
+    11.5,
+    11.64,
+    12.06,
+    12.8,
+    18.62,
+    19.06,
+    19.26,
+    19.54
+   ],
+   "falls_in_walk_command": 20,
+   "speed_mean_upright": 0.0437
+  },
+  "walk61_s6000__nominal": {
+   "cell": "walk61_s6000",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 6000,
+   "walk_window_jumps_per_10s": {
+    "median": 1.33,
+    "quartiles": [
+     0.67,
+     1.33
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 1.0,
+    "quartiles": [
+     0.5,
+     1.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.0896
+  },
+  "t2b_head__nominal": {
+   "cell": "t2b_head",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 2.0,
+    "quartiles": [
+     1.33,
+     2.67
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 1.5,
+    "quartiles": [
+     1.0,
+     2.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.12
+  },
+  "t2b_neck__nominal": {
+   "cell": "t2b_neck",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 1.33,
+    "quartiles": [
+     0.67,
+     2.0
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 1.0,
+    "quartiles": [
+     0.5,
+     1.5
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.1126,
+   "neck_cmd_abs_min_median_max": [
+    -0.4,
+    -0.4,
+    -0.394
+   ]
+  },
+  "t1_neck_vx010__nominal": {
+   "cell": "t1_neck_vx010",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 4.0,
+    "quartiles": [
+     3.17,
+     5.33
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 3.0,
+    "quartiles": [
+     2.5,
+     4.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.0706,
+   "neck_cmd_abs_min_median_max": [
+    -0.4,
+    -0.4,
+    -0.394
+   ]
+  },
+  "t1_head__nominal": {
+   "cell": "t1_head",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 8.67,
+    "quartiles": [
+     7.33,
+     10.0
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 7.0,
+    "quartiles": [
+     6.0,
+     8.5
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.1873
+  },
+  "ft3_head__nominal": {
+   "cell": "ft3_head",
+   "cond": "nominal",
+   "episodes": 60,
+   "seed0": 5000,
+   "walk_window_jumps_per_10s": {
+    "median": 3.67,
+    "quartiles": [
+     2.67,
+     4.67
+    ],
+    "n_with_count": 60
+   },
+   "whole_episode_jumps_per_10s": {
+    "median": 3.0,
+    "quartiles": [
+     2.5,
+     4.0
+    ],
+    "n": 60
+   },
+   "falls_in_window": 0,
+   "falls_whole_episode": 0,
+   "fall_times": [],
+   "falls_in_walk_command": 0,
+   "speed_mean_upright": 0.1269
+  }
+ },
+ "missing": [],
+ "W": 15.08,
+ "W_episodes_with_count": 120,
+ "L": 22.62,
+ "lines": {
+  "a": {
+   "text": "t2b default head at most L",
+   "value": 18.0,
+   "limit": 22.62,
+   "met": true
+  },
+  "b": {
+   "text": "t2b with neck -0.4 above L",
+   "value": 23.54,
+   "limit": 22.62,
+   "met": true
+  },
+  "c": {
+   "text": "t1 at 0.10 m/s with neck -0.4 above L",
+   "value": 111.84,
+   "limit": 22.62,
+   "met": true
+  },
+  "d": {
+   "text": "walk61's two 60-episode medians differ by less than 0.5 x W",
+   "value": 1.25,
+   "limit": 7.54,
+   "medians": [
+    16.0,
+    14.75
+   ],
+   "met": true
+  }
+ },
+ "stage_verdict": {
+  "verdict": "PASS",
+  "missed": []
+ },
+ "reference_check": {
+  "walk61_gain400_window_falls": [
+   8,
+   3
+  ],
+  "limit": 6,
+  "walk61_nominal_speed": [
+   0.0437,
+   0.0896
+  ],
+  "speed_ref": 0.089,
+  "speed_band": "+-30 %",
+  "holds": false
+ },
+ "reported": {
+  "robot_did_not_fall_in": {
+   "t2b_head": {
+    "falls_in_window": 3,
+    "falls_in_walk_command": 17,
+    "falls_whole_episode": 27
+   },
+   "t2b_neck": {
+    "falls_in_window": 1,
+    "falls_in_walk_command": 23,
+    "falls_whole_episode": 29
+   },
+   "t1_neck_vx010": {
+    "falls_in_window": 27,
+    "falls_in_walk_command": 60,
+    "falls_whole_episode": 60
+   }
+  },
+  "nominal_against_old_3_0_line": {
+   "walk61_s5000": {
+    "walk_window": 16.0,
+    "whole_episode": 23.0,
+    "within_3_0": false
+   },
+   "walk61_s6000": {
+    "walk_window": 1.33,
+    "whole_episode": 1.0,
+    "within_3_0": true
+   },
+   "t2b_head": {
+    "walk_window": 2.0,
+    "whole_episode": 1.5,
+    "within_3_0": true
+   },
+   "t2b_neck": {
+    "walk_window": 1.33,
+    "whole_episode": 1.0,
+    "within_3_0": true
+   },
+   "t1_neck_vx010": {
+    "walk_window": 4.0,
+    "whole_episode": 3.0,
+    "within_3_0": true
+   },
+   "t1_head": {
+    "walk_window": 8.67,
+    "whole_episode": 7.0,
+    "within_3_0": false
+   },
+   "ft3_head": {
+    "walk_window": 3.67,
+    "whole_episode": 3.0,
+    "within_3_0": true
+   }
+  }
+ }
+}
