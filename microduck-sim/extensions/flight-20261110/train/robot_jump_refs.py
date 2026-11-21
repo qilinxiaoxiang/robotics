@@ -1,5 +1,5 @@
 """Robot jump counts per log, split by what ran.
-Classes (each a run of consecutive rows, broken on a time gap > 0.1 s or a class change, kept if >= 1.5 s):
+Classes (each a run of consecutive rows, broken on a time gap > 0.5 s or a class change, kept if >= 1.5 s):
   walk     policy walk, commanded vx > 0.05 (cmd field) or inside a --win window when the log has no cmd
   walk0    policy walk at zero command (all |cmd| <= 0.05)
   stand61  policy stand (walk mode, zero command, stand61 slot)
