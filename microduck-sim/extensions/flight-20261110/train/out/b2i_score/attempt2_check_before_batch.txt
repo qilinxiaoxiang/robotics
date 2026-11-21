@@ -1,0 +1,26 @@
+B2I attempt 2, checks before the batch (HANDOVER.md 0, 09:10 update), Mac mini under train/mini_lock.sh,
+`zsh train/mini.sh run '$PY train/b2i_score.py _check'`, 2026-11-21 09:13 to 09:14. Step A model: static_gap.cfg(0.09,
+model="asbuilt") = cmu/whole/dynamics/asbuilt-20261015 with its own mass manifest (historical: B2I step A replays the
+2026-10-15 probe on the build it was taken on); base pose STAND = 8a1f1434 NEUTRAL_POSE (asserted); knobs off. Full
+replays in A_check_first.json.
+
+[check] (a) seed 5000: b2i fell_at None, fall_dir None, max_tilt 17.2, speed 0.0593, action_jumps 74, win_jumps 43, win_per10 28.67, whole_per10 37.0 | b2y equal True
+[check] (a) seed 5001: b2i fell_at 11.64, fall_dir left, max_tilt 45.7, speed 0.0268, action_jumps 38, win_jumps 38, win_per10 39.42, whole_per10 32.6 | b2y equal True
+[check] (a) seed 5002: b2i fell_at 7.66, fall_dir backward, max_tilt 47.1, speed 0.0042, action_jumps 58, win_jumps 58, win_per10 102.47, whole_per10 75.7 | b2y equal True
+[check] (a2) seed 5000 KP 200: wrapper S2 F10 fell_at 6.78, fall_dir left, max_tilt 48.7, speed 0.0036, action_jumps 30, win_jumps 30, win_per10 62.76, whole_per10 44.2 | flags fell_at 6.78, fall_dir left, max_tilt 48.7, speed 0.0036, action_jumps 30, win_jumps 30, win_per10 62.76, whole_per10 44.2 | equal True
+[check] (b i) loaded400@7.4V knobs off: upright True, settle tilt gain 1.32 deg, sequence tilt gain 0.43 deg; tilt at pose starts [(0.0, 'STAND', 1.43), (1.5, 'ankle_back03', 1.4), (3.0, 'STAND', 0.74), (4.5, 'hip_back', 0.67), (6.0, 'STAND', 1.68), (7.5, 'knee_back', 0.03), (9.0, 'STAND', 0.42), (10.5, 'head_p15', 0.2), (12.0, 'STAND', 0.45)]
+[check] (b i) loaded800@7.4V knobs off: upright True, settle tilt gain 0.26 deg, sequence tilt gain 2.4 deg; tilt at pose starts [(0.0, 'STAND', 0.37), (1.5, 'ankle_back03', 0.33), (3.0, 'STAND', 1.58), (4.5, 'hip_back', 0.3), (6.0, 'STAND', 2.16), (7.5, 'knee_back', 0.46), (9.0, 'STAND', 2.61), (10.5, 'head_p15', 0.68), (12.0, 'STAND', 0.08)]
+[check] (b i) loaded1200@7.4V knobs off: upright True, settle tilt gain 0.09 deg, sequence tilt gain 4.26 deg; tilt at pose starts [(0.0, 'STAND', 0.2), (1.5, 'ankle_back03', 0.15), (3.0, 'STAND', 1.58), (4.5, 'hip_back', 0.27), (6.0, 'STAND', 2.22), (7.5, 'knee_back', 0.42), (9.0, 'STAND', 3.03), (10.5, 'head_p15', 0.42), (12.0, 'STAND', 0.13)]
+[check] (b i) loaded400@7.1V knobs off: upright True, settle tilt gain 1.46 deg, sequence tilt gain 0.12 deg; tilt at pose starts [(0.0, 'STAND', 1.57), (1.5, 'ankle_back03', 1.59), (3.0, 'STAND', 0.64), (4.5, 'hip_back', 0.74), (6.0, 'STAND', 1.64), (7.5, 'knee_back', 0.01), (9.0, 'STAND', 0.23), (10.5, 'head_p15', 0.12), (12.0, 'STAND', 0.52)]
+[check] (b i) loaded800@7.1V knobs off: upright True, settle tilt gain 0.3 deg, sequence tilt gain 2.11 deg; tilt at pose starts [(0.0, 'STAND', 0.41), (1.5, 'ankle_back03', 0.36), (3.0, 'STAND', 1.6), (4.5, 'hip_back', 0.29), (6.0, 'STAND', 2.18), (7.5, 'knee_back', 0.44), (9.0, 'STAND', 2.35), (10.5, 'head_p15', 0.55), (12.0, 'STAND', 0.08)]
+[check] (b i) loaded1200@7.1V knobs off: upright True, settle tilt gain 0.09 deg, sequence tilt gain 4.14 deg; tilt at pose starts [(0.0, 'STAND', 0.2), (1.5, 'ankle_back03', 0.17), (3.0, 'STAND', 1.58), (4.5, 'hip_back', 0.29), (6.0, 'STAND', 2.19), (7.5, 'knee_back', 0.43), (9.0, 'STAND', 2.93), (10.5, 'head_p15', 0.44), (12.0, 'STAND', 0.1)]
+[check] (b ii) 7.4 V loaded P 400 out-steps: left_hip_pitch [1.0817]; right_hip_pitch [1.1017]; left_knee [0.2516]; right_knee [0.2291]; left_ankle [1.1233]; right_ankle [1.1445]; neck_pitch [1.0781]; head_pitch [1.0504] | back: left_hip_pitch [0.6972]; right_hip_pitch [0.7014]; left_knee [0.0488]; right_knee [0.0479]; left_ankle [0.8116]; right_ankle [0.7968]
+[check] (b ii) 7.1 V loaded P 400 out-steps: left_hip_pitch [1.1101]; right_hip_pitch [1.1219]; left_knee [0.1756]; right_knee [0.1602]; left_ankle [1.1646]; right_ankle [1.157]; neck_pitch [1.0845]; head_pitch [1.0451] | back: left_hip_pitch [0.6844]; right_hip_pitch [0.6876]; left_knee [-0.0021]; right_knee [0.0015]; left_ankle [0.8037]; right_ankle [0.7846]
+[check] (b) upright True; fit joints at 7.4 V within (0.75, 1.15): False
+[check] (a) PASS | (b) FAIL
+
+Reading: (i) holds (largest tilt gain 4.26 deg at P 1200, the 2026-10-15 replay recorded 2.8 and 4.5 deg at 800 and 1200).
+(ii) fails on one fit joint: the right knee's out-step reads 0.23 at 7.4 V (band 0.75 to 1.15); the hips 1.08 and 1.10
+and the left ankle 1.12 are inside. The left knee (left out of the fit) reads 0.25. With every knob off the simulated
+loaded knees already barely follow a 0.05 rad step at P 400 (and not at all on the return step, 0.05), while the record
+says the simulation moved the same steps 75 to 115 %. Nothing adjusted.

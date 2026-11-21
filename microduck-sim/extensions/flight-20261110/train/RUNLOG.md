@@ -2738,3 +2738,14 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   40 deg at the start and down by 1.5 s. Not adjusted (HANDOVER 0 step 2). Evidence train/out/b2i_score/check_before_batch.txt.
 - Contract: attempt 1 verdict invalid, status approved, nothing running, 0 USD. Hand-back to Fable: how the replay stands
   the current model, and whether the invalid attempt counts as one of two.
+
+## 2026-11-21 09:13 to 09:14 B2I attempt 2: invalid, stopped at the check before the grid, part (ii) (Opus 5.5)
+
+- Scorer changed in step A only (2026-10-15 model via static_gap.cfg(0.09, model="asbuilt"), STAND = 8a1f1434
+  NEUTRAL_POSE, out-step fraction with 0.3 s means, upright = tilt gain under 8 deg, check at 7.4 and 7.1 V) and in step B
+  seeds (8000s). (a), (a2) pass as before.
+- (i) holds: upright at P 400, 800, 1200 at both voltages, tilt gain at most 4.26 deg.
+- (ii) fails: knobs off, 7.4 V, loaded P 400 out-steps hips 1.08 and 1.10, left ankle 1.12, right knee 0.23 (left knee
+  0.25, reported); band 0.75 to 1.15. The simulated loaded knee is already stuck with no added friction.
+- Contract: attempt 2 invalid, status approved, 2 of 2 attempts written, nothing running, 0 USD. Hand-back to Fable.
+  Evidence train/out/b2i_score/attempt2_check_before_batch.txt and A_check_first.json.

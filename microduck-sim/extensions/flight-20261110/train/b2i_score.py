@@ -22,37 +22,43 @@ episodes (step B) and for the probe replay (step A) alike. With every knob at it
 changes nothing (check (a) reproduces b2y_score's episodes), and with L 1 it equals the existing flags (check (a2):
 S 2, F 10 through the wrapper against --bam-friction-scale 2 --stiction-hard 10 on the same seed).
 
-The probe replay (method.tool_to_write (i), (iii)). cmu stance_switch.run_sim's simulation of the 2026-10-15 sequence
-(stance_poses_small.json, copied here as b2i_stance_poses_small.json and checked against the guide copy: STAND,
-ankle_back03, STAND, hip_back, STAND, knee_back, STAND, head_p15, STAND, hold 1.5 s, no ramp), with the stand gain
-(P 200, 400, 800 or 1200), the voltage (7.1 V, the register dump of that night) and the knobs. The current as-built model
-(stance_switch.current_cfg, the mass manifest cmu/model/current.json names), no pack. The lifted variant holds the
-trunk 0.10 m above its standing height, feet off the floor: its free joint is put back to the held pose and velocity 0
-after every physics step.
+The probe replay (method.tool_to_write (i), (iii); method.step_A_model, attempt 2). cmu stance_switch.run_sim's
+simulation of the 2026-10-15 sequence (stance_poses_small.json, copied here as b2i_stance_poses_small.json and checked
+against the guide copy: STAND, ankle_back03, STAND, hip_back, STAND, knee_back, STAND, head_p15, STAND, hold 1.5 s, no
+ramp; its STAND equals NEUTRAL_POSE of commit 8a1f1434 stand_pose.py, neck_pitch 0.3491), on the model of the build the
+probes were taken on: static_gap.cfg(0.09, model="asbuilt", kp, voltage), i.e. cmu/whole/dynamics/asbuilt-20261015/
+asbuilt.config.json with its own asbuilt-mass-manifest.json, as the 2026-10-18 stance_switch.run_sim loaded it
+(historical model, reason: B2I step A replays the 2026-10-15 probe on the build it was taken on). Stand gain P 200,
+400, 800 or 1200, voltage 7.1 V (fit) or 7.4 V (the check), the knobs. The lifted variant holds the trunk 0.10 m above
+its standing height, feet off the floor: its free joint is put back to the held pose and velocity 0 after every
+physics step. Upright: the trunk tilt never rises 8 deg or more above its value at the start of the sequence (the
+script's own abort limit), and the 1 s settle before the sequence adds less than 8 deg.
 
-The step fraction (method.tool_to_write (iv)). The robot's 2026-10-15 logs (e1_real_kp{400,800,1200}.jsonl,
-e2_lifted_kp{400,200}.jsonl) were written to that session's scratchpad and are not on disk (searched guide/firmware/mac
-and its run folders, the robotics tree, and transcript_search.py), so the robot side is the recorded ranges of the
-contract block. The fraction is computed with stance_switch.py's own step levels (rise_time): for every pose switch and
-every joint whose goal changes by at least 0.02 rad, (median encoder angle over the last quarter of the 1.5 s hold -
-mean of the 5 rows before the switch) / goal step. Every joint moves in one pose, so it has two steps in the sequence
-(out of STAND and back); both are samples, and a fit bound must hold on each.
+The step fraction (method.step_fraction). The robot's 2026-10-15 logs are gone; the robot side is the recorded ranges of
+the contract block. For a step from STAND to a pose, on the joint that steps (goal change >= 0.02 rad): (encoder mean
+over the last 0.3 s of the 1.5 s hold - encoder mean over the last 0.3 s before the step) / goal step. Bands apply to
+these out-steps; the return steps (pose to STAND) are reported.
 
-Step A (method.step_A_fit). Grid 3 x 6 x 2 = 36 settings, each replayed loaded at P 400, 800, 1200 and lifted at P 400,
-200. Fit joints: both hip_pitch, right_knee, left_ankle; right_ankle and left_knee are reported only. FITS: loaded P 400
-right knee <= 0.20, left ankle <= 0.30, hips <= 0.35; loaded P 1200 each fit joint >= 0.80; lifted P 400 hips >= 0.80,
-right knee >= 0.70, left ankle >= 0.80; head (neck_pitch and head_pitch, the joints head_p15 moves) >= 0.60 standing
-at P 400, the gain of the robot's 73 to 106 % record; no fall (tilt > 30 deg) in the loaded P 400 and P 1200 sequences.
-Choice: the fitting setting with the smallest sum, over the fit samples above, of |fraction - robot range midpoint|
-(P 400 knee 0, left ankle 0.075, hips 0.135, head 0.895; P 1200 0.995; lifted hips 0.98, right knee 0.875, left ankle
-0.97); ties by grid order. Probe checks for the chosen setting, not used in the choice: loaded P 800 hips >= 0.45 and
-left ankle <= 0.50, lifted P 200 hips >= 0.50 (the P 800 sequence must stay up as well). No fit, or a missed probe
-check: the attempt fails at step A and step B does not run.
+Check before the grid (method.step_A_check_first), knobs off on the step A model: (i) upright through the whole
+sequence at P 400, 800 and 1200, at 7.4 V and at 7.1 V; (ii) at 7.4 V the loaded P 400 out-step fractions of the fit
+joints are 0.75 to 1.15; the 7.1 V numbers are printed beside. If (i) or (ii) fails, step A's grid and step B do not run.
+
+Step A (method.step_A_fit). Grid 3 x 6 x 2 = 36 settings at 7.1 V, each replayed loaded at P 400, 800, 1200 and lifted at
+P 400, 200. Fit joints: both hip_pitch, right_knee, left_ankle; right_ankle and left_knee are reported only. FITS (out-
+steps): loaded P 400 right knee <= 0.20, left ankle <= 0.30, hips <= 0.35; loaded P 1200 each fit joint >= 0.80; lifted
+P 400 hips >= 0.80, right knee >= 0.70, left ankle >= 0.80; head (neck_pitch and head_pitch, the joints head_p15 moves)
+>= 0.60 standing at P 400, the gain of the robot's 73 to 106 % record; upright through the loaded P 400 and P 1200
+sequences. Choice: the fitting setting with the smallest sum, over the fit out-steps above, of |fraction - robot range
+midpoint| (P 400 knee 0, left ankle 0.075, hips 0.135, head 0.895; P 1200 0.995; lifted hips 0.98, right knee 0.875,
+left ankle 0.97); ties by grid order. Probe checks for the chosen setting, not used in the choice: loaded P 800 hips >=
+0.45 and left ankle <= 0.50, lifted P 200 hips >= 0.50 (the P 800 sequence upright as well). No fit: the attempt fails at
+step A and step B does not run. A fit whose probe check misses fails the stage; step B still runs and is reported.
 
 Step B (method.step_B_held_out). b2y_score's episode and counts (flight_eval.episode, manifests/flightpack-none.json,
 --volt 7.6 = CURRENT-STATE.json servo_rail_v, walk case: stand mode to 0.3 s, zero command to 2.0 s, command 2.0 to 17.0
 s, zero command to 20.0 s; stand case: the same with vx 0), KP_RL reset to the robot's 200 before every episode and
-asserted after it, no --kp-rl, 60 episodes per cell, seeds 7000 to 7059 (walk61 walking also 7100 to 7159), every cell
+asserted after it, no --kp-rl, 60 episodes per cell, seeds 8000 to 8059 (walk61 walking also 8100 to 8159; attempt 2,
+method.attempt_2_rule), every cell
 with the chosen setting ("fitted") and with both knobs at 1 and hardness off ("control"). Window falls: fell_at <= 6.0 s
 (walk) or 12.0 s (stand), b0_yardstick WINDOW; falls inside the walk command: 2.0 <= fell_at < 17.0. Lines (1) to (7)
 of pass.threshold on the fitted cells; the controls, ft3, speed, quartiles, the two left-out joints and walk61's joint
@@ -94,6 +100,15 @@ B2Y_REF = HERE / "out/b2y_score/walk61_s5000__gain400.json"
 
 KP_ROBOT = y.KP_ROBOT
 VOLT_A = 7.1
+VOLT_CHECK = (7.4, 7.1)  # method.step_A_check_first: (ii) at the first, both printed
+UPRIGHT_DEG = 8.0
+FRAC_TICKS = 15  # 0.3 s at 50 Hz, method.step_fraction
+HIST_REASON = "B2I step A replays the 2026-10-15 probe on the build it was taken on"
+NEUTRAL_8A1F = {"right_hip_yaw": 0.0, "right_hip_roll": 0.0873, "right_hip_pitch": 0.4579, "right_knee": 0.0049,
+                "right_ankle": -0.4530, "left_hip_yaw": 0.0, "left_hip_roll": -0.0873, "left_hip_pitch": -0.4579,
+                "left_knee": -0.0049, "left_ankle": 0.4530, "neck_pitch": 0.3491, "head_pitch": 0.3491,
+                "head_yaw": 0.0, "head_roll": 0.0}  # git show 8a1f1434:microduck-sim/guide/firmware/pi/stand_pose.py NEUTRAL_POSE
+ATTEMPT = 2
 LIFT_M = 0.10
 FALL_DEG = 30.0
 MIN_JOINT_STEP = 0.02
@@ -125,15 +140,15 @@ A_CHUNK = 12  # settings per step A chunk (60 replays)
 POL = {"walk61": OVERLAY / "models", "s2r6_4": HERE / "ckpt/s2r6_4", "t2b": HERE / "ckpt/ref_t2b", "t1": HERE / "ckpt/ref_t1",
        "ft3": OVERLAY / "models-ft3-it999"}
 # label: (policy, case, neck pitch or None, vx or None, seed0, in the lines)
-CELLS = {"s2r6_4_stand": ("s2r6_4", "stand", None, None, 7000, True),
-         "deployed_stand": ("walk61", "stand", None, None, 7000, True),
-         "walk61_s7000": ("walk61", "walk", None, 0.25, 7000, True),
-         "walk61_s7100": ("walk61", "walk", None, 0.25, 7100, True),
-         "t2b_head": ("t2b", "walk", None, 0.25, 7000, True),
-         "t2b_neck": ("t2b", "walk", -0.4, 0.25, 7000, True),
-         "t1_neck_vx010": ("t1", "walk", -0.4, 0.10, 7000, True),
-         "t1_head": ("t1", "walk", None, 0.25, 7000, True),
-         "ft3_head": ("ft3", "walk", None, 0.25, 7000, False)}
+CELLS = {"s2r6_4_stand": ("s2r6_4", "stand", None, None, 8000, True),
+         "deployed_stand": ("walk61", "stand", None, None, 8000, True),
+         "walk61_s8000": ("walk61", "walk", None, 0.25, 8000, True),
+         "walk61_s8100": ("walk61", "walk", None, 0.25, 8100, True),
+         "t2b_head": ("t2b", "walk", None, 0.25, 8000, True),
+         "t2b_neck": ("t2b", "walk", -0.4, 0.25, 8000, True),
+         "t1_neck_vx010": ("t1", "walk", -0.4, 0.10, 8000, True),
+         "t1_head": ("t1", "walk", None, 0.25, 8000, True),
+         "ft3_head": ("ft3", "walk", None, 0.25, 8000, False)}
 CONDS = ("fitted", "control")
 SEEDS = 60
 WINDOW = {"walk": 6.0, "stand": 12.0}  # b0_yardstick.WINDOW
@@ -144,7 +159,14 @@ CHUNK_CELLS = 4
 WAIT_H = 6
 WALL_H = 4.0
 RULE_QUOTES = {  # verbatim pieces of the B2I block; every one must be found or nothing runs
-    ("method", "step_A_check_first"): ["the replay with both knobs at 1 must give loaded P 400 fractions of 0.75 to 1.15 on the leg joints"],
+    ("method", "step_A_check_first"): ["(i) the robot stays upright through the whole sequence at P 400, 800 and 1200 (trunk tilt "
+                                       "from its start under 8 deg", "at 7.4 V and at 7.1 V",
+                                       "(ii) at 7.4 V", "the loaded P 400 out-step fractions of the fit joints are 0.75 to 1.15"],
+    ("method", "step_A_model"): ["cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json with its own asbuilt-mass-manifest.json",
+                                 "commit 8a1f1434 stand_pose.py: NEUTRAL with neck_pitch 0.3491", "Step B is unchanged: the current as-built model"],
+    ("method", "step_fraction"): ["(encoder mean over the last 0.3 s of the hold minus encoder mean over the last 0.3 s before the step) "
+                                  "divided by the goal step", "Bands apply to these out-steps; the return steps are reported"],
+    ("method", "attempt_2_rule"): ["8000 to 8059 and 8100 to 8159"],
     ("method", "step_A_fit"): ["7.1 V", "Grid: --bam-friction-scale 1, 2, 3 x --bam-load-friction-scale 1, 2, 3, 4, 6, 8 x "
                                "--stiction-hard off, 10 (36 settings, deterministic)", "the right ankle", "the left knee",
                                "loaded P 400 right knee at most 0.20, left ankle at most 0.30, hips at most 0.35",
@@ -217,8 +239,8 @@ def assert_contract(s, need_open):
     att = s.get("attempts", [])
     if len(att) > bu["max_attempts"]:
         bad.append(f"{len(att)} attempts, more than {bu['max_attempts']}")
-    if len(att) > 1:
-        bad.append("this script runs attempt 1 (seeds 7000/7100); attempt 2 uses 8000/8100 by method.attempt_2_rule")
+    if need_open and len(att) != ATTEMPT:
+        bad.append(f"this script runs attempt {ATTEMPT} (seeds 8000/8100, method.attempt_2_rule); {len(att)} attempts written")
     if need_open:
         if s.get("status") != "running" or not att or att[-1].get("verdict") != "running":
             bad.append(f"no open attempt (status {s.get('status')}, attempts {len(att)})")
@@ -298,7 +320,7 @@ def set_knobs(k):
 def replay(job):
     """(setting name, replay name, result): the 2026-10-15 sequence in simulation, cmu stance_switch.run_sim with the
     stand gain, 7.1 V, the knobs and (lifted) the trunk held in the air"""
-    kn, rname, k = job
+    kn, rname, k, volt = job
     import math
     import mujoco
     import numpy as np
@@ -312,7 +334,10 @@ def replay(job):
     set_knobs(k)
     spec = ss.load_poses(str(POSES), STAND)
     plan = ss.schedule(spec)
-    m, d, c, names, bam = b.ev.load(ss.current_cfg(b, kp=kp, voltage=VOLT_A))
+    assert all(abs(spec["poses"]["STAND"][n] - v) < 1e-9 for n, v in NEUTRAL_8A1F.items()), "STAND is not 8a1f1434 NEUTRAL_POSE"
+    cfg = b.cfg(0.09, model="asbuilt", kp=kp, voltage=volt)  # the 2026-10-18 run_sim call: the 2026-10-15 build (historical)
+    assert cfg["mass_manifest"].endswith("asbuilt-20261015/asbuilt-mass-manifest.json"), cfg["mass_manifest"]
+    m, d, c, names, bam = b.ev.load(cfg)
     applied = dict(KNOBS["applied"])
     pose = {n: plan[0][2][n] for n in names}
     Rt = b.feet_flat_rot(m, d, names, pose)
@@ -337,9 +362,10 @@ def replay(job):
     qa = m.jnt_qposadr[ji]
     c.q_target = np.array([pose[n] for n in names])
     sub = round(ss.PERIOD / m.opt.timestep)
+    trunk = m.body("trunk_base").id
+    tilt_pre = math.degrees(math.acos(min(1.0, d.xmat[trunk][8])))
     for _ in range(int(1.0 / ss.PERIOD) * sub):  # settle on the first pose
         step()
-    trunk = m.body("trunk_base").id
     rows, tilt, trace, first = [], 0.0, [], {}
     prev = c.q_target.copy()
     tilt0 = math.degrees(math.acos(min(1.0, d.xmat[trunk][8])))
@@ -358,14 +384,17 @@ def replay(job):
     min_floor = None
     if lifted:  # the feet must stay off the floor for the whole hold
         min_floor = float(np.vstack(b.sole_points(m, d))[:, 2].min())
-    return kn, rname, dict(kp=kp, lifted=lifted, volt=VOLT_A, knobs=dict(k), bam_terms=applied, fell=tilt > FALL_DEG,
-                           max_tilt_deg=round(tilt, 2), tilt_start_deg=round(tilt0, 2), tilt_at_pose_starts=trace,
+    upright = (tilt0 - tilt_pre) < UPRIGHT_DEG and (tilt - tilt0) < UPRIGHT_DEG
+    return kn, rname, dict(kp=kp, lifted=lifted, volt=volt, model="asbuilt-20261015", historical_model=HIST_REASON,
+                           knobs=dict(k), bam_terms=applied, fell=not upright, fell_30deg=tilt > FALL_DEG, upright=upright,
+                           max_tilt_deg=round(tilt, 2), tilt_before_settle_deg=round(tilt_pre, 2),
+                           max_tilt_gain_deg=round(tilt - tilt0, 2), tilt_start_deg=round(tilt0, 2), tilt_at_pose_starts=trace,
                            first_tilt_gain_5_10_30_deg=first, sole_min_z_end=min_floor, steps=fractions(rows))
 
 
 def fractions(rows):
-    """per joint, the fraction of each goal step reached, stance_switch.rise_time's levels (mean of the 5 rows before
-    the switch; median of the last quarter of the hold)"""
+    """per joint, method.step_fraction for each switch: (encoder mean over the last 0.3 s of the hold - encoder mean over
+    the last 0.3 s before the step) / goal step; out = a step from STAND to a pose (the bands), back = reported"""
     import numpy as np
     cuts = [i for i in range(1, len(rows)) if rows[i]["pose"] != rows[i - 1]["pose"]]
     out = {}
@@ -376,14 +405,15 @@ def fractions(rows):
             if abs(stp) < MIN_JOINT_STEP:
                 continue
             x = np.array([r["q"][n] for r in rows])
-            x0 = float(np.mean(x[max(0, i0 - PRE_ROWS):i0]))
-            x1 = float(np.median(x[i0 + 3 * (i1 - i0) // 4:i1]))
-            out.setdefault(n, []).append(dict(switch=f"{frm}->{to}", step=round(stp, 4), frac=round((x1 - x0) / stp, 4)))
+            x0 = float(np.mean(x[max(0, i0 - FRAC_TICKS):i0]))
+            x1 = float(np.mean(x[i1 - FRAC_TICKS:i1]))
+            out.setdefault(n, []).append(dict(switch=f"{frm}->{to}", out=frm == "STAND", step=round(stp, 4),
+                                              frac=round((x1 - x0) / stp, 4)))
     return out
 
 
-def fracs(res, joints):
-    return [s["frac"] for j in joints for s in res["steps"].get(j, [])]
+def fracs(res, joints, out=True):
+    return [s_["frac"] for j in joints for s_ in res["steps"].get(j, []) if s_["out"] == out]
 
 
 def holds(v, op, bound):
@@ -409,16 +439,47 @@ def judge_setting(rs):
         probes.append(dict(replay=rname, joints=list(joints), rule=f"{op} {bound}", values=v, met=met))
     p800_up = not rs["loaded800"]["fell"]
     pok &= p800_up
-    reported = {r: {j: fracs(rs[r], (j,)) for j in LEFT_OUT + ("left_knee", "right_knee") + HEAD} for r in REPLAYS}
+    reported = {r: dict(out={j: fracs(rs[r], (j,)) for j in LEFT_OUT + ("left_knee", "right_knee") + HEAD},
+                        back={j: fracs(rs[r], (j,), out=False) for j in LEG_STEPPING + HEAD},
+                        upright=rs[r]["upright"], max_tilt_gain_deg=rs[r]["max_tilt_gain_deg"]) for r in REPLAYS}
     return dict(fits=ok, distance=round(dist, 4), rules=rules, stays_up=up, probe_checks=probes, loaded800_stays_up=p800_up,
                 probe_checks_met=pok, reported=reported)
 
 
-def check_first(rs400):
-    v = {j: fracs(rs400, (j,)) for j in LEG_STEPPING}
+CHECK_REPLAYS = [(rn, v) for v in VOLT_CHECK for rn in ("loaded400", "loaded800", "loaded1200")]
+
+
+def check_first(res):
+    """method.step_A_check_first from the six knobs-off replays {(replay, volt): result}"""
+    up = {f"{rn}@{v}V": dict(upright=res[(rn, v)]["upright"], tilt_gain=res[(rn, v)]["max_tilt_gain_deg"],
+                             settle_gain=round(res[(rn, v)]["tilt_start_deg"] - res[(rn, v)]["tilt_before_settle_deg"], 2),
+                             pose_starts=res[(rn, v)]["tilt_at_pose_starts"]) for rn, v in CHECK_REPLAYS}
+    ok_i = all(x["upright"] for x in up.values())
     lo, hi = CHECK_FIRST
-    ok = all(v[j] and all(lo <= x <= hi for x in v[j]) for j in LEG_STEPPING)
-    return ok, v
+    fr = {f"{v}V": {j: fracs(res[("loaded400", v)], (j,)) for j in LEG_STEPPING + HEAD} for v in VOLT_CHECK}
+    back = {f"{v}V": {j: fracs(res[("loaded400", v)], (j,), out=False) for j in LEG_STEPPING} for v in VOLT_CHECK}
+    v0 = f"{VOLT_CHECK[0]}V"
+    ok_ii = all(fr[v0][j] and all(lo <= x <= hi for x in fr[v0][j]) for j in FIT_JOINTS)
+    return dict(met=ok_i and ok_ii, i_upright=dict(met=ok_i, replays=up),
+                ii_fractions=dict(met=ok_ii, rule=f"fit joints, loaded P 400 out-steps at {VOLT_CHECK[0]} V within {CHECK_FIRST}",
+                                  out=fr, back=back))
+
+
+def run_check_first():
+    from concurrent.futures import ProcessPoolExecutor
+    f = OUT / "A_check_first.json"
+    jobs = [(kname(OFF), rn, OFF, v) for rn, v in CHECK_REPLAYS]
+    with ProcessPoolExecutor(min(WORKERS, len(jobs))) as ex:
+        got = {(rn, v): r for (_, rn, r), (_, _, _, v) in zip(ex.map(replay, jobs), jobs)}
+    cf = check_first(got)
+    OUT.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps(dict(poses_sha256_16=sha16(POSES), check=cf,
+                                 replays={f"{rn}@{v}V": r for (rn, v), r in got.items()}), indent=1, default=str))
+    hb(f"CHECK FIRST {'met' if cf['met'] else 'FAILED'}: upright {cf['i_upright']['met']} "
+       + " ".join(f"{k} {x['tilt_gain']}" for k, x in cf['i_upright']['replays'].items())
+       + f"; fractions at {VOLT_CHECK[0]} V {cf['ii_fractions']['met']} "
+       + " ".join(f"{j} {cf['ii_fractions']['out'][f'{VOLT_CHECK[0]}V'][j]}" for j in FIT_JOINTS))
+    return cf
 
 
 def a_chunks():
@@ -431,16 +492,25 @@ def run_a(k):
     ch = a_chunks()
     assert 1 <= k <= len(ch), f"step A chunk {k} of {len(ch)}"
     OUT.mkdir(parents=True, exist_ok=True)
+    if k == 1:
+        cf = run_check_first()
+        if not cf["met"]:
+            hb("step A grid not run: the check before the grid failed (method.step_A_check_first)")
+            return
+    elif not json.loads((OUT / "A_check_first.json").read_text())["check"]["met"]:
+        hb(f"step A chunk {k} not run: the check before the grid failed")
+        return
     jobs = []
     for kk in ch[k - 1]:
         f = OUT / f"A_{kname(kk)}.json"
         try:
             old = json.loads(f.read_text())
-            if old["knobs"] == kk and set(old["replays"]) == set(REPLAYS) and old["poses_sha256_16"] == sha16(POSES):
+            if old["knobs"] == kk and set(old["replays"]) == set(REPLAYS) and old["poses_sha256_16"] == sha16(POSES) \
+                    and all(r.get("model") == "asbuilt-20261015" for r in old["replays"].values()):
                 continue
         except (OSError, ValueError, KeyError):
             pass
-        jobs += [(kname(kk), r, kk) for r in REPLAYS]
+        jobs += [(kname(kk), r, kk, VOLT_A) for r in REPLAYS]
     hb(f"START step A chunk {k}/{len(ch)} pid {os.getpid()}: {len(jobs)} replays, {WORKERS} workers")
     got, t0 = {}, time.time()
     with ProcessPoolExecutor(WORKERS) as ex:
@@ -458,38 +528,45 @@ def run_a(k):
 
 def fit():
     """fit.json from the 36 setting files: the check first, the fitting settings, the choice, its probe checks"""
+    cff = OUT / "A_check_first.json"
+    cf = json.loads(cff.read_text())["check"] if cff.is_file() else None
     res = {}
     for kk in GRID:
         f = OUT / f"A_{kname(kk)}.json"
         if f.is_file():
             res[kname(kk)] = json.loads(f.read_text())
     missing = [kname(kk) for kk in GRID if kname(kk) not in res]
-    out = dict(stage=STAGE, written=now(), grid=[kname(kk) for kk in GRID], missing=missing, volt=VOLT_A, lift_m=LIFT_M,
+    out = dict(stage=STAGE, attempt=ATTEMPT, written=now(), grid=[kname(kk) for kk in GRID], missing=missing, volt=VOLT_A, lift_m=LIFT_M,
+               model="asbuilt-20261015 (static_gap.cfg(0.09, model='asbuilt')), historical: " + HIST_REASON, upright_deg=UPRIGHT_DEG,
                poses=str(POSES.name), poses_sha256_16=sha16(POSES), fit_joints=FIT_JOINTS, left_out=LEFT_OUT,
-               fraction="(median encoder over the last quarter of the 1.5 s hold - mean of the 5 rows before the switch) / goal "
-                        "step, for each switch and joint whose goal steps >= 0.02 rad; every step is a sample",
-               robot_logs="e1_real_kp{400,800,1200}.jsonl and e2_lifted_kp{400,200}.jsonl are not on disk; robot side = the "
-                          "contract block's recorded ranges")
+               fraction="method.step_fraction: (encoder mean over the last 0.3 s of the hold - encoder mean over the last 0.3 s "
+                        "before the step) / goal step; bands on out-steps (STAND to pose), return steps reported",
+               robot_logs="the 2026-10-15 robot logs are gone; robot side = the contract block's recorded ranges",
+               check_first=cf)
+    if cf is None:
+        out["verdict"] = "INCOMPLETE"
+        FITF.write_text(json.dumps(out, indent=1, default=str))
+        return out
+    if not cf["met"]:
+        out["verdict"] = "CHECK_FIRST_FAILED"
+        FITF.write_text(json.dumps(out, indent=1, default=str))
+        return out
     if missing:
         out["verdict"] = "INCOMPLETE"
         FITF.write_text(json.dumps(out, indent=1, default=str))
         return out
-    ok, v = check_first(res[kname(OFF)]["replays"]["loaded400"])
-    out["check_first"] = dict(rule=f"knobs off, loaded P 400, leg joints within {CHECK_FIRST}", values=v, met=ok)
     table = {kn: dict(fits=r["judged"]["fits"], distance=r["judged"]["distance"], probe_checks_met=r["judged"]["probe_checks_met"],
                       p400={j: fracs(r["replays"]["loaded400"], (j,)) for j in FIT_JOINTS + HEAD},
                       p1200={j: fracs(r["replays"]["loaded1200"], (j,)) for j in FIT_JOINTS},
                       lifted400={j: fracs(r["replays"]["lifted400"], (j,)) for j in FIT_JOINTS},
-                      fell={rn: r["replays"][rn]["fell"] for rn in REPLAYS},
+                      upright={rn: r["replays"][rn]["upright"] for rn in REPLAYS},
                       missed=[f"{x['replay']} {','.join(x['joints'])} {x['rule']}" for x in r["judged"]["rules"] if not x["met"]]
-                      + [f"{rn} fell" for rn, u in r["judged"]["stays_up"].items() if not u])
+                      + [f"{rn} not upright" for rn, u in r["judged"]["stays_up"].items() if not u])
              for kn, r in res.items()}
     out["table"] = table
     fitting = [kn for kn in out["grid"] if table[kn]["fits"]]
     out["fitting"] = fitting
-    if not ok:
-        out["verdict"] = "CHECK_FIRST_FAILED"
-    elif not fitting:
+    if not fitting:
         out["verdict"] = "NO_FIT"
     else:
         best = min(fitting, key=lambda kn: (table[kn]["distance"], out["grid"].index(kn)))
@@ -655,7 +732,7 @@ def verdict():
     out = dict(stage=STAGE, written=now(), step_A=dict(verdict=f.get("verdict"), chosen=(f.get("chosen") or {}).get("name"),
                                                       fitting=f.get("fitting"), check_first=f.get("check_first")))
     if f.get("verdict") not in ("FIT", "PROBE_CHECK_MISSED"):
-        out["stage_verdict"] = dict(verdict="INCOMPLETE" if f.get("verdict") == "INCOMPLETE" else "FAIL",
+        out["stage_verdict"] = dict(verdict={"INCOMPLETE": "INCOMPLETE", "CHECK_FIRST_FAILED": "INVALID"}.get(f.get("verdict"), "FAIL"),
                                     at="step A", why=f.get("verdict"))
         SUMMARY.write_text(json.dumps(out, indent=1, default=str))
         return out
@@ -673,11 +750,11 @@ def verdict():
         return out
     S = lambda lb, c="fitted": summ[(lb, c)]["summary"]  # noqa: E731
     med = lambda lb, c="fitted": S(lb, c)["walk_window_jumps_per_10s"]["median"]  # noqa: E731
-    w120 = [e["win_per10"] for lb in ("walk61_s7000", "walk61_s7100") for e in summ[(lb, "fitted")]["episodes"] if e["win_per10"] is not None]
+    w120 = [e["win_per10"] for lb in ("walk61_s8000", "walk61_s8100") for e in summ[(lb, "fitted")]["episodes"] if e["win_per10"] is not None]
     Wf = round(statistics.median(w120), 2) if w120 else None
     ge = lambda a, b: a is not None and b is not None and a >= b  # noqa: E731
     le = lambda a, b: a is not None and b is not None and a <= b  # noqa: E731
-    m5 = [med("walk61_s7000"), med("walk61_s7100")]
+    m5 = [med("walk61_s8000"), med("walk61_s8100")]
     gap = round(abs(m5[0] - m5[1]), 2) if None not in m5 else None
     lines = {
         "1": dict(text="s2r6_4 standing at least 31 window falls of 60 and median jumps at least 50 per 10 s",
@@ -688,10 +765,10 @@ def verdict():
                   met=S("deployed_stand")["falls_in_window"] <= 6 and le(med("deployed_stand"), 2)),
         "3": dict(text="walk61 walking, each seed set at most 6 window falls and at most 9 falls inside the walk command of 60, "
                        "Wf between 10 and 40, the two medians less than 0.5 x Wf apart",
-                  window_falls=[S(lb)["falls_in_window"] for lb in ("walk61_s7000", "walk61_s7100")],
-                  in_command=[S(lb)["falls_in_walk_command"] for lb in ("walk61_s7000", "walk61_s7100")],
+                  window_falls=[S(lb)["falls_in_window"] for lb in ("walk61_s8000", "walk61_s8100")],
+                  in_command=[S(lb)["falls_in_walk_command"] for lb in ("walk61_s8000", "walk61_s8100")],
                   Wf=Wf, medians=m5, gap=gap, gap_limit=None if Wf is None else round(0.5 * Wf, 2),
-                  met=all(S(lb)["falls_in_window"] <= 6 and S(lb)["falls_in_walk_command"] <= 9 for lb in ("walk61_s7000", "walk61_s7100"))
+                  met=all(S(lb)["falls_in_window"] <= 6 and S(lb)["falls_in_walk_command"] <= 9 for lb in ("walk61_s8000", "walk61_s8100"))
                   and Wf is not None and 10 <= Wf <= 40 and gap is not None and gap < 0.5 * Wf),
         "4": dict(text="t2b default head at most 9 falls inside the walk command and median at most 1.5 x Wf",
                   in_command=S("t2b_head")["falls_in_walk_command"], median=med("t2b_head"),
@@ -720,7 +797,7 @@ def verdict():
                                whole_falls=S(lb, c)["falls_whole_episode"],
                                whole_episode_median=S(lb, c)["whole_episode_jumps_per_10s"]["median"],
                                speed=S(lb, c)["speed_mean_upright"]) for c in CONDS} for lb in CELLS},
-        walk61_amp_lag={f"{lb}__{c}": S(lb, c).get("amp_lag_leg") for lb in ("walk61_s7000", "walk61_s7100") for c in CONDS},
+        walk61_amp_lag={f"{lb}__{c}": S(lb, c).get("amp_lag_leg") for lb in ("walk61_s8000", "walk61_s8100") for c in CONDS},
         left_out_joints=(f.get("chosen") or {}).get("judged", {}).get("reported"),
         probe_checks=(f.get("chosen") or {}).get("judged", {}).get("probe_checks"))
     SUMMARY.write_text(json.dumps(out, indent=1, default=str))
@@ -800,8 +877,8 @@ def drive():
 def check():
     """HANDOVER.md 0.2. (a) walk61 gain400 seeds 5000-5002 through the wrapped load with every knob at its default
     reproduce train/out/b2y_score/walk61_s5000__gain400.json episode for episode; (a2) the wrapper at S 2, F 10 equals
-    --bam-friction-scale 2 --stiction-hard 10 on seed 5000; (b) the replay with both knobs at 1 gives loaded P 400
-    fractions of 0.75 to 1.15 on the leg joints."""
+    --bam-friction-scale 2 --stiction-hard 10 on seed 5000; (b) method.step_A_check_first on the 2026-10-15 model
+    (written to A_check_first.json, which the chain recomputes)."""
     rep, ok = [], True
     ref = {e["seed"]: e for e in json.loads(B2Y_REF.read_text())["episodes"]}
     fields = ("fell_at", "fall_dir", "max_tilt", "speed", "action_jumps", "win_jumps", "win_per10", "whole_per10")
@@ -818,19 +895,15 @@ def check():
     ok &= same
     rep.append(f"(a2) seed 5000 KP 200: wrapper S2 F10 " + ", ".join(f"{f} {ew[f]}" for f in fields) + " | flags "
                + ", ".join(f"{f} {ef[f]}" for f in fields) + f" | equal {same}")
-    _, _, r = replay((kname(OFF), "loaded400", OFF))
-    okb, v = check_first(r)
-    rep.append(f"(b) knobs off, loaded P 400 at {VOLT_A} V: fell {r['fell']} tilt {r['max_tilt_deg']}; "
-               + "; ".join(f"{j} {v[j]}" for j in LEG_STEPPING) + f"; head {fracs(r, HEAD)}; all leg steps in {CHECK_FIRST}: {okb}")
-    rep.append(f"    BAM terms of the actuator (off): {r['bam_terms']}")
-    rep.append(f"    loaded P 400 (off): tilt at start {r['tilt_start_deg']} deg, at each pose start {r['tilt_at_pose_starts']}, "
-               f"first tilt gain of 5/10/30 deg {r['first_tilt_gain_5_10_30_deg']}")
-    _, _, r12 = replay((kname(OFF), "loaded1200", OFF))
-    rep.append(f"    loaded P 1200 (off), not a check: fell {r12['fell']} tilt {r12['max_tilt_deg']}, at pose starts "
-               f"{r12['tilt_at_pose_starts']}; " + "; ".join(f"{j} {fracs(r12, (j,))}" for j in LEG_STEPPING))
-    _, _, rl = replay((kname(OFF), "lifted400", OFF))
-    rep.append(f"    lifted P 400 (off), not a check: sole min z at the end {rl['sole_min_z_end']}; "
-               + "; ".join(f"{j} {fracs(rl, (j,))}" for j in LEG_STEPPING))
+    cf = run_check_first()
+    okb = cf["met"]
+    for k_, x in cf["i_upright"]["replays"].items():
+        rep.append(f"(b i) {k_} knobs off: upright {x['upright']}, settle tilt gain {x['settle_gain']} deg, sequence tilt gain "
+                   f"{x['tilt_gain']} deg; tilt at pose starts {x['pose_starts']}")
+    for v in VOLT_CHECK:
+        rep.append(f"(b ii) {v} V loaded P 400 out-steps: " + "; ".join(f"{j} {cf['ii_fractions']['out'][f'{v}V'][j]}" for j in LEG_STEPPING + HEAD)
+                   + " | back: " + "; ".join(f"{j} {cf['ii_fractions']['back'][f'{v}V'][j]}" for j in LEG_STEPPING))
+    rep.append(f"(b) upright {cf['i_upright']['met']}; fit joints at {VOLT_CHECK[0]} V within {CHECK_FIRST}: {cf['ii_fractions']['met']}")
     for x in rep:
         print("[check]", x, flush=True)
     print("[check]", "(a) PASS" if ok else "(a) FAIL", "| (b) PASS" if okb else "| (b) FAIL", flush=True)
