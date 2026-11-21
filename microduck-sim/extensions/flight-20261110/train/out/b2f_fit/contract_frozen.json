@@ -1,0 +1,117 @@
+{
+ "source": "TRAIN-CONTRACT.json",
+ "sha256_16": "b7d902b2b6ef7ea2",
+ "frozen": "2026-11-21T09:36:46",
+ "stage": {
+  "id": "B2F",
+  "kind": "yardstick",
+  "status": "running",
+  "sheet_zh": {
+   "title": "B2F \u8c03\u4eff\u771f\u8235\u673a\u7684\u6469\u64e6\uff0c\u76f4\u5230\u590d\u73b0 10 \u6708 15 \u65e5\u7684\u771f\u673a\u5c0f\u4fee\u6b63\u6d4b\u8bd5",
+   "does": "\u4e0d\u8bad\u7ec3\uff0c\u4e0d\u78b0\u771f\u673a\u3002\u5728\u4eff\u771f\u91cc\u7528 10 \u6708 15 \u65e5\u90a3\u7248\u914d\u91cd\u7684\u6a21\u578b\u91cd\u653e\u5f53\u665a\u7684\u6d4b\u8bd5\uff08\u9e2d\u5b50\u7ad9\u7740\uff0c\u7ed9\u5355\u4e2a\u5173\u8282\u4e00\u4e2a 2 \u5230 3 \u5ea6\u7684\u5c0f\u4fee\u6b63\uff09\uff0c\u8c03\u8235\u673a\u6469\u64e6\u76f4\u5230\u8bfb\u6570\u843d\u8fdb\u771f\u673a\u7684\u8303\u56f4\uff1a\u5e26\u4f53\u91cd\u65f6\u63a8\u4e0d\u52a8\uff0c\u62ac\u8d77\u6765\u80fd\u52a8\uff0c\u529b\u5ea6\u8c03\u9ad8\u80fd\u52a8\u3002\u5148\u8bd5\u201c\u628a\u73b0\u6709\u6469\u64e6\u6a21\u578b\u5404\u9879\u653e\u5927\u6216\u7f29\u5c0f\u201d\uff0c\u4e0d\u884c\u518d\u52a0\u4e00\u9879\u201c\u5173\u8282\u4e0a\u538b\u7684\u91cd\u91cf\u8d8a\u5927\u8d8a\u6da9\u201d\u7684\u6469\u64e6\u3002\u6bcf\u6b21\u91cd\u653e\u53ea\u8981\u51e0\u79d2\uff0c\u53ef\u4ee5\u53cd\u590d\u770b\u3001\u53cd\u590d\u8c03\u3002",
+   "does_not": "\u4e0d\u8003\u4efb\u4f55\u6a21\u578b\uff0c\u4e0d\u4ea7\u751f\u201c\u8d70\u5f97\u7a33\u4e0d\u7a33\u201d\u7684\u7ed3\u8bba\uff1b\u8c03\u51fa\u6765\u7684\u53c2\u6570\u8981\u8fc7\u4e0b\u4e00\u6b65\uff08B2H\uff09\u7684\u4e03\u6761\u771f\u673a\u4e8b\u5b9e\u624d\u7b97\u6570\u3002\u4e0d\u6539\u4efb\u4f55\u8bad\u7ec3\u73af\u5883\u548c\u5df2\u6709\u6210\u7ee9\u3002",
+   "pass": "\u6709\u4e00\u7ec4\u53c2\u6570\u8ba9\u91cd\u653e\u8bfb\u6570\u5168\u90e8\u843d\u8fdb\u771f\u673a\u8303\u56f4\uff08\u53f3\u811a\u8e1d\u548c\u5de6\u819d\u5f53\u65f6\u81ea\u5df1\u5361\u6ede\uff0c\u4e0d\u53c2\u4e0e\uff09\u3002",
+   "kill": "\u5728\u65f6\u95f4\u9884\u7b97\u5185\u4e24\u7c7b\u6469\u64e6\u90fd\u8c03\u4e0d\u51fa\u6765\uff1a\u7ed3\u8bba\u662f\u8fd9\u4efd 10 \u6708\u7684\u8bb0\u5f55\u4e0d\u591f\u7528\uff0c\u4e0b\u4e00\u6b65\u8bf7\u4f60\u6279\u4e00\u6b21\u673a\u5668\u4eba\u65c1\u7684\u77ed\u6d4b\u8bd5\u3002",
+   "budget": "0 \u7f8e\u5143\uff0c0 Kaggle \u5c0f\u65f6\uff0cMac mini \u6700\u591a 3 \u5c0f\u65f6\uff0c\u6700\u591a 2 \u6b21\uff08\u4e00\u6b21\u662f\u4e00\u6574\u6bb5\u8c03\u53c2\uff09\u3002"
+  },
+  "question": "Is there a servo friction setting, in one of two declared families, with which the simulated replay of the 2026-10-15 probe on that day's build meets every robot band of that probe: loaded P 400 (the joint does not follow), loaded P 1200 (it follows), lifted P 400 (it follows), and the P 800 and lifted P 200 checks?",
+  "why": "B2I's route review: the simulated friction depends on load in the wrong way (free at the loaded hip and ankle, sticky when lifted), and a fit is iterative work that does not belong under an exam's attempt counter.",
+  "mature_route": "Actuator identification on one's own hardware before randomising around it: Duclusaud et al., 'Extended Friction Models for the Physics Simulation of Servo Actuators', arXiv 2410.08650 (the BAM model this project uses, with upstream bench parameters for the XL330, never fitted on this robot's loaded legs); train/CHATTER-LITERATURE.md item 5. Tools on record: brain_sim_check.py --bam-friction-scale and --stiction-hard. Added: load-dependent Coulomb friction, friction torque proportional to the force carried through the joint, the standard form for gear and bushing friction under radial load.",
+  "changes_vs_previous": [
+   "the runtime simulation's servo friction, inside train/b2f_fit.py's wrapper only; no file of microduck_rl, no training environment, no deployed model"
+  ],
+  "depends_on": [
+   "B0"
+  ],
+  "method": {
+   "model_and_pose": "Step A (the check, the grid, the probe checks, loaded and lifted) runs on the model of the robot the probes were taken on: the 2026-10-15 bench-box build, config cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json with its own asbuilt-mass-manifest.json (brain_sim_check's --model asbuilt with no manifest override; state the historical-model reason 'B2I step A replays the 2026-10-15 probe on the build it was taken on'). The base pose is the STAND pose of that time (commit 8a1f1434 stand_pose.py: NEUTRAL with neck_pitch 0.3491), with stance_poses_small.json over it. Step B is unchanged: the current as-built model, as in b2y_score. Reason: the first attempt replayed the probe on the current battery-backpack model, which cannot stand open loop in that pose (toppled before the first step); the servo's friction is a property of the servo and carries over, the mass it was probed under does not.",
+   "step_fraction": "The 2026-10-15 robot logs are gone (session scratchpad, searched 2026-11-21) and the script of that date computes lags, not fractions, so the robot's recorded ranges are the only reference and the fraction is defined here: for a step from STAND to a pose, (encoder mean over the last 0.3 s of the hold minus encoder mean over the last 0.3 s before the step) divided by the goal step, on the joint that steps. Bands apply to these out-steps; the return steps are reported.",
+   "replay_is_valid_when": "Knobs off, 7.4 V: the robot stays upright at P 400, 800 and 1200 (tilt from start under 8 deg) and the loaded P 400 out-steps repeat B2I attempt 2 (hips 1.08 and 1.10, knees 0.25 and 0.23, ankles 1.12 and 1.14, each within 0.02). This is a check that the tool is the same, not a claim about the robot.",
+   "families": "Scales, named exactly (b2i_score's friction_knobs multiplies all terms together and is not this): sb multiplies friction_base and friction_stribeck; sl multiplies every parameter of bam/params/xl330/m6.json whose name starts with load_friction_ (the two quad terms included). F0: sb from 0.1 to 3, sl from 1 to 16, --stiction-hard off or 10. F1: F0 plus, on each leg joint, an added friction torque N x (c_slide + c_stick x S), where S is BAM's own Stribeck factor for that joint's velocity (1 at rest, falling to 0 as it moves) and N is the load carried across the joint, in one of two variants: F1f, the magnitude of the force its child body passes to its parent; F1m, the magnitude of the moment passed across the joint about the axes perpendicular to the joint axis. c_stick at least c_slide at least 0; the upper end of each coefficient is the value that gives the left ankle of the step A model, standing in STAND at P 400 and 7.1 V, an added friction of 0.10 N m. A sticking part above the sliding part is required by the robot record itself: a step torque that does not move the joint at P 400 moves it 92 to 107 % at P 1200, three times the torque, which no single Coulomb level allows (hips: at least 0.0277 N m to hold, at most 0.0256 N m to follow; the record calls it stick-slip).",
+   "search": "Free inside the families: coarse grid first, then refinement around the best cells; every replay is logged with its setting and per-joint fractions. Conditions and bands are B2I's, word for word: loaded P 400 right knee at most 0.20, left ankle at most 0.30, hips at most 0.35 (robot 0, 0 to 0.15, 0.08 to 0.19); loaded P 1200 each at least 0.80 (robot 0.92 to 1.07); lifted P 400 hips at least 0.80, right knee at least 0.70, left ankle at least 0.80 (robot 0.96 to 1.00, 0.83 to 0.92, 0.97); head at least 0.60 standing (robot 0.73 to 1.06); the robot stays up through the standing sequences. Fit at 7.1 V; lifted replays on the same model. Probe checks, also required: loaded P 800 hips at least 0.45 (robot 0.65 to 0.92) and left ankle at most 0.50 (robot ankles 0 to 0.26); lifted P 200 hips at least 0.50 (robot 0.69 to 0.81). Knees at P 800 (robot 0.06 to 0.61) and at lifted P 200 (0.40 to 0.86) are reported only.",
+   "choice": "If a member of F0 meets every band it is preferred over F1 (fewer terms); between F1f and F1m, the one whose best member is closer to the midpoints. Inside a family, the setting with the smallest summed distance to the robot's range midpoints. The chosen setting, its family and the full table are written to train/out/b2f_fit/chosen.json and frozen: B2H reads that file and nothing in B2F reads B2H.",
+   "left_out_joints": "right ankle and left knee: reported, not fitted (mechanical binds of their own on that build)",
+   "sources": "robot numbers: memory microduck-walk-history-sim-vs-robot.md (E1, register dump, E2 of 2026-10-15; the probes predate the 2026-10-19 cable replug) and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019; robot walks and counts: B2Y reference_table; sequence: guide/firmware/mac/stance_switch.py; friction model: bam/model.py and bam/params/xl330/m6.json",
+   "implementation": "BAM rewrites dof_frictionloss on every physics substep (bam/mujoco.py MujocoController.update; 8 substeps per control step), so the added term goes in there: an importable module train/b2f_friction.py that wraps MujocoController.update in the worker and, after the original call on every substep, adds the term to each leg dof. N comes from d.cfrc_int of the child body (moment in the first three components, force in the last three), as left by the previous substep; the module asserts it is nonzero on the standing robot (call mujoco.mj_rnePostConstraint if the model's sensors do not fill it) and that the step A config loads a scene that fills it. With every coefficient at 0 and sb = sl = 1 the module must reproduce the validity numbers exactly. microduck_rl stays read only.",
+   "first_look": "First, at most 15 minutes, information for the search and not a gate: (1) print for the standing and the lifted robot each leg joint's motor torque, carried force, carried perpendicular moment and BAM friction torque; (2) with the knobs off, add a constant friction of 0.01 to 0.10 N m in 8 steps to hips and left ankle and replay P 400 and P 1200, to see whether the simulation's own dynamics open a hold-and-follow window the way they do at the knee (right knee, knobs off: 0.16 at P 400, 1.02 at P 1200).",
+   "attempt_is": "One attempt is one detached run of `b2f_fit.py chain` (first look, F0, F1f, F1m, refinement, choice), at most 90 wall minutes; two attempts, 3 wall hours in all. Both attempts, if a second is needed, end before B2H's attempt opens. B2F closes when chosen.json is frozen and is not reopened after B2H has run: a refit after the exam is a new stage with its own review."
+  },
+  "pass": {
+   "metric": "per-joint out-step fractions of the simulated probe replay against the robot's recorded ranges",
+   "threshold": "One frozen setting meets every band of method.search with the robot upright (tilt under 8 deg) through the standing sequences: loaded P 400 right knee at most 0.20, left ankle at most 0.30, hips at most 0.35; loaded P 1200 each fit joint at least 0.80; lifted P 400 hips at least 0.80, right knee at least 0.70, left ankle at least 0.80; head at least 0.60; and the probe checks: loaded P 800 hips at least 0.45 and left ankle at most 0.50, lifted P 200 hips at least 0.50.",
+   "measured_by": "train/b2f_fit.py on the Mac mini under train/mini_lock.sh, zero cloud cost; results under train/out/b2f_fit/",
+   "what_a_pass_means": "A candidate servo for B2H, nothing more. It validates no policy and no walking number."
+  },
+  "kill": {
+   "condition": "after 2 attempts (3 wall hours) no member of F0, F1f or F1m meets every band",
+   "then": "the 2026-10-15 record does not identify the servo: reported with the best table and which bands conflict. B2H does not run. The next sheet is a designed leg probe on the current robot with logs kept, Shawn's to approve; gain400 stays the stand-in for falls meanwhile."
+  },
+  "budget": {
+   "usd": 0,
+   "gpu_hours": 0,
+   "wall_hours": 3,
+   "max_attempts": 2
+  },
+  "approval": {
+   "by": "Shawn",
+   "date": "2026-11-20",
+   "words": "\u5982\u679c\u4f60\u89c9\u5f97\u8fd9\u8f6e\u5df2\u7ecf\u6bd4\u8f83\u5b8c\u5584\u4e86\uff0c\u90a3\u4f60\u5c31\u8d1f\u8d23\u540e\u7eed\u63a8\u8fdb\u5de5\u4f5c\u3002",
+   "source": "session 1ebe7a36, his third message on 2026-11-20, written before B2 failed. Read by the designer as covering simulation evaluation that costs no cloud quota and touches no robot, as recorded for B1 and B2Y; B2's route review first said each of its three steps would be a sheet for his approval, and carries a scope note since 2026-11-21 08:44. Shawn was told in chat on 2026-11-21 that this step runs on the Mac mini and what it does; nothing it finds changes a training environment or a pass line without a later sheet he approves."
+  },
+  "attempt_1_draft": {
+   "hypothesis": "The robot's stiction follows the load carried across the joint and breaks away: sticking friction well above sliding friction. BAM's load term follows torque about the joint axis and cannot give it at hip and ankle: F0 has no member that meets the loaded hip and ankle bands together with the lifted bands; F1 has one.",
+   "prediction": "F0 fits: about 10 %. A member of F1f or F1m meets every band and both probe checks: about 35 %; F1m more likely than F1f (the force variant needs about 15 mm of lever per newton, inference). If nothing fits, the likeliest conflict is the P 800 pair (hips must already follow at least 0.45 while the left ankle still holds at most 0.50) or the simulated joint failing to travel after breakaway at P 1200.",
+   "command": "python3 train/b2f_fit.py chain (validity check, F0 grid, F1 grid, refinement, chosen.json; detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2f_fit_heartbeat.txt); then status, then pull",
+   "launch_match": [
+    "b2f_fit\\.(sh|py)\\b"
+   ]
+  },
+  "attempts": [
+   {
+    "n": 1,
+    "hypothesis": "The robot's stiction follows the load carried across the joint and breaks away: sticking friction well above sliding friction. BAM's load term follows torque about the joint axis and cannot give it at hip and ankle: F0 has no member that meets the loaded hip and ankle bands together with the lifted bands; F1 has one.",
+    "prediction": "F0 fits: about 10 %. A member of F1f or F1m meets every band and both probe checks: about 35 %; F1m more likely than F1f (the force variant needs about 15 mm of lever per newton, inference). If nothing fits, the likeliest conflict is the P 800 pair (hips must already follow at least 0.45 while the left ankle still holds at most 0.50) or the simulated joint failing to travel after breakaway at P 1200.",
+    "command": "python3 train/b2f_fit.py chain (validity check, F0 grid, F1 grid, refinement, chosen.json; detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2f_fit_heartbeat.txt); then status, then pull",
+    "launch_match": [
+     "b2f_fit\\.(sh|py)\\b"
+    ],
+    "started": "2026-11-21T09:36:15-05:00",
+    "verdict": "running",
+    "run_by": "Opus 5.5 executing session under HANDOVER.md section 0 (09:30)"
+   }
+  ],
+  "route_reviews": [],
+  "history": [
+   "2026-11-21 09:18 (Fable): written from B2I's route review. Fresh-context review before the attempt opens.",
+   "2026-11-21 09:25 (Fable): amended before any attempt after the fresh-context review (8 findings, all accepted): the added friction is applied inside BAM's per-substep update, has a sticking part, comes in a force and a moment variant; scales named term by term; a first look before the grids; the stage closes at the freeze.",
+   "2026-11-21 09:36 (Opus): attempt 1 opened from attempt_1_draft; scripts train/b2f_friction.py, train/b2f_fit.py, train/b2f_fit.sh written (replay = b2i_score.replay unchanged)."
+  ],
+  "as_reviewed_0918": {
+   "families": "F0: BAM's own terms, base friction (friction_base, friction_stribeck) times sb, load friction (the load_friction_* terms) times sl; sb from 0.1 to 3, sl from 1 to 16; --stiction-hard off or 10. F1: F0 plus a friction torque on each leg joint equal to c times the magnitude of the force its child body passes to its parent (the weight carried through the joint), updated every control step; c from 0 up to the value that gives the standing ankle 0.10 N m. The script prints, for the standing and the lifted robot, each leg joint's motor torque, carried force and friction torque, so the families can be read.",
+   "attempt_1_draft": {
+    "hypothesis": "The robot's stiction follows the load carried across the joint and breaks away: sticking friction well above sliding friction. BAM's load term follows torque about the joint axis and cannot give it at hip and ankle: F0 has no member that meets the loaded hip and ankle bands together with the lifted bands; F1 has one.",
+    "prediction": "F0 fits: about 10 %. A member of F1f or F1m meets every band and both probe checks: about 35 %; F1m more likely than F1f (the force variant needs about 15 mm of lever per newton, inference). If nothing fits, the likeliest conflict is the P 800 pair (hips must already follow at least 0.45 while the left ankle still holds at most 0.50) or the simulated joint failing to travel after breakaway at P 1200.",
+    "command": "python3 train/b2f_fit.py chain (validity check, F0 grid, F1 grid, refinement, chosen.json; detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2f_fit_heartbeat.txt); then status, then pull",
+    "launch_match": [
+     "b2f_fit\\.(sh|py)\\b"
+    ]
+   }
+  },
+  "pre_launch_review": {
+   "when": "2026-11-21 09:25",
+   "by": "fresh-context reviewer (Opus), read-only",
+   "verdict": "amend first",
+   "findings_and_dispositions": [
+    "1 the added term would be overwritten by BAM on every substep: ACCEPTED, method.implementation",
+    "2 a single Coulomb level cannot hold at P 400 and follow at P 1200 (arithmetic per joint); the record describes breakaway: ACCEPTED, F1 has a sticking part on BAM's Stribeck factor, and a first look for the window",
+    "3 sb and sl not named term by term: ACCEPTED, named, quad terms in sl",
+    "4 exam results could reach the fit through B2F's second attempt: ACCEPTED, B2F closes at the freeze, B2H has one attempt, a refit is a new stage",
+    "5 B2H's scorer cannot apply F1: ACCEPTED, it imports the friction module on every substep",
+    "6 carried-weight friction is moved both ways by pack and thrust: ACCEPTED, stated in what_a_pass_means",
+    "7 the coefficient bound and 'session' undefined: ACCEPTED, defined",
+    "8 inference on BAM's terms supported by the code; bands match the record: no change. Caveat kept: the lifted numbers in B2I's review are from attempt 1 on the current model",
+    "added by the designer while working these in: the force variant alone would need a coefficient of about 15 mm, large for bushing friction under the robot's weight (inference), so a moment variant F1m is declared beside it"
+   ]
+  }
+ }
+}

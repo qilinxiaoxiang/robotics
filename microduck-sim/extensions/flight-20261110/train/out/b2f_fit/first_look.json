@@ -1,0 +1,611 @@
+{
+ "note": "information for the search, not a gate (method.first_look)",
+ "volt": 7.1,
+ "kp": 400,
+ "window": "mean over the last 0.3 s of the 1 s settle in STAND, knobs off",
+ "columns": {
+  "motor": "qfrc_actuator (N m)",
+  "force": "|force| child to parent (N)",
+  "moment": "|moment perpendicular to the axis at the anchor| (N m)",
+  "axis_moment": "moment along the axis at the anchor (N m); should match qfrc_sum",
+  "qfrc_sum": "qfrc_actuator + qfrc_passive + qfrc_constraint (N m)",
+  "frictionloss": "BAM frictionloss (N m)",
+  "S": "BAM Stribeck factor"
+ },
+ "standing": {
+  "left_hip_yaw": {
+   "motor": 6e-05,
+   "force": 2.90293,
+   "moment": 0.02316,
+   "axis_moment": 0.00119,
+   "qfrc_sum": -0.00095,
+   "frictionloss": 0.0095,
+   "S": 1.0
+  },
+  "left_hip_roll": {
+   "motor": -0.0105,
+   "force": 3.18288,
+   "moment": 0.06988,
+   "axis_moment": -0.0161,
+   "qfrc_sum": 0.03445,
+   "frictionloss": 0.0131,
+   "S": 1.0
+  },
+  "left_hip_pitch": {
+   "motor": -0.0058,
+   "force": 3.25584,
+   "moment": 0.06353,
+   "axis_moment": -0.01012,
+   "qfrc_sum": 0.01237,
+   "frictionloss": 0.01146,
+   "S": 1.0
+  },
+  "left_knee": {
+   "motor": -0.04669,
+   "force": 3.80305,
+   "moment": 0.02832,
+   "axis_moment": -0.06841,
+   "qfrc_sum": 0.0102,
+   "frictionloss": 0.02569,
+   "S": 1.0
+  },
+  "left_ankle": {
+   "motor": -0.00845,
+   "force": 4.04054,
+   "moment": 0.11007,
+   "axis_moment": -0.00403,
+   "qfrc_sum": -0.00184,
+   "frictionloss": 0.01239,
+   "S": 1.0
+  },
+  "right_hip_yaw": {
+   "motor": -6e-05,
+   "force": 2.37145,
+   "moment": 0.02725,
+   "axis_moment": -0.00145,
+   "qfrc_sum": 0.00091,
+   "frictionloss": 0.01,
+   "S": 1.0
+  },
+  "right_hip_roll": {
+   "motor": 0.01332,
+   "force": 2.64787,
+   "moment": 0.05356,
+   "axis_moment": 0.0268,
+   "qfrc_sum": -0.0347,
+   "frictionloss": 0.01368,
+   "S": 1.0
+  },
+  "right_hip_pitch": {
+   "motor": 0.0058,
+   "force": 2.72078,
+   "moment": 0.03964,
+   "axis_moment": 0.00363,
+   "qfrc_sum": -0.01238,
+   "frictionloss": 0.01147,
+   "S": 1.0
+  },
+  "right_knee": {
+   "motor": 0.04601,
+   "force": 3.25753,
+   "moment": 0.01023,
+   "axis_moment": 0.06245,
+   "qfrc_sum": -0.01024,
+   "frictionloss": 0.02545,
+   "S": 1.0
+  },
+  "right_ankle": {
+   "motor": 0.0075,
+   "force": 3.5053,
+   "moment": 0.07883,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.00182,
+   "frictionloss": 0.01195,
+   "S": 1.0
+  }
+ },
+ "lifted": {
+  "left_hip_yaw": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": -0.0,
+   "qfrc_sum": -0.0,
+   "frictionloss": 0.00945,
+   "S": 1.0
+  },
+  "left_hip_roll": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.0,
+   "frictionloss": 0.0122,
+   "S": 1.0
+  },
+  "left_hip_pitch": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.0,
+   "frictionloss": 0.0104,
+   "S": 1.0
+  },
+  "left_knee": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.0,
+   "frictionloss": 0.01025,
+   "S": 1.0
+  },
+  "left_ankle": {
+   "motor": -0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": -0.0,
+   "qfrc_sum": -0.0,
+   "frictionloss": 0.00959,
+   "S": 1.0
+  },
+  "right_hip_yaw": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.0,
+   "frictionloss": 0.00945,
+   "S": 1.0
+  },
+  "right_hip_roll": {
+   "motor": -0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": -0.0,
+   "qfrc_sum": -0.0,
+   "frictionloss": 0.01219,
+   "S": 1.0
+  },
+  "right_hip_pitch": {
+   "motor": -0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": -0.0,
+   "qfrc_sum": -0.0,
+   "frictionloss": 0.0104,
+   "S": 1.0
+  },
+  "right_knee": {
+   "motor": -0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": -0.0,
+   "qfrc_sum": -0.0,
+   "frictionloss": 0.01025,
+   "S": 1.0
+  },
+  "right_ankle": {
+   "motor": 0.0,
+   "force": 0.0,
+   "moment": 0.0,
+   "axis_moment": 0.0,
+   "qfrc_sum": 0.0,
+   "frictionloss": 0.00959,
+   "S": 1.0
+  }
+ },
+ "c_max": {
+  "F1f": 0.02474915806689844,
+  "F1m": 0.9085411942888449
+ },
+ "c_max_rule": "0.10 N m / N of the left ankle standing in STAND at P 400, 7.1 V (method.families)",
+ "constant_friction": {
+  "joints": [
+   "left_hip_pitch",
+   "right_hip_pitch",
+   "left_ankle"
+  ],
+  "steps_nm": [
+   0.01,
+   0.0229,
+   0.0357,
+   0.0486,
+   0.0614,
+   0.0743,
+   0.0871,
+   0.1
+  ],
+  "results": {
+   "0.01": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.9932
+      ],
+      "right_hip_pitch": [
+       0.9916
+      ],
+      "right_knee": [
+       0.3517
+      ],
+      "left_ankle": [
+       0.3185
+      ],
+      "right_ankle": [
+       0.4649
+      ],
+      "left_knee": [
+       0.3695
+      ]
+     },
+     "upright": false
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       1.0273
+      ],
+      "right_hip_pitch": [
+       1.016
+      ],
+      "right_knee": [
+       1.0359
+      ],
+      "left_ankle": [
+       1.0887
+      ],
+      "right_ankle": [
+       1.0403
+      ],
+      "left_knee": [
+       1.08
+      ]
+     },
+     "upright": true
+    }
+   },
+   "0.0229": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.0605
+      ],
+      "right_hip_pitch": [
+       0.0484
+      ],
+      "right_knee": [
+       0.0323
+      ],
+      "left_ankle": [
+       0.031
+      ],
+      "right_ankle": [
+       0.0954
+      ],
+      "left_knee": [
+       0.0314
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       1.0198
+      ],
+      "right_hip_pitch": [
+       0.9503
+      ],
+      "right_knee": [
+       1.5369
+      ],
+      "left_ankle": [
+       1.0696
+      ],
+      "right_ankle": [
+       1.1184
+      ],
+      "left_knee": [
+       1.5652
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.0357": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.0359
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0266
+      ],
+      "left_ankle": [
+       0.0333
+      ],
+      "right_ankle": [
+       0.1153
+      ],
+      "left_knee": [
+       0.0259
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.8072
+      ],
+      "right_hip_pitch": [
+       0.8934
+      ],
+      "right_knee": [
+       1.6085
+      ],
+      "left_ankle": [
+       1.0074
+      ],
+      "right_ankle": [
+       1.1309
+      ],
+      "left_knee": [
+       1.6556
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.0486": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.036
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0267
+      ],
+      "left_ankle": [
+       0.0332
+      ],
+      "right_ankle": [
+       0.1139
+      ],
+      "left_knee": [
+       0.0259
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.6117
+      ],
+      "right_hip_pitch": [
+       0.7442
+      ],
+      "right_knee": [
+       1.6028
+      ],
+      "left_ankle": [
+       0.8258
+      ],
+      "right_ankle": [
+       1.1117
+      ],
+      "left_knee": [
+       1.6561
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.0614": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.0357
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0266
+      ],
+      "left_ankle": [
+       0.0331
+      ],
+      "right_ankle": [
+       0.1085
+      ],
+      "left_knee": [
+       0.0277
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.4385
+      ],
+      "right_hip_pitch": [
+       0.5198
+      ],
+      "right_knee": [
+       1.627
+      ],
+      "left_ankle": [
+       0.7121
+      ],
+      "right_ankle": [
+       1.1033
+      ],
+      "left_knee": [
+       1.7132
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.0743": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.036
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0269
+      ],
+      "left_ankle": [
+       0.0329
+      ],
+      "right_ankle": [
+       0.1147
+      ],
+      "left_knee": [
+       0.0262
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.273
+      ],
+      "right_hip_pitch": [
+       0.3192
+      ],
+      "right_knee": [
+       1.64
+      ],
+      "left_ankle": [
+       0.5585
+      ],
+      "right_ankle": [
+       0.9714
+      ],
+      "left_knee": [
+       1.7266
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.0871": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.036
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0268
+      ],
+      "left_ankle": [
+       0.0329
+      ],
+      "right_ankle": [
+       0.1147
+      ],
+      "left_knee": [
+       0.0262
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.1271
+      ],
+      "right_hip_pitch": [
+       0.1792
+      ],
+      "right_knee": [
+       1.6807
+      ],
+      "left_ankle": [
+       0.3333
+      ],
+      "right_ankle": [
+       0.8357
+      ],
+      "left_knee": [
+       1.6875
+      ]
+     },
+     "upright": false
+    }
+   },
+   "0.1": {
+    "loaded400": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.036
+      ],
+      "right_hip_pitch": [
+       0.0336
+      ],
+      "right_knee": [
+       0.0268
+      ],
+      "left_ankle": [
+       0.0329
+      ],
+      "right_ankle": [
+       0.1147
+      ],
+      "left_knee": [
+       0.0261
+      ]
+     },
+     "upright": true
+    },
+    "loaded1200": {
+     "fractions": {
+      "left_hip_pitch": [
+       0.1002
+      ],
+      "right_hip_pitch": [
+       0.1134
+      ],
+      "right_knee": [
+       1.6194
+      ],
+      "left_ankle": [
+       0.1505
+      ],
+      "right_ankle": [
+       0.7486
+      ],
+      "left_knee": [
+       1.5977
+      ]
+     },
+     "upright": false
+    }
+   }
+  },
+  "hold_at_400_and_follow_at_1200": [
+   0.0229,
+   0.0357
+  ]
+ }
+}

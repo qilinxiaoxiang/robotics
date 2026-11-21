@@ -2781,3 +2781,19 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
 - Copy route: deploy_policy.py gates on the no-pack model and replaces only walk61, so the set is copied by hand as on 2026-11-19 (rsync --checksum to a7z:~/policies/b2d-250-pack/, MANIFEST.json, sha256 readback, ~/duck-policy), `status` before and after, `rollback --restart` to restore. This needs Shawn's approval of the sheet.
 - t2b's recipe (walk61 start, behaviour-cloning anchor to walk61's actions, beta 2.0) lives only on branch cmu/grasp; last night's b2c and b2d started from fq2 with no anchor and a different reward and randomisation set. Basis of sub-task 3 in SESSION-TASKS.md.
 - Execution of B2R moves to the session "飞行扩展推进计划" at Shawn's direction (one sub-task per fresh session).
+
+## 2026-11-21 09:36 to 10:59 B2F attempt 1: fail, no friction setting meets every band (Opus 5.5)
+
+- Scripts: train/b2f_friction.py (sb on friction_base and friction_stribeck, sl on every load_friction_* term, hardness;
+  F1 term N x (c_slide + c_stick x S) added to each leg dof after BAM's own update on every substep, N from cfrc_int),
+  train/b2f_fit.py and train/b2f_fit.sh; replay = b2i_score.replay unchanged. Mac mini under mini_lock, 0 USD, 82.8 min.
+- Validity met: module at zero equals B2I attempt 2 on all 13 replays; knobs off at 7.4 V upright at P 400/800/1200.
+- First look: standing left ankle 4.04 N and 0.110 N m (bounds F1f 0.0247, F1m 0.909). Lifted replay: every leg joint
+  carries 0.000 N, because the replay resets the trunk after each step and the robot is in free fall inside it (legs
+  weightless). Constant 0.023 to 0.036 N m on hips and left ankle: hold at P 400, follow at P 1200, but P 1200 topples.
+- 790 members, 2525 replays. F0 and F1f: no member meets the core bands (F0 best misses P 400 right knee 0.62 and hips
+  0.35/0.36; F1f best misses P 400 hips 0.67/0.64). F1m: 59 members meet every core band; all miss the P 800 checks
+  (sequence topples, tilt 90 deg; left ankle 0.52 to 0.87 against <= 0.50). best.json's F1m entry is ranked first only
+  because its probes were never run (ranking fault). No chosen.json.
+- Contract: attempt 1 fail, status approved, 1 of 2 attempts used, nothing running. Hand-back to 飞行扩展推进计划.
+  Evidence train/out/b2f_fit/.

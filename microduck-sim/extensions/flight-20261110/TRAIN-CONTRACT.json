@@ -1491,7 +1491,7 @@
     {
      "id": "B2F",
      "kind": "yardstick",
-     "status": "running",
+     "status": "approved",
      "sheet_zh": {
       "title": "B2F 调仿真舵机的摩擦，直到复现 10 月 15 日的真机小修正测试",
       "does": "不训练，不碰真机。在仿真里用 10 月 15 日那版配重的模型重放当晚的测试（鸭子站着，给单个关节一个 2 到 3 度的小修正），调舵机摩擦直到读数落进真机的范围：带体重时推不动，抬起来能动，力度调高能动。先试“把现有摩擦模型各项放大或缩小”，不行再加一项“关节上压的重量越大越涩”的摩擦。每次重放只要几秒，可以反复看、反复调。",
@@ -1562,15 +1562,30 @@
         "b2f_fit\\.(sh|py)\\b"
        ],
        "started": "2026-11-21T09:36:15-05:00",
-       "verdict": "running",
-       "run_by": "Opus 5.5 executing session under HANDOVER.md section 0 (09:30)"
+       "verdict": "fail",
+       "run_by": "Opus 5.5 executing session under HANDOVER.md section 0 (09:30)",
+       "finished": "2026-11-21T10:59:37-05:00",
+       "result": "First look: knobs off, standing at P 400 and 7.1 V, the left ankle carries 4.04 N and a perpendicular moment of 0.110 N m (hips 3.26 N, 0.064 N m), so the coefficient bounds are F1f 0.0247 N m per N and F1m 0.909. In the lifted replay every leg joint carries 0.000 N and 0.000 N m: b2i_score.replay resets the trunk's free joint after each physics step, so inside each step the whole robot falls freely and the legs are weightless (the robot held in the hand has hanging legs under gravity). A constant 0.023 to 0.036 N m on the hips and left ankle holds the loaded P 400 step (0.03 to 0.06) and lets P 1200 follow (0.81 to 1.07), but the P 1200 sequence then topples (right knee overshoots to 1.54 to 1.61). Search: 790 members (F0 167, F1f 303, F1m 320), 2525 replays, 82.8 wall minutes. No member meets every band. F0 best F0_sb0.1845_sl1.807_h10 misses loaded P 400 right knee (0.62, band <= 0.20) and hips (0.346 and 0.358, band <= 0.35); no F0 member meets the core bands. F1f best F1f_sb0.2911_sl1.052_hoff_cs0_ck0.007425 misses loaded P 400 hips (0.67 and 0.64); no F1f member meets the core bands. F1m: 59 members meet every core band (loaded P 400 hips 0.09 to 0.34, right knee 0.02 to 0.03, left ankle 0.04; P 1200 0.80 to 1.06; lifted P 400 0.96 to 1.00; head >= 1.05); every one of them misses two probe checks: the loaded P 800 sequence topples (tilt gain 90 to 91 deg) and the P 800 left ankle follows 0.52 to 0.87 (band <= 0.50), while P 800 hips (1.02 to 1.06, band >= 0.45) and lifted P 200 hips (0.53 to 0.77, band >= 0.50) hold. best.json's F1m entry (F1m_sb0.2042_sl1.5_hoff_cs0.02417_ck0.318, one core miss, hips 0.332 and 0.358) is ranked above these only because its probe replays were never run: a ranking fault of b2f_fit.choose, not a better member. Chosen setting: none.",
+       "evidence": "train/out/b2f_fit/best.json (no chosen.json), validity.json, first_look.json, replays.jsonl (every replay with setting and per-joint fractions), contract_frozen.json; heartbeat train/logs/b2f_fit_heartbeat.txt; scripts train/b2f_friction.py, train/b2f_fit.py, train/b2f_fit.sh. Validity met: with the module at zero the 13 replays equal B2I attempt 2 number for number; knobs off, 7.4 V, upright at P 400/800/1200 (tilt gain 0.43/2.40/4.26 deg); scene fills cfrc_int itself.",
+       "prediction_check": [
+        "F0 fits, about 10 %: held (no F0 member fits; none even meets the core bands).",
+        "A member of F1f or F1m meets every band and both probe checks, about 35 %: did not happen.",
+        "F1m more likely than F1f: held (59 F1m members meet the core bands, no F1f member does).",
+        "Likeliest conflict if nothing fits, the P 800 pair (hips follow at least 0.45 while the left ankle still holds at most 0.50): held, with more: at P 800 the hips follow 1.02 to 1.06 while the left ankle follows 0.52 to 0.87, and every such member topples in the P 800 sequence.",
+        "Failing to travel after breakaway at P 1200: did not happen for F1m (P 1200 0.80 to 1.06)."
+       ],
+       "caveats": [
+        "Lifted replays are weightless (free fall inside each physics step, trunk put back after it): the lifted bands were judged on legs that carry no load, which favours load-dependent friction (F1) in the lifted case.",
+        "b2f_fit.choose ranks a member without probe replays above members whose probes ran and missed; best.json's per-family best is therefore not the closest member for F1m. A readback script was denied by the launch guard and not run; the F1m counts above were read from replays.jsonl directly."
+       ]
       }
      ],
      "route_reviews": [],
      "history": [
       "2026-11-21 09:18 (Fable): written from B2I's route review. Fresh-context review before the attempt opens.",
       "2026-11-21 09:25 (Fable): amended before any attempt after the fresh-context review (8 findings, all accepted): the added friction is applied inside BAM's per-substep update, has a sticking part, comes in a force and a moment variant; scales named term by term; a first look before the grids; the stage closes at the freeze.",
-      "2026-11-21 09:36 (Opus): attempt 1 opened from attempt_1_draft; scripts train/b2f_friction.py, train/b2f_fit.py, train/b2f_fit.sh written (replay = b2i_score.replay unchanged)."
+      "2026-11-21 09:36 (Opus): attempt 1 opened from attempt_1_draft; scripts train/b2f_friction.py, train/b2f_fit.py, train/b2f_fit.sh written (replay = b2i_score.replay unchanged).",
+      "2026-11-21 11:01 (Opus): attempt 1 fail: no member meets every band; F1m meets the core bands 59 times and each misses the P 800 checks (topples, left ankle 0.52 to 0.87). Lifted replay found weightless. 1 of 2 attempts used; hand-back (HANDOVER 4: verdict fail; measure in doubt for the lifted variant). Second attempt and B2H are not opened."
      ],
      "as_reviewed_0918": {
       "families": "F0: BAM's own terms, base friction (friction_base, friction_stribeck) times sb, load friction (the load_friction_* terms) times sl; sb from 0.1 to 3, sl from 1 to 16; --stiction-hard off or 10. F1: F0 plus a friction torque on each leg joint equal to c times the magnitude of the force its child body passes to its parent (the weight carried through the joint), updated every control step; c from 0 up to the value that gives the standing ankle 0.10 N m. The script prints, for the standing and the lifted robot, each leg joint's motor torque, carried force and friction torque, so the families can be read.",
