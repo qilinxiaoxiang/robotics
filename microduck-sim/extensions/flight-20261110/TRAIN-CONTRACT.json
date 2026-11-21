@@ -676,7 +676,20 @@
         "cause_stated": "The reward's speed target with the pack is the commanded speed (0.25 to 0.3 m/s), 2.5 to 3 times what the robot walks without the pack. The start policy walks 0.10 m/s, so 14 x (1 - 0.4) of progress pay pulls it toward a speed the loaded robot only reaches with jerky actions; the gain robustness learned on the way is then lost again.",
         "not_isolated": "Whether the collapse after 375 would also happen with the speed pull removed (fixed learning rate 1e-4, growing action noise) is not separated by attempt 1; attempt 2's last saves answer it.",
         "decision": "Attempt 2 with one change, not the route review: the kill is not met, attempt 1 answered the gain question mostly yes, and the failure has one named cause that one run can refute.",
-        "correction_to_the_23_55_entry": "'over-fast at the commanded speed' should read 'at the commanded speed, which is 2.6 times walk61's'; the csv has speed along the command 0.2008 at iteration 999 against a warm-up base of 0.0176."
+        "correction_to_the_23_55_entry": "'over-fast at the commanded speed' should read 'at the commanded speed, which is 2.6 times walk61's'; the csv has speed along the command 0.2008 at iteration 999 against a warm-up base of 0.0176.",
+        "confirmed_by_training_records": {
+         "source": "helper digest 2026-11-21 01:05 (tfevents of both runs, flight_worker.py, style_terms.py, the velocity task config); per-second rates are per-episode sums divided by the mean episode length, approximate",
+         "findings": [
+          "Arm A's reward per second rose while its episodes halved: total 4.10 (iteration 375), 4.24 (500), 4.75 (999); inside it progress_along_cmd 4.59, 6.33, 8.26 per second. The optimiser was paid for the faster walk.",
+          "The task has no termination penalty: a fall costs only the reward not collected afterwards.",
+          "No environment schedule acted during the run: every curriculum stage ends by env step 48000 and the run starts at 48024; the only scheduled change is the actor unfreeze at iteration 125 (the check runs at a save, so 125, not 100).",
+          "Arm A's learning rate sat at the 1e-4 cap on every iteration; KL is not logged.",
+          "Saves 500 to 999 fall backward at 0.38 to 0.66 s in every gain400 cell, before the walk command starts at 2.0 s, with zero action jumps and near-identical times across seeds.",
+          "Arm B standing earns about 2.7 per second (speed tracking 2.17, turn tracking 1.34, head pose 0.71, upright 0.41) against 4.1 for arm A at 375: a quarter of the commands are zero and tracking pays 1.0 for standing under them; progress pays nothing below a 0.1 m/s command."
+         ],
+         "second_cause_candidate_not_changed_in_attempt_2": "no price on a fall. Attempt 2 changes the speed target only; if its saves still trade falls for reward, the fall price is the route review's first reward question.",
+         "digest_file": "scratchpad b2diag/DIGEST.md of session 1ebe7a36 (not kept in the repository)"
+        }
        }
       }
      ],
