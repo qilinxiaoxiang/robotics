@@ -4,7 +4,7 @@
 
 ## 0. State at handover (2026-11-20 22:00 EST)
 
-**How you take over.** Shawn switches this session's model to Opus 5.5. The watcher (session cron `3d81f024`, every 15 minutes; its prompt repeats the steps below) lives in this session and keeps firing; do not open a second session for the same job, it would leave two watchers.
+**How you take over.** Shawn handed execution to a separate Opus 5.5 session ("Microduck flight extension handover", 2026-11-20 22:10). The origin session deleted its watcher (cron `3d81f024`); the only watcher is now session cron `4bc7dcfb` in the handover session (minutes 7, 22, 37, 52; its prompt repeats the steps below). Do not start a watcher in any other session for the same job, it would leave two.
 
 **What is running.** Stage B2, attempt 1 (contract: `status` running, approval "现在开"). Kaggle kernel `shawnxiang9527/microduck-b2a-fq2-gain`, two jobs on two T4s, pushed 21:33, cap 1.7 h each, so it ends by about 23:20. Arm A (`b2a-fq2-gain`) starts from fq2 iteration 1999, arm B (`b2b-uni5-pack`) from walk61; both train delta `universal5_pack`, 1000 iterations, saves every 125. Status: from `microduck-sim/microduck_rl`, `python3 cmu/finetune/flight/kaggle_flight.py status b2a-fq2-gain`. Nothing runs on the Mac mini or on Modal.
 
