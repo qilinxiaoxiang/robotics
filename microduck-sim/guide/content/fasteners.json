@@ -5914,10 +5914,10 @@
   {
    "id": "S-shell_pack-01",
    "step": "roof-screws",
-   "spec": "M2 × 6 TAP",
+   "spec": "M2 × 10 TAP",
    "kind": "TAP",
    "diameterMm": 2.0,
-   "lengthMm": 6.0,
+   "lengthMm": 10.0,
    "headDiameterMm": 4.0,
    "headHeightMm": 1.5,
    "nut": null,
@@ -5925,28 +5925,38 @@
    "center": [
     -21.5,
     20.0,
-    40.009
+    43.6
    ],
    "axis": [
     0.0,
     0.0,
     -1.0
    ],
-   "throughPart": "shell_left",
+   "throughPart": "roof_plate",
    "throughParts": [
+    "roof_plate",
     "shell_left"
    ],
    "intoPart": "rear_pack",
-   "engagementMm": 4.14,
+   "engagementMm": 4.55,
    "verified": true,
-   "evidence": "print/v20-source/v20-source.json packScrews.shell_left (2026-10-13): head in the dia 4.4 counterbore, floor z 40.009; 1.195 mm of roof under the head; roof 0.363 mm above the V1.9 pack shoulder bar (top z 38.451, bottom z 31.6); shank 4.442 mm in the bar, engagement 4.142 mm, tip 2.409 mm above the bar bottom; pilot wall 1.68 mm front and rear. No other part within 3 mm; nearest cable dxl-n12 6.42 mm. Straight above the head the first part is head_bottom, 57.8 mm away in the final pose; open at the shells step. Re-checked 2026-10-25 for V3 by ray cast on print/world (trimesh): counterbore floor z 40.009, shell roof top next to the counterbore z 40.9, bar 38.451..31.6, nothing else in the screw column down to the pack floor; the V3 saddle floor underside over the screw is at z 41.37 (build.json roof z_under_roof_screws 41.15 + 0.5 tape), 0.14 mm below the head top: the head stands into the tape gap, not modelled in build_saddle.py (its roof_screw_* checks still seat the head on the floor top 43.45).",
-   "note": "shell_left roof to the V1.9 rear pack shoulder bar (V1.12, V2.0 shell). D-028 V3 (2026-10-25): the saddle is taped to the shell roofs and no longer sits on these screws, so they are the V2.0 shells' own M2 x 6 again, in the same holes, driven BEFORE the saddle unit goes on (its floor covers both heads; the board sits 2.95 mm above the floor). The bar has no printed pilot: drill dia 1.6 through the shell's dia 2.2 roof hole, tape flag 7.0 mm from the drill tip, until the flag touches the counterbore floor. Drive until the head touches the counterbore floor and no further: the roof stands 0.36 mm above the bar and would bend down onto it. An M2 x 10 (the V2 spec, which had 2.07 mm of saddle floor in the stack) would end 1.6 mm below the bar bottom (z 31.6).",
-   "role": "side shell to the rear pack shoulder bar; driven before the saddle unit is taped on (D-028 V3)",
+   "evidence": "Ray cast on print/world (trimesh, 2026-11-21) 1.3 mm off the screw axis: roof_plate 43.6..41.073, shell_left roof 40.009..38.711 (dia 2.2 hole; counterbore air between plate and roof), rear_pack shoulder bar 38.451..31.6; tip z 33.6: 4.85 mm of shank in the bar, tip 2.0 above the bar bottom. Saddle floor (44.1..45.7) is hit 2.5 mm off the axis only (dia 4.8 pocket). Head dia 4.0 x 1.5: top z 45.1, 2.9 under the PCB underside; build.json checks (a7z-saddle/build_saddle.py V4).",
+   "note": "V4 (2026-11-21, Shawn approved the roof plate concept): the two roof screws go through the printed roof plate (dia 2.5 holes, flat top z 43.6) and the shell roof into the pack bar, so they hold the plate down; the saddle floor is taped to the plate and its dia 4.8 pockets sit round the two heads. The bar pilot was drilled in place in an earlier build (bottom z 33.51 for the M2 x 6, 33.21 if the V2 saddle M2 x 10 was fitted); the M2 x 10 tip ends at z 33.6, above both, so nothing is drilled now. Drive until the head seats on the plate and the plate meets the roof round the hole, no further: the roof stands about 0.3 mm above the bar.",
+   "role": "roof plate and side shell to the rear pack shoulder bar; driven before the saddle unit is taped onto the plate (V4, 2026-11-21)",
    "stack": [
     {
-     "part": "shell_left",
+     "part": "roof_plate",
      "fromMm": 0.0,
-     "toMm": 1.2,
+     "toMm": 2.53,
+     "holeDiameterRangeMm": [
+      2.5,
+      2.5
+     ]
+    },
+    {
+     "part": "shell_left",
+     "fromMm": 3.59,
+     "toMm": 4.89,
      "holeDiameterRangeMm": [
       2.2,
       2.2
@@ -5954,8 +5964,8 @@
     },
     {
      "part": "rear_pack",
-     "fromMm": 1.56,
-     "toMm": 6.0,
+     "fromMm": 5.15,
+     "toMm": 10.0,
      "holeDiameterRangeMm": [
       1.6,
       1.6
@@ -5966,13 +5976,8 @@
     1.6,
     1.6
    ],
-   "pilotDrilledInPlace": {
-    "drillDiaMm": 1.6,
-    "flagFromTipMm": 7.0,
-    "bottomZ": 33.51
-   },
-   "tipMarginMm": 2.41,
-   "driverClearAtStepMm": ">57 (shell roof bare; saddle unit not yet on)",
+   "tipMarginMm": 2.0,
+   "driverClearAtStepMm": ">55 (roof plate on the bare shell roofs; saddle unit not yet on)",
    "checks": {
     "fullMeshHit": true,
     "guideMeshHit": true,
@@ -5991,52 +5996,22 @@
    "replaces": {
     "id": "S-shell_pack-01",
     "record": {
-     "id": "S-shell_pack-01",
-     "step": "saddle-mount",
-     "spec": "M2 × 10 TAP",
-     "kind": "TAP",
-     "diameterMm": 2.0,
-     "lengthMm": 10.0,
-     "headDiameterMm": 4.0,
-     "headHeightMm": 1.5,
-     "nut": null,
-     "washer": null,
+     "spec": "M2 × 6 TAP",
+     "lengthMm": 6.0,
      "center": [
       -21.5,
       20.0,
-      43.248
+      40.009
      ],
-     "axis": [
-      0.0,
-      0.0,
-      -1.0
-     ],
-     "throughPart": "saddle_body",
      "throughParts": [
-      "saddle_body",
       "shell_left"
      ],
-     "intoPart": "rear_pack",
-     "engagementMm": 4.9,
-     "verified": true,
-     "role": "roof saddle and side shell to the rear pack shoulder bar (D-022)",
-     "saddle": true,
-     "evidence": "Ray cast on the guide world STLs (print/world/saddle_body.stl, saddle_lid.stl, shell_left.stl, shell_right.stl, rear_pack.stl, sd_a7z_pcb.stl; trimesh, 2026-10-22) and print/a7z-saddle/build/build.json: head seat on the flat saddle floor seat at z 43.248 (build.json roof_screw_seat_top_z 43.25; head top z 44.85, 0.65 mm under the A7Z microSD socket at z 45.5 and 1.15 mm under the underside components at z 46.0, so the screw is driven before the board); stack saddle_body 43.248..41.173 (dia 2.2 hole), gap 1.16 mm, shell_left roof 40.009..38.713 (dia 2.2 hole), gap 0.26 mm, rear_pack shoulder bar 38.451..31.6; tip at z 33.248: 5.203 mm of shank in the bar, 4.9 mm of thread after the 0.3 mm lead-in, 1.65 mm of bar below the tip. The pilot drilled in place for the M2 × 6 reached z 33.51: drilled 0.3 mm deeper (flag 10.3 mm from the drill tip, full diameter to about z 33.21). Straight above the head at the saddle-mount step: nothing before head_bottom at 54.5 mm (the board, 2.15 mm, and the lid, 27.55 mm, are not on yet).",
-     "note": "Was M2 × 6 at step shells (through the shell_left roof only, 4.14 mm). D-022 (2026-10-22): the roof saddle sits on the shell roofs over the pack and the same two holes take an M2 × 10 down through the saddle floor seat, the shell roof and into the bar. The old M2 × 6 come out when the saddle goes on. Drive with the board out: the head sits 0.65 mm under the microSD socket.",
+     "engagementMm": 4.14,
      "stack": [
       {
-       "part": "saddle_body",
-       "fromMm": 0.0,
-       "toMm": 2.07,
-       "holeDiameterRangeMm": [
-        2.2,
-        2.2
-       ]
-      },
-      {
        "part": "shell_left",
-       "fromMm": 3.24,
-       "toMm": 4.53,
+       "fromMm": 0.0,
+       "toMm": 1.2,
        "holeDiameterRangeMm": [
         2.2,
         2.2
@@ -6044,49 +6019,27 @@
       },
       {
        "part": "rear_pack",
-       "fromMm": 4.8,
-       "toMm": 10.0,
+       "fromMm": 1.56,
+       "toMm": 6.0,
        "holeDiameterRangeMm": [
         1.6,
         1.6
        ]
       }
      ],
-     "pilotDiameterRangeMm": [
-      1.6,
-      1.6
-     ],
-     "pilotDrilledInPlace": {
-      "drillDiaMm": 1.6,
-      "flagFromTipMm": 10.3,
-      "bottomZ": 33.21
-     },
-     "tipMarginMm": 1.65,
-     "driverClearAtStepMm": ">54 (board and lid off)",
-     "checks": {
-      "fullMeshHit": true,
-      "guideMeshHit": true,
-      "seatWithin0_3mm": true,
-      "throughClearanceOk": true,
-      "pilotInTapRange": true,
-      "engagementOk": true,
-      "noBottoming": true,
-      "noIntrusion": true,
-      "noHeadClash": true
-     },
-     "guideCurrentlySays": "M2 × 10 TAP",
-     "guideSpecMatches": true,
-     "source": "print/a7z-saddle/build_saddle.py ROOF_SCREWS, build/build.json screws and checks (roof_screw_seat_top_z, gap_roof_screw_head_to_microsd_socket_mm)"
+     "tipMarginMm": 2.41,
+     "note": "shell_left roof to the V1.9 rear pack shoulder bar (V1.12, V2.0 shell). D-028 V3 (2026-10-25): the saddle is taped to the shell roofs and no longer sits on these screws, so they are the V2.0 shells' own M2 x 6 again, in the same holes, driven BEFORE the saddle unit goes on (its floor covers both heads; the board sits 2.95 mm above the floor). The bar has no printed pilot: drill dia 1.6 through the shell's dia 2.2 roof hole, tape flag 7.0 mm from the drill tip, until the flag touches the counterbore floor. Drive until the head touches the counterbore floor and no further: the roof stands 0.36 mm above the bar and would bend down onto it. An M2 x 10 (the V2 spec, which had 2.07 mm of saddle floor in the stack) would end 1.6 mm below the bar bottom (z 31.6).",
+     "evidence": "print/v20-source/v20-source.json packScrews.shell_left (2026-10-13): head in the dia 4.4 counterbore, floor z 40.009; 1.195 mm of roof under the head; roof 0.363 mm above the V1.9 pack shoulder bar (top z 38.451, bottom z 31.6); shank 4.442 mm in the bar, engagement 4.142 mm, tip 2.409 mm above the bar bottom; pilot wall 1.68 mm front and rear. No other part within 3 mm; nearest cable dxl-n12 6.42 mm. Straight above the head the first part is head_bottom, 57.8 mm away in the final pose; open at the shells step. Re-checked 2026-10-25 for V3 by ray cast on print/world (trimesh): counterbore floor z 40.009, shell roof top next to the counterbore z 40.9, bar 38.451..31.6, nothing else in the screw column down to the pack floor; the V3 saddle floor underside over the screw is at z 41.37 (build.json roof z_under_roof_screws 41.15 + 0.5 tape), 0.14 mm below the head top: the head stands into the tape gap, not modelled in build_saddle.py (its roof_screw_* checks still seat the head on the floor top 43.45)."
     }
    }
   },
   {
    "id": "S-shell_pack-02",
    "step": "roof-screws",
-   "spec": "M2 × 6 TAP",
+   "spec": "M2 × 10 TAP",
    "kind": "TAP",
    "diameterMm": 2.0,
-   "lengthMm": 6.0,
+   "lengthMm": 10.0,
    "headDiameterMm": 4.0,
    "headHeightMm": 1.5,
    "nut": null,
@@ -6094,28 +6047,38 @@
    "center": [
     -21.5,
     -20.0,
-    40.102
+    43.6
    ],
    "axis": [
     0.0,
     0.0,
     -1.0
    ],
-   "throughPart": "shell_right",
+   "throughPart": "roof_plate",
    "throughParts": [
+    "roof_plate",
     "shell_right"
    ],
    "intoPart": "rear_pack",
-   "engagementMm": 4.03,
+   "engagementMm": 4.53,
    "verified": true,
-   "evidence": "print/v20-source/v20-source.json packScrews.shell_right (2026-10-13): head in the dia 4.4 counterbore, floor z 40.102; 1.184 mm of roof under the head; roof 0.486 mm above the V1.9 pack shoulder bar (top z 38.431, bottom z 31.602); shank 4.329 mm in the bar, engagement 4.029 mm, tip 2.5 mm above the bar bottom; pilot wall 1.68 mm front and rear. No other part within 3 mm; nearest cable dxl-5-4 10.88 mm. Straight above the head the first part is head_bottom, 57.7 mm away in the final pose; open at the shells step. Re-checked 2026-10-25 for V3 by ray cast on print/world (trimesh): counterbore floor z 40.102, shell roof top next to the counterbore z 41.04, bar 38.431..31.6, nothing else in the screw column down to the pack floor; the V3 saddle floor underside over the screw is at z 41.49 (build.json roof z_under_roof_screws 41.15 + 0.5 tape), 0.11 mm below the head top: the head stands into the tape gap, not modelled in build_saddle.py (its roof_screw_* checks still seat the head on the floor top 43.45).",
-   "note": "shell_right roof to the V1.9 rear pack shoulder bar (V1.12, V2.0 shell). D-028 V3 (2026-10-25): the saddle is taped to the shell roofs and no longer sits on these screws, so they are the V2.0 shells' own M2 x 6 again, in the same holes, driven BEFORE the saddle unit goes on (its floor covers both heads; the board sits 2.95 mm above the floor). The bar has no printed pilot: drill dia 1.6 through the shell's dia 2.2 roof hole, tape flag 7.0 mm from the drill tip, until the flag touches the counterbore floor. Drive until the head touches the counterbore floor and no further: the roof stands 0.49 mm above the bar and would bend down onto it. An M2 x 10 (the V2 spec, which had 2.07 mm of saddle floor in the stack) would end 1.6 mm below the bar bottom (z 31.6).",
-   "role": "side shell to the rear pack shoulder bar; driven before the saddle unit is taped on (D-028 V3)",
+   "evidence": "Ray cast on print/world (trimesh, 2026-11-21) 1.3 mm off the screw axis: roof_plate 43.6..41.194, shell_right roof 40.102..38.815 (dia 2.2 hole; counterbore air between plate and roof), rear_pack shoulder bar 38.431..31.6; tip z 33.6: 4.83 mm of shank in the bar, tip 2.0 above the bar bottom. Saddle floor (44.1..45.7) is hit 2.5 mm off the axis only (dia 4.8 pocket). Head dia 4.0 x 1.5: top z 45.1, 2.9 under the PCB underside; build.json checks (a7z-saddle/build_saddle.py V4).",
+   "note": "V4 (2026-11-21, Shawn approved the roof plate concept): the two roof screws go through the printed roof plate (dia 2.5 holes, flat top z 43.6) and the shell roof into the pack bar, so they hold the plate down; the saddle floor is taped to the plate and its dia 4.8 pockets sit round the two heads. The bar pilot was drilled in place in an earlier build (bottom z 33.51 for the M2 x 6, 33.21 if the V2 saddle M2 x 10 was fitted); the M2 x 10 tip ends at z 33.6, above both, so nothing is drilled now. Drive until the head seats on the plate and the plate meets the roof round the hole, no further: the roof stands about 0.3 mm above the bar.",
+   "role": "roof plate and side shell to the rear pack shoulder bar; driven before the saddle unit is taped onto the plate (V4, 2026-11-21)",
    "stack": [
     {
-     "part": "shell_right",
+     "part": "roof_plate",
      "fromMm": 0.0,
-     "toMm": 1.18,
+     "toMm": 2.41,
+     "holeDiameterRangeMm": [
+      2.5,
+      2.5
+     ]
+    },
+    {
+     "part": "shell_right",
+     "fromMm": 3.5,
+     "toMm": 4.79,
      "holeDiameterRangeMm": [
       2.2,
       2.2
@@ -6123,8 +6086,8 @@
     },
     {
      "part": "rear_pack",
-     "fromMm": 1.67,
-     "toMm": 6.0,
+     "fromMm": 5.17,
+     "toMm": 10.0,
      "holeDiameterRangeMm": [
       1.6,
       1.6
@@ -6135,13 +6098,8 @@
     1.6,
     1.6
    ],
-   "pilotDrilledInPlace": {
-    "drillDiaMm": 1.6,
-    "flagFromTipMm": 7.0,
-    "bottomZ": 33.6
-   },
-   "tipMarginMm": 2.5,
-   "driverClearAtStepMm": ">57 (shell roof bare; saddle unit not yet on)",
+   "tipMarginMm": 2.0,
+   "driverClearAtStepMm": ">55 (roof plate on the bare shell roofs; saddle unit not yet on)",
    "checks": {
     "fullMeshHit": true,
     "guideMeshHit": true,
@@ -6160,52 +6118,22 @@
    "replaces": {
     "id": "S-shell_pack-02",
     "record": {
-     "id": "S-shell_pack-02",
-     "step": "saddle-mount",
-     "spec": "M2 × 10 TAP",
-     "kind": "TAP",
-     "diameterMm": 2.0,
-     "lengthMm": 10.0,
-     "headDiameterMm": 4.0,
-     "headHeightMm": 1.5,
-     "nut": null,
-     "washer": null,
+     "spec": "M2 × 6 TAP",
+     "lengthMm": 6.0,
      "center": [
       -21.5,
       -20.0,
-      43.248
+      40.102
      ],
-     "axis": [
-      0.0,
-      0.0,
-      -1.0
-     ],
-     "throughPart": "saddle_body",
      "throughParts": [
-      "saddle_body",
       "shell_right"
      ],
-     "intoPart": "rear_pack",
-     "engagementMm": 4.88,
-     "verified": true,
-     "role": "roof saddle and side shell to the rear pack shoulder bar (D-022)",
-     "saddle": true,
-     "evidence": "Ray cast on the guide world STLs (print/world/saddle_body.stl, saddle_lid.stl, shell_left.stl, shell_right.stl, rear_pack.stl, sd_a7z_pcb.stl; trimesh, 2026-10-22) and print/a7z-saddle/build/build.json: head seat on the flat saddle floor seat at z 43.248 (build.json roof_screw_seat_top_z 43.25; head top z 44.85, 0.65 mm under the A7Z microSD socket at z 45.5 and 1.15 mm under the underside components at z 46.0, so the screw is driven before the board); stack saddle_body 43.248..41.294 (dia 2.2 hole), gap 1.19 mm, shell_right roof 40.102..38.818 (dia 2.2 hole), gap 0.39 mm, rear_pack shoulder bar 38.431..31.602; tip at z 33.248: 5.183 mm of shank in the bar, 4.88 mm of thread after the 0.3 mm lead-in, 1.65 mm of bar below the tip. The pilot drilled in place for the M2 × 6 reached z 33.6: drilled 0.3 mm deeper (flag 10.3 mm from the drill tip, full diameter to about z 33.3). Straight above the head at the saddle-mount step: nothing before head_bottom at 54.5 mm (the board, 2.15 mm, and the lid, 27.55 mm, are not on yet).",
-     "note": "Was M2 × 6 at step shells (through the shell_right roof only, 4.03 mm). D-022 (2026-10-22): the roof saddle sits on the shell roofs over the pack and the same two holes take an M2 × 10 down through the saddle floor seat, the shell roof and into the bar. The old M2 × 6 come out when the saddle goes on. Drive with the board out: the head sits 0.65 mm under the microSD socket.",
+     "engagementMm": 4.03,
      "stack": [
       {
-       "part": "saddle_body",
-       "fromMm": 0.0,
-       "toMm": 1.95,
-       "holeDiameterRangeMm": [
-        2.2,
-        2.2
-       ]
-      },
-      {
        "part": "shell_right",
-       "fromMm": 3.15,
-       "toMm": 4.43,
+       "fromMm": 0.0,
+       "toMm": 1.18,
        "holeDiameterRangeMm": [
         2.2,
         2.2
@@ -6213,39 +6141,17 @@
       },
       {
        "part": "rear_pack",
-       "fromMm": 4.82,
-       "toMm": 10.0,
+       "fromMm": 1.67,
+       "toMm": 6.0,
        "holeDiameterRangeMm": [
         1.6,
         1.6
        ]
       }
      ],
-     "pilotDiameterRangeMm": [
-      1.6,
-      1.6
-     ],
-     "pilotDrilledInPlace": {
-      "drillDiaMm": 1.6,
-      "flagFromTipMm": 10.3,
-      "bottomZ": 33.3
-     },
-     "tipMarginMm": 1.65,
-     "driverClearAtStepMm": ">54 (board and lid off)",
-     "checks": {
-      "fullMeshHit": true,
-      "guideMeshHit": true,
-      "seatWithin0_3mm": true,
-      "throughClearanceOk": true,
-      "pilotInTapRange": true,
-      "engagementOk": true,
-      "noBottoming": true,
-      "noIntrusion": true,
-      "noHeadClash": true
-     },
-     "guideCurrentlySays": "M2 × 10 TAP",
-     "guideSpecMatches": true,
-     "source": "print/a7z-saddle/build_saddle.py ROOF_SCREWS, build/build.json screws and checks (roof_screw_seat_top_z, gap_roof_screw_head_to_microsd_socket_mm)"
+     "tipMarginMm": 2.5,
+     "note": "shell_right roof to the V1.9 rear pack shoulder bar (V1.12, V2.0 shell). D-028 V3 (2026-10-25): the saddle is taped to the shell roofs and no longer sits on these screws, so they are the V2.0 shells' own M2 x 6 again, in the same holes, driven BEFORE the saddle unit goes on (its floor covers both heads; the board sits 2.95 mm above the floor). The bar has no printed pilot: drill dia 1.6 through the shell's dia 2.2 roof hole, tape flag 7.0 mm from the drill tip, until the flag touches the counterbore floor. Drive until the head touches the counterbore floor and no further: the roof stands 0.49 mm above the bar and would bend down onto it. An M2 x 10 (the V2 spec, which had 2.07 mm of saddle floor in the stack) would end 1.6 mm below the bar bottom (z 31.6).",
+     "evidence": "print/v20-source/v20-source.json packScrews.shell_right (2026-10-13): head in the dia 4.4 counterbore, floor z 40.102; 1.184 mm of roof under the head; roof 0.486 mm above the V1.9 pack shoulder bar (top z 38.431, bottom z 31.602); shank 4.329 mm in the bar, engagement 4.029 mm, tip 2.5 mm above the bar bottom; pilot wall 1.68 mm front and rear. No other part within 3 mm; nearest cable dxl-5-4 10.88 mm. Straight above the head the first part is head_bottom, 57.7 mm away in the final pose; open at the shells step. Re-checked 2026-10-25 for V3 by ray cast on print/world (trimesh): counterbore floor z 40.102, shell roof top next to the counterbore z 41.04, bar 38.431..31.6, nothing else in the screw column down to the pack floor; the V3 saddle floor underside over the screw is at z 41.49 (build.json roof z_under_roof_screws 41.15 + 0.5 tape), 0.11 mm below the head top: the head stands into the tape gap, not modelled in build_saddle.py (its roof_screw_* checks still seat the head on the floor top 43.45)."
     }
    }
   },
@@ -8845,15 +8751,15 @@
   {
    "step": "roof-screws",
    "guidePrepare": {
-    "M2 × 6": 2
+    "M2 × 10": 2
    },
    "records": {
-    "M2 × 6": 2
+    "M2 × 10": 2
    },
    "status": "match",
    "guideTextMentions": [],
-   "explanation": "S-shell_pack-01/02 as M2 x 6 through the bare shell roof into the pack bar, driven before the saddle unit is taped on (D-028 V3; the saddle is no longer in the stack).",
-   "checkedOn": "2026-10-25 D-028 V3 (build_guide_data.py attach_screws must report screwProblems [])"
+   "explanation": "V4 (2026-11-21): S-shell_pack-01/02 as M2 x 10 through the printed roof plate and the shell roof into the pack bar, driven before the saddle unit is taped onto the plate.",
+   "checkedOn": "2026-11-21 V4 roof plate (build_guide_data.py attach_screws must report screwProblems [])"
   }
  ]
 }

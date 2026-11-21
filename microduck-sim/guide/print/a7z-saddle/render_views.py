@@ -30,6 +30,12 @@ def add(f, rgba, tag):
 add(WORLD / 'rear_pack.stl', (.93, .5, .1, 1), 'pack'); add(WORLD / 'openrb-board-upright.stl', (.15, .35, .2, 1), 'orb')
 add(BP / 'rear_frame-world.stl', (.12, .12, .13, 1), 'frame'); add(BP / 'rear_lid-world.stl', (.2, .2, .22, 1), 'rlid')
 add(BUILD / 'saddle_body-world.stl', (.95, .5, .1, 1), 'saddle'); add(BUILD / 'saddle_lid-world.stl', (.98, .55, .12, 1), 'lid')
+if (BUILD / 'roof_plate-world.stl').exists():   # V4 roof plate (drawn darker so it reads apart from the saddle) and its two M2 x 10 heads
+    add(BUILD / 'roof_plate-world.stl', (.75, .3, .05, 1), 'roof_plate')
+    for i, (x, y) in enumerate(B['params']['ROOF_SCREWS']):
+        top = B['params']['PLATE']['top']
+        trunk.add_geom(name=f'roof_screw{i}', type=mujoco.mjtGeom.mjGEOM_CYLINDER, pos=[x * mm, y * mm, (top + 0.75) * mm], size=[2.0 * mm, 0.75 * mm, 0],
+                       rgba=(.25, .25, .28, 1), contype=0, conaffinity=0, mass=0, group=2)
 COL = dict(a7z_pcb=(.05, .3, .12, 1), soc_a733=(.05, .05, .05, 1), ram=(.1, .1, .1, 1), pmic_area=(.1, .1, .1, 1), wifi_module_fcu760k=(.6, .6, .62, 1),
            usb_c_otg_dp=(.7, .7, .72, 1), usb_c_power=(.7, .7, .72, 1), micro_hdmi=(.7, .7, .72, 1), fan_connector=(.9, .9, .9, 1), ipex_socket=(.8, .7, .2, 1),
            microsd_card=(.1, .1, .5, 1), heatsink_6530b=(.78, .8, .82, 1), thermal_pad_6530b=(.5, .5, .55, 1), dupont_housings=(.08, .08, .08, 1),
@@ -86,7 +92,7 @@ for key, label, az, el, dist, look, hide, ha in views:
     dr = ImageDraw.Draw(img); dr.rectangle((0, 0, 600, 30), fill=(0, 0, 0)); dr.text((8, 5), label, fill=(255, 255, 255), font=font); tiles.append(np.array(img))
 img = Image.fromarray(np.hstack(tiles)); W, H = img.size
 c = B['checks']
-leg = [f"A7Z saddle V3 (D-028, floor carrier + 3M tape, cover lid): body {B['parts']['saddle_body']['volume_mm3'] / 1000:.1f} cm3, lid {B['parts']['saddle_lid']['volume_mm3'] / 1000:.1f} cm3; board underside z {PR['ZU']}, 6530B on the board, lid a cover over the heatsink only, no contact",
+leg = [f"A7Z saddle V4 (roof plate on the two roof screws, flat floor taped to it; floor carrier, cover lid): body {B['parts']['saddle_body']['volume_mm3'] / 1000:.1f} cm3, lid {B['parts']['saddle_lid']['volume_mm3'] / 1000:.1f} cm3; board underside z {PR['ZU']}, 6530B on the board, lid a cover over the heatsink only, no contact",
        f"antenna to fin block {c['antenna_to_heatsink_fin_block_mm']} mm (to the nearest boss {c['antenna_to_heatsink_boss_mm']}), roof-screw head to board {c['gap_roof_screw_head_to_board_mm']} mm, port faces {c['port_face_inside_rear_outer_face_mm']} mm inside the rear wall; zero overlap with shells, pack, rear box, head at HOME",
        'orange saddle (interim colour) | green PCB | light-grey 6530B heatsink | black Dupont housings (open strip) | light-blue antenna on the front wall | grey USB-C camera plug behind the rear wall']
 canvas = Image.new('RGB', (W, H + 24 * len(leg) + 12), (0, 0, 0)); canvas.paste(img, (0, 0)); dr = ImageDraw.Draw(canvas)

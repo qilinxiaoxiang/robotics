@@ -1,7 +1,29 @@
 {
  "params": {
   "T": 1.6,
-  "CLR": 0.5,
+  "PLATE": {
+   "top": 43.6,
+   "gap": 0.2,
+   "min_t": 1.4,
+   "x0": -38.0,
+   "x1": -17.0,
+   "x1_mid": -23.0,
+   "hy": 26.0,
+   "notch_hy": 15.5,
+   "r": 2.0
+  },
+  "SAD_BOT": 44.1,
+  "ROOF_SCREW": {
+   "spec": "M2 x 10",
+   "head_k": 2.0,
+   "plate_hole_d": 2.5,
+   "bar_top": 38.45,
+   "bar_bottom": 31.6
+  },
+  "CSI_RELIEF": {
+   "pad": 1.0
+  },
+  "ROOF_HOLE_R": 2.4,
   "ZU": 48.0,
   "X0": -45.0,
   "X1": -5.0,
@@ -18,11 +40,7 @@
   "TAPE": {
    "t": 0.5,
    "w": 8.0,
-   "edges": [
-    "left",
-    "right",
-    "rear"
-   ]
+   "where": "roof plate top, flat to flat: one strip along each side of the plate and one across its rear"
   },
   "FRONT_TOP": {
    "z": 63.0,
@@ -31,7 +49,7 @@
   "CARD_NOTCH": {
    "dx": 3.0,
    "z": [
-    44.5,
+    43.1,
     50.5
    ]
   },
@@ -241,12 +259,12 @@
   "saddle_body": {
    "watertight": true,
    "bodies": 1,
-   "volume_mm3": 13080.2,
+   "volume_mm3": 9219.4,
    "bounds": [
     [
      -45.0,
      -34.4,
-     26.39
+     44.1
     ],
     [
      -5.0,
@@ -269,6 +287,23 @@
      -19.6,
      34.4,
      68.1
+    ]
+   ]
+  },
+  "roof_plate": {
+   "watertight": true,
+   "bodies": 1,
+   "volume_mm3": 2364.5,
+   "bounds": [
+    [
+     -38.0,
+     -26.0,
+     38.93
+    ],
+    [
+     -17.0,
+     26.0,
+     43.6
     ]
    ]
   },
@@ -687,11 +722,21 @@
    40.76,
    40.84
   ],
-  "roof_screw_head_top_z": 42.44,
-  "floor_underside_over_roof_screws_z": 41.23,
-  "gap_roof_screw_head_to_board_mm": 5.56,
-  "floor_top_max_under_board_z": 44.1,
-  "gap_floor_top_to_board_mm": 3.9,
+  "roof_screw_head_top_z": 45.6,
+  "floor_underside_z": 44.1,
+  "floor_top_z": 45.7,
+  "roof_plate_top_z": 43.6,
+  "roof_plate_thinnest_mm": 1.45,
+  "roof_plate_thickest_mm": 4.55,
+  "roof_screw_m2x10_tip_z": 33.6,
+  "roof_screw_tip_above_bar_bottom_mm": 2.0,
+  "roof_screw_shank_in_bar_mm": 4.85,
+  "roof_screw_head_top_to_floor_top_mm": 0.1,
+  "csi_connector_bottom_to_roof_under_floor_opening_mm": 5.59,
+  "lowest_underside_part_outside_relief_to_floor_top_mm": 0.7,
+  "gap_roof_screw_head_to_board_mm": 2.4,
+  "floor_top_max_under_board_z": 45.7,
+  "gap_floor_top_to_board_mm": 2.3,
   "lid_screw_boss_above_heatsink_mm": 1.0,
   "lid_plate_above_heatsink_mm": 5.4,
   "dupont_top_above_lid_plate_mm": -2.4,
@@ -702,20 +747,31 @@
   "plug_bottom_over_rear_box_top43_mm": 5.85,
   "body_vs_robot_overlap_mm3": {
    "shell_left": 0.0,
+   "plate_shell_left": 0.0,
    "shell_right": 0.0,
+   "plate_shell_right": 0.0,
    "rear_pack": 0.0,
+   "plate_rear_pack": 0.0,
    "head_bottom": 0.0,
+   "plate_head_bottom": 0.0,
    "head_cap": 0.0,
+   "plate_head_cap": 0.0,
    "jaw_frame": 0.0,
+   "plate_jaw_frame": 0.0,
    "imu_board": 0.0,
+   "plate_imu_board": 0.0,
    "openrb-board-upright": 0.0,
+   "plate_openrb-board-upright": 0.0,
    "clip_torso": 0.0,
+   "plate_clip_torso": 0.0,
    "neck_pitch_ring": 0.0,
+   "plate_neck_pitch_ring": 0.0,
    "rear_frame": 0.0,
    "rear_lid": 0.0,
    "battery_backpack_frame": 0.0,
    "battery_backpack_cap": 0.0
-  }
+  },
+  "plate_body": 0.0
  },
  "screws": [
   {
@@ -796,11 +852,11 @@
   },
   {
    "id": "S-shell_pack-01",
-   "spec": "M2 x 6 TAP (the V2.0 shells' own)",
+   "spec": "M2 x 10",
    "center": [
     -21.5,
     20.0,
-    42.44
+    43.6
    ],
    "axis": [
     0,
@@ -808,18 +864,19 @@
     -1
    ],
    "through": [
+    "roof_plate",
     "shell"
    ],
    "into": "rear_pack shoulder bar",
-   "note": "driven before the saddle (with the board on it) is taped onto the roof"
+   "note": "V4: through the roof plate, head on the plate top; driven before the saddle (with the board on it) is taped onto the plate"
   },
   {
    "id": "S-shell_pack-02",
-   "spec": "M2 x 6 TAP (the V2.0 shells' own)",
+   "spec": "M2 x 10",
    "center": [
     -21.5,
     -20.0,
-    42.44
+    43.6
    ],
    "axis": [
     0,
@@ -827,10 +884,11 @@
     -1
    ],
    "through": [
+    "roof_plate",
     "shell"
    ],
    "into": "rear_pack shoulder bar",
-   "note": "driven before the saddle (with the board on it) is taped onto the roof"
+   "note": "V4: through the roof plate, head on the plate top; driven before the saddle (with the board on it) is taped onto the plate"
   },
   {
    "id": "SD-lid-01",
@@ -873,58 +931,7 @@
   "HS (6530B base height, fin block depth d 6..30, blower position and diameter): measure on the part before release",
   "lid screw bosses sit 1.0 above the estimated heatsink top 61.1"
  ],
- "thinWallAllowances": {
-  "saddle_body": [
-   {
-    "bbox": [
-     [
-      -45.1,
-      -34.5,
-      26.0
-     ],
-     [
-      -43.0,
-      34.5,
-      38.0
-     ]
-    ],
-    "minMm": 0.1,
-    "reason": "rear wall foot: vertical outer face meeting the shell roof seat that falls about 1.2 mm per mm towards the rear"
-   },
-   {
-    "bbox": [
-     [
-      -45.1,
-      30.4,
-      26.0
-     ],
-     [
-      -4.9,
-      36.5,
-      38.0
-     ]
-    ],
-    "minMm": 0.1,
-    "reason": "+y wall foot on the shell flank edge: wedge where the side wall meets the sloping roof edge"
-   },
-   {
-    "bbox": [
-     [
-      -45.1,
-      -34.5,
-      26.0
-     ],
-     [
-      -4.9,
-      -30.4,
-      38.0
-     ]
-    ],
-    "minMm": 0.1,
-    "reason": "-y wall foot on the shell flank edge: same wedge"
-   }
-  ]
- },
+ "thinWallAllowances": {},
  "roof": {
   "z_at_centre": 41.9992606528128,
   "z_min_under_floor": -1.8097279656386576,
@@ -933,5 +940,24 @@
    40.84
   ],
   "grid_step": 0.5
- }
+ },
+ "features_built": [
+  "B1-plan-walls",
+  "B2-flat-floor",
+  "B3-board-bosses",
+  "B4-roof-screw-pockets",
+  "B5-floor-cut",
+  "B6-csi-relief",
+  "B7-port-window",
+  "B8-exhaust-slots",
+  "B9-card-notch",
+  "B10-pigtail-bulge",
+  "B11-lid-screw-holes",
+  "B12-front-top-lowered",
+  "P1-roof-plate",
+  "P2-plate-screw-holes",
+  "L1-lid-plate-lip",
+  "L2-lid-screw-bosses",
+  "L3-grille"
+ ]
 }

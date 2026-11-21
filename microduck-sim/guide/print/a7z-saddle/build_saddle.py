@@ -33,34 +33,49 @@ Geometry (all numbers here, build.json repeats them):
   exhaust slots above it). The A7Z card socket is a friction (push-pull) socket, not push-push (Shawn 2026-10-25: "这个插槽不是弹簧
   插槽"): the inserted card ends 2 mm past the board edge, flush with the wall's outer face, and is pinched out with tweezers
   through the notch (2.5 mm free above the card, 2 mm below).
-- Fixing: the two V2.0 shell-to-pack roof screws (-21.5, +-20), the shells' own M2 x 6 in the shell counterbores, are driven
-  into the pack bar BEFORE the saddle goes on (an M2 x 10 would run 1.6 out of the bar now that the saddle is not in the stack);
-  they end up under the board, head top about 41.6, 0.35 above the roof; the saddle floor has dia 5 holes over them. The saddle + board unit is then fixed to the shell roof with 3M 0.5 mm foam double-sided tape under the
-  floor along the left, right and rear edges (the 0.5 floor gap is the tape); no screw, no lug, no hole in the shells.
+- Fixing (V4, 2026-11-21, Shawn "你试一试呢" on concept-plate-20261121/): a printed roof plate (x -38..-17, |y| <= 26, notch
+  x > -23, |y| < 15.5 over the roof opening) whose underside follows the roof 0.2 above it and whose top is flat at z 43.6
+  (1.45..4.55 thick; printed upside down so the roof-side face is a top surface and the flat top is on the bed). The two V2.0
+  shell-to-pack roof screws (-21.5, +-20), now M2 x 10 (4.85 in the pack bar, tip 2.0 above its bottom), go through the plate's
+  dia 2.5 holes and hold it down; their heads stand 2.0 on the plate top. The saddle floor is flat (underside z 44.1, top 45.7) and
+  is taped to the plate's flat top with 3M 0.5 mm foam tape; dia 4.8 pockets round the two heads locate it. No drape down the
+  roof shoulders (V3's taped face was the curved, tree-supported underside, and it fell off). The floor is open under the CSI
+  connector (it would pass 0.3 under it) and the microSD notch is open at the bottom. Every feature's reason: features.json.
     /tmp/microduck-cad-venv/bin/python build_saddle.py   (bounded runner)   writes build/*-world.stl and build/build.json"""
 import sys, json, math
 from pathlib import Path
 import numpy as np
 import stl_clean, trimesh, manifold3d as m3
 from scipy import ndimage
-from shapely.geometry import box as sbox
+from shapely.geometry import box as sbox, Point
 HERE = Path(__file__).resolve().parent; OUT = HERE / 'build'; OUT.mkdir(exist_ok=True)
 MS = HERE.parents[2]; WORLD = MS / 'guide/print/world'; HEAD = MS / 'guide/print/a7z-head'
 sys.path.insert(0, str(MS / 'guide/print/rear-pack')); import pack_lib as P
 
-T = 1.6; CLR = 0.5                               # CLR: floor to shell roof = the 3M 0.5 mm foam tape
+T = 1.6; CLR = 0.5                               # V3 only: floor to shell roof = the 3M 0.5 mm foam tape (V4: flat floor at SAD_BOT on the roof plate)
 X0, X1, HW, R_PLAN = -45.0, -5.0, 34.4, 3.0
 ZU = 48.0                                          # PCB underside (floor bosses top); roof-screw heads top about 44.85 under the tray (45.5)
 BOSS = dict(r=3.3, top_z=47.0, r_top=3.0, hole_r=1.1, pocket_r=2.1, pocket_top=46.5)   # floor bosses under the board holes: M2 x 6 head pocket from below (1.2 mm boss wall); r 3.0 for the top 1 mm under the board's underside parts
-TAPE = dict(t=0.5, w=8.0, edges=['left', 'right', 'rear'])      # 3M foam double-sided tape under the floor (guide text; not modelled)
+TAPE = dict(t=0.5, w=8.0, where='roof plate top, flat to flat: one strip along each side of the plate and one across its rear')   # 3M foam double-sided tape (guide text; not modelled)
+FEATURES_BUILT = ['B1-plan-walls', 'B2-flat-floor', 'B3-board-bosses', 'B4-roof-screw-pockets', 'B5-floor-cut', 'B6-csi-relief', 'B7-port-window',
+                  'B8-exhaust-slots', 'B9-card-notch', 'B10-pigtail-bulge', 'B11-lid-screw-holes', 'B12-front-top-lowered',
+                  'P1-roof-plate', 'P2-plate-screw-holes', 'L1-lid-plate-lip', 'L2-lid-screw-bosses', 'L3-grille']   # ids in features.json
 BOARD = dict(xr=-41.7, yl=32.5, z_under=ZU)      # (s, d, h) -> (xr + 30 - d, yl - s, z_under + h): header edge d 0 at the front, pin 1 (s 0) at +y
 HOLES = [(3.5, 3.5), (3.5, 26.5), (61.5, 3.5), (61.5, 26.5)]
-ROOF_SCREWS = [(-21.5, 20.0), (-21.5, -20.0)]      # V2.0 shells S-shell_pack-01/02, the shells' own M2 x 6 (counterbore in the shell roof); driven before the saddle goes on
-ROOF_HOLE_R = 2.5                                  # dia 5 hole in the saddle floor over each roof-screw head (head dia 3.8 stands 0.35 above the roof)
+ROOF_SCREWS = [(-21.5, 20.0), (-21.5, -20.0)]      # V2.0 shells S-shell_pack-01/02; V4: M2 x 10 through the roof plate into the pack bar, driven before the saddle goes on
+# V4 (Shawn 2026-11-21 "你试一试呢"): roof plate screwed down by the two roof screws, flat saddle floor taped onto its flat top.
+# The plate's underside follows the roof 0.2 above it (printed upside down, so that face is a top surface); its top is flat.
+# Height: plate top 43.6 (thinnest 1.4 over the highest roof point inside the plate), tape 0.5, floor 1.6 -> floor top 45.7, under the
+# lowest board-underside part (CSI connector bottom 46.0; a 0.6 relief in the floor top under it gives 0.9). Fit numbers: cad-practice/print_fit.py.
+PLATE = dict(top=43.6, gap=0.2, min_t=1.4, x0=-38.0, x1=-17.0, x1_mid=-23.0, hy=26.0, notch_hy=15.5, r=2.0)
+SAD_BOT = PLATE['top'] + 0.5                       # saddle floor underside: plate top + 3M 0.5 mm foam tape
+ROOF_HOLE_R = 2.4                                  # dia 4.8 pocket through the saddle floor round each roof-screw head (pan dk 4.0 / socket 3.8 / button 3.5; print_fit HEAD_SEAT 4.6 + 0.1 bed adder, rounded): it locates the saddle on the plate
+ROOF_SCREW = dict(spec='M2 x 10', head_k=2.0, plate_hole_d=2.5, bar_top=38.45, bar_bottom=31.6)   # clearance M2 vertical 2.4 + 0.1 bed adder (hole mouth on the bed when printed upside down); bar from the roof-screws step note
+CSI_RELIEF = dict(pad=1.0)                         # opening through the floor under the CSI connector (bottom z 46.0): a relief would leave a 1.0 floor (release check: walls >= 1.2); it lies outside the roof plate, where no tape goes
 CB_FLOOR = []                                      # shell counterbore floor z under each roof screw (ray cast in roof_map)
 FLOOR_CUT = dict(x0=-21.0, x1=X1, hy=16.0)         # shell roof opening x >= -20, |y| <= 15; runs out through the front wall foot (slot 32 wide, z roof..46.5): the ID12 neck servo cable and the IMU plug pass under the wall there (gate 2026-10-25); the head wires do NOT use it any more
 FRONT_TOP = dict(z=63.0, hy=28.0)                  # front wall top lowered over the header strip: head wires come over it into the housings (tops 64.1)
-CARD_NOTCH = dict(dx=3.0, z=(44.5, 50.5))          # -y wall notch round the microSD card end (friction socket: the card is pinched out with tweezers)
+CARD_NOTCH = dict(dx=3.0, z=(SAD_BOT - 1.0, 50.5))  # -y wall notch round the microSD card end (friction socket: the card is pinched out with tweezers); V4: open at the bottom (a notch floor at 44.5 left a 0.4 skin over the 44.1 floor underside)
 SOC = dict(s=(20.4, 35.8), d=(10.0, 25.3), top_h=3.2)
 HS = dict(d=(6.4, 30.0), base_h=3.1, top_h=11.5, boss_r=2.5, fan_r=12.0, fan_s=13.5, fan_d=18.0, pad=1.5)   # Radxa 6530B envelope (photos; measure)
 DUPONT = dict(h=14.5, rows_d=(2.23, 4.77), s=(8.37, 56.63), half=1.27)
@@ -189,7 +204,7 @@ def build():
     _, idx = ndimage.distance_transform_edt(nan, return_indices=True)
     Zf = Z[idx[0], idx[1]]
     assert not np.isnan(Zf).any()
-    zb = Zf + CLR; zt = offset_up(xs, ys, zb, T)
+    zb = np.full_like(Zf, SAD_BOT); zt = zb + T                          # V4: flat floor on the roof plate (no drape down the roof shoulders)
     above_floor = heightfield_solid(xs, ys, zb, np.full_like(zb, 95.0))
     above_top = heightfield_solid(xs, ys, zt, np.full_like(zt, 95.0))
     # plan with the +y bulge (a rounded tab 2 mm outward beside the IPEX socket)
@@ -210,7 +225,7 @@ def build():
     body = P.union([body] + adds)
     cuts = []
     for x, y in ROOF_SCREWS:
-        cuts.append(cyl_z(x, y, 20.0, 47.0, ROOF_HOLE_R))                  # dia 5 clearance over the roof-screw head (driven before the saddle; V3)
+        cuts.append(cyl_z(x, y, 20.0, 47.0, ROOF_HOLE_R))                  # V4: dia 4.8 pocket through the floor round the roof-screw head standing on the plate top (locates the saddle)
     for x, y in hx:                                                      # through hole + head pocket from below (M2 x 6 driven on the bench)
         cuts.append(cyl_z(x, y, 20.0, ZU + 1.0, BOSS['hole_r'])); cuts.append(cyl_z(x, y, 20.0, BOSS['pocket_top'], BOSS['pocket_r']))
     fc = FLOOR_CUT; cuts.append(P.box((fc['x0'], -fc['hy'], 20.0), (fc['x1'] + 1.0, fc['hy'], 46.5)))          # floor cut, running out under the front wall foot (bridge above): ID12 servo cable + IMU plug
@@ -223,6 +238,8 @@ def build():
     for w in PORT_WIN.values():
         cuts.append(P.box((X0 - 1, w['y'][0], w['z'][0]), (X0 + T + 1, w['y'][1], w['z'][1])))
     parts = board_parts()
+    csb = parts['csi_connector'].bounds; cr = CSI_RELIEF                   # V4: the raised floor would pass 0.3 under the CSI connector: open the floor there
+    cuts.append(P.box((csb[0, 0] - cr['pad'], csb[0, 1] - cr['pad'], 20.0), (csb[1, 0] + cr['pad'], min(csb[1, 1] + cr['pad'], HW - T - 0.01), 47.0)))
     cb = parts['microsd_card'].bounds
     cn = CARD_NOTCH; cuts.append(P.box((cb[0, 0] - cn['dx'], -HW - 1, cn['z'][0]), (cb[1, 0] + cn['dx'], -HW + T + 1, cn['z'][1])))   # card notch, -y wall (tweezers reach the card end)
     for sgn in (1, -1):
@@ -230,6 +247,14 @@ def build():
         cuts.append(cyl_y(LID_SCREWS['x'], min(yo, sgn * (HW - T - 0.5)), max(yo, sgn * (HW - T - 0.5)), LID_SCREWS['z'], LID_SCREWS['clear_r']))
     ft = FRONT_TOP; cuts.append(P.box((X1 - T - 1, -ft['hy'], ft['z']), (X1 + 1, ft['hy'], 80.0)))              # front wall top lowered over the header strip (head wires come over it)
     body = body - P.union(cuts)
+    # V4 roof plate: underside on the roof (+gap), flat top; notch over the torso roof opening; clearance holes for the two roof screws
+    plate_plan = rr_poly(PLATE['x0'], PLATE['x1'], -PLATE['hy'], PLATE['hy'], PLATE['r']).difference(
+        rr_poly(PLATE['x1_mid'], PLATE['x1'] + 5.0, -PLATE['notch_hy'], PLATE['notch_hy'], 0.0))
+    plate = heightfield_solid(xs, ys, Zf + PLATE['gap'], np.full_like(Zf, PLATE['top'])) ^ prism(plate_plan, 20.0, 60.0)
+    plate = plate - P.union([cyl_z(x, y, 20.0, 60.0, ROOF_SCREW['plate_hole_d'] / 2) for x, y in ROOF_SCREWS])
+    inplate = np.array([[plate_plan.contains(Point(float(x), float(y))) for y in ys] for x in xs])
+    plate_min_t = float(PLATE['top'] - np.max((Zf + PLATE['gap'])[inplate]))
+    assert plate_min_t >= PLATE['min_t'] - 1e-6, f'roof plate thinnest {plate_min_t:.2f} < {PLATE["min_t"]}'
     # lid: a cover: plate over the heatsink, lip inside the three closed walls, two screw bosses; minus grille and pilots. Nothing touches the heatsink.
     lid_plan = rr_poly(X0, LID['x1'], -HW, HW, R_PLAN).intersection(sbox(X0 - 1, -HW - 1, LID['x1'], HW + 1))
     lip_o = rr_poly(X0 + T + 0.15, LID['x1'], -HW + T + 0.15, HW - T - 0.15, max(R_PLAN - T, 0.5))
@@ -263,7 +288,7 @@ def build():
     face_x = float(otg[0, 0])                                                   # socket face (rear)
     env['usb_c_plug'] = P.box((face_x - PLUG['len_x'], otg[0, 1] - 1.1, ZU + 0.85), (face_x, otg[0, 1] - 1.1 + PLUG['len_y'], ZU + 0.85 + PLUG['h']))
     out = {}
-    for name, man in (('saddle_body', body), ('saddle_lid', lid)):
+    for name, man in (('saddle_body', body), ('saddle_lid', lid), ('roof_plate', plate)):
         mesh = stl_clean.clean(P.from_m(man)); mesh.export(OUT / f'{name}-world.stl')
         pieces = [q for q in mesh.split(only_watertight=False) if abs(q.volume) > 0.05]
         out[name] = dict(watertight=bool(mesh.is_watertight), bodies=len(pieces), volume_mm3=round(float(mesh.volume), 1), bounds=np.round(mesh.bounds, 2).tolist())
@@ -288,11 +313,18 @@ def build():
     smd = P.mesh_to_m(parts['underside_smd']) - P.union([cyl_z(x, y, 40.0, 50.0, 3.2) for x, y in hx])
     chk['body_underside_smd_outside_hole_keepouts'] = ov(body, smd); chk['body_underside_smd'] = ov(body, P.mesh_to_m(parts['underside_smd']))
     chk['heatsink_dupont'] = ov(env['heatsink_6530b'], env['dupont_housings'])
-    head_top = max(CB_FLOOR) + 1.6                                       # the shells' M2 x 6 head (1.6 tall) on the counterbore floor
+    head_top = PLATE['top'] + ROOF_SCREW['head_k']                       # V4: M2 x 10 head (socket head 2.0 tall, the tallest kind) on the plate top
     chk['roof_screw_counterbore_floor_z'] = [round(v, 2) for v in CB_FLOOR]; chk['roof_screw_head_top_z'] = round(head_top, 2)
-    chk['floor_underside_over_roof_screws_z'] = round(float(np.nanmin(zb[((xs[:, None] - ROOF_SCREWS[0][0]) ** 2 + (ys[None, :] - 20.0) ** 2 <= 3.5 ** 2) | ((xs[:, None] - ROOF_SCREWS[1][0]) ** 2 + (ys[None, :] + 20.0) ** 2 <= 3.5 ** 2)])), 2)
+    chk['floor_underside_z'] = SAD_BOT; chk['floor_top_z'] = SAD_BOT + T
+    chk['roof_plate_top_z'] = PLATE['top']; chk['roof_plate_thinnest_mm'] = round(plate_min_t, 2)
+    chk['roof_plate_thickest_mm'] = round(float(PLATE['top'] - np.min((Zf + PLATE['gap'])[inplate])), 2)
+    chk['roof_screw_m2x10_tip_z'] = round(PLATE['top'] - 10.0, 2); chk['roof_screw_tip_above_bar_bottom_mm'] = round(PLATE['top'] - 10.0 - ROOF_SCREW['bar_bottom'], 2)
+    chk['roof_screw_shank_in_bar_mm'] = round(ROOF_SCREW['bar_top'] - (PLATE['top'] - 10.0), 2)
+    chk['roof_screw_head_top_to_floor_top_mm'] = round(SAD_BOT + T - head_top, 2)
+    chk['csi_connector_bottom_to_roof_under_floor_opening_mm'] = round(float(csb[0, 2]) - float(np.nanmax(Zf[(xs[:, None] >= csb[0, 0] - 1) & (xs[:, None] <= csb[1, 0] + 1) & (ys[None, :] >= csb[0, 1] - 1) & (ys[None, :] <= csb[1, 1] + 1)])), 2)
+    chk['lowest_underside_part_outside_relief_to_floor_top_mm'] = round(min(float(parts[n].bounds[0, 2]) for n in ('microsd_socket', 'microsd_card', 'pcie_fpc', 'uboot_button', 'underside_smd')) - (SAD_BOT + T), 2)
     chk['gap_roof_screw_head_to_board_mm'] = round(ZU - head_top, 2)
-    chk['floor_top_max_under_board_z'] = round(float(np.nanmax(zt[(xs[:, None] >= BOARD['xr'] - 0.3) & (xs[:, None] <= BOARD['xr'] + 30.3) & (np.abs(ys[None, :]) <= HW - T)])), 2)
+    chk['floor_top_max_under_board_z'] = round(float(np.nanmax(zt)), 2)
     chk['gap_floor_top_to_board_mm'] = round(ZU - chk['floor_top_max_under_board_z'], 2)
     chk['lid_screw_boss_above_heatsink_mm'] = LID_SCREWS['boss']['above_hs']; chk['lid_plate_above_heatsink_mm'] = round(LID['z0'] - hs_top, 2)
     chk['dupont_top_above_lid_plate_mm'] = round((ZU + 1.6 + DUPONT['h']) - LID['z0'], 2)      # the housings stand in the open strip, not under the lid
@@ -306,6 +338,7 @@ def build():
         f = WORLD / f'{n}.stl'
         if f.exists():
             robot[n] = ov(body + lid, P.mesh_to_m(trimesh.load(str(f), force='mesh')))
+            robot[f'plate_{n}'] = ov(plate, P.mesh_to_m(trimesh.load(str(f), force='mesh')))
     BP = MS / 'guide/print/back-plate'
     for n in ('rear_frame', 'rear_lid'):
         robot[n] = ov(body + env['usb_c_plug'], P.mesh_to_m(trimesh.load(str(BP / f'{n}-world.stl'), force='mesh')))
@@ -314,18 +347,27 @@ def build():
         if f.exists():
             robot[n] = ov(env['usb_c_plug'], P.mesh_to_m(trimesh.load(str(f), force='mesh')))
     chk['body_vs_robot_overlap_mm3'] = robot
+    chk['plate_body'] = ov(plate, body)
     screws = [dict(id=f'SD-board-{i + 1:02d}', spec='M2 x 6 TAP, from below', center=[round(x, 2), round(y, 2), BOSS['pocket_top']], axis=[0, 0, 1], through=['saddle_body floor boss', 'A7Z board hole'], into='6530B threaded boss') for i, (x, y) in enumerate(hx)]
-    screws += [dict(id=f'S-shell_pack-{i + 1:02d}', spec='M2 x 6 TAP (the V2.0 shells\' own)', center=[x, y, round(head_top, 2)], axis=[0, 0, -1], through=['shell'], into='rear_pack shoulder bar', note='driven before the saddle (with the board on it) is taped onto the roof') for i, (x, y) in enumerate(ROOF_SCREWS)]
+    screws += [dict(id=f'S-shell_pack-{i + 1:02d}', spec='M2 x 10', center=[x, y, PLATE['top']], axis=[0, 0, -1], through=['roof_plate', 'shell'], into='rear_pack shoulder bar', note='V4: through the roof plate, head on the plate top; driven before the saddle (with the board on it) is taped onto the plate') for i, (x, y) in enumerate(ROOF_SCREWS)]
     screws += [dict(id=f'SD-lid-{i + 1:02d}', spec='M2 x 6 TAP', center=[LID_SCREWS['x'], round(sgn * HW, 2), LID_SCREWS['z']], axis=[0, -sgn, 0], through=['saddle_body wall'], into='saddle_lid boss') for i, sgn in enumerate((1, -1))]
-    R = dict(params=dict(T=T, CLR=CLR, ZU=ZU, X0=X0, X1=X1, HW=HW, R_PLAN=R_PLAN, BOSS=BOSS, TAPE=TAPE, FRONT_TOP=FRONT_TOP, CARD_NOTCH=CARD_NOTCH, BOARD=BOARD, HOLES=HOLES, HOLES_XY=hx, ROOF_SCREWS=ROOF_SCREWS, FLOOR_CUT=FLOOR_CUT,
+    R = dict(params=dict(T=T, PLATE=PLATE, SAD_BOT=SAD_BOT, ROOF_SCREW=ROOF_SCREW, CSI_RELIEF=CSI_RELIEF, ROOF_HOLE_R=ROOF_HOLE_R, ZU=ZU, X0=X0, X1=X1, HW=HW, R_PLAN=R_PLAN, BOSS=BOSS, TAPE=TAPE, FRONT_TOP=FRONT_TOP, CARD_NOTCH=CARD_NOTCH, BOARD=BOARD, HOLES=HOLES, HOLES_XY=hx, ROOF_SCREWS=ROOF_SCREWS, FLOOR_CUT=FLOOR_CUT,
                          SOC=SOC, HS=HS, DUPONT=DUPONT, PORT_WIN=PORT_WIN, SIDE_SLOTS=SIDE_SLOTS, REAR_SLOTS=REAR_SLOTS, FRONT_SLOTS=FRONT_SLOTS, BULGE=BULGE, ANT=ANT, LID=LID, LID_SCREWS=LID_SCREWS, GRILLE=GRILLE, PLUG=PLUG),
              parts=out, checks=chk, screws=screws,
              estimatedFromPhotos=['HS (6530B base height, fin block depth d 6..30, blower position and diameter): measure on the part before release', 'lid screw bosses sit 1.0 above the estimated heatsink top 61.1'],
-             thinWallAllowances=dict(saddle_body=[dict(bbox=[[X0 - 0.1, -HW - 0.1, 26.0], [X0 + 2.0, HW + 0.1, 38.0]], minMm=0.1, reason='rear wall foot: vertical outer face meeting the shell roof seat that falls about 1.2 mm per mm towards the rear'),
-                                                  dict(bbox=[[X0 - 0.1, HW - 4.0, 26.0], [X1 + 0.1, HW + BULGE['out'] + 0.1, 38.0]], minMm=0.1, reason='+y wall foot on the shell flank edge: wedge where the side wall meets the sloping roof edge'),
-                                                  dict(bbox=[[X0 - 0.1, -HW - 0.1, 26.0], [X1 + 0.1, -HW + 4.0, 38.0]], minMm=0.1, reason='-y wall foot on the shell flank edge: same wedge')]),
+             thinWallAllowances=dict(),
              roof=dict(z_at_centre=float(np.nanmax(Z)), z_min_under_floor=float(np.nanmin(Zf)), counterbore_floor=[round(v, 2) for v in CB_FLOOR], grid_step=STEP))
+    R['features_built'] = FEATURES_BUILT
     (OUT / 'build.json').write_text(json.dumps(R, indent=1) + '\n')
+    # design-rationale registry (features.json): every built feature has its reason, every entry is built
+    feats = json.loads((HERE / 'features.json').read_text())
+    ids = {f['id']: f for sec in ('saddle_body', 'roof_plate', 'saddle_lid') for f in feats[sec]}
+    need = ('what', 'problems', 'purpose', 'premises', 'simpler', 'validation', 'change_when')
+    reg = dict(missing=[i for i in FEATURES_BUILT if i not in ids], unbuilt=[i for i in ids if i not in FEATURES_BUILT],
+               incomplete=[i for i, f in ids.items() if any(not f.get(k) for k in need)],
+               unknown_premises=[f'{i}:{p}' for i, f in ids.items() for p in f['premises'] if p not in feats['premises']])
+    if any(reg.values()):
+        sys.exit(f'feature registry: {reg}')
     pins = {n: [round(float(bw(DUPONT['s'][0] + ((n - 1) // 2) * 2.54, DUPONT['rows_d'][0] if n % 2 == 0 else DUPONT['rows_d'][1], 1.6 + 8.5)[k]), 3) for k in range(3)] for n in range(1, 41)}
     (OUT / 'pins.json').write_text(json.dumps(dict(frame='guide world mm (x forward, y left, z up)', pinTop=pins, housingBounds=out['dupont_housings']['bounds'],
                                                    fanConnectorJ6=out['fan_connector']['bounds'], floorCut=dict(x=[FLOOR_CUT['x0'], FLOOR_CUT['x1']], y=[-FLOOR_CUT['hy'], FLOOR_CUT['hy']], zBelowBoard=ZU),

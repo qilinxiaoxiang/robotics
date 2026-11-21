@@ -1,4 +1,15 @@
-# A7Z roof saddle V3 (D-028, 2026-10-25; V2 of the same day and V1.29 of D-022 superseded)
+# A7Z roof saddle V4 (2026-11-21; V3 of D-028, V2 and V1.29 of D-022 superseded)
+
+V4 (Shawn 2026-11-21 "你试一试呢" on `concept-plate-20261121/`): the V1.35 (V3) saddle, taped to the shell roofs by its curved,
+tree-supported floor underside, kept falling off, fitted the shells poorly and printed an untidy arc at the wall feet. V4 adds a
+printed roof plate (`roof_plate`, underside following the roof 0.2 above it, flat top z 43.6, printed upside down) held down by
+the two existing roof screws, now M2 x 10 through it into the pilot already in the pack bar. The saddle floor is flat (z 44.1..45.7,
+printed on the bed) and taped to the plate's flat top; two dia 4.8 floor pockets round the screw heads locate it. The walls no
+longer drape down the roof shoulders. The floor is open under the CSI connector and the microSD notch is open at the bottom.
+Every feature's reason: `features.json` (checked by `build_saddle.py`). Release: `../release-V1.42/` (one Orange plate with the
+BatteryV2-M3 backpack frame and cap; the V1.35 lid is reused). Renders: `renders/saddle.png`.
+
+## V3 (history)
 
 The Radxa Cubie A7Z leaves the head (closed-head soak: 85 C in 5 min, both clusters at 416 MHz, resets) and sits in a
 printed saddle on the torso roof over the V1.9 rear pack with the Radxa Heatsink 6530B on it. Board turned 180 deg from the

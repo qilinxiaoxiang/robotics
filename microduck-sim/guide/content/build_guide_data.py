@@ -89,7 +89,7 @@ STATUS = {
                 'neck_link_a', 'neck_link_b', 'head_yaw_link', 'head_roll_ring_a', 'head_roll_ring_b',
                 'idler11', 'idler12', 'idler_cap11', 'idler_cap12'],
     'new-print': ['shell_left', 'shell_right', 'rear_pack', 'rear_frame', 'rear_lid', 'neck_pitch', 'head_bottom', 'face_panel', 'head_cap', 'eye_trim', 'jaw_support', 'mouth_sliding_ring', 'jaw_frame', 'neck_pitch_ring',
-                  'bv2_frame', 'bv2_cap', 'saddle_body', 'saddle_lid'],
+                  'bv2_frame', 'bv2_cap', 'saddle_body', 'saddle_lid', 'roof_plate'],
     'purchased': ['imu_board', 'imu_sh4_receiving', 'speaker', 'amplifier', 'mic_left', 'mic_right', 'mic_back'],
 }
 STATUS_OF = {k: s for s, ks in STATUS.items() for k in ks}
@@ -106,7 +106,8 @@ DECIMATE_OVER = 30000
 # tape, no screw). The lid is a cover over the heatsink end that touches nothing. The microSD card sticks out through the notch in
 # the -y wall. Every sd_* part is a bought part in the saddle pose. Both saddle prints are PLA, orange for now
 # (CURRENT-STATE.json print_filament_stock: white PLA is out; white when restocked).
-SADDLE_PRINTS = {'saddle_body': 'Roof saddle body for the A7Z (V3, D-028): four floor bosses carry the board (screwed from below into the 6530B), one rear window for the three sockets, open header strip at the front with the wall top lowered for the head wires, +Y wall bulge for the antenna pigtail, floor cut over the torso roof opening, exhaust slots, microSD notch in the -Y wall; taped to the shell roofs (new print, orange; white when restocked)',
+SADDLE_PRINTS = {'saddle_body': 'Roof saddle body for the A7Z (V4, 2026-11-21): flat floor taped to the roof plate, two pockets round the roof-screw heads locate it; four floor bosses carry the board (screwed from below into the 6530B), one rear window for the three sockets, open header strip at the front with the wall top lowered for the head wires, +Y wall bulge for the antenna pigtail, floor cut over the torso roof opening, exhaust slots, microSD notch in the -Y wall (new print, orange; white when restocked)',
+                 'roof_plate': 'Roof plate (V4, 2026-11-21): underside follows the shell roof, flat top; held down by the two roof screws (M2 x 10) through its holes; the saddle is taped to its flat top (new print, orange)',
                  'saddle_lid': 'Roof saddle lid: a cover over the heatsink end only, intake grille over the blower, two side-screw bosses ending 1 mm above the heatsink; nothing on it touches the heatsink (new print, orange; white when restocked)'}
 SD_PARTS = {
     'sd_a7z_pcb': ('Radxa Cubie A7Z with soldered 40-pin header, on the four floor bosses of the roof saddle', '#1f5f3a'),
@@ -802,7 +803,7 @@ def main() -> None:
         'schemaVersion': 1,
         'title': 'MicroDuck build guide: torso, neck, head and wiring',
         'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 rev M (2S 3000 mAh, the old rocker switch, charging through the battery balance plug on the HTRC B3)',
-        'revision': 'guide-20261120-battery-v2-m3',
+        'revision': 'guide-20261121-v142-saddle-v4',
         'units': 'mm',
         'frame': 'x forward, y left, z up',
         'parts': out_parts,
