@@ -1271,7 +1271,7 @@
     {
      "id": "B2I",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "killed",
      "sheet_zh": {
       "title": "B2I 用已有的真机测试数据把仿真舵机调准",
       "does": "不训练，不碰真机。10 月 15 日到 19 日在真机上测过：站着时给腿一个小的角度修正（0.03 到 0.05 弧度），膝盖完全不动、脚踝只动 0 到 15 %，而仿真里同样的修正能动 75 到 115 %。也就是真机舵机带着体重时“发涩”，仿真没有。这一步在仿真里把舵机摩擦调到能复现这组测试，然后看：不用把力度翻倍，仿真在真机自己的力度 200 下，能不能复现没拿来调参的几件真机事实（坏模型原地抖动摔倒、walk61 站得稳、walk61 走路的突跳次数）。",
@@ -1348,7 +1348,40 @@
        ]
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-21",
+       "after_attempt": 2,
+       "by": "Fable",
+       "finding": "Neither attempt reached the stage's question; both stopped at the check before the grid, and both for a fault in the sheet, not in the tool or the simulation. Attempt 1: the sheet named the current model for a probe taken on the 2026-10-15 build. Attempt 2: the sheet required every fit joint to read 0.75 to 1.15 with the knobs off, but the record ties that number to the ankles ('stance test at KP 400: ankles 0 % for 0.03 and 0.06 rad, sim 75-115 %'); the designer read it as all leg joints. On the right model the replay is sound (upright, tilt 0.1 to 4.3 deg against 2.8 and 4.5 recorded) and agrees with the record where the record is specific: ankles 1.12 and 1.14.",
+       "shared_by_both_failures": [
+        "The sheet's bands and its validity check were written from a note, before anyone had looked at one replay. The launch guard gives no way to look at a replay outside an attempt, and the stage put an exploratory fit (deterministic, seconds per replay, iterative by nature) under the same two-attempt counter as a one-shot exam.",
+        "The fit data are thin: ranges in a memory note, the robot logs of that night gone, a build five weeks old with two joints mechanically bound and one ankle servo since replaced."
+       ],
+       "what_the_two_checks_did_show": [
+        "Knobs off, 2026-10-15 model, loaded P 400 out-steps: hips 1.08 and 1.10 (robot 0.08 to 0.19), ankles 1.12 and 1.14 (robot 0 to 0.15), knees 0.25 and 0.23, return 0.05 (robot 0). The simulation already sticks at the joint that carries torque (knee) and is free at the joints that carry weight but little torque (hip, ankle).",
+        "Knobs off, lifted P 400 (attempt 1, current model, its own fraction): hips 0.73, ankles 0.64, knees 0.86 against the robot's 0.96 to 1.00, 0.97 and 0.83 to 0.92. Unloaded the simulated servo is stickier than the robot's.",
+        "So the simulated friction depends on load in the wrong way: BAM's load term follows the torque about the joint axis, the robot's stiction follows the weight on the leg. Inference from the form of the terms, to be confirmed by the fit: no multiplier on BAM's terms can hold a loaded hip or ankle and free a lifted one, so B2I's grid of 36 settings would have ended 'no setting fits' and the stage would have drawn the wrong conclusion from it."
+       ],
+       "mature_routes_reopened": [
+        "Scale the published actuator model's friction terms (B2I's grid): judged insufficient by the form of the terms; kept as the first family of the fit so the judgment is tested, with base friction also allowed below 1.",
+        "Add the textbook load-dependent Coulomb term: friction that grows with the force carried through the joint (gear and bushing friction under radial load), next to BAM's torque-dependent term. Second family of the fit.",
+        "Randomise over the servo without identifying it: rejected by B2 (a 2.75 x gain range, two failed attempts).",
+        "A designed probe on the current robot with logs kept: the proper identification data. It needs Shawn and the robot; the next sheet if the fit finds nothing, and worth doing in any case before a with-pack model goes on the robot. His to approve."
+       ],
+       "decision": "change_route",
+       "decision_detail": "B2I is closed unanswered (no fit and no held-out cell ever ran; its kill text was not met). The same question continues as two stages. B2F: the fit, where looking is the work: any number of deterministic probe replays inside a wall-time budget, over two declared friction families, ending in one frozen setting or in 'no member fits'. B2H: the exam, B2I's seven held-out lines word for word on seeds that have never been run, one frozen setting, results never fed back into a fit without new seeds. The attempt limit protects the exam, where a second look can cheat; the fit has no verdict a second look can bend, because its target is the probe record itself and the exam sits behind it.",
+       "not_claimed": "That the reaction-force term is the robot's mechanism, or that any setting fits. Nothing about the held-out lines: no step B cell has run.",
+       "designer_fault": "Two sheets in a row carried a condition copied from a note without a look at the thing itself: the jump line of B1/B2, then this stage's model and its 0.75 to 1.15 check.",
+       "budget_used": "0 USD, 0 GPU hours, a few minutes of Mac mini time, 2 of 2 attempts (both invalid)",
+       "evidence": [
+        "train/out/b2i_score/check_before_batch.txt",
+        "train/out/b2i_score/attempt2_check_before_batch.txt",
+        "train/out/b2i_score/A_check_first.json",
+        "memory microduck-walk-history-sim-vs-robot.md (sections on the stance test and the E1 gain sweep)"
+       ]
+      }
+     ],
      "history": [
       "2026-11-21 07:57 (Fable): drafted from B2's route review and the digest of the gap sweep, the two simulations' actuator models and the robot probes on record. Not approved, not launchable; thresholds and the probe-replay method are fixed after B2Y closes, then a fresh-context review.",
       "2026-11-21 08:37 (Fable): sheet fixed after B2Y: fit step with stated bands, five held-out cells at gain 200 with a control, t2b's head and neck walks added to the held-out set. Fresh-context review before the attempt opens.",
@@ -1357,7 +1390,8 @@
       "2026-11-21 09:03 (Opus 5.5, HANDOVER.md): attempt 1 verdict invalid; status running -> approved, no attempt open, nothing running. Checks before the batch on the Mac mini: (a) and (a2) pass (the wrapped load reproduces b2y_score at defaults and equals the existing flags); (b) fails: knobs off, loaded P 400, 7.1 V, current as-built model, the robot is toppled (88 deg) before the first step of the 2026-10-15 sequence (P 1200: 40 deg at the start, down by 1.5 s), leg fractions 0.02 to 0.86 against 0.75 to 1.15. Not adjusted, as HANDOVER 0 step 2 says. Implementation note: the load knob and the replay are in train/b2i_score.py on the cmu stack the episodes run (evaluate_delay.load wrapped per worker), not in the guide copies, which are not on the mirror. Hand-back trigger: the written sheet no longer fits (method.step_A_check_first: the replay is not the recorded one). Question: how should the probe replay stand the current model for the 2026-10-15 sequence (for example hold the policy's or the robot's current stance, rebuild the 10-15 mass, or another route), and does this invalid attempt count as one of the two?",
       "2026-11-21 09:10 (Fable): after the invalid attempt 1: the recorded 2026-10-15 replay used the as-built model of that day (bench box, Pi Zero W head; memory file and static_gap.py), the sheet had named the current model, a design fault the review's finding 9 had pointed at. Step A now runs on the 2026-10-15 build with that time's STAND pose; the check before the grid also requires the robot to stay upright; the step fraction is defined (robot logs gone). Lines, bands, grid, cells unchanged. Attempt 2 drafted.",
       "2026-11-21 09:13 (Opus 5.5, HANDOVER.md 09:10 update): attempt 2 opened from attempt_2_draft; status approved -> running; the check before the grid runs first on the Mac mini.",
-      "2026-11-21 09:14 (Opus 5.5, HANDOVER.md 09:10 update): attempt 2 verdict invalid; status running -> approved; 2 of 2 attempts written (both invalid), nothing running, 0 USD. On the 2026-10-15 model the replay stands (tilt gain at most 4.26 deg at P 1200) but at 7.4 V, knobs off, loaded P 400 the right knee's out-step is 0.23 (left knee 0.25) while hips 1.08 to 1.10 and left ankle 1.12 are inside 0.75 to 1.15. Not adjusted. Hand-back trigger: the written sheet no longer fits (method.step_A_check_first part ii) and the attempt budget is spent. Question: the simulated knee is already stuck at P 400 with no added friction, which contradicts the recorded 75 to 115 %; is the record's knee number from another fraction definition or model, and what route does the stage take with no attempt left?"
+      "2026-11-21 09:14 (Opus 5.5, HANDOVER.md 09:10 update): attempt 2 verdict invalid; status running -> approved; 2 of 2 attempts written (both invalid), nothing running, 0 USD. On the 2026-10-15 model the replay stands (tilt gain at most 4.26 deg at P 1200) but at 7.4 V, knobs off, loaded P 400 the right knee's out-step is 0.23 (left knee 0.25) while hips 1.08 to 1.10 and left ankle 1.12 are inside 0.75 to 1.15. Not adjusted. Hand-back trigger: the written sheet no longer fits (method.step_A_check_first part ii) and the attempt budget is spent. Question: the simulated knee is already stuck at P 400 with no added friction, which contradicts the recorded 75 to 115 %; is the record's knee number from another fraction definition or model, and what route does the stage take with no attempt left?",
+      "2026-11-21 09:18 (Fable): route review after two invalid attempts; closed unanswered, decision change_route: the fit (B2F) and the held-out exam (B2H) become separate stages, the seven held-out lines carried over word for word."
      ],
      "draft_of_0757": {
       "question": "With BAM's friction terms set so that the runtime simulation reproduces the robot's loaded small-step probe of 2026-10-15 and the unloaded probe of 2026-10-19, does the simulation at the robot's own position gain (200), with no doubled gain, reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61's quiet standing, and walk61's walking jump count?",
@@ -1451,7 +1485,122 @@
        "b2i_score\\.(sh|py)\\b"
       ]
      },
-     "attempt_count_note": "2026-11-21 09:10 (Fable): attempt 1 is invalid (stopped at the check before the grid; no fit, no held-out cell ran) and still counts as one of the two, as the checker counts it. Attempt 2 is the last under this sheet; its step B uses the 8000s seeds."
+     "attempt_count_note": "2026-11-21 09:10 (Fable): attempt 1 is invalid (stopped at the check before the grid; no fit, no held-out cell ran) and still counts as one of the two, as the checker counts it. Attempt 2 is the last under this sheet; its step B uses the 8000s seeds.",
+     "status_before_close": "approved"
+    },
+    {
+     "id": "B2F",
+     "kind": "yardstick",
+     "status": "approved",
+     "sheet_zh": {
+      "title": "B2F 调仿真舵机的摩擦，直到复现 10 月 15 日的真机小修正测试",
+      "does": "不训练，不碰真机。在仿真里用 10 月 15 日那版配重的模型重放当晚的测试（鸭子站着，给单个关节一个 2 到 3 度的小修正），调舵机摩擦直到读数落进真机的范围：带体重时推不动，抬起来能动，力度调高能动。先试“把现有摩擦模型各项放大或缩小”，不行再加一项“关节上压的重量越大越涩”的摩擦。每次重放只要几秒，可以反复看、反复调。",
+      "does_not": "不考任何模型，不产生“走得稳不稳”的结论；调出来的参数要过下一步（B2H）的七条真机事实才算数。不改任何训练环境和已有成绩。",
+      "pass": "有一组参数让重放读数全部落进真机范围（右脚踝和左膝当时自己卡滞，不参与）。",
+      "kill": "在时间预算内两类摩擦都调不出来：结论是这份 10 月的记录不够用，下一步请你批一次机器人旁的短测试。",
+      "budget": "0 美元，0 Kaggle 小时，Mac mini 最多 3 小时，最多 2 次（一次是一整段调参）。"
+     },
+     "question": "Is there a servo friction setting, in one of two declared families, with which the simulated replay of the 2026-10-15 probe on that day's build meets every robot band of that probe: loaded P 400 (the joint does not follow), loaded P 1200 (it follows), lifted P 400 (it follows), and the P 800 and lifted P 200 checks?",
+     "why": "B2I's route review: the simulated friction depends on load in the wrong way (free at the loaded hip and ankle, sticky when lifted), and a fit is iterative work that does not belong under an exam's attempt counter.",
+     "mature_route": "Actuator identification on one's own hardware before randomising around it: Duclusaud et al., 'Extended Friction Models for the Physics Simulation of Servo Actuators', arXiv 2410.08650 (the BAM model this project uses, with upstream bench parameters for the XL330, never fitted on this robot's loaded legs); train/CHATTER-LITERATURE.md item 5. Tools on record: brain_sim_check.py --bam-friction-scale and --stiction-hard. Added: load-dependent Coulomb friction, friction torque proportional to the force carried through the joint, the standard form for gear and bushing friction under radial load.",
+     "changes_vs_previous": [
+      "the runtime simulation's servo friction, inside train/b2f_fit.py's wrapper only; no file of microduck_rl, no training environment, no deployed model"
+     ],
+     "depends_on": [
+      "B0"
+     ],
+     "method": {
+      "model_and_pose": "Step A (the check, the grid, the probe checks, loaded and lifted) runs on the model of the robot the probes were taken on: the 2026-10-15 bench-box build, config cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json with its own asbuilt-mass-manifest.json (brain_sim_check's --model asbuilt with no manifest override; state the historical-model reason 'B2I step A replays the 2026-10-15 probe on the build it was taken on'). The base pose is the STAND pose of that time (commit 8a1f1434 stand_pose.py: NEUTRAL with neck_pitch 0.3491), with stance_poses_small.json over it. Step B is unchanged: the current as-built model, as in b2y_score. Reason: the first attempt replayed the probe on the current battery-backpack model, which cannot stand open loop in that pose (toppled before the first step); the servo's friction is a property of the servo and carries over, the mass it was probed under does not.",
+      "step_fraction": "The 2026-10-15 robot logs are gone (session scratchpad, searched 2026-11-21) and the script of that date computes lags, not fractions, so the robot's recorded ranges are the only reference and the fraction is defined here: for a step from STAND to a pose, (encoder mean over the last 0.3 s of the hold minus encoder mean over the last 0.3 s before the step) divided by the goal step, on the joint that steps. Bands apply to these out-steps; the return steps are reported.",
+      "replay_is_valid_when": "Knobs off, 7.4 V: the robot stays upright at P 400, 800 and 1200 (tilt from start under 8 deg) and the loaded P 400 out-steps repeat B2I attempt 2 (hips 1.08 and 1.10, knees 0.25 and 0.23, ankles 1.12 and 1.14, each within 0.02). This is a check that the tool is the same, not a claim about the robot.",
+      "families": "F0: BAM's own terms, base friction (friction_base, friction_stribeck) times sb, load friction (the load_friction_* terms) times sl; sb from 0.1 to 3, sl from 1 to 16; --stiction-hard off or 10. F1: F0 plus a friction torque on each leg joint equal to c times the magnitude of the force its child body passes to its parent (the weight carried through the joint), updated every control step; c from 0 up to the value that gives the standing ankle 0.10 N m. The script prints, for the standing and the lifted robot, each leg joint's motor torque, carried force and friction torque, so the families can be read.",
+      "search": "Free inside the families: coarse grid first, then refinement around the best cells; every replay is logged with its setting and per-joint fractions. Conditions and bands are B2I's, word for word: loaded P 400 right knee at most 0.20, left ankle at most 0.30, hips at most 0.35 (robot 0, 0 to 0.15, 0.08 to 0.19); loaded P 1200 each at least 0.80 (robot 0.92 to 1.07); lifted P 400 hips at least 0.80, right knee at least 0.70, left ankle at least 0.80 (robot 0.96 to 1.00, 0.83 to 0.92, 0.97); head at least 0.60 standing (robot 0.73 to 1.06); the robot stays up through the standing sequences. Fit at 7.1 V; lifted replays on the same model. Probe checks, also required: loaded P 800 hips at least 0.45 (robot 0.65 to 0.92) and left ankle at most 0.50 (robot ankles 0 to 0.26); lifted P 200 hips at least 0.50 (robot 0.69 to 0.81). Knees at P 800 (robot 0.06 to 0.61) and at lifted P 200 (0.40 to 0.86) are reported only.",
+      "choice": "If a member of F0 meets every band it is preferred over F1 (fewer terms). Inside a family, the setting with the smallest summed distance to the robot's range midpoints. The chosen setting, its family and the full table are written to train/out/b2f_fit/chosen.json and frozen: B2H reads that file and nothing in B2F reads B2H.",
+      "left_out_joints": "right ankle and left knee: reported, not fitted (mechanical binds of their own on that build)",
+      "sources": "robot numbers: memory microduck-walk-history-sim-vs-robot.md (E1, register dump, E2 of 2026-10-15; the probes predate the 2026-10-19 cable replug) and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019; robot walks and counts: B2Y reference_table; sequence: guide/firmware/mac/stance_switch.py; friction model: bam/model.py and bam/params/xl330/m6.json"
+     },
+     "pass": {
+      "metric": "per-joint out-step fractions of the simulated probe replay against the robot's recorded ranges",
+      "threshold": "One frozen setting meets every band of method.search with the robot upright (tilt under 8 deg) through the standing sequences: loaded P 400 right knee at most 0.20, left ankle at most 0.30, hips at most 0.35; loaded P 1200 each fit joint at least 0.80; lifted P 400 hips at least 0.80, right knee at least 0.70, left ankle at least 0.80; head at least 0.60; and the probe checks: loaded P 800 hips at least 0.45 and left ankle at most 0.50, lifted P 200 hips at least 0.50.",
+      "measured_by": "train/b2f_fit.py on the Mac mini under train/mini_lock.sh, zero cloud cost; results under train/out/b2f_fit/",
+      "what_a_pass_means": "A candidate servo for B2H, nothing more. It validates no policy and no walking number."
+     },
+     "kill": {
+      "condition": "after 2 fitting sessions, or 3 wall hours, no member of F0 or F1 meets every band",
+      "then": "the 2026-10-15 record does not identify the servo: reported with the best table and which bands conflict. B2H does not run. The next sheet is a designed leg probe on the current robot with logs kept, Shawn's to approve; gain400 stays the stand-in for falls meanwhile."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-20",
+      "words": "如果你觉得这轮已经比较完善了，那你就负责后续推进工作。",
+      "source": "session 1ebe7a36, his third message on 2026-11-20, written before B2 failed. Read by the designer as covering simulation evaluation that costs no cloud quota and touches no robot, as recorded for B1 and B2Y; B2's route review first said each of its three steps would be a sheet for his approval, and carries a scope note since 2026-11-21 08:44. Shawn was told in chat on 2026-11-21 that this step runs on the Mac mini and what it does; nothing it finds changes a training environment or a pass line without a later sheet he approves."
+     },
+     "attempt_1_draft": {
+      "hypothesis": "The robot's stiction follows the weight carried through the joint, which BAM's torque-based load term cannot give: F0 has no member that meets the loaded hip and ankle bands together with the lifted bands; F1 has one.",
+      "prediction": "F0 fits: about 10 %. F1 fits every band and both probe checks: about 45 %. If F1 fails, the likeliest conflict is P 1200 (must follow at least 0.80 under the same weight that holds it at P 400: 1200 gives three times the torque for the same step, so the friction must sit between one and three times the P 400 step torque at every fit joint) or the P 800 hips.",
+      "command": "python3 train/b2f_fit.py chain (validity check, F0 grid, F1 grid, refinement, chosen.json; detached on the Mac mini under train/mini_lock.sh, heartbeat train/logs/b2f_fit_heartbeat.txt); then status, then pull",
+      "launch_match": [
+       "b2f_fit\\.(sh|py)\\b"
+      ]
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "history": [
+      "2026-11-21 09:18 (Fable): written from B2I's route review. Fresh-context review before the attempt opens."
+     ]
+    },
+    {
+     "id": "B2H",
+     "kind": "yardstick",
+     "status": "proposed",
+     "sheet_zh": {
+      "title": "B2H 用调好的仿真舵机对七件真机事实（考试，只看一次）",
+      "does": "不训练，不碰真机。拿 B2F 冻结的那组摩擦参数、真机自己的力度 200、现在这版模型，每格 60 次，对七件没拿来调参的真机事实。",
+      "does_not": "不回头改摩擦参数；不改任何训练环境和已有成绩。",
+      "pass": "七条都要对上：坏模型原地 60 次至少摔 31 次且抖；walk61 原地稳；walk61 走路少摔、突跳每 10 秒 10 到 40 次、两批种子差得不多；t2b 抬头走稳；t2b 低头走不摔但突跳至少是抬头走的 3 倍；T1 低头慢走不摔但抖；T1 抬头走摔或抖。",
+      "kill": "七条里有一条对不上：按没过记，逐条报告。下一步请你批一次机器人旁的短测试，带包走得稳不稳在真机上判。",
+      "budget": "0 美元，0 Kaggle 小时，Mac mini 最多 3 小时，最多 2 次（第二次必须换没用过的种子，且只能因为 B2F 那边有新的调参理由）。"
+     },
+     "question": "Does the simulation with B2F's frozen friction setting, at the robot's own position gain 200 and on the current model, reproduce seven robot facts the fit did not use: s2r6_4's standstill chatter and fall, the deployed set standing quiet, walk61 walking at its robot jump count without falling, t2b calm with the default head and shaking with the neck command, T1 shaking but upright in its slow neck walk and failing with the default head?",
+     "why": "B2Y's reading: the doubled-gain stand-in does not separate t2b's two walks and drops walks the robot completed; a calm-walking line needs a condition that shakes the way the robot does at its own gain.",
+     "changes_vs_previous": [
+      "B2F's frozen friction setting applied to b2y_score's cells; nothing else"
+     ],
+     "depends_on": [
+      "B2F"
+     ],
+     "waits_for": "B2F passed and train/out/b2f_fit/chosen.json frozen",
+     "method": {
+      "cells": "With B2F's frozen setting (chosen.json), KP_RL 200 (no --kp-rl; reset and asserted per episode as in b2y_score), no pack, the voltage b2y_score used (CURRENT-STATE.json servo_rail_v), b2y_score's episode, walk-window count and fall counts, 60 episodes per cell. Seeds 8000 to 8059, and for walk61 walking a second set 8100 to 8159 (B2I ran no held-out cell, so no seed set has been seen). Cells: s2r6_4 standing; deployed set standing; walk61 walking (two sets); t2b walking default head; t2b walking neck -0.4; T1 walking at 0.10 m/s neck -0.4; T1 walking default head. Reported only: ft3 walking. Every cell also runs with both knobs at 1 and hardness off, as the control.",
+      "second_attempt_rule": "Only if B2F is reopened for a reason found in the probe replays and freezes a new setting; then on seeds 9000 to 9059 and 9100 to 9159. Held-out results never choose a setting."
+     },
+     "pass": {
+      "metric": "the seven held-out lines at gain 200 with the frozen setting",
+      "threshold": "With the frozen setting, where Wf is walk61's median walk-window jumps per 10 s over its two seed sets: (1) s2r6_4 standing at least 31 window falls of 60 and median jumps at least 50 per 10 s (robot: fall at 4.4 s, 172); (2) deployed set standing at most 6 window falls and median jumps at most 2; (3) walk61 walking, each seed set at most 6 window falls and at most 9 falls inside the walk command of 60, Wf between 10 and 40 (robot 14.0 to 26.6; ledger 63 of 67 walks upright), the two medians less than 0.5 x Wf apart; (4) t2b default head at most 9 falls inside the walk command and median at most 1.5 x Wf (robot 16.7 against 20.7); (5) t2b neck -0.4 at most 9 falls inside the walk command and median at least 3 x its default-head median (robot stayed up, 8.4 x); (6) T1 neck -0.4 at 0.10 m/s at most 9 falls inside the walk command and median at least 3 x Wf (robot stayed up, 6.5 x); (7) T1 default head at least 31 falls inside the walk command or median at least 3 x Wf (robot fell, 218). Reported: ft3, the control cells, speed, quartiles, the two left-out joints, and for walk61 walking the joint amplitude ratio and lag against the robot's 0.17 to 0.45 and 4 to 5 ticks.",
+      "measured_by": "train/b2h_score.py (b2i_score.py's step B, already written) on the Mac mini under train/mini_lock.sh, zero cloud cost; results under train/out/b2h_score/",
+      "what_a_pass_means": "The fitted gain-200 simulation becomes the condition in which the next with-pack sheet may state its calm-walking line and its fall line. It is validated without the pack only: the pack about doubles the load the friction term was fitted under, the with-pack sheet must say so and keeps the gain400 cell beside it as a filter that rejects. A pass changes no training environment, no verdict on record and no line of Shawn's; those come in the next sheet, which he approves."
+     },
+     "kill": {
+      "condition": "the frozen setting misses any 1 of the 7 held-out lines (after the one attempt, or the second under its rule)",
+      "then": "the stage fails as written and is reported line by line. The probes on record do not identify the servo well enough for a nominal simulation: gain400 stays the stand-in for falls, calm walking is judged on the robot, and the next sheet is a robot session (a designed leg probe at KP 200 with current logged, and the first with-pack trial protocol), Shawn's to approve. A reading that the fitted condition serves some lines only is argued in a new sheet, never by relaxing this one."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "history": [
+      "2026-11-21 09:18 (Fable): B2I's held-out part carried over as its own stage; lines unchanged. Not launchable until B2F passes."
+     ]
     },
     {
      "id": "B3",
