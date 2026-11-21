@@ -1,0 +1,13 @@
+Written 2026-11-21 before the sweep ran.
+
+Question: does a yaw load (spring k plus constant torque b) on walk61 in the as-built sim with the charger mass layout
+reproduce today's robot turns, and does the 2026-10-30 candidate t3bt_a turn under that same load?
+
+Robot today, walk61, charger pack, vtheta +-0.5 in place:
+  right: about 40 deg in 2 s, 38-48 deg after 6-8 s (stalled)
+  left:  about 33 deg in 2 s, 62-68 deg in 6 s (slowing)
+  after a right command ends the heading returns 6-30 deg
+
+Prediction: walk61 matches within 15 deg on all four numbers near k = 0.014-0.018 N m/rad, b = 0.004 N m;
+t3bt_a under that load reaches at least 100 deg in 6 s in both directions (sim 10-30: 26 deg/s with the lead).
+Refuted if no (k, b) cell puts walk61 within 15 deg on all four numbers, or t3bt_a stays under 60 deg in 6 s there.

@@ -211,13 +211,20 @@
    "sources_in_use": "Battery backpack per Shawn 2026-11-03. Charger backpack remains an alternative; neither its earlier bench setting nor older battery rail measurements prove the present runtime configuration."
   },
   "servo_rail_v": {
-   "value": 7.6,
+   "value": 7.15,
    "meaning": "Servo supply voltage while walking; sim_suite.sh passes it to brain_sim_check.py as --volt for the real cases (the sim holds the supply constant).",
    "no_load_v": null,
-   "verified_at": "2026-11-06",
-   "source": "servo-reported supply (battery_dv) over the 67 walk and 35 turn actions of 2026-11-02, 11-04 and 11-06 in the run ledger (guide/firmware/mac/run_ledger.py, Mac mini ~/duck-walks/episodes.jsonl, page http://today.tailfc7c94.ts.net:5180/runs/index.html): median 7.6 V per day (7.5, 7.8, 7.6), lowest action 7.2 V, highest 8.2 V (fresh pack); 2S Tattu 650 mAh battery backpack",
+   "verified_at": "2026-11-21",
+   "source": "servo-reported supply 7.1 to 7.2 V standing and turning on the charger pack, 2026-11-21: A7Z logs duck_wired_log_app1121-141245.jsonl and app1121-boost1 (servo_v), guide/firmware/mac/charger-pack-20261121/HANDOFF.md; walk_wired runs with --supply bench, so battery_dv is not logged and the run-ledger measure below does not apply while the charger pack is on",
    "measure": "median of battery_dv in walk/turn actions of the newest run-ledger episodes (walk_wired --supply battery logs it every tick)",
    "superseded": [
+    {
+     "value": 7.6,
+     "until": "2026-11-21",
+     "verified_at": "2026-11-06",
+     "source": "servo-reported supply (battery_dv) over the 67 walk and 35 turn actions of 2026-11-02, 11-04 and 11-06 in the run ledger (guide/firmware/mac/run_ledger.py, Mac mini ~/duck-walks/episodes.jsonl, page http://today.tailfc7c94.ts.net:5180/runs/index.html): median 7.6 V per day (7.5, 7.8, 7.6), lowest action 7.2 V, highest 8.2 V (fresh pack); 2S Tattu 650 mAh battery backpack",
+     "why": "battery backpack value; the charger pack went back on the robot on 2026-11-21 about 13:50 EST and its servo-reported supply is 7.1 to 7.2 V"
+    },
     {
      "value": 7.0,
      "until": "2026-11-06",
@@ -1057,8 +1064,8 @@
      "seller": "Pyrodrone",
      "url": "https://pyrodrone.com/products/micoair-mtf-01-optical-flow-8m-range-2in1-sensor",
      "price": "$32.99",
-     "status": "ordered 2026-11-11 at pyrodrone.com by Shawn (his word: \"下单了，选的两天到的\"), USPS Priority Mail 2 business days; not in hand; order confirmation not read back",
-     "published": "29.3 x 17 x 14.5 mm, 4.5 g, holes 24.3 x 12 mm dia 2.5, 5 V, UART 115200 (micoair.com/en/docs/sensors/sensors/mtf-01-sensors)"
+     "status": "ordered 2026-11-11 at pyrodrone.com by Shawn (his word: \"下单了，选的两天到的\"), USPS Priority Mail 2 business days; in hand 2026-11-21 (Shawn at guide step b-mtf: the box came with 3 leads, \"配了3根线\"); the FC-side lead is the SH1.0 4P-to-4P straight one (maker MicoAir743 wiring picture)",
+     "published": "29.3 x 17 x 14.5 mm, 4.5 g, holes 24.3 x 12 mm dia 2.5, 5 V, UART 115200 (micoair.com/en/docs/sensors/sensors/mtf-01-sensors); maker drawing: SH1.0-4P socket (GND, 5V, Rx, Tx) on the back face (the face away from the lenses), at the middle of one long edge, about 6 mm wide and 3 mm proud of the PCB, plug entering from that edge; ArduPilot default heading points from the two lens barrels toward the flow chip and socket edge"
     },
     "compass_m10g_5883": {
      "part": "MicoAir M10G-5883 GNSS + QMC5883L compass",

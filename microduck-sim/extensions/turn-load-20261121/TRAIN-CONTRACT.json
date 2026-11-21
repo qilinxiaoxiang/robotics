@@ -1,0 +1,358 @@
+{
+ "schema": "train-contract/1",
+ "effort": "turn-load-20261121",
+ "purpose": "One walking policy that turns in place through a yaw load, for the charger-pack right-turn stall of 2026-11-21. Checked by ~/code/claude-config/scripts/train_contract_check.py; the launch guard denies launches no ready stage covers. Status for Shawn: OVERVIEW.html.",
+ "overview_page": "OVERVIEW.html",
+ "requirements": "REQUIREMENTS.json",
+ "launch_roots": [
+  "yardstick",
+  "../../microduck_rl-t3tether/cmu/finetune/kaggle",
+  "../../microduck_rl-t3tether/cmu/finetune/modal"
+ ],
+ "remote_roots": [
+  "/tmp/turnfit1121"
+ ],
+ "launch_patterns": [
+  "^kaggle_job\\.py push\\b",
+  "^turnfit\\.py\\b",
+  "^turn_accept\\.py\\b",
+  "^tether_accept\\.sh\\b"
+ ],
+ "readonly_patterns": [
+  "^kaggle_job\\.py (status|fetch|quota|pack)\\b",
+  "^tab\\.py\\b"
+ ],
+ "lines": [
+  {
+   "id": "A",
+   "goal": "A walking policy that keeps turning in place when something resists the turn, whatever the cause: it pushes harder until the robot turns, up to what the feet can grip. First use: the right turn on the charger pack.",
+   "owner_words": [
+    {
+     "date": "2026-11-21",
+     "quote": "肯定不是充电线 即便是充电线你也要想办法转掉 现在的问题是转不动 ... 我理解就是加大右转力度 有没有修正项可以做 没有的话 看看什么方法可以快速hack 后台再训新模型",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, ~/.claude/projects/-Users-xiangzheng-code-robotics/7ea5e2b6-f9b2-4e35-b546-8a43d2af0726.jsonl"
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "最多一小时 把它训起来 我们到今天为止 训练的东西没有一个能用 这次只训练一个加强右转的模型 总不会又要搞几天 最后说不行吧？",
+     "source": "same session"
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "我要你训的模型是不论什么问题导致的转向不足 都有足够的能力转过去 目标够明确吗",
+     "source": "same session"
+    }
+   ],
+   "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
+   "not_in_scope": [
+    "finding the physical cause of the charger-pack turn stall",
+    "head-following walks (t3b's neck rows failed on 2026-10-30 and this line inherits that)",
+    "flight pack, pickup, name call",
+    "lateral commands and speeds other than 0 and 0.25 m/s"
+   ],
+   "feasibility": {
+    "statement": "Load to beat: walk61 stalls in sim at 0.014 N m/rad x 0.77 rad + 0.004 = about 0.015 N m, which reproduces the robot (stage Y1). Training loads go to 0.07 N m worst case. Grip: about 0.9 kg on the feet is 8.8 N; with both feet down, 0.04 m either side of the centre and friction 0.6, the feet can react about 0.21 N m; on one foot only the sole's own twist grip is about 0.04 N m, so the top of the training range can only be met during double support. Hip-yaw servos: XL330 limit 0.538 N m, walk61 uses 1 to 2 % of it in a turn. The margin is in grip, not in the servo.",
+    "evidence": "yardstick/rows.jsonl (fit), microduck_rl-t3tether/cmu/finetune/modal/FINETUNE-DELTA.md section 'Run plan tether' (hip yaws at 1-2 % of torque, plugged mass 901.6 g), flight-20261110/TRAIN-CONTRACT.json feasibility (0.538 N m limit). Friction 0.6 on carpet is an assumption, not measured."
+   },
+   "mature_routes": [
+    {
+     "route": "Disturbance randomisation inside PPO on the existing one-frame policy (the standard route to load robustness, as in Rapid Locomotion arXiv 2205.02824): a sustained external wrench on the trunk during training. The project already has it as the step event tether_lead.",
+     "verdict": "used",
+     "evidence": "2026-10-30 runs tether-a/b and t3btether-a/b: in-place turns with the lead 26 deg/s against walk61's 17 (microduck_rl-t3tether FINETUNE-DELTA.md). This stage widens that load."
+    },
+    {
+     "route": "The training recipe's built-in pushes (Pollen recipe push_robot, velocity kicks including yaw) without a sustained load",
+     "verdict": "rejected",
+     "evidence": "walk61 was trained with them and stalls at about 0.015 N m of steady yaw load (yardstick/rows.jsonl, robot 2026-11-21)."
+    },
+    {
+     "route": "An already trained policy: Pollen's BEST_alpha_walking (this is walk61), or the project's own t3bt_a of 2026-10-30 (lead plus the jitter recipe)",
+     "verdict": "deferred",
+     "evidence": "Partial, and its robot test is deferred to Shawn's word. t3bt_a under today's fitted load turns 81 deg right and 116 deg left in 6 s against walk61's 44 and 68 (yardstick/rows.jsonl), still short of 120; at 0.02 N m constant it turns 97 deg where walk61 is turned the wrong way. Its only robot walks (2026-10-31) fell inside the touch-bus servo-read fault, so the robot has never judged it; a robot rerun needs Shawn's word."
+    }
+   ],
+   "stages": [
+    {
+     "id": "Y1",
+     "kind": "yardstick",
+     "status": "passed",
+     "question": "Does a yaw load on walk61 in the as-built sim, with today's charger-pack mass list, reproduce the turn curves the robot showed on 2026-11-21, and does the same sim show the battery day's free turn?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "Robot 2026-11-21, walk61, charger pack, vtheta +-0.5 in place: right 12 to 17 deg/s for about 2 s and 40 deg, then 38 to 48 deg after 6 to 8 s (stalled); left about 33 deg in 2 s and 62 to 68 deg in 6 s. Robot 2026-11-20 on the battery backpack: right turns 22 to 23 deg/s (run app1120-ours55b), one stretch at 27 deg/s for 4.6 s.",
+      "reference_number": "right 40 / 43 deg, left 33 / 65 deg at 2 s / 6 s; free turn 22 to 27 deg/s",
+      "evidence": "guide/firmware/mac/charger-pack-20261121/HANDOFF.md (update 15:05), FAULTS.json spin-stall-fixed-heading tests T4 and T5"
+     },
+     "pass": {
+      "metric": "heading change of walk61 at 2 s and 6 s of an in-place turn, both directions, in brain_sim_check.py (--model asbuilt, charger-scratch-20261121 manifest, 7.15 V) over a grid of yaw spring k and constant yaw torque b",
+      "threshold": "one (k, b) cell within 15 deg of the robot on all four numbers, and the no-load cell within 5 deg/s of the battery day's 27 deg/s",
+      "measured_by": "yardstick/turnfit.py on the Mac mini (/tmp/turnfit1121), table by yardstick/tab.py",
+      "anchors": [],
+      "not_anchored": []
+     },
+     "kill": {
+      "condition": "no cell within 15 deg on all four numbers",
+      "then": "the sim cannot judge a turn policy for this robot; fix the sim before any training"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 0.5,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-21",
+      "words": "另外你在仿真里能复现出这个问题吗 ... 你在那左转右转了 试了那么多次 数据收集了半天 不会说复现都复现不出来把",
+      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-21T15:02:00-05:00",
+       "hypothesis": "The robot's turn stall is a yaw load that grows with the angle turned plus a small constant part; walk61 has only about 0.015 N m of turning torque to set against it.",
+       "prediction": "Written before the run (yardstick/PREDICTION.txt): walk61 within 15 deg on all four numbers near k 0.014 to 0.018 N m/rad, b 0.004 N m; t3bt_a under that load at least 100 deg in 6 s both ways.",
+       "command": "ssh mac-mini: python /tmp/turnfit1121/turnfit.py /tmp/turnfit1121 (280 cases, 547 s). Run before this contract was filled; the folder was not yet a contract root.",
+       "launch_match": [
+        "turnfit\\.py\\b"
+       ],
+       "verdict": "pass",
+       "result": "k 0.014, b 0.004: right 36 / 44 deg, left 44 / 68 deg at 2 s / 6 s; worst difference from the robot 11 deg (left at 2 s). No load: 164 and 167 deg in 6 s, 27 to 28 deg/s, the battery day's rate. The t3bt_a half of the prediction failed: 81 deg right, 116 left.",
+       "evidence": "yardstick/rows.jsonl"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "fit k 0.014 N m/rad, b 0.004 N m; worst difference 11 deg of a 15 deg line",
+      "evidence": "yardstick/rows.jsonl",
+      "date": "2026-11-21"
+     },
+     "yardstick": {
+      "repeat_spread": "None measured. One run per cell, and without read drops the eval seed changes nothing in these cells, so there is no repeat spread yet. Neighbouring cells (k 0.010 to 0.018, b 0 to 0.008) move the 6 s angle by 10 to 25 deg. 15 of the 280 runs ended with rc -6 at process exit after printing their result row; the rows are complete. Stage C1's cells add the robot's 3.6 % read drops (robot_state_check.py --print-sim-args), which makes seeds 0 to 4 differ.",
+      "min_effect": "20 deg in 6 s",
+      "robot_agreement": "Same policy, two robot days: the sim gives a free turn of 27 to 28 deg/s against 22 to 27 on the battery day, and with one (k, b) pair the charger day's four numbers within 11 deg. This is a STAND-IN: the pair was tuned on those four numbers, no second policy has been on the robot under this load, and the load is a torque about world up on the trunk. It does not show the robot's other signs: the heading coming back 6 to 30 deg after a right command (sim about 1 deg), the stall depending on heading, the forward creep, the left knee carrying 200 to 250 mA. Until a policy it was not tuned on has been ranked by the robot, the fitted load reports and never accepts or rejects a policy. Action jumps are not validated here either: the 2026-10-30 jitter sim is pessimistic for anchored policies with the default head (t2b robot 1.7, sim 8.1 per s)."
+     }
+    },
+    {
+     "id": "B0",
+     "kind": "baseline",
+     "status": "passed",
+     "question": "Has the fine-tune method this effort uses (walk61 fine-tuned by finetune_worker.py with the behaviour-cloning anchor to walk61) produced a policy that walks on the robot like walk61?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "walk61's own default-head walk on the robot, by a fine-tuned policy: t2b (models-t2b-best), robot 2026-10-30.",
+      "reference_number": "walk61 the same hour: 6.4 to 7.5 deg peak tilt, 2.0 action jumps per s",
+      "evidence": "../../microduck_rl-t3tether/cmu/finetune/modal/FINETUNE-DELTA.md"
+     },
+     "pass": {
+      "metric": "robot walk at 0.25 m/s with the default head: peak tilt and action jumps per s against walk61 the same hour",
+      "threshold": "no fall, action jumps per s no higher than walk61's, peak tilt within 2 deg of walk61's",
+      "measured_by": "robot run 2026-10-30, robotics guide/firmware/mac/robot-runs-20261030-t1/t2b/README.md as quoted in FINETUNE-DELTA.md section 'What t2b showed on the robot'",
+      "anchors": [],
+      "not_anchored": []
+     },
+     "kill": {
+      "condition": "1 fall, or more than 5 action jumps per s, in the robot walks of the anchored fine-tune with the default head",
+      "then": "the method is not a base for any change"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 3,
+      "wall_hours": 2,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-10-30",
+      "words": "G2/G3 waived by Shawn for the robot test (commit 0732856f); the run itself on his nod of 2026-10-30",
+      "source": "../../microduck_rl-t3tether/cmu/finetune/modal/FINETUNE-DELTA.md"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-10-30T12:00:00-04:00",
+       "hypothesis": "A behaviour-cloning anchor to walk61 on default-head states keeps walk61's gait through a fine-tune.",
+       "prediction": "Recorded 2026-10-30 in FINETUNE-DELTA.md (Run t2 plan): walks like walk61 with the default head.",
+       "command": "kaggle_job.py push run, deltas t2a / t2b (FINETUNE-DELTA.md 'Run t2'); robot test with t1_robot_test.py",
+       "launch_match": [
+        "kaggle_job\\.py push run --run-name t2[ab]\\b"
+       ],
+       "verdict": "pass",
+       "result": "t2b on the robot with the default head: 8.7 deg peak tilt, 1.7 action jumps per s; walk61 the same hour 6.4 to 7.5 deg and 2.0 per s. Tilt is 1.2 deg over walk61's top value. With a neck command it shook like T1 (14 jumps per s), which is outside this line's scope. The direct predecessor of C1, t3b_tether (2026-10-30, t3bt_a), is NOT a passed baseline: it missed that day's vx0.2 tilt case (4.6 against 2.4 deg), its best-save checkpoints stood still with a 4 deg IMU pitch offset, its reward audit ran t3a without the lead because of the variant-name bug fixed today, and its two robot walks fell inside the touch-bus servo-read fault, so the robot never judged it. C1 therefore trains a control arm of t3b_tether beside the changed arm.",
+       "evidence": "../../microduck_rl-t3tether/cmu/finetune/modal/FINETUNE-DELTA.md"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "t2b robot: 1.7 action jumps per s against walk61's 2.0; peak tilt 8.7 against 6.4 to 7.5 deg",
+      "evidence": "../../microduck_rl-t3tether/cmu/finetune/modal/FINETUNE-DELTA.md",
+      "date": "2026-10-30"
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     }
+    },
+    {
+     "id": "C1",
+     "kind": "change",
+     "status": "running",
+     "question": "Does the 2026-10-30 lead recipe (t3b_tether), with only the yaw load made wider, give a policy that turns through loads that stall walk61 and t3bt_a, without losing walk61's calm walk? Both arms train in the same Kaggle sessions on today's robot mass list (charger pack with the 2026-11-04 head, cmu/model/manifests/charger-20261121.json, as AGENTS.md requires): a control arm with t3b_tether unchanged and the changed arm t3byaw, seeds 1 and 2 each. The control arm shows what the mass list update alone does to the baseline B0, which ran on the 2026-10-30 mass list.",
+     "changes_vs_previous": [
+      "Yaw load in training (delta t3byaw against t3b_tether): lead twist 0 to 0.04 N m/rad slipping at 0.005 to 0.04 N m (was 0 to 0.02, slipping at 0.005 to 0.03), plus a constant yaw torque of +-0.03 N m drawn per episode, on the same 80 % of envs."
+     ],
+     "depends_on": [
+      "Y1",
+      "B0"
+     ],
+     "reproduces": {
+      "what": "",
+      "reference_number": "",
+      "evidence": ""
+     },
+     "pass": {
+      "metric": "The last save of each training seed of the changed arm, in brain_sim_check.py with today's mass list (charger-20261121), 7.15 V and the robot's 3.6 % read drops, eval seeds 0 to 4, beside walk61 and the control arm. The sim decides only what it has been shown to see (falls, standing still, a free turn); the yaw-load cells are a stand-in and are reported for the robot decision. The robot (stage T1) judges the goal.",
+      "threshold": "Deciding in sim, reject only, both seeds: (a) no fall in any turn or walk case; (b) no load: at least 150 deg in 6 s each way (walk61 164 and 167); (c) walking 12 s at 0.25 m/s no shorter than walk61, with and without the fitted load. Reported, not deciding: fitted robot load (k 0.014 N m/rad with the constant 0.004 N m pushing left as fitted, so it resists the right turn and helps the left one) at least 120 deg in 6 s each way (walk61 44 and 68, t3bt_a 81 and 116); constant 0.02 N m against the turn at least 100 deg (right turn: walk61 is turned the wrong way, t3bt_a 97; no left reference yet); action jumps and peak tilt beside walk61 and the control arm. The stage passes when (a) to (c) hold and the changed arm's fitted-load right turn beats the control arm's by 20 deg or more on both seeds; the save then goes to Shawn with all of these numbers for stage T1.",
+      "measured_by": "yardstick/turn_accept.py on the Mac mini (cells with --drop 0.036, seeds 0 to 4)",
+      "anchors": [
+       {
+        "number": "120 deg in 6 s",
+        "measure": "in-place turn at vtheta +-0.5: heading change per second over the commanded window",
+        "robot_good": {
+         "policy": "walk61 on the battery backpack, 2026-11-20",
+         "value": "22 to 23 deg/s (run app1120-ours55b), one stretch 27 deg/s for 4.6 s",
+         "source": "../../guide/firmware/mac/charger-pack-20261121/HANDOFF.md"
+        },
+        "robot_bad": {
+         "policy": "walk61 on the charger pack, 2026-11-21",
+         "value": "38 to 48 deg after 6 to 8 s, about 6 deg/s, stalled",
+         "source": "../../guide/firmware/mac/charger-pack-20261121/HANDOFF.md"
+        },
+        "yardstick_stage": "Y1"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "100 deg",
+        "reason": "Sim-only reported line under a known constant 0.02 N m load; the robot has no reading at a known constant load, so no robot value exists for it."
+       },
+       {
+        "number": "150 deg",
+        "reason": "No-load line set from walk61's own sim value (164 and 167 deg) less 15 deg; the robot's free turn of 22 to 27 deg/s matches the sim's 27 to 28."
+       },
+       {
+        "number": "20 deg",
+        "reason": "Smallest difference the turn cells resolve (stage Y1 min_effect); a sim-internal comparison of the changed arm with its control arm, not a robot claim."
+       }
+      ]
+     },
+     "kill": {
+      "condition": "Before the run: the reward audit of the delta to be trained fails finetune.py's lines (standing collects more than 0.83 of walking's reward, or walk61 falls more than 0.5 times per env-minute). After the run: either seed falls in a no-load case or stops stepping at 0.25 m/s, or the changed arm's fitted-load right turn does not beat the control arm's by 20 deg on either seed.",
+      "then": "No second run on this recipe. Route review with the mature-route list reopened; the existing t3bt_a robot test stays available on Shawn's word."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 4,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-21",
+      "words": "那就后台开始训新模型 快点 ... 最多一小时 把它训起来 ... 这次只训练一个加强右转的模型 ... 我要你训的模型是不论什么问题导致的转向不足 都有足够的能力转过去",
+      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-21T15:45:00-05:00",
+       "hypothesis": "walk61 and t3bt_a stall because training never asked for more than about 0.015 and 0.024 N m of steady turning torque; a policy trained against steady yaw loads up to 0.07 N m learns to keep adding hip-yaw effort while the gyro shows the turn is not happening.",
+       "prediction": "Written before the run. Fitted load: 120 to 150 deg in 6 s each way on both seeds. Constant 0.02 N m: 90 to 130 deg, the line most likely to miss. No load: 160 to 170 deg. Jitter-sim jumps per s between t3bt_a's 0.87 and walk61's 3.38. Risk: with a harder load the policy may lean or step wider and miss the tilt line (t3bt_a missed vx0.2 tilt by 2 deg). Control arm (t3b_tether on today's mass list): like t3bt_a today, 70 to 100 deg right and 100 to 130 left at the fitted load.",
+       "command": "cd microduck_rl-t3tether; (1) kaggle_job.py push run --run-name audit-t3byaw --pair-run-name smoke-t3byaw: reward audit t3byaw_asbuilt (2048 envs x 750 steps) paired with a 64-env 6-iteration smoke; (2) kaggle_job.py push run --run-name t3byaw-a --pair-run-name t3bctl-a -- <common> --delta t3byaw --seed 1 -- <common> --delta t3b_tether --seed 1; (3) kaggle_job.py push run --run-name t3byaw-b --pair-run-name t3bctl-b, the same with --seed 2. <common> = --max-iters 1000 --warmup-iters 100 --max-hours 2 --cmu-config asbuilt --manifest /root/assets/manifests/charger-20261121.json --max-lr 0.0003 --track-guard 1.3",
+       "launch_match": [
+        "kaggle_job\\.py push run --run-name audit-t3byaw\\b"
+       ],
+       "verdict": "fail",
+       "result": "Pre-launch reward audit of t3byaw (twist to 0.04 N m/rad, slip to 0.04 N m, constant +-0.03 N m) on charger-20261121.json, Kaggle T4, 2048 envs x 750 steps: walk61 falls 0.541 per env-minute against the 0.5 line; stand/walk 0.824 against 0.83. The smoke (64 envs, 6 iterations) built, registered tether_lead and exported ONNX; total mass 925.9 g. No training was run on this delta.",
+       "evidence": "../../microduck_rl-t3tether/cmu/finetune/kaggle/out/audit-t3byaw/train_audit-t3byaw.log"
+      }
+     ],
+     "route_reviews": [
+      {
+       "date": "2026-11-21",
+       "after_attempt": 1,
+       "mature_routes_reopened": "Unchanged: sustained-wrench randomisation inside PPO stays the route; nothing in the failure speaks against it, only against this range.",
+       "decision": "continue",
+       "review": "Fresh-context review 2026-11-21 15:45 (Opus, read-only): training code and launch command sound, one change between the arms confirmed; exam blocked on conditions (no read drops in the cells, fitted load is a stand-in, jitter line not anchored, B0 was a rewritten pass line, sim_suite and g2_jitter cannot load today's mass list, cmu/model/current.json still points at the battery variant). Fixed here: cells get --drop 0.036; load and jitter lines report only; B0 restated on the robot-judged t2b; sim_suite and g2_jitter dropped from the deciding lines. Open: current.json and a charger variant for sim_suite (before stage T1 is proposed to Shawn).",
+       "finding": "The widened load as first specified makes the starting policy fall 0.541 times per env-minute in the training sim, over the 0.5 line that the 2026-10-30 t3 friction range was also cut back to meet (0.527 at friction 1.5, 0.432 at 1.4). Whether the constant part, the twist part or today's heavier mass list (925.9 g against 901.6 g) carries the excess was not separated by that one audit.",
+       "plan": "continue: audit the control arm (t3b_tether on today's mass list), the two parts alone (t3bbias, t3btwist) and one step narrower on both (t3byawr: twist to 0.03 N m/rad, slip to 0.03 N m, constant +-0.02 N m); train the widest load whose audit clears both lines. If the control arm itself is over 0.5, the excess is the mass list and the question goes to Shawn before any run."
+      }
+     ],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     }
+    },
+    {
+     "id": "T1",
+     "kind": "transfer",
+     "status": "proposed",
+     "question": "On the robot with the charger pack, does the C1 policy turn right and left in place at 20 deg/s or more and walk as calmly as walk61?",
+     "changes_vs_previous": [],
+     "depends_on": [
+      "C1"
+     ],
+     "reproduces": {
+      "what": "",
+      "reference_number": "",
+      "evidence": ""
+     },
+     "pass": {
+      "metric": "line A acceptance_on_robot",
+      "threshold": "120 deg in 6 s each way, 0 falls or tilt stops in 5 turns each way and 3 walks, action jumps per s no higher than walk61's the same day",
+      "measured_by": "charger-pack-20261121/seqtest.py and the brain log, with a head-camera frame before and after each test",
+      "anchors": [],
+      "not_anchored": []
+     },
+     "kill": {
+      "condition": "a fall or tilt stop in the first 3 tests, or under 60 deg in 6 s to the right",
+      "then": "walk61 goes back on; route review"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 0.5,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "",
+      "date": "",
+      "words": "",
+      "source": ""
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     }
+    }
+   ]
+  }
+ ]
+}

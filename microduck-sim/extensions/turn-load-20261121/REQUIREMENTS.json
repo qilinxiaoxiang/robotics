@@ -1,0 +1,32 @@
+{
+ "effort": "turn-load-20261121",
+ "requirements": [
+  {
+   "id": "TL-R1",
+   "owner_words": "我要你训的模型是不论什么问题导致的转向不足 都有足够的能力转过去 (Shawn, 2026-11-21)",
+   "meaning": "A turn command is met even when something resists the turn: the policy adds effort until the robot turns, up to what the feet can grip.",
+   "gate_cells": [
+    "turn_accept.py: fitted robot load (k 0.014 N m/rad, b 0.004 N m), both directions, at least 120 deg in 6 s",
+    "turn_accept.py: constant 0.02 N m against the turn, at least 100 deg in 6 s",
+    "turn_accept.py: no load, at least 150 deg in 6 s each way"
+   ],
+   "training_terms": [
+    "event tether_lead with delta t3byaw: twist 0-0.04 N m/rad slipping at 0.005-0.04 N m, constant yaw torque +-0.03 N m per episode, 80 % of envs",
+    "reward track_angular_velocity (Pollen recipe, unchanged) on the turn command, with the recipe's turn-in-place env share"
+   ]
+  },
+  {
+   "id": "TL-R2",
+   "owner_words": "这次只训练一个加强右转的模型 (Shawn, 2026-11-21)",
+   "meaning": "One model, one purpose. It must still stand and walk like walk61, since it replaces walk61 on the robot.",
+   "gate_cells": [
+    "sim_suite real cases: action jumps at most walk61 + 2, peak tilt at most walk61 + 2 deg, no falls",
+    "g2_jitter.py default head: jumps per s at most walk61's",
+    "walk 12 s at 0.25 m/s: distance no shorter than walk61"
+   ],
+   "training_terms": [
+    "t3b recipe unchanged: behaviour-cloning anchor to walk61, action_acc_l2 -0.58, BAM friction 1.0-1.4, gyro vibration, EMA velocity tracking"
+   ]
+  }
+ ]
+}
