@@ -633,7 +633,8 @@ def launch(step, dry):
     print(f"final cells (12): {FINAL_CELLS}; reference {b1.REF} in {REF_CELLS}")
     print(f"selection: {SELECTION_RULE}")
     for st in (["screen", "final"] if step == "chain" else [step]):
-        for line in describe_plan(st, allow=dry):
+        # chain: step 2's saves come from step 1 on the mini, so its plan line uses the placeholder (as in --dry)
+        for line in describe_plan(st, allow=dry or (step == "chain" and st == "final")):
             print(line)
     remote = f"~/{MIRROR}"
     cmds = [f"zsh {HERE / 'mini.sh'} push",

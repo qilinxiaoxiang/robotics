@@ -1,0 +1,797 @@
+{
+ "stage": "B2",
+ "attempt": 1,
+ "contract_sha256_16": "2f8f1980851220b6",
+ "written": "2026-11-20T23:49:15",
+ "rule": {
+  "metric": "one save per arm, chosen by a rule fixed here: every save of the arm is screened on 10 episodes per cell (seeds 3000 to 3009) in the six gain400 with-pack cells; a gain400 walking cell whose mean speed along the command over its 10 episodes (fallen episodes included) is below 0.03 m/s counts as 10 falls of 10 (the choice rule of 2026-11-11: a walk case below 0.03 m/s counts as failed, because falls alone prefer a save that stopped walking); the save with the fewest window falls counted this way goes on (ties: the earlier save). That save is scored on 60 episodes per cell (seeds 2000 to 2059) in the with-pack cells {50 %, 75 %, full pack} x {standing, walking} x {nominal, gain400}: falls inside the robot-tested window, full-pack nominal walking speed, median action jumps per 10 s. The policy is fed only its 61 inputs.",
+  "threshold": "at most 6 window falls of 60 in each of the 12 cells; full-pack nominal walking speed at least 0.6 of walk61's no-pack nominal speed in the same run; mean walking speed over upright episodes at least 0.03 m/s in each of the six walking cells (added before the launch, 2026-11-20, after the fresh-context review: without it a save that stands still at the walk command passes five of the six walking cells; walk61 without the pack reads 0.040 m/s at gain400 and 0.089 at the nominal gain); median jumps at most max(1.5 x walk61, walk61 + 2) in the six nominal cells, each held to walk61's no-pack nominal cell of the same case (the B1 rule, unchanged). The stage passes when arm A's save meets it; arm B meeting it alone is reported as a finding and its recipe becomes the next sheet.",
+  "cells": [
+   "load050_nominal_stand",
+   "load050_nominal_walk",
+   "load075_nominal_stand",
+   "load075_nominal_walk",
+   "pack_nominal_stand",
+   "pack_nominal_walk",
+   "load050_gain400_stand",
+   "load050_gain400_walk",
+   "load075_gain400_stand",
+   "load075_gain400_walk",
+   "pack_gain400_stand",
+   "pack_gain400_walk"
+  ],
+  "seeds": [
+   2000,
+   2059
+  ],
+  "windows_s": {
+   "walk": 6.0,
+   "stand": 12.0
+  },
+  "code": "b1_rescore.cell_specs / one / summarise / jump_limit; falls and jumps cross-checked with b1k_rescore.group_reading"
+ },
+ "selection": {
+  "A": {
+   "save": "b2a_375",
+   "iteration": 375,
+   "onnx_sha256_16": "246b4314c9a70d0b",
+   "window_falls_sum_of_60": 2,
+   "raw_window_falls_sum_of_60": 2,
+   "walk_floor_applied_in": []
+  },
+  "B": {
+   "save": "b2b_375",
+   "iteration": 375,
+   "onnx_sha256_16": "2b20d3cf5812341d",
+   "window_falls_sum_of_60": 30,
+   "raw_window_falls_sum_of_60": 0,
+   "walk_floor_applied_in": [
+    "load050_gain400_walk",
+    "load075_gain400_walk",
+    "pack_gain400_walk"
+   ]
+  }
+ },
+ "reference": {
+  "save": "deployed",
+  "files": {
+   "walk61.onnx": "e36332d383997d51",
+   "stand61.onnx": "1569268713e40dee"
+  },
+  "cells": {
+   "stand": {
+    "window_falls_of_60": 0,
+    "speed_mean_upright": 0.0001,
+    "jumps_per_10s_median": 0.0
+   },
+   "walk": {
+    "window_falls_of_60": 0,
+    "speed_mean_upright": 0.0894,
+    "jumps_per_10s_median": 1.0
+   }
+  },
+  "b1k_value_for_comparison": "0.0894 m/s walking, 1.0 jumps per 10 s (out/rescore_b1k/summary.json)"
+ },
+ "arms": {
+  "A": {
+   "run": "b2a-fq2-gain",
+   "save": "b2a_375",
+   "onnx_sha256_16": "246b4314c9a70d0b",
+   "cells": {
+    "load050_nominal_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "load050_nominal_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 60,
+     "speed_mean_upright": null,
+     "jumps_per_10s_median": 51.2,
+     "jumps_per_10s_quartiles": [
+      49.6,
+      52.5
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 51.2,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     }
+    },
+    "load075_nominal_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "load075_nominal_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 57,
+     "speed_mean_upright": 0.2271,
+     "jumps_per_10s_median": 56.0,
+     "jumps_per_10s_quartiles": [
+      54.2,
+      58.7
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 56.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     }
+    },
+    "pack_nominal_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0002,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "pack_nominal_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 51,
+     "speed_mean_upright": 0.2289,
+     "jumps_per_10s_median": 62.2,
+     "jumps_per_10s_quartiles": [
+      60.6,
+      64.7
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 62.2,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     }
+    },
+    "load050_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load050_gain400_walk": {
+     "window_falls_of_60": 5,
+     "whole_episode_falls": 53,
+     "speed_mean_upright": 0.2357,
+     "jumps_per_10s_median": 40.1,
+     "jumps_per_10s_quartiles": [
+      37.0,
+      44.4
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load075_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load075_gain400_walk": {
+     "window_falls_of_60": 3,
+     "whole_episode_falls": 42,
+     "speed_mean_upright": 0.2174,
+     "jumps_per_10s_median": 35.8,
+     "jumps_per_10s_quartiles": [
+      31.0,
+      38.4
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "pack_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "pack_gain400_walk": {
+     "window_falls_of_60": 9,
+     "whole_episode_falls": 25,
+     "speed_mean_upright": 0.2065,
+     "jumps_per_10s_median": 37.3,
+     "jumps_per_10s_quartiles": [
+      31.5,
+      41.8
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": false,
+     "jump_line": null
+    }
+   },
+   "fall_line": {
+    "max": 6,
+    "of": 60,
+    "ok": false,
+    "cells_over": {
+     "pack_gain400_walk": 9
+    }
+   },
+   "speed_line": {
+    "cell": "pack_nominal_walk",
+    "value": 0.2289,
+    "walk61_cell": "none_nominal_walk",
+    "walk61": 0.0894,
+    "fraction": 0.6,
+    "need": 0.0536,
+    "ok": true
+   },
+   "walk_floor_line": {
+    "ok": false,
+    "cells_under": [
+     "load050_nominal_walk"
+    ],
+    "per_walking_cell": {
+     "load050_nominal_walk": {
+      "speed_mean_upright": null,
+      "floor": 0.03,
+      "ok": false,
+      "why": "no upright episode"
+     },
+     "load075_nominal_walk": {
+      "speed_mean_upright": 0.2271,
+      "floor": 0.03,
+      "ok": true,
+      "why": null
+     },
+     "pack_nominal_walk": {
+      "speed_mean_upright": 0.2289,
+      "floor": 0.03,
+      "ok": true,
+      "why": null
+     },
+     "load050_gain400_walk": {
+      "speed_mean_upright": 0.2357,
+      "floor": 0.03,
+      "ok": true,
+      "why": null
+     },
+     "load075_gain400_walk": {
+      "speed_mean_upright": 0.2174,
+      "floor": 0.03,
+      "ok": true,
+      "why": null
+     },
+     "pack_gain400_walk": {
+      "speed_mean_upright": 0.2065,
+      "floor": 0.03,
+      "ok": true,
+      "why": null
+     }
+    }
+   },
+   "jump_line": {
+    "ok": false,
+    "cells_over": [
+     "load050_nominal_walk",
+     "load075_nominal_walk",
+     "pack_nominal_walk"
+    ],
+    "per_cell": {
+     "load050_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "load050_nominal_walk": {
+      "median": 51.2,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     },
+     "load075_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "load075_nominal_walk": {
+      "median": 56.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     },
+     "pack_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "pack_nominal_walk": {
+      "median": 62.2,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": false
+     }
+    }
+   },
+   "gain400_cells_all_at_most_6": false,
+   "gain400_window_falls": {
+    "load050_gain400_stand": 0,
+    "load050_gain400_walk": 5,
+    "load075_gain400_stand": 0,
+    "load075_gain400_walk": 3,
+    "pack_gain400_stand": 0,
+    "pack_gain400_walk": 9
+   },
+   "verdict": "FAIL",
+   "failing_cells": [
+    "load050_nominal_walk",
+    "load075_nominal_walk",
+    "pack_gain400_walk",
+    "pack_nominal_walk"
+   ],
+   "b1k_group_reading_agrees": true
+  },
+  "B": {
+   "run": "b2b-uni5-pack",
+   "save": "b2b_375",
+   "onnx_sha256_16": "2b20d3cf5812341d",
+   "cells": {
+    "load050_nominal_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "load050_nominal_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0003,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     }
+    },
+    "load075_nominal_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0002,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "load075_nominal_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0003,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     }
+    },
+    "pack_nominal_stand": {
+     "window_falls_of_60": 1,
+     "whole_episode_falls": 1,
+     "speed_mean_upright": -0.0003,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     }
+    },
+    "pack_nominal_walk": {
+     "window_falls_of_60": 1,
+     "whole_episode_falls": 1,
+     "speed_mean_upright": -0.0003,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      200
+     ],
+     "fall_line_ok": true,
+     "jump_line": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     }
+    },
+    "load050_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load050_gain400_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load075_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "load075_gain400_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "pack_gain400_stand": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": 0.0,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    },
+    "pack_gain400_walk": {
+     "window_falls_of_60": 0,
+     "whole_episode_falls": 0,
+     "speed_mean_upright": -0.0001,
+     "jumps_per_10s_median": 0.0,
+     "jumps_per_10s_quartiles": [
+      0.0,
+      0.0
+     ],
+     "walk_gain": [
+      400
+     ],
+     "fall_line_ok": true,
+     "jump_line": null
+    }
+   },
+   "fall_line": {
+    "max": 6,
+    "of": 60,
+    "ok": true,
+    "cells_over": {}
+   },
+   "speed_line": {
+    "cell": "pack_nominal_walk",
+    "value": -0.0003,
+    "walk61_cell": "none_nominal_walk",
+    "walk61": 0.0894,
+    "fraction": 0.6,
+    "need": 0.0536,
+    "ok": false
+   },
+   "walk_floor_line": {
+    "ok": false,
+    "cells_under": [
+     "load050_nominal_walk",
+     "load075_nominal_walk",
+     "pack_nominal_walk",
+     "load050_gain400_walk",
+     "load075_gain400_walk",
+     "pack_gain400_walk"
+    ],
+    "per_walking_cell": {
+     "load050_nominal_walk": {
+      "speed_mean_upright": -0.0003,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     },
+     "load075_nominal_walk": {
+      "speed_mean_upright": -0.0003,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     },
+     "pack_nominal_walk": {
+      "speed_mean_upright": -0.0003,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     },
+     "load050_gain400_walk": {
+      "speed_mean_upright": -0.0001,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     },
+     "load075_gain400_walk": {
+      "speed_mean_upright": -0.0,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     },
+     "pack_gain400_walk": {
+      "speed_mean_upright": -0.0001,
+      "floor": 0.03,
+      "ok": false,
+      "why": null
+     }
+    }
+   },
+   "jump_line": {
+    "ok": true,
+    "cells_over": [],
+    "per_cell": {
+     "load050_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "load050_nominal_walk": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     },
+     "load075_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "load075_nominal_walk": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     },
+     "pack_nominal_stand": {
+      "median": 0.0,
+      "limit": 2.0,
+      "walk61_cell": "none_nominal_stand",
+      "ok": true
+     },
+     "pack_nominal_walk": {
+      "median": 0.0,
+      "limit": 3.0,
+      "walk61_cell": "none_nominal_walk",
+      "ok": true
+     }
+    }
+   },
+   "gain400_cells_all_at_most_6": true,
+   "gain400_window_falls": {
+    "load050_gain400_stand": 0,
+    "load050_gain400_walk": 0,
+    "load075_gain400_stand": 0,
+    "load075_gain400_walk": 0,
+    "pack_gain400_stand": 0,
+    "pack_gain400_walk": 0
+   },
+   "verdict": "FAIL",
+   "failing_cells": [
+    "load050_gain400_walk",
+    "load050_nominal_walk",
+    "load075_gain400_walk",
+    "load075_nominal_walk",
+    "pack_gain400_walk",
+    "pack_nominal_walk"
+   ],
+   "b1k_group_reading_agrees": true
+  }
+ },
+ "stage_verdict": {
+  "verdict": "FAIL",
+  "decided_by": "arm A",
+  "failing_cells_arm_A": [
+   "load050_nominal_walk",
+   "load075_nominal_walk",
+   "pack_gain400_walk",
+   "pack_nominal_walk"
+  ],
+  "arm_B_verdict": "FAIL",
+  "failing_cells_arm_B": [
+   "load050_gain400_walk",
+   "load050_nominal_walk",
+   "load075_gain400_walk",
+   "load075_nominal_walk",
+   "pack_gain400_walk",
+   "pack_nominal_walk"
+  ],
+  "note": "neither arm meets the line"
+ },
+ "kill_check": {
+  "condition": "after 2 attempts no save of either arm has at most 6 window falls of 60 in every gain400 with-pack cell",
+  "attempt": 1,
+  "max_attempts": 2,
+  "scored_saves": {
+   "A": "b2a_375",
+   "B": "b2b_375"
+  },
+  "gain400_cells_hold_per_arm": {
+   "A": false,
+   "B": true
+  },
+  "this_attempt_has_a_save_holding_every_gain400_cell": true,
+  "kill_condition_met": false,
+  "reading": "'no save of either arm' is read from the two scored saves: only the chosen save of each arm has 60 episodes; the other saves have 10-episode screens, which cannot show at most 6 of 60",
+  "then": null
+ }
+}

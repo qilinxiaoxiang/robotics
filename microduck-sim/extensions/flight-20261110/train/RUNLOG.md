@@ -2277,3 +2277,268 @@ audit cell disagree; then run the smoke with two added pass conditions on steppi
   `ts3_rl_watch.py` (new; pid 37407, parent 1) scores every save as it lands, heartbeat
   `logs/ts3rl_a1_heartbeat.txt`; caffeinate holds idle sleep off while it lives (a closed lid still suspends it).
   modal_watch 12:26: live apps 1 (this one).
+
+## 2026-11-20 12:56 everything stopped on Shawn's order; effort handed to a new session
+
+Shawn (new session, 12:49): "把之前那个傻逼会话停掉吧". Done by the new session, in this order:
+- Modal app ap-yKde88yk8nbGBBc9f3n1kI (microduck-flight-ts3rl-a1) stopped with `modal app stop -y`; `modal app list`
+  shows 0 live apps. Its only scored save, s3RLa_160, failed the gate (G4 pack_walk 5 of 10 falls, jumps median 3.5).
+  `modal billing summary` after the stop: metered 46.03 USD this month, credits -46.02, billed 0.00.
+- MacBook: `ts3_rl_watch.py` (pid 37407) and `ts3_bill_guard.py` (pid 35987) killed; caffeinate ended with the watcher.
+- The old session deleted its cron check and stopped its background agent, then was archived (12:56).
+- AWS: `aws_train.py sweep` reports no billable resource; `aws/launches.jsonl` holds only the three 2026-11-12 smoke
+  launches. The two other EC2 instances in the account belong to other projects and were not touched.
+- Mac mini: `ts3_thrust_gap` was left to finish (free CPU). First attempt FAILED at 12:44:10 with "No space left on
+  device"; the rerun wrote DONE at 12:55:18 (116 cases x 10 seeds). `out/thrust_gap/summary.json` and its heartbeat
+  were copied back. Nothing was deleted on the Mac mini; the mirror is 7.1 GB, 34 GB free on the data volume.
+- Thrust result at the robot's gain (falls of 10 at thrust 0 / 0.25 / 0.5 / 0.75 / 0.9 of whole-robot weight; the
+  pack is 0.494 of it): run A stand 0 / 0 / 3 / 10 / 10, walk 0 / 0 / 10 / 10 / 10; teacher t3h_750 stand
+  0 / 0 / 0 / 10 / 10, walk 0 / 0 / 0 / 10 / 10; every policy 10 of 10 in the ramp and take-off cases; with the brain's
+  delay compensation run A at 0.5: stand 0, walk 6. NOT reviewed: the test was written in the stopped session's last
+  hour and every policy falls within about 1 s of thrust reaching 0.75, so the thrust application itself needs a
+  check before this is read as a verdict on any policy.
+- Left as found: the stopped agent's uncommitted edits in this folder, including `ts3_thrust_gap.py` (edited 12:47
+  after the Mac mini run started; it parses). No commit, no push, nothing copied to the robot.
+- Record of what was asked against what was built, the cost ledger and the method review: `OVERVIEW.html`.
+
+## 2026-11-20 13:20 the effort now runs as contract stages (`../TRAIN-CONTRACT.json`)
+
+Shawn 13:17: "不仅要见硬检查吧？这方法论上要怎么调整呢？ ... 如果你觉得这轮已经比较完善了，那你就负责后续推进工作。" From here every
+launch belongs to a stage of `../TRAIN-CONTRACT.json` (method: skill `training-effort`, rule
+`~/code/claude-config/rules/common/training-effort-contract.md`; his side of it: `../../../TRAINING-METHOD.zh.html`).
+Two lines: B (pack walking with thrust, FP-R3 and FP-R8) and A (new architecture). `OVERVIEW.html` renders the stage
+scoreboard from the contract (`python3 train/overview_stages.py`).
+
+- Stage B0 (yardstick), attempt 1, started 13:34:15 on the Mac mini, detached under `mini_lock.sh`
+  (`train/b0_yardstick.sh` -> `train/b0_yardstick.py`; heartbeat `train/logs/b0_yardstick_b0_heartbeat.txt` and results
+  `train/out/yardstick_b0/` on the mirror). Robot-ranked policies without the pack: deployed walk61 and stand61 (work),
+  ft3 it999 (fell walking, 2026-10-18), t1 it800 (fell walking, 2026-10-30), s2r6_4 (tilt stop standing, 2026-11-19).
+  Conditions nominal, gain400, jitter-matched; 18 cells x 60 seeds from 1000; falls counted in the robot-tested window
+  (4 s of walking, 10 s of standing). gain400 was chosen on 2026-11-19 from walk61 and s2r6_4 only, so ft3 and t1 are
+  its held-out test. Hypothesis and prediction were written into the contract before the launch. Model files by
+  sha256: deployed walk61 e36332d383997d51, stand61 1569268713e40dee, s2r6_4 3b509e76fb33fc30, ft3 c94c5e21d39c6adf,
+  t1 8ce165fd2f1a02e8 (`ckpt/ref_t1`, copied from `hardware-design-20260912/.../models-t1-best`).
+- The thrust test of 12:55 is under an independent read-only review (stage B0, check 3); its numbers are not used
+  until that review is in.
+- No cloud launch. Kaggle quota resets 2026-11-21T00:00Z; Modal metered 46.03 USD of the 50.00 stop.
+
+## 2026-11-20 13:41 B0 attempt 1 done: gain400 inside the robot-tested window ranks all five policies like the robot
+
+- 18 cells x 60 episodes, seeds 1000 to 1059, Mac mini, 13:34:15 to 13:40:59. Files `out/yardstick_b0/` (summary
+  sha256 b21ab26fc706164f), heartbeat `logs/b0_yardstick_b0_heartbeat.txt`.
+- Falls inside the window (first 4 s of a walk, first 10 s of standing), of 60:
+  - nominal: stand61 0, walk61 0, s2r6_4 standing 0, ft3 walking 0 (jumps 2.5, limit 3.0), t1 walking 0 (jumps 6.5).
+    ft3 and s2r6_4 on the wrong side: nominal is not a yardstick.
+  - gain400: stand61 0, walk61 2, s2r6_4 standing 40, ft3 walking 41, t1 walking 54. All five on the robot's side;
+    ft3, t1 and stand61 had no part in choosing gain400.
+  - jitter (friction x1.4, gyro noise 0.25): walk61 17 (limit 6), s2r6_4 standing 41, ft3 52, t1 54. Drops the policy
+    the robot walks with: not a yardstick.
+- Predictions written before the run: all nominal and gain400 ones held; "jitter leaves s2r6_4 standing quiet (0 to 3)"
+  was wrong (41).
+- Spread: blocks of 10 inside one cell 4 to 9 (s2r6_4 gain400 standing), 6 to 8 (ft3). Ten episodes resolve about
+  5 of 10; 60 episodes about 12 of 60.
+- Limits: no pack only; window only. Over the whole 15 s walk walk61 falls 23 of 60 at gain400 and walks 0.04 m/s,
+  so gain400 does not measure speed or long walks.
+- Thrust measurement of 12:55, independent read-only review (13:41): 60 of 116 cells usable as a coarse reading
+  (thrust 0, 0.25, 0.5); 56 ill-posed (constant 0.75 and 0.9, ramp holding 0.9 for 3 s, open-loop take-off). Reasons:
+  the stand-in attitude loop has 0.12 N m/rad against a toppling stiffness of 2.80 N m/rad; at 0.75 and 0.9 the feet
+  can restore only 0.12 and 0.05 N m, so the trunk must stay within 3.3 and 1.1 degrees; the fall rule counts a tilt
+  in the air as a fall and a stand cell drifting at 0.35 m/s as upright; seeds only change dropped readings. The real
+  pack controller spends about 0.14 s between 0.5 and 1.0 of weight. No program error found. Other findings: the
+  test manifest has a 938.6 g pack against 955.1 g now; `ts3_gates.py` has no thrust cell, and REQUIREMENTS.json
+  coverage names three that do not exist.
+- Stage split recorded in the contract: B0 keeps the ranking question and is passed; thrust-cell validity moved,
+  unchanged and with a validation on reference policies added, to B0T.
+- Read from existing files (10 episodes each, 2026-11-19 15:37, `eval/gate_ts_start_*`): run A, the start point of
+  round 3, at gain400 inside the window: no pack standing 7 of 10 falls, no pack walking 10 of 10, pack standing 0,
+  pack walking 10 of 10. Run A is on the side of the policies the robot dropped, so "reproduce run A" is not a
+  usable baseline. Of the 190 saves with gain400 cells, 171 have at most 1 window fall walking and 0 standing
+  without the pack at 10 episodes; all are teachers (privileged inputs) or recurrent students, none a plain
+  one-frame policy. Whether one of them is deployable and holds at 60 episodes is the next stage's question (B1).
+
+## 2026-11-20 14:50 B0 narrowed to a reject filter; B1 running; A0 approved then held; load goes in as an input
+
+- 13:50 to 14:01 B0 reopened after the contract review (the first report overstated it). Attempt 2, t2b iteration 850
+  (robot-good, not the upstream checkpoint), 3 cells x 60: nominal 0 window falls, gain400 4 of 60, jitter 22
+  (`out/yardstick_b0s/`). B0 passed as a reject filter only (gain400, first 4 s of a walk, first 10 s of standing,
+  no pack); over 15 s it contradicts the robot ledger. The jitter cells decide nothing.
+- 14:27:51 B1 attempt 1 started on the Mac mini (`b1_rescore.sh` under `mini_lock.sh`, 12 deployable candidates frozen
+  by hash, 20 cells x 60 episodes each, seeds 2000 to 2059; heartbeat `logs/b1_rescore_b1_heartbeat.txt`). The start
+  waited on the swap pre-flight (another workload). Prediction written before the run: B1 does not pass.
+- 14:41 Shawn: "先不开 我们要先做一个能用背包走路和起飞的模型起来". A0 stays proposed. Found in the records of
+  2026-11-11 (docs/PET_ROBOT_LOG.md lines 707, 715; sim/README.md "Full sequence"): fq2 iteration 1999, a one-frame
+  policy fine-tuned from walk61 with the pack, 3 falls in 280 with-pack probe episodes, and the leg policy of the full
+  take-off and landing sequence in sim/flight.py (`--legs handover`: nominal thrust 9 of 9 full, 90 % thrust airborne
+  9 of 9 and full 6 of 9; 27 rows in sim/out/fullseq_handover: airborne 19, full 15). Never scored on the B0 filter,
+  never on the robot. It joins B1 attempt 2 as a candidate; FP-R3's acceptance names "two policy sets plus detection"
+  as the fallback. The sim's leg hand-over needs the flight controller's rangefinder height at the brain; that link
+  does not exist on the robot (sim/README.md "What the simulation cannot show").
+- 14:50 Shawn, asked whether standing on the ground with the fans carrying 0.75 or 0.9 of the weight stays in the
+  test: "站着不摔是肯定要的 而且也不能乱动和挣扎 走路可以不考". Recorded in REQUIREMENTS.json FP-R8 (acceptance rewritten,
+  the agent's phrase "by feeling it" removed from its meaning) and in TRAIN-CONTRACT.json B0T (owner_decision):
+  standing cells stay at every thrust level with a no-flailing line, walking above 0.5 is not tested, the kill no
+  longer drops cells, and legs locked at the stand pose are the well-posedness reference. `b0t_thrust.py` is being
+  prepared (diagnosis of the 12:55 all-fall result from files first); nothing started.
+- 14:30 Shawn: "批准 A0" (paired from-scratch training, upstream MLP beside the library's recurrent policy, no pack).
+  Recorded in TRAIN-CONTRACT.json. Nothing was launched.
+- 14:35 Shawn: "我觉得是不是也不用为了递归而递归 我们最初说递归是想做机器人的世界模型 这个背包似乎用不上这个
+  只是说怎么把负重建模到模型里 有比递归更直观 更容易成功更有效率的方式吗". Recorded under both lines' owner_words.
+  A0 set back to proposed (`approval_on_hold`), not launched, no quota used.
+- Records that answer his question (this file): the teacher t3h_750 is the one-frame MLP told the load (payload kg,
+  trunk centre of mass, plus trunk velocity); it falls 0 of 10 with the pack at gain 400 where the recurrent students
+  fall (08:21 entry), and 0 of 10 standing and walking at thrust 0, 0.25 and 0.5 at the robot's gain (thrust test not
+  reviewed). The pack-flag experiment (05:02 entry): the student reads a load flag, its remaining falls sit at gain
+  200. The 2026-11-11 from-scratch pair with the pack (7400 iterations, 10 h) learned to stand, not to walk.
+- Reading (inference): payload mass and centre of mass are known constants of the pack state on the real robot, so
+  round 3's distillation into a student that must infer them was not needed for the pack. Only the teacher's three
+  velocity inputs are unavailable on the robot.
+- Next, zero cost: B1 attempt 2 re-scores the best teacher saves fed what the robot can know (nominal payload and
+  centre of mass per cell, gain value of KP 200, velocity inputs 0.0), with the as-trained feed beside it. Script
+  `b1k_rescore.py` is being prepared; it starts on the Mac mini after attempt 1 is recorded.
+- Launch guard: the independent review found that any launch-ready stage let every launch pass, 21 real launches of
+  the incident session escaped, and 17 read-only commands were denied. Repair under way in claude-config; B1 attempt
+  1 carries the new `launch_match` field.
+
+## 2026-11-20 15:16 Two policy sets; fq2 1999 fails the filter; teachers on the filter
+
+- 14:55 Shawn (verbatim in TRAIN-CONTRACT.json line B owner_words): two policy sets, walk61 without the pack, a pack
+  set of its own with the fans' output as an input; merging later. Line B goal, B2 and B3 rewritten to it.
+- 14:59 B1 attempt 1 (`b1_rescore.sh`) paused after 31 cells (kept on the mirror); its first candidate s3AB_100 is
+  already over the line (50 % load gain400: standing 49 of 60, walking 19 of 60).
+- 14:59:40 to 15:07:55 B1 attempt 2 phase 1 on the Mac mini (`b1k_rescore.sh`, 24 cells x 60 episodes, seeds 2000 to
+  2059): fq2 1999 FAILS. Nominal gain, window falls of 60: 0 in every loaded cell (25 %, 50 %, 75 %, full pack;
+  standing and walking), no pack walking 5; full-pack walking speed 0.109 m/s. Gain400: 53 to 60 of 60 in every cell,
+  standing included (no pack 60/60, 25 % 60/60, 50 % 58/58, 75 % 56/57, full 57/53; stand/walk), 60 of 60 over the
+  whole episode, median fall time 0.8 s (no pack) to 4.4 s (full pack), 167 to 333 action jumps per 10 s. Reference
+  in the same run (walk61/stand61, no pack, gain400): 2 and 0 window falls. Both predictions written before the run
+  held; the gain400 result is stronger than predicted. Evidence `out/rescore_b1k/summary.json`.
+- Reading: fq2 is rejected for the robot by the filter (same rate as the robot-dropped s2r6_4, ft3, t1). Its run had
+  no gain randomisation. A with-pack policy needs the servo gain varied in training.
+- 15:13:31 B1 attempt 2 phase 2 started detached on the Mac mini (`b1k_rescore.sh phase=2`, pid 75641 parent 1):
+  teachers t3h_750, t3g_500, m3s_100, m3k_500 with the known and the as-trained feed, 160 cells to run. Prediction
+  written first in the contract (`prediction_phase2`). Zero cloud cost.
+- 15:20 Thrust-test preparation finished (agent, files only, nothing run): cause of the 12:55 all-fall result and the
+  new validation script `b0t_thrust.py`/`.sh`, `sim/flight.py` options `--ground-hold*`, `--ground-i` (details in the
+  contract, B0T history). Files synced to the mirror and compiled there. B0T stays proposed with its attempt draft and
+  prediction written (`attempt_1_draft`): the contract allows one running stage per line, so it starts when B1 closes.
+  Watcher bacc208a carries the hand-over (teachers done, close B1, smoke with 3 seeds, full batch).
+- 16:42 Teachers on the filter, 134 of 160 cells (digest, final numbers in `train/out/rescore_b1k/summary_teachers.json`
+  once phase 2 ends): t3h_750 and t3g_500 fed their trained inputs hold every cell at both gains (0 to 1 window falls
+  of 60); fed only what the robot knows (payload and COM nominal, velocity inputs 0, gain scale 1.0) they fall walking
+  with a load (33 to 60 of 60). Both parts of `prediction_phase2` hold so far.
+- 16:55 B2 written as the first training sheet (contract, status proposed): fq2's recipe from fq2 1999 with the servo
+  gain varied 0.8 to 2.2 per episode, plus a universal5 pack-only control on the second T4; 0 USD, at most 4 Kaggle
+  hours over 2 attempts. Delta entries `packwalk_tq_gain` and `universal5_pack` prepared in the nested microduck_rl
+  checkout (uncommitted, not synced to the mirror, nothing launched).
+- 17:10 Shawn on the B2 approval: "之后有了全景图再定吧". No launch tonight. Order now: close B1 when phase 2 ends, run
+  the thrust validation (B0T), write the thrust training sheet, put the whole remaining route into the overview's map
+  and ask him once. Execution after his approval can go to an Opus 5.5 session: `HANDOVER.md` (frozen fields, stage
+  loop, hand-back triggers), commit 7c8ec241.
+- 17:10 Harness and cost notes of today: launch guard repaired and live (claude-config 0b33b97); helper agents now
+  name their model with Opus 5.5 as the floor (rule `delegate-to-cheaper-models.md`), after the session's usage count
+  showed 71 % of usage in helpers that had inherited the top model.
+- 17:19 B1 closed killed by its written condition. Teachers on the filter (160 cells, done 17:04,
+  `train/out/rescore_b1k/summary_teachers.json`): fed only what the robot can know no teacher passes (t3h_750: 8 cells
+  over 6 window falls of 60; t3g_500 11; m3k_500 13; m3s_100 14); fed their trained inputs t3h_750, t3g_500 and m3k_500
+  have no cell over the fall line and m3s_100 one (75 % nominal walking, 9 of 60), and all four miss the jump line
+  walking with a load. Both parts of `prediction_phase2` held. Attempt 1 closed invalid (goal set aside 14:55).
+  Contract commit 1e7dfc6d.
+- 17:20 B0T attempt 1 opened. First smoke start failed at once: REQUIREMENTS.json was missing on the mirror (input
+  assertion); file synced, same command restarted 17:25.
+- 17:26 B0T attempt 1 smoke (3 seeds, 17 cells, `train/out/yardstick_b0t_smoke/`): the control failed without thrust.
+  Legs held by the servos at gain 400 at the open-loop stand pose, pack fitted, fans never armed: backward fall at
+  3.393 s in 3 of 3 (pitch sags 4.09 to 1.33 deg in 2.0 s, heel margin 21.5 to 11.6 mm, then it tips); the same legs
+  fall 3 of 3 at every thrust level. Joint-locked legs (diagnostic) stood 10 s at 0.75 and tipped forward at 3.24 s at
+  0.9, as the statics predicted. Full batch not started. Attempt 1 closed invalid.
+- 17:29 B0T attempt 2: item 0's locked legs are locked by joint limits (`--rigid-legs`); integrator diagnostics use
+  locked legs; servo-held legs stay as `diag_servo_t000` and `diag_servo_t075`. Thresholds, levels, seeds and
+  references unchanged. Smoke 2 (`yardstick_b0t_smoke2`, 17:30): 17 of 17 cells; locked legs stand 3 of 3 at 0, 0.25,
+  0.5, 0.75 (toe margin 33.0, 32.3, 29.0, 8.3 mm) and fall forward 3 of 3 at 0.9 (3.24 s); walk61 without the pack and
+  fq2 with the pack 0 falls of 3; full sequence 1 of 3 (hover yes, table_up and table_down no; the recorded result is
+  9 of 9, to be read on the full batch). Full batch started 17:31:04, pid 88613, parent 1, 820 episodes, heartbeat
+  `train/logs/b0t_thrust_heartbeat.txt`, expected about 17:47.
+- 17:35 Shawn's fallback recorded (contract, B0T.owner_fallback): "如果实在站不住 可能可以的降级是说 只要穿着背包
+  背包就一直穿着提供升力". Pack 991 g of 1915.6 g, so a lift of about 0.52 of the weight cancels the pack's weight.
+- 17:45 B0T attempt 2 done (`train/out/yardstick_b0t/summary.json`), verdict fail, stage closed killed. Locked legs:
+  60 of 60 at 0, 0.25, 0.5, 0.75 (toe margin 33.0, 31.7, 27.9, 8.2 mm); 0 of 60 at 0.9, forward, 3.24 s. Integrator on
+  the ground (locked legs): 0 of 20 at 0.75 (backward), at 0.9 (forward) and at 0.9 with the 8 s ramp (backward).
+  Servo-held legs 0 of 20 at 0 and 0.75. walk61 without the pack 0 of 60 standing and walking; fq2 with the pack 0 of 60
+  standing and walking; walk61 with the pack 8 of 60 at 0.40 and 21 of 60 at 0.50, flailing (42.2 and 40.9 jumps per
+  10 s, limit 2.0). Full sequence 27 of 60 (hover 13, table_up 7, table_down 7 of 20 each; airborne part 60 of 60;
+  failures after the disarm) against the recorded 9 of 9.
+- 17:54 Reference check on the recorded seeds 0 to 2 (`yardstick_b0t_fsref`): 6 of 9, timings differ from the record
+  (table_down seed 0 disarms at 9.65 s, recorded 11.12 s). Cause being separated by a helper (call path, policy files,
+  flight.py revisions since 11-11 01:42).
+- 18:20 Shawn on the 0.9 standing cell: "九成只在起降里过". Recorded in REQUIREMENTS.json FP-R8 and the contract;
+  reduced thrust yardstick stage B0U written; B3 sheet finalised (commit 2abb9d37). B2 still waits for his nod.
+- 18:25 Full-sequence reference, cause found (helper, outputs on the mirror in `sim/out/bisect_fs/`): the recorded
+  9 of 9 comes back bit-exact (disarm_t, to_policy, tilt of all 9 rows) only with two inputs put back to their
+  11-11 state. (A) The mirror has no `cad-practice/print_fit.py`, so `sim/flight.py` lines 35 to 38 fail to import
+  `flight_params` silently and lines 74 to 76 use fallback fan geometry (LIP_OD 0.063 against the CAD's 58.4 mm, fan
+  height off by about 0.24 mm). (B) `microduck_rl/cmu/mac/walk_brain.py` changed on 11-12/13 (3b0c597e): on entering
+  stand mode from a policy the start pose is led by KP_RL / KP_DEFAULT; the take-off hand-over at 0.88 s goes through
+  it. A alone 7 of 9, B alone 7 of 9, flight.py at a45500a4 with today's rest 6 of 9. Reading: the 9 of 9 sat on a
+  knife edge; each tiny change flips 1 to 3 of 9 episodes after the disarm, which fits 27 of 60 on seeds 4000 to 4019.
+  To do: make the `flight_params` import failure loud and sync `cad-practice` to the mirror before any further
+  flight.py batch (today's B0T batch ran on the fallback geometry); the landing after the disarm is a real weakness,
+  not a measuring drift. Leftovers on the mirror to delete with Shawn's confirmation: `sim_bisect_a45500a4`,
+  `sim_bisect_fd00d521`, `sim_bisect_632d18d6`.
+- 20:45 Shawn on the with-pack training sheet: "现在开". Contract (commit a281e0e4): B2 approved and running, attempt 1
+  opened from the 16:55 draft with hypothesis and prediction unchanged; baseline record B1F added (fq2 1999 at the
+  nominal gain reproduces its 11-11 probe: 0 window falls of 60 in the eight loaded cells, full-pack walking 0.109 m/s,
+  from the 15:08 run). Checker: launch-ready stage B2. Kaggle quota at 20:53: 0.00 h used of 30.00 h (reset done).
+- 20:55 Pre-launch: `train/audit_gate.py` got `record-one <delta> <load> <reason> <file>` for a delta whose every env
+  carries one load (both B2 deltas train at the full pack only; `record` still needs all three loads, the reason is
+  written into the gate entry). Audits of both deltas dispatched to the Mac mini (helper, Opus 5.5), scoring wrapper
+  `b2_score` being written (helper, Opus 5.5, files only).
+- 21:00 `sim/flight.py`: a failed import of `cad/flight_params.py` now stops the script unless
+  `FLIGHT_SIM_FALLBACK_GEOMETRY=1`; `cad-practice` synced to the mirror, both sides read lip 58.4 mm, lip top 75.0 mm,
+  cant 6.0 deg. The 17:31 thrust batch ran on the fallback geometry (lip 63 mm): its standing cells are re-run on the
+  CAD geometry before B0U is closed (noted in the contract, B0T attempt 2 `reading_update` and B0U history).
+- 21:10 Pre-launch audits (Mac mini, CPU, 128 envs): arm B (`universal5_pack`, walker ts_start, full pack) PASS,
+  recorded in the gate (`out/audit_b2b_full.json`). Arm A as approved (`packwalk_tq_gain`, walker fq2 1999, stander
+  fs1 1950) FAIL on the tracking check: fq2 walking 0.944 per s, standing 1.070, stepping in place 1.122 (reward ratio
+  standing 0.606). Same reward without the varied gain (`packwalk_tq`): fails the same way (0.907 / 0.982 / 1.148,
+  `out/audit_b2a_nominalref.json`), so the varied gain is not the cause; same reading as audit5 of 11-11.
+  `universal5_pack` with fq2 as the walker: 250 steps one check lost by 0.3 %, 600 steps every check won
+  (`out/audit_b2afq2_full.json`, `out/audit_b2afq2long_full.json`). fq2 under the varied gain falls 4 times in
+  128 envs x 5 s in its own environment and 6.0 to 7.6 per env-minute in the universal5 environment (ts_start 6.6).
+- 21:20 Arm A changed before launch (contract `attempts[0].pre_launch`, `amended_after_approval`): delta
+  `universal5_pack` from fq2 1999; the arms differ only in the start policy. Start, varied gain, budget, pass and
+  kill lines as Shawn approved. Hypothesis and prediction rewritten before the push, earlier texts kept.
+- 21:26 Fresh-context review (Opus 5.5 helper): FIX FIRST. Taken: a walking cell must walk (mean speed at least
+  0.03 m/s in the six walking cells and in the screening, the 11-11 choice rule); causes reworded as observations
+  (the delay is not isolated); both arms the same track grace (700). Stander priced in `universal5_pack`
+  (`out/audit_b2_stander_price.json`): fq2 walking 3.457 per s, fs1 standing -0.535, stand61 -2.110. Scoring wrapper
+  `train/b2_score.py` / `.sh` written and updated to the amended pass line (offline test 16 of 16, `chain --dry` ok).
+- 21:33 B2 attempt 1 pushed: Kaggle kernel `microduck-b2a-fq2-gain` (paired, two T4s), both arms `--delta
+  universal5_pack --max-iters 1000 --max-hours 1.7 --save-interval 125 --max-lr 1e-4 --seed 1 --track-guard 2.0
+  --track-grace 700`, arm A from fq2 1999, arm B from walk61. Status RUNNING at 21:33. Watcher: session cron 6b885c7b
+  every 15 minutes; on COMPLETE an Opus helper runs `b2_score.py fetch`, the detached chain on the Mac mini and `pull`.
+- 22:15 Shawn asked whether the run can go to Opus 5.5 now. `HANDOVER.md` completed and in force (section 0: state,
+  the five steps to the scored result, every outcome ends in a hand-back to Fable for the next sheet or the route).
+  Take-over is a model switch of this session, so the watcher stays; watcher recreated as cron 3d81f024 with the
+  corrected scoring commands (`python3 train/b2_score.py chain` and `pull`; the `.sh` runs only on the Mac mini).
+  Kernel RUNNING at 22:11.
+- 22:12 Execution handed to a separate Opus 5.5 session (Shawn: "按这个执行吧" with HANDOVER.md). The origin session
+  deleted cron 3d81f024; the only watcher is cron 4bc7dcfb in the handover session. `b2_score.py chain --dry` ok
+  (contract sha256 2f8f1980851220b6, cells, seeds, thresholds and run names match).
+- 23:13 Kernel COMPLETE. `b2_score.py fetch`: arm A 8 saves (125 to 875, 999; max_iters reached at 89.8 min);
+  arm B 7 saves (125 to 875): stopped at iteration 875 by the recorded tracking guard (`--track-guard 2.0`, floor
+  0.03): tracking error 0.252 vs warm-up 0.333, speed along the command 0.023 vs -0.036, low-command speed 0.021,
+  "on two saves at iter 875". Screening covers every save each arm wrote (90 cells). Train log end of arm A: speed
+  along the command 0.018 (warm-up 0.201), low-command speed 0.015.
+- 23:24 `b2_score.py chain` refused to start on its first call: the launch printout asked for step 2's chosen saves
+  before step 1 had run (the `--dry` path used the placeholder). Fixed the printout only (chain uses the placeholder
+  for step 2's plan line, as `--dry` does); the rule, cells, seeds and the mini-side driver are unchanged. Chain
+  started detached on the Mac mini, pid 11233, parent 1.
+- 23:49 B2 attempt 1 scored (`b2_score.py` chain DONE, pulled): FAIL decided by arm A, kill not met (1 of 2).
+  Screen (gain400 with-pack, 10 per cell, counted): arm A 125..999 = 59/7/2/60/60/60/60/60 (500 and later fall
+  10 of 10 everywhere, standing included); arm B 125..875 = 54/42/30/32/30/35/50, speed 0.0000 to 0.0003 in every
+  walking cell. Chosen b2a_375, b2b_375. b2a_375 on 60: window falls 0 in the six nominal cells, gain400 stand 0/0/0,
+  gain400 walk 5/3/9 (pack over the line); whole-episode falls walking nominal 60/57/51, gain400 53/42/25; speed
+  pack nominal 0.2289 (need 0.0536); walk floor missed in load050_nominal_walk (no upright episode); jumps walking
+  51.2/56.0/62.2 per 10 s (limit 3.0). b2b_375: at most 1 fall per cell, jumps 0, speed at most 0.0001 in all walking
+  cells (walk floor and speed missed). Reference walk61 0 of 60, 0.0894 m/s, 1.0 jump. Contract attempt 1 closed
+  `fail` with prediction_check; stage status running -> approved (attempt 2 has no sheet; checker BLOCKED until it
+  is written). Hand-back to Fable: the verdict is fail.
