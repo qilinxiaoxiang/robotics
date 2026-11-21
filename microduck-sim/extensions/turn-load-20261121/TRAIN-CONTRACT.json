@@ -200,7 +200,7 @@
     {
      "id": "C1",
      "kind": "change",
-     "status": "running",
+     "status": "killed",
      "question": "Does the 2026-10-30 lead recipe (t3b_tether), with only the yaw load made wider, give a policy that turns through loads that stall walk61 and t3bt_a, without losing walk61's calm walk? Both arms train in the same Kaggle sessions on today's robot mass list (charger pack with the 2026-11-04 head, cmu/model/manifests/charger-20261121.json, as AGENTS.md requires): a control arm with t3b_tether unchanged and the changed arm t3byaw, seeds 1 and 2 each. The control arm shows what the mass list update alone does to the baseline B0, which ran on the 2026-10-30 mass list.",
      "changes_vs_previous": [
       "Yaw load in training (delta t3btwist against t3b_tether): lead twist 0 to 0.04 N m/rad slipping at 0.005 to 0.04 N m (was 0 to 0.02, slipping at 0.005 to 0.03), on the same 80 % of envs. The first plan also added a constant yaw torque per episode (t3byaw, t3byawr, t3bbias); those ranges failed the reward audit and are not trained."
@@ -291,7 +291,10 @@
         "turn_accept\\.py\\b",
         "finetune\\.py::(audit|run)\\b"
        ],
-       "verdict": "running"
+       "verdict": "fail",
+       "finished": "2026-11-21T18:41:00-05:00",
+       "result": "Four Modal L4 runs, 1000 iterations each, all stopped at 'max_iters reached' (17:23 to 18:34; 0.918, 1.102, 1.136, 0.931 USD by the runs' own meters; modal billing summary 50.72 USD metered against 45.95 before the stage, 4.77 USD for audits and runs, billed 0). turn_accept.py on the last saves (eval seeds 0 to 4, 7.15 V, 3.6 % read drops, 6 s turns; right / left in deg, walks in m per 12 s, no load / fitted load): walk61 fitted 46.8 / 68.9, constant 0.02 N m -153.6 / -276.0, no load 166.0 / 166.8, walks 1.150 / 1.118. Changed arm seed 1 (t3btwist-a): fitted 47.1 / 89.3, constant -38.7 / -53.2, no load 172.1 / 177.2, walks 0.007 / 0.007: REJECTED, it does not step forward at 0.25 m/s. Changed arm seed 2 (t3btwist-b): fitted 77.1 / 97.7, constant 62.5 / 70.2, no load 172.6 / 182.6, walks 1.181 / 1.245, not rejected. Control seed 1 (t3bctl-a): fitted 59.1 / 87.7, constant -58.7 / -25.4, no load 167.7 / 168.0, walks 1.274 / 1.295. Control seed 2 (t3bctl-b): fitted 48.5 / 117.1, constant -150.1 / 134.5, no load 181.1 / 170.4, walks 1.429 / 1.378. Old candidate t3bt_a (2026-10-30, same cells, run at 17:45): fitted 77.8 / 112.8, constant 111.6 / 92.9, no load 164.5 / 170.7, walks 1.191 / 1.212. No falls and no errors in any of the 240 cases; peak tilt 9.8 (walk61) to 11.9 deg. Against the pass line: fitted-load right turn, changed minus control, is -12.0 deg on seed 1 and +28.6 deg on seed 2; seed 1 is also rejected on the walk line. The kill line is met (a seed stops stepping at 0.25 m/s). No reported load line is met by any policy (fitted 120 deg each way, constant 100 deg). Within one arm the two seeds differ by 30 deg (changed) and 11 deg (control) on the deciding cell, so the arm difference cannot be told from seed spread.",
+       "evidence": "yardstick/accept-c1/accept1_summary.json, yardstick/accept-c1/accept2_summary.json (rows beside them); ../../microduck_rl-t3tether/cmu/finetune/modal/out/<run>/run_record.json"
       }
      ],
      "route_reviews": [
@@ -303,12 +306,20 @@
        "review": "Fresh-context review 2026-11-21 15:45 (Opus, read-only): training code and launch command sound, one change between the arms confirmed; exam blocked on conditions (no read drops in the cells, fitted load is a stand-in, jitter line not anchored, B0 was a rewritten pass line, sim_suite and g2_jitter cannot load today's mass list, cmu/model/current.json still points at the battery variant). Fixed here: cells get --drop 0.036; load and jitter lines report only; B0 restated on the robot-judged t2b; sim_suite and g2_jitter dropped from the deciding lines. Open: current.json and a charger variant for sim_suite (before stage T1 is proposed to Shawn).",
        "finding": "The widened load as first specified makes the starting policy fall 0.541 times per env-minute in the training sim, over the 0.5 line that the 2026-10-30 t3 friction range was also cut back to meet (0.527 at friction 1.5, 0.432 at 1.4). Whether the constant part, the twist part or today's heavier mass list (925.9 g against 901.6 g) carries the excess was not separated by that one audit.",
        "plan": "continue: audit the control arm (t3b_tether on today's mass list), the two parts alone (t3bbias, t3btwist) and one step narrower on both (t3byawr: twist to 0.03 N m/rad, slip to 0.03 N m, constant +-0.02 N m); train the widest load whose audit clears both lines. If the control arm itself is over 0.5, the excess is the mass list and the question goes to Shawn before any run."
+      },
+      {
+       "date": "2026-11-21",
+       "after_attempt": 2,
+       "finding": "What the two failed attempts share: the recipe starts from walk61 with a fixed load range from iteration 0. Attempt 1: the range is capped by what walk61 survives at iteration 0 (the audit's fall line), so the load cannot be made much wider than the 2026-10-30 one. Attempt 2: inside that cap, all four runs first lose walking (the save at about iteration 200 stands still, the one at about 325 turns but does not step forward) and then relearn it; what the save at iteration 1000 can do is where that relearning happened to arrive. Same arm, two seeds: 47 and 77 deg on the fitted-load right turn, one of them without a forward walk. The training log does not show it: the tracking columns of the run that does not walk (t3btwist-a) and of one that does (t3bctl-b) are the same to two digits. The best new save (t3btwist-b, 77 deg) equals the 2026-10-30 save t3bt_a (78 deg) on that cell and is weaker on the constant-load cell (62 against 112 deg). So this stage produced no save that the sim ranks above the one the project already had, and no evidence that the wider twist is what helps. No save reaches 120 deg under the fitted load, in either direction of the right turn.",
+       "mature_routes_reopened": "Sustained-wrench randomisation from iteration 0 (used here and on 2026-10-30): two seeds per arm cannot rank arms when seeds differ by 30 deg; not repeated as is. Already trained policy t3bt_a: still the sim's best under both stand-in loads and never turn-tested on the robot (robot-runs-20261030-t1/t3bt/README.md: one stand and one 3 s walk, no fall); its robot test is the cheapest next evidence. Not yet tried, from the 17:10 literature digest (sources not reopened by the main session): a load curriculum that ramps the disturbance over training in place of a fixed range, and identifying the hip-yaw joint (friction, strength) from robot turn logs so the sim holds the cause and not a stand-in.",
+       "decision": "change_route",
+       "plan": "No further run on this recipe. (1) Robot judges the two saves the sim does not reject, t3bt_a and t3btwist-b, beside walk61 on the same day, when Shawn powers the duck on (his words 17:40: '能，到时开机'). (2) From robot logs of the stalled right turn, separate three causes: the policy stops asking for more hip yaw, the hip-yaw servos do not follow, or the legs follow and the feet slip. The next training stage is written only after (1) and (2), and goes to Shawn as a stage sheet."
       }
      ],
      "result": {
-      "number": "",
-      "evidence": "",
-      "date": ""
+      "number": "fitted-load right turn, changed minus control: -12.0 deg (seed 1, and seed 1 does not walk) and +28.6 deg (seed 2); pass needed +20 on both and no reject",
+      "evidence": "yardstick/accept-c1/accept1_summary.json, yardstick/accept-c1/accept2_summary.json",
+      "date": "2026-11-21"
      },
      "yardstick": {
       "repeat_spread": "",
