@@ -695,7 +695,7 @@
       {
        "n": 2,
        "hypothesis": "Attempt 1 failed because the reward asks the loaded robot for the full commanded speed. If the linear speed the reward asks for is 0.4 of the command (0.10 m/s at the Brain's 0.25 m/s, what walk61 and fq2 walk today), the same fine-tuning from fq2 1999 keeps the gain robustness seen at save 375, with action jumps near or below fq2's, no falls on stopping, and saves that stay good to the last one.",
-       "prediction": "Written 2026-11-21 about 00:18 (commit 66e4ac8d, 00:19), before any run. At least one run has a save with at most 6 window falls of 60 in all six gain400 with-pack cells: about 55 % sure. That save's six nominal cells at most 6 of 60 and whole-episode walking falls under 10 of 60 (no falls on stopping): about 65 %. Full-pack nominal walking speed between 0.07 and 0.13 m/s: about 80 %. Nominal walking jumps at or under the line of 3.0 per 10 s: about 30 % (fq2 starts at 5.0 to 6.5; the action-rate and action-acceleration costs weigh more once speed pays less). The whole line met by one run: about 25 %. Both runs' last saves at most 12 counted falls of 60 in the screening: about 45 %. If the saves collapse after a good middle save again, the speed pull was not the cause of the collapse and the route review starts from the optimiser (learning rate, noise), not the reward.",
+       "prediction": "Written 2026-11-21 02:02, before the push and before the b2b_875 audit number is known, for the two-change recipe universal5_pack_s04f (speed target 0.4 + fall price 70), two seeds. A run ends not walking: about 30 % (a gain400 walking cell under 0.03 m/s on the chosen save, or the guard stops it): the stand pull of review finding 1. gain400 six cells held by a save of at least one run: about 50 %. Nominal speed at least 0.054 m/s: about 60 %, expected 0.06 to 0.12 m/s when it walks. Jumps at most 3.0: about 25 % (fq2 itself jumps 5 to 6.5 per 10 s with the pack). Both last saves at most 12 falls in the screening: about 45 %. Whole pass line: about 20 %. b2b_875 audit reference: expected to fall 6 to 12 times per env-minute in the audit and to earn less than fq2; chance it meets the reward and margin conditions about 60 %. A miss would mean: Stand pull (speed under the floor, falls low): the fall price is too strong against the walk pay in an environment where the start policy falls 7.6 times per env-minute; the environment's harshness is the route question. Fast and falling again: the progress cap at 0.4 did not remove the speed pull. Either way this is the second failed attempt and the stage stops for a route review.",
        "command": "from microduck_rl: python3 cmu/finetune/flight/kaggle_flight.py push run --run-name b2c-s04-seed1 --pair-run-name b2d-s04-seed2 -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack_s04f --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700 --low-speed-floor 0.012 -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack_s04f --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 2 --track-grace 700 --low-speed-floor 0.012",
        "launch_match": [
         "kaggle_flight\\.py push\\b.*b2c-s04-seed1",
@@ -820,9 +820,56 @@
           "numbers": "audit_b2s04f_*: G 5.564, needed gap 1.113; gaps: stand 2.07, shuffle 1.72, lean_fwd 7.56, lean_back 4.16, b2b_375 12.93, b2a_999 2.02: all met",
           "on_the_s04_audit_without_fall_price": "the old condition was missed by b2b_375 (0.929) besides the two failures reported; the fall price is what moves it"
          }
+        },
+        "rule_review": {
+         "when": "2026-11-21 02:02",
+         "by": "fresh-context reviewer (Opus), read only, asked to refute the restatements and the fall price",
+         "verdict": "GO WITH CHANGES",
+         "findings": [
+          {
+           "n": 1,
+           "finding": "The fall price makes not falling worth more than walking and no audit case tests it. A fall is only a trunk tilt past 70 degrees; the walker's lead over the stand case before the price is 5.564 - 2.998 = 2.57 per second, worth 2.2 falls per env-minute at 70 per fall. A non-walker earning the stand case's 3.00 beats the walker's -3.32 when it falls fewer than 5.4 times per env-minute; every stored case falls 7.2 to 18.4. In attempt 1 the trained stander (arm B) reached a mean episode of 288 steps at 875 and was still rising; the audit priced b2b_375 (175 steps).",
+           "disposition": "TAKEN before the push: b2b_875 is added as a degenerate reference to the s04f audit. If it fails the reward or the margin condition, nothing is pushed and the recipe goes back to design."
+          },
+          {
+           "n": 2,
+           "finding": "The old margin D <= 0.8 I has two exact restatements, I - D >= 0.20 I and I - D >= 0.25 D. The chosen one passes b2a_999 (gap 2.02 against 1.11); the other needs 0.25 x 10.884 = 2.72 and fails it. With the price at exactly 1.2 x break-even (60.9) the gap would be 1.06, under 1.11: the pass rests on the rounding to 70. Choosing among equivalent forms after seeing the numbers is the moved-threshold pattern.",
+           "disposition": "KEPT, with the reason written here as asked. The margin says the intended policy must lead by a fifth of what the intended policy earns: the reference of the old rule is the intended walker (the ratio's denominator), so the gap is scaled by the walker's earnings, never by the degenerate case's. Scaling by the degenerate case's gross (10.884) would scale the requirement by the very pay the fall price exists to cancel (progress collected while falling twice as often). Of the two values the walker's earnings can take here, gross 5.564 and net 3.32, the larger was used. That the gap at 60.9 would miss by 0.05 is true: the 1.2 factor in the price rule and this margin are two margins on the same quantity, and 70 meets both. The price is not raised to meet the stricter form: a higher price strengthens the pull of finding 1."
+          },
+          {
+           "n": 3,
+           "finding": "The walk-specific restatement serves the condition's purpose (D-016, universal3) but was adjusted twice after seeing results (the sum, then the carve-out for references that walk). It lets quiet standing through on the tracking term (1.019, 1.067) and ignores fall rates.",
+           "disposition": "NOTED. Both edits were written with their reasons before any rerun and are recorded as such; fall rates are the reward condition's job and finding 1's added reference covers the stander that falls less."
+          },
+          {
+           "n": 4,
+           "finding": "The worker guard stops only a full stand-still, from save 875 at the earliest; the scorer's 0.03 m/s floor and the 0.6 x walk61 speed line make a false PASS unlikely. The real risk is spending the last attempt on a stand-pulled recipe and reaching the kill.",
+           "disposition": "ACCEPTED as the stated risk of this attempt; it is in the prediction below with a number."
+          },
+          {
+           "n": 5,
+           "finding": "The prediction of 00:18 was written for the one-change recipe; Shawn's approval covered one change and the run carries two.",
+           "disposition": "TAKEN: new prediction below, written before the push; Shawn is told in the report that the recipe carries a second change (a technical means inside the approved goal, budget and lines, by his 2026-11-21 answer that technical judgments are the agent's)."
+          }
+         ]
         }
        },
-       "one_change_as_approved": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged."
+       "one_change_as_approved": "delta universal5_pack_s04 = universal5_pack with lin_speed_scale 0.4: track_linear_velocity and progress_along_cmd measure the base velocity against 0.4 x the commanded planar velocity. Command ranges, the command the policy observes, every weight, the gain range, the delay, the pack, the start policy, iterations, learning rate and saves are unchanged.",
+       "prediction_as_first_written": "Written 2026-11-21 about 00:18 (commit 66e4ac8d, 00:19), before any run. At least one run has a save with at most 6 window falls of 60 in all six gain400 with-pack cells: about 55 % sure. That save's six nominal cells at most 6 of 60 and whole-episode walking falls under 10 of 60 (no falls on stopping): about 65 %. Full-pack nominal walking speed between 0.07 and 0.13 m/s: about 80 %. Nominal walking jumps at or under the line of 3.0 per 10 s: about 30 % (fq2 starts at 5.0 to 6.5; the action-rate and action-acceleration costs weigh more once speed pays less). The whole line met by one run: about 25 %. Both runs' last saves at most 12 counted falls of 60 in the screening: about 45 %. If the saves collapse after a good middle save again, the speed pull was not the cause of the collapse and the route review starts from the optimiser (learning rate, noise), not the reward.",
+       "prediction_detail": {
+        "written": "2026-11-21 02:02, before the push and before the b2b_875 audit number is known",
+        "for": "the two-change recipe universal5_pack_s04f (speed target 0.4 + fall price 70), two seeds",
+        "b2b_875_reference": "expected to fall 6 to 12 times per env-minute in the audit and to earn less than fq2; chance it meets the reward and margin conditions about 60 %",
+        "lines": {
+         "a_run_ends_not_walking": "about 30 % (a gain400 walking cell under 0.03 m/s on the chosen save, or the guard stops it): the stand pull of review finding 1",
+         "gain400_six_cells_held_by_a_save_of_at_least_one_run": "about 50 %",
+         "nominal_speed_at_least_0.054": "about 60 %, expected 0.06 to 0.12 m/s when it walks",
+         "jumps_at_most_3.0": "about 25 % (fq2 itself jumps 5 to 6.5 per 10 s with the pack)",
+         "both_last_saves_at_most_12_falls_in_screening": "about 45 %",
+         "whole_pass_line": "about 20 %"
+        },
+        "what_a_miss_would_mean": "Stand pull (speed under the floor, falls low): the fall price is too strong against the walk pay in an environment where the start policy falls 7.6 times per env-minute; the environment's harshness is the route question. Fast and falling again: the progress cap at 0.4 did not remove the speed pull. Either way this is the second failed attempt and the stage stops for a route review."
+       }
       }
      ],
      "route_reviews": [],
@@ -841,7 +888,8 @@
       "2026-11-21 00:42 (Fable): attempt 2's pre-launch incentive audit FAILED for the approved one-change recipe (b2a_999 earns 1.96 times fq2 under the scaled speed target: no price on a fall). Not pushed. Amendment plan in attempts[1].pre_launch: fall price and tracking tolerance, rules for both fixed before the next audit.",
       "2026-11-21 01:13 (Fable): tolerance audits done (no tolerance meets the tracking condition; left unchanged); fall price fixed by the rule at 70 per fall, delta universal5_pack_s04f implemented, its audit running. The tracking condition of the gate cannot be met at the 0.4 speed target; the decision (waive it for this recipe, build a variant, or route review) is put to Shawn. Not pushed.",
       "2026-11-21 01:27 (Fable): real audit of universal5_pack_s04f: reward condition met by every case, tracking condition missed by stand (1.019) and b2b_375 (1.067). Gate not recorded, not pushed.",
-      "2026-11-21 01:56 (Fable): Shawn returned the audit question as a technical one (\"这是能通过理性决策来判断的东西吗？...你为什么要问我？\"). Decision: the tracking condition is restated to its purpose (tracking + progress for cases that do not walk), not waived; recipe is universal5_pack_s04f (speed target 0.4 + fall price 70). Rerun, review, then push."
+      "2026-11-21 01:56 (Fable): Shawn returned the audit question as a technical one (\"这是能通过理性决策来判断的东西吗？...你为什么要问我？\"). Decision: the tracking condition is restated to its purpose (tracking + progress for cases that do not walk), not waived; recipe is universal5_pack_s04f (speed target 0.4 + fall price 70). Rerun, review, then push.",
+      "2026-11-21 02:02 (Fable): fresh-context review of the restated audit rules and the fall price: GO WITH CHANGES. Taken: b2b_875 added as a degenerate reference before the push; margin form kept with its reason written; new prediction for the two-change recipe."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",

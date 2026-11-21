@@ -7,7 +7,7 @@ Attempts (ATTEMPTS below):
   --attempt 1  arms A b2a-fq2-gain (fq2 1999) and B b2b-uni5-pack (walk61), kernel b2a-fq2-gain, train/ckpt/b2a_<N>,
                b2b_<N>; outputs train/out/b2_score/, logs train/logs/b2_score_{heartbeat.txt,status.json}, b2_score.log.
                Stage PASS when arm A meets the line (as scored on 2026-11-21; unchanged).
-  --attempt 2  runs A1 b2c-s04-seed1 and A2 b2d-s04-seed2, both fq2 1999 with --delta universal5_pack_s04, seeds 1 and
+  --attempt 2  runs A1 b2c-s04-seed1 and A2 b2d-s04-seed2, both fq2 1999 with --delta universal5_pack_s04f, seeds 1 and
                2, both ending --track-grace 700 --low-speed-floor 0.012; kernel b2c-s04-seed1; train/ckpt/b2c_<N>,
                b2d_<N>; outputs train/out/b2_score_a2/, logs with an _a2 suffix. Lines (attempts[1].pass_line): attempt
                1's, plus at most 6 whole-episode falls of 60 in each of the six nominal-gain cells. Stage PASS when (a)
@@ -168,7 +168,7 @@ A2_QUOTES = {
     ],
     "guard_change": ["--low-speed-floor 0.012"],
 }
-A2_DELTA = "universal5_pack_s04"
+A2_DELTA = "universal5_pack_s04f"  # amended before launch: speed target 0.4 + fall price 70 (attempts[1].one_change)
 A2_ONNX = "--onnx /root/assets/init/fq2_1999.onnx"
 A2_TAIL = "--track-grace 700 --low-speed-floor 0.012"   # both jobs' flags end with this (attempts[1].command, guard_change)
 WHOLE_MAX = 6              # "at most 6 whole-episode falls of 60 in each of the six nominal-gain cells" (pass_line)
