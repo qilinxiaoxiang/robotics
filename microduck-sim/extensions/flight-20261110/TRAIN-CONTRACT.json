@@ -1222,6 +1222,53 @@
      }
     },
     {
+     "id": "B2I",
+     "kind": "yardstick",
+     "status": "proposed",
+     "sheet_zh": {
+      "title": "B2I 用已有的真机测试数据把仿真舵机调准",
+      "does": "不训练，不碰真机。10 月 15 日到 19 日在真机上测过：站着时给腿一个小的角度修正（0.03 到 0.05 弧度），膝盖完全不动、脚踝只动 0 到 15 %，而仿真里同样的修正能动 75 到 115 %。也就是真机舵机带着体重时“发涩”，仿真没有。这一步在仿真里把舵机摩擦调到能复现这组测试，然后看：不用把力度翻倍，仿真在真机自己的力度 200 下，能不能复现没拿来调参的几件真机事实（坏模型原地抖动摔倒、walk61 站得稳、walk61 走路的突跳次数）。",
+      "does_not": "不训练；不改任何已有成绩；不做新的真机测试（如果已有数据不够，这一步的结论就是“需要一次专门的真机测试”，届时把要做什么写清楚再请你做）。",
+      "pass": "同一组参数、力度 200：小修正测试落在真机的范围里；坏模型原地 60 次里至少摔 31 次；walk61 原地 60 次最多摔 6 次且不抖；walk61 走路最多摔 6 次、突跳每 10 秒 10 到 40 次。",
+      "kill": "2 次之后没有一组参数能同时做到：仿真调不准，力度翻倍那一格继续当替身，下一步改为设计一次专门的真机舵机测试。",
+      "budget": "0 美元，0 Kaggle 小时，Mac mini 最多 4 小时，最多 2 次。"
+     },
+     "question": "With BAM's friction terms set so that the runtime simulation reproduces the robot's loaded small-step probe of 2026-10-15 and the unloaded probe of 2026-10-19, does the simulation at the robot's own position gain (200), with no doubled gain, reproduce the robot facts the fit did not use: s2r6_4's standstill chatter and fall, walk61's quiet standing, and walk61's walking jump count?",
+     "why": "gain400 is a stand-in whose mechanism is not the robot's. On record: the robot is softer and stickier than the simulated servo, not stiffer (loaded 0.03 to 0.05 rad steps at P 400: robot knees 0 %, ankles 0 to 15 %, hips 8 to 19 %, simulation 75 to 115 %; walking amplitude ratio 0.17 to 0.45 against 0.24 to 0.75; position spread over goal spread 0.35 to 0.45 against 0.6 to 0.7 at simulated gain 400). The 2026-11-19 gap sweep tried the friction scale only from 0.2 to 1.5 and no deadband or stiction term; 0.05 rad at P 400 is about 0.057 N m that did not move a loaded knee, while BAM's friction for that load is roughly a half to a third of that (inferred from bam/params/xl330/m6.json; to be computed in the stage).",
+     "mature_route": "Actuator identification on one's own hardware before randomising around it: Duclusaud et al., 'Extended Friction Models for the Physics Simulation of Servo Actuators', arXiv 2410.08650 (the BAM model this project uses, with upstream bench parameters for the XL330, never fitted on this robot's loaded legs); train/CHATTER-LITERATURE.md item 5. Tools on record: brain_sim_check.py --bam-friction-scale and --stiction-hard.",
+     "changes_vs_previous": [
+      "the runtime simulation's servo friction parameters, fitted to robot probes; nothing else"
+     ],
+     "depends_on": [
+      "B0"
+     ],
+     "waits_for": "B2Y to close (one active stage per line; the Mac mini runs one job at a time)",
+     "data": {
+      "fit_on": "2026-10-15 loaded standing steps at P 400, 800 and 1200 and the knee sag at KP 400; 2026-10-19 unloaded steps (ankles 97 to 103 %, t50 55 to 58 ms at P 400 and 80 to 86 ms at P 200); numbers in memory microduck-walk-history-sim-vs-robot.md and guide/firmware/mac/robot-runs-20261018/ankle-probe-20261019",
+      "held_out": "s2r6_4 standing on the robot at KP 200: 172 jumps per 10 s, fall at 4.4 s (train/a7z-20261119/robot_s2r6_4_stand_fall.jsonl); walk61 standing 0 jumps; walk61 walking 20.7 jumps per 10 s inside the walk command (14.0 to 26.6), amplitude ratio 0.17 to 0.45, lag 4 to 5 ticks; the robot ledger's 63 of 67 walks upright"
+     },
+     "pass": {
+      "metric": "one parameter set, runtime simulation at KP_RL 200, no pack: the fitted probes replayed in simulation; then 60 episodes per cell of s2r6_4 standing, walk61 standing and walk61 walking on seeds not used before, falls in the robot-tested window and walk-window jumps (B2Y's count)",
+      "threshold": "DRAFT, to be fixed before approval: loaded step fractions inside the robot's ranges at P 400 and P 1200 and unloaded ankle steps at least 90 %; s2r6_4 standing at least 31 window falls of 60; walk61 standing at most 6 of 60 with median jumps at most 2; walk61 walking at most 6 window falls of 60 and median walk-window jumps between 10 and 40",
+      "measured_by": "a B2I script on the Mac mini under train/mini_lock.sh, zero cloud cost"
+     },
+     "kill": {
+      "condition": "after 2 attempts no single parameter set meets the fit and the held-out lines",
+      "then": "the probes on record do not identify the servo: gain400 stays the stand-in, and the next sheet is a designed robot probe (loaded steps and sweeps at KP 200 with current logged), a robot-on step for Shawn"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 4,
+      "max_attempts": 2
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "history": [
+      "2026-11-21 07:57 (Fable): drafted from B2's route review and the digest of the gap sweep, the two simulations' actuator models and the robot probes on record. Not approved, not launchable; thresholds and the probe-replay method are fixed after B2Y closes, then a fresh-context review."
+     ]
+    },
+    {
      "id": "B3",
      "kind": "change",
      "status": "proposed",
