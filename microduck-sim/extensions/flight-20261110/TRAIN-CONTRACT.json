@@ -547,7 +547,7 @@
     {
      "id": "B2",
      "kind": "change",
-     "status": "running",
+     "status": "approved",
      "sheet_zh": {
       "title": "B2 背包模型：训练时变化舵机力度（已批；开训前改过一处，见说明）",
       "does": "训一个只在背包形态下用的走路和站立模型，输入和官方模型一样（61 个，机器人上都拿得到）。两个版本在 Kaggle 的两张卡上同时跑，只算一份额度：主版本从 11 月 11 日的背包模型出发，对照版本从官方模型出发。两个版本用同一套训练环境：每个环境都背整包，每回合随机改变舵机力度（0.8 到 2.2 倍），并带上机器人真实的控制延迟和上一轮防抖的奖励。开训前改过一处（21:20）：原计划主版本沿用 11 月 11 日那次的环境和奖励，只加舵机力度变化。开训前的检查没让它过，查出两条原因：一是那套奖励在“跟住速度指令”这一项上，站着不动比背包模型走路得分还高（力度不变化时也一样）；二是那套环境里没有控制延迟，舵机力度翻倍几乎不会让模型摔（每分钟 0.4 次），而带延迟的环境里同一个模型每分钟摔 6 到 8 次，和过筛时“两倍力度几乎全摔”对得上。所以在旧环境里练力度变化，练不到真正出问题的地方。主版本因此改用对照版本的环境和奖励，起点、力度变化、过线、止损、额度都不变。",
@@ -703,7 +703,7 @@
         "flight_audit\\.py\\b.*universal5_pack_s04"
        ],
        "started": "2026-11-21T03:02:04-05:00",
-       "verdict": "running",
+       "verdict": "fail",
        "one_change": "AMENDED before launch after the audits: delta universal5_pack_s04f = universal5_pack with (1) the linear speed target at 0.4 of the command (as approved) and (2) a price of 70 reward units on a fall (added: the audit showed that without it a policy that falls twice as often earns more). Two changes against attempt 1's arm A; which of them does the work is not separable from this run. Guard flag --low-speed-floor 0.012 as recorded.",
        "arms": {
         "A1": "from fq2 1999, seed 1, run b2c-s04-seed1",
@@ -940,7 +940,19 @@
         "kernel": "shawnxiang9527/microduck-b2c-s04-seed1",
         "note": "kernel version 1, two T4s, seeds 1 and 2, source dataset afe8b04631440cc8"
        },
-       "started_first_push": "2026-11-21T02:25:23-05:00"
+       "started_first_push": "2026-11-21T02:25:23-05:00",
+       "result": "FAIL (scorer stage verdict): (a) no run's chosen save meets every line; (b) both last saves at most 12: met. Kernel version 2 (pushed 03:02, queued until about 04:57, both runs reached max_iters 999 at 90.6 and 90.3 min). Screening, counted (raw) of 60: A1 b2c 125..999 = 59(58)/20(0)/10(0)/0/0/0/10(1)/0; A2 b2d 125..999 = 56(53)/0/0/0/1(1)/22(5)/3(3)/0. Chosen b2c_500 (onnx 70799ed456b84875) and b2d_250 (onnx 270fe9a9b7e96c6a). A1 b2c_500 on 60: window falls 0 in all 12 cells (fall line met); speed pack_nominal_walk 0.0772 vs need 0.0536 (met); walking floor met (0.077 to 0.202 m/s in the six walking cells); jumps per 10 s median nominal walking 65.5/69.5/87.0 (50 %/75 %/pack) vs limit 3.0 (missed), nominal standing 1.0/1.5/2.0 vs 2.0 (met); whole-episode falls in the nominal cells: stand 0/0/0, walk 0/1/24 (missed in pack_nominal_walk: 22 before the 17.0 s stop command, 2 after). A2 b2d_250 on 60: window falls 0 in all 12 cells (met); speed pack_nominal_walk 0.1068 (met); floor met (0.107 to 0.147 m/s); jumps nominal walking 18.5/22.5/28.5 vs 3.0 (missed), nominal standing 0.5/1.0/1.5 (met); whole-episode falls 0 in all six nominal cells and 0 in every walking cell (met). gain400 walking jumps (not a line): A1 16.0/8.0/9.5, A2 34.5/32.0/40.0. Last saves b2c_999 and b2d_999: 0 counted falls of 60 in the screening (line (b) met). Reference same run: walk61 0 of 60, 0.0894 m/s, 1.0 jump; stand61 0 of 60. Kill text (gain400 six cells, with the walk floor): held by both chosen saves, so the kill condition as written is not met; this is the stage's second and last attempt.",
+       "evidence": "train/out/b2_score_a2/summary.json, screen.json, saves.json; train/kaggle/out/b2c-s04-seed1/train_b2c-s04-seed1.log and train_b2d-s04-seed2.log; version 1 side evidence in *_guardstop",
+       "finished": "2026-11-21T07:30:58-05:00",
+       "prediction_check": [
+        "A run ends not walking (about 30 %): did not happen; both chosen saves walk 0.08 to 0.20 m/s in every walking cell and neither run was stopped by a guard.",
+        "gain400 six cells held by a save of at least one run (about 50 %): held by both runs (0 window falls of 60 in each).",
+        "Nominal speed at least 0.054 m/s (about 60 %), expected 0.06 to 0.12: met, 0.0772 (A1) and 0.1068 (A2).",
+        "Jumps at most 3.0 (about 25 %): missed in both runs, 18.5 to 28.5 (A2) and 65.5 to 87.0 (A1) per 10 s in the nominal walking cells.",
+        "Both last saves at most 12 falls in the screening (about 45 %): met, 0 and 0.",
+        "Whole pass line (about 20 %): missed, on the jump line in both runs and on whole-episode falls in A1's pack_nominal_walk (24 of 60).",
+        "The two miss readings written in advance (stand pull; fast and falling again) both did not occur: the falls and the stand pull are gone; what remains is the action-jump line."
+       ]
       }
      ],
      "route_reviews": [],
@@ -966,7 +978,8 @@
       "2026-11-21 02:25 (Fable): attempt 2 pushed to Kaggle (shawnxiang9527/microduck-b2c-s04-seed1), two seeds, cap 1.7 h each.",
       "2026-11-21 03:01 (Fable): attempt 2's kernel stopped both runs at iteration 250 on the reward guard, which a negative reward always trips at --guard-fraction 0.0. Tool fault, not a result: guard fixed in the worker, identical command pushed again; attempt count, lines and prediction unchanged.",
       "2026-11-21 03:02 (Fable): attempt 2 pushed again (shawnxiang9527/microduck-b2c-s04-seed1, kernel version 2, source dataset f609bae93849316f with the guard fix, identical command, from iteration 0).",
-      "2026-11-21 03:26 (Fable): side evidence from the stopped kernel (not a result): at iteration 250 both seeds hold every cell with 0 falls by standing still (0.000 to 0.002 m/s). Version 2 runs to its end; lines unchanged."
+      "2026-11-21 03:26 (Fable): side evidence from the stopped kernel (not a result): at iteration 250 both seeds hold every cell with 0 falls by standing still (0.000 to 0.002 m/s). Version 2 runs to its end; lines unchanged.",
+      "2026-11-21 07:35 (Opus 5.5, HANDOVER.md): attempt 2 (kernel version 2) scored, verdict FAIL; 2 of 2 attempts used. Both runs: 0 window falls in all 12 with-pack cells, speed and walking floor met, last saves 0 of 60 in the screening; missed only the jump line in the three nominal walking cells (A2 b2d_250 18.5/22.5/28.5, A1 b2c_500 65.5/69.5/87.0 per 10 s against 3.0) and, for A1, 24 of 60 whole-episode falls in pack_nominal_walk. Kill text not met (gain400 cells held). Status running -> approved; no attempt is open. Hand-back trigger: verdict fail on the last attempt (falls pass, another line misses); the route review is Fable work."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",

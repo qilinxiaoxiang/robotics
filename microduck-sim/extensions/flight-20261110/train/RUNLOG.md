@@ -2542,3 +2542,163 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   cells (walk floor and speed missed). Reference walk61 0 of 60, 0.0894 m/s, 1.0 jump. Contract attempt 1 closed
   `fail` with prediction_check; stage status running -> approved (attempt 2 has no sheet; checker BLOCKED until it
   is written). Hand-back to Fable: the verdict is fail.
+
+## 2026-11-21 00:18 B2 attempt 1 read; attempt 2 drafted (Fable)
+
+- What attempt 1 showed: gain variation worked mostly (fq2 fell 53-60/60 at gain400; b2a_375 stands 0/60 in all six
+  standing cells, gain400 walking window falls 5/3/9). The failure is walking quality: jumps 51-62 per 10 s (limit 3);
+  falls after the window are falls on stopping (all nominal walking falls at >= 17.7 s, after the command returns to
+  zero at 17.0 s, 166 of 168 backward); saves 500+ fall backward at 0.56-0.66 s in every gain400 cell, standing
+  included (policy drift, no curriculum change). Arm B's action noise fell to 0.117 in the first 250 iterations and
+  it never found walking again.
+- Cause stated: the reward's speed target with the pack is the commanded speed (0.25-0.3 m/s), 2.5-3x what walk61
+  walks without the pack (0.089); progress_along_cmd (weight 14) pulls the 0.10 m/s start toward a speed reached only
+  with jerky actions, and the gain robustness learned on the way is lost. Not isolated: whether the collapse after
+  375 also happens without the speed pull (attempt 2's last saves answer it).
+- Decision: attempt 2, one change (delta universal5_pack_s04, lin_speed_scale 0.4), two seeds from fq2 1999
+  (b2c-s04-seed1, b2d-s04-seed2), arm B dropped; pass and kill unchanged. Not opened: waits for Shawn's nod.
+  Contract commit 66e4ac8d.
+
+## 2026-11-21 00:38 B2 attempt 2 pre-launch incentive audit (universal5_pack_s04): FAIL, no push (Opus 5.5 helper)
+
+- Sync (plain rsync, as `ts_round.sh push` does): `microduck_rl/cmu/finetune/flight/` to the mirror, `train/rm_universal5_s04.json`,
+  `audit_gate.py`, `mini_lock.sh` to the mirror's train/, `rm_universal5_s04.json` to `smoke-assets/`. Remote grep:
+  flight_worker.py has `universal5_pack_s04` (4 lines), style_terms.py has `track_linear_velocity_ema_scaled` (1).
+- Unit test on the mirror (`.venv/bin/python cmu/finetune/flight/test_lin_speed_scale.py`): 10 of 10 PASS.
+- Audits (Mac mini, CPU, 128 envs, 600 steps, `mini_lock.sh run timeout 590`, `--jobs universal5_pack_s04 --loads full
+  --reward-mods rm_universal5_s04.json --policy fq2=fq2_1999.onnx --walker fq2`); each finished inside the limit.
+  a. `--cases stand,shuffle,lean_fwd,lean_back` -> `out/audit_b2s04_full.json`, log `logs/audit_b2s04_full.log`.
+  b. `--cases intended --degenerate b2b_375 --degenerate b2a_999` -> `out/audit_b2s04deg_full.json`, log `logs/audit_b2s04deg_full.log`.
+- Intended walker fq2 1999: 5.564 per s, track_lin 2.550, 7.62 falls per env-minute, speed 0.055 m/s.
+  Rule (flight_audit.py, this delta): each case needs reward below intended and track_lin at most intended.
+  stand 2.998 per s (ratio 0.539), track ratio 1.019 -> intended loses (FAIL); falls 7.19.
+  shuffle 3.704 (0.666), track 0.993 -> wins; falls 7.50.
+  lean_fwd 1.465 (0.263), track 0.956 -> wins; falls 10.59.
+  lean_back 2.449 (0.440), track 0.992 -> wins; falls 8.52.
+  deg b2b_375 (arm B, stands) 5.170 (0.929), track 1.067 -> loses; falls 18.36, speed -0.004.
+  deg b2a_999 (arm A last save) 10.884 (1.956), track 0.908 -> loses on reward; falls 13.91, speed 0.214.
+- Verdicts: a FAIL (stand), b FAIL (both degenerate). Gate: nothing recorded; `audit_gate.py check universal5_pack_s04`
+  reports no PASS, so `kaggle_flight.py push` refuses the delta. Reading only: with lin_speed_scale 0.4 standing still
+  earns more linear-tracking reward than fq2's 0.055 m/s walk, and the jerky fast b2a_999 earns twice fq2's total.
+  No code, threshold or contract changed. Hand-back to Fable.
+
+## 2026-11-21 01:10 B2 attempt 2 amendment audits: track_std 0.13 and 0.088, fall price (Opus 5.5 helper)
+
+- Files: `train/rm_universal5_s04_std013.json` and `rm_universal5_s04_std0088.json` = `rm_universal5_s04.json` plus
+  `"track_std"` (worker line 418 sets track_linear_velocity std; today 0.2236); each copied to the mirror's smoke-assets/.
+  The log `[style]` line shows the key. No code synced or edited.
+- Commands: as the 00:38 runs (`mini_lock.sh run timeout 590 ... flight_audit.py --jobs universal5_pack_s04 --loads full
+  --reward-mods "$(cat $A/<file>)" --device cpu --num-envs 128 --steps 600 --policy fq2=... --walker fq2`), (a) `--cases
+  stand,shuffle,lean_fwd,lean_back`, (b) `--cases intended --degenerate b2b_375 --degenerate b2a_999` with the b2b_375 and
+  b2a_999 walk61.onnx policies. Four runs, each inside 590 s. Out: `out/audit_b2s04_std013_full.json`,
+  `audit_b2s04_std013deg_full.json`, `audit_b2s04_std0088_full.json`, `audit_b2s04_std0088deg_full.json`; logs same stems.
+- 0.13 (reward/s, falls/env-min, track_lin/s, track ratio): intended 5.093, 7.62, 2.079, 1.000; stand 2.578, 7.19, 2.180,
+  1.048; shuffle 3.187, 7.50, 2.015, 0.969; lean_fwd 0.923, 10.59, 1.898, 0.913; lean_back 1.945, 8.52, 2.026, 0.974;
+  deg_b2b_375 4.814, 18.36, 2.367, 1.138; deg_b2a_999 10.199, 13.91, 1.630, 0.784.
+- 0.088: intended 4.656, 7.62, 1.643, 1.000; stand 2.206, 7.19, 1.808, 1.100; shuffle 2.702, 7.50, 1.531, 0.932;
+  lean_fwd 0.487, 10.59, 1.461, 0.889; lean_back 1.509, 8.52, 1.590, 0.968; deg_b2b_375 4.457, 18.36, 2.010, 1.223;
+  deg_b2a_999 9.709, 13.91, 1.140, 0.694.
+- Rule (every degenerate tracking ratio <= 1.0): 0.13 fails (stand 1.048, deg_b2b_375 1.138); 0.088 fails (stand 1.100,
+  deg_b2b_375 1.223). Neither passes; a tighter std raises both ratios. Fall price computed for 0.088 as the rule says.
+- Fall price at 0.088: P_min = (9.709 - 4.656) / ((13.906 - 7.617) / 60) = 48.21; 1.2 x P_min = 57.85; P = 60.
+  reward/s - 60 x falls/s: intended -2.961; stand -4.982, shuffle -4.798, lean_fwd -10.099, lean_back -7.007,
+  deg_b2b_375 -13.902, deg_b2a_999 -4.197: all six below intended (post-hoc arithmetic on these audit numbers, not a run
+  with a fall term). No gate record, no push, no commit. Hand-back.
+
+## 2026-11-21 01:40 B2 attempt 2 pre-launch incentive audit (universal5_pack_s04f, fall price 70): FAIL, no gate record (Opus 5.5 helper)
+
+- Sync (plain rsync as at 00:38): `microduck_rl/cmu/finetune/flight/` to the mirror; `train/rm_universal5_s04f.json` to the
+  mirror's train/ and smoke-assets/. Remote grep: flight_worker.py has `universal5_pack_s04f` (4 lines) and
+  `"fall_price": 70.0` (line 228); style_terms.py has `fall_price_cost` (1).
+- Unit tests on the mirror: `test_lin_speed_scale.py` 10 of 10 PASS; `test_fall_price.py` 12 of 12 PASS.
+- Audits (Mac mini, CPU, 128 envs, 600 steps, `mini_lock.sh run timeout 590 .venv/bin/python
+  cmu/finetune/flight/flight_audit.py --jobs universal5_pack_s04f --loads full --reward-mods "$(cat $A/rm_universal5_s04f.json)"
+  --device cpu --num-envs 128 --steps 600 --assets $A --policy fq2=$A/fq2_1999.onnx --walker fq2`); each well inside 590 s.
+  a. `--cases stand,shuffle,lean_fwd,lean_back --out /tmp/ts3_audit_b2s04f_full` -> `out/audit_b2s04f_full.json`, log
+     `logs/audit_b2s04f_full.log`.
+  b. `--cases intended --degenerate b2b_375 --degenerate b2a_999 --policy b2b_375=$C/b2b_375/walk61.onnx --policy
+     b2a_999=$C/b2a_999/walk61.onnx --out /tmp/ts3_audit_b2s04fdeg_full` -> `out/audit_b2s04fdeg_full.json`, log
+     `logs/audit_b2s04fdeg_full.log`.
+- Per case (reward/s, fall_price/s, reward/s without fall term, falls/env-min, track_lin/s, reward vs intended, track ratio):
+  intended -3.323, -8.887, 5.564, 7.617, 2.550, -, 1.000;
+  stand -5.388, -8.385, 2.997, 7.188, 2.600, below, 1.019 -> fails tracking;
+  shuffle -5.046, -8.750, 3.704, 7.500, 2.532, below, 0.993 -> passes;
+  lean_fwd -10.885, -12.350, 1.465, 10.586, 2.439, below, 0.956 -> passes;
+  lean_back -7.486, -9.935, 2.449, 8.516, 2.529, below, 0.992 -> passes;
+  deg_b2b_375 -16.250, -21.419, 5.169, 18.359, 2.722, below, 1.067 -> fails tracking;
+  deg_b2a_999 -5.340, -16.224, 10.884, 13.906, 2.315, below, 0.908 -> passes.
+- Verdicts as printed: a FAIL (full:stand intended_wins False), b FAIL (full:deg_b2b_375 intended_wins False).
+  The fall price fixes the reward condition for all six cases; the two failures are tracking ratios above 1.0, unchanged
+  from the 00:38 run. P_min check: (10.884 - 5.564) / ((13.906 - 7.617) / 60) = 50.8.
+- Gate not recorded (no audit_gate.py record), no push, no commit, no code or contract change. Hand-back.
+
+## 2026-11-21 02:14 B2 attempt 2: audit rules restated in flight_audit.py, s04f rerun: a PASS, b FAIL (b2b_875), no gate record (Opus 5.5 helper)
+
+- Change (`microduck_rl/cmu/finetune/flight/flight_audit.py`): the verdict moved into the pure function `audit_verdict(job,
+  results)` with the rules of TRAIN-CONTRACT B2 attempts[1].pre_launch.audit_rule_decision. Reward condition unchanged.
+  Pay condition: with `progress_along_cmd` in the reward and a case with speed_along_cmd under 0.03 m/s, track_lin +
+  progress at most the intended's; otherwise track_lin alone. Margin (where the 0.80 lines stood): intended - degenerate
+  >= 0.20 x (intended reward/s - its fall_price/s). Checks also print walk_pay_ratio, walks, margin_gap, margin_needed.
+- Test `cmu/finetune/flight/test_audit_verdict.py` (stored audits, no simulator), stored -> new verdict:
+  b2a_full FAIL -> FAIL, b2a_nominalref FAIL -> FAIL (checks identical); b2b_full PASS -> PASS; b2afq2long PASS -> PASS;
+  b2afq2_full FAIL -> PASS (lean_back: track 1.003, walk pay 0.484); b2s04_full FAIL -> PASS (stand: track 1.019, walk
+  pay 0.509); b2s04deg FAIL -> FAIL (b2b_375 now wins on pay 0.502 but misses the margin 0.394 < 1.113; b2a_999 loses on
+  reward); b2s04f_full and b2s04fdeg (old files) FAIL -> PASS.
+- Rerun on the Mac mini (flight folder rsynced to the mirror; same form as 01:40; 128 envs, 600 steps, CPU, `mini_lock.sh
+  run timeout 590`, about 95 s per case). The degenerate run added `--degenerate b2b_875` (attempt 1 arm B last save,
+  `train/ckpt/b2b_875/walk61.onnx`, already on the mirror) at the main session's request. The previous files are kept as
+  `out/audit_b2s04f_full_oldrule.json` and `out/audit_b2s04fdeg_full_oldrule.json`; the new log is `logs/audit_b2s04fdeg_full_newrule.log`.
+- Numbers (reward/s, walk pay ratio, walks, margin gap vs 1.113 needed, pay condition used): G = 5.564.
+  a. stand -5.388, 0.509, no, 2.065, sum; shuffle -5.046, 0.623, no, 1.723, sum; lean_fwd -10.885, 0.459, no, 7.562, sum;
+     lean_back -7.486, 0.452, no, 4.163, sum. Verdict printed PASS.
+  b. deg_b2b_375 -16.250, 0.502, no (-0.004 m/s), 12.927, sum -> wins; deg_b2a_999 -5.340, 1.687, yes (0.214), 2.017,
+     track 0.908 -> wins; deg_b2b_875 -8.936, 0.579, yes (0.041 m/s), 5.613, track 1.070 -> intended loses. Verdict FAIL.
+- b2b_875: falls 12.27 per env-minute (intended 7.62), mean episode 2.64 s (intended 4.66), 314 episodes all falls,
+  track_lin 2.730, progress 0.934, fall_price -14.310, track_err_xy 0.251. Its speed along the command, 0.041 m/s, is
+  above the 0.03 walking floor, so it is judged on track_lin alone and fails there; on the summed pay it would read 0.579.
+- Gate not recorded (main session's call), no push, no commit, no contract change. Hand-back.
+
+## 2026-11-21 02:28 B2 attempt 2 pushed (Fable main session)
+
+- Boundary decision (02:17, contract B2 attempts[1].pre_launch.audit_s04f_restated.boundary_decision): a degenerate case
+  slower than the intended walker, never below the 0.03 m/s floor, is read on track_lin + progress; a case at least as
+  fast keeps track_lin alone. Code: `flight_audit.py` line 64, `walks = bool(r["speed_along_cmd"] >= max(WALK_FLOOR, it["speed_along_cmd"]))`.
+- `cmu/finetune/flight/test_audit_verdict.py`: RESULT ok.
+- Reference audit rerun 02:24 on the Mac mini, printed PASS: b2b_375 -16.250 (walk pay 0.502), b2a_999 -5.340 (tracking
+  0.908), b2b_875 -8.936 (walk pay 0.579, now on the summed reading); intended fq2 -3.323. Four-case file of 02:14 PASS.
+- Gate: `audit_gate.py record-one universal5_pack_s04f full`: PASS at ['full'] (2026-11-21T02:24:11).
+- Local commit bc45f890.
+- Push 02:25: kernel shawnxiang9527/microduck-b2c-s04-seed1, version 1, two T4s, runs b2c-s04-seed1 and b2d-s04-seed2
+  (seeds 1 and 2), --max-hours 1.7 each, source dataset afe8b04631440cc8.
+- Contract: attempts[1].started 2026-11-21T02:25:23-05:00, verdict running. HANDOVER.md section 0 rewritten.
+- Watching and scoring handed to the Opus session.
+- Correction: the entry headed "2026-11-21 01:40" is the s04f audit that ran 01:12 to 01:26; 01:40 was a wrong clock time.
+- 02:58 (Opus session) Version 1 COMPLETE after 25 min: both runs stopped at iteration 250 by the reward guard
+  ("[cap] STOP: reward guard: -109.844 < 0.0 x peak -99.490 on two saves at iter 250"; seed 2 -101.126 vs -95.774).
+  `--guard-fraction 0.0` makes the threshold 0 (`finetune_worker.py` reward guard), and the fall price of 70 keeps every
+  mean reward negative, so it trips on the first two saves after the warm-up. Still improving when stopped: episode
+  length 183 -> 522 and 192 -> 536, speed along the command 0.018 -> 0.043 and 0.019 -> 0.053. Saves 125 and 250 per
+  run fetched; their scoring started detached on the Mac mini (pid 22502) as side evidence; no verdict recorded;
+  watcher b551a894 deleted. Reported to the Fable session.
+- 03:02 (Fable session) Tool fault, not a result (`attempts[1].guard_stop`): the reward guard now counts only when
+  `--guard-fraction` is above 0; identical command pushed again from iteration 0 as kernel version 2, ends by about
+  04:50, at most 3.6 of the stage's 4 Kaggle hours. Version 1 gets no verdict; its files are moved aside with names
+  ending `_guardstop`. Watcher for version 2: session cron b5f6bfd8 in the Opus session.
+- 03:30 (Opus session) Version 1 side scoring DONE and pulled (not a result). Screen counted b2c_125 59, b2c_250 30
+  (raw 0), b2d_125 60, b2d_250 30 (raw 0); b2c_250 and b2d_250 on 60: 0 falls in all 12 cells, walking speed at most
+  0.002 m/s (b2d_250 load050_gain400_walk 0.0225): they stand still at the walk command. Version 1 moved aside, nothing
+  deleted: MacBook kaggle/out/b2c-s04-seed1, out/b2_score_a2, ckpt/b2c_125, b2c_250, b2d_125, b2d_250 -> *_guardstop;
+  mirror out/b2_score_a2, the four ckpt folders and logs/b2_score_a2.log, b2_score_heartbeat_a2.txt,
+  b2_score_status_a2.json -> *_guardstop. Version 2 kernel QUEUED at 03:13.
+- 04:57 to 06:28 Version 2 ran (queued 03:02 to about 04:57; quota and dataset were fine, reported to Fable 03:29).
+  Both runs `[done] max_iters reached; final iter 999` (90.6 and 90.3 min); train-log speed along the command at 999:
+  0.099 and 0.099, episode length 672 and 755. 8 saves each.
+- 06:29 to 07:31 `b2_score.py chain --attempt 2` on the Mac mini (pid 49788), 62 min instead of 10 to 25: the mini's
+  own apps (Chrome helpers, Spotify, Claude renderers) held about 7 of 10 cores, load average 22.
+- 07:31 B2 attempt 2 scored: FAIL (scorer). Screen counted: b2c 125..999 = 59/20/10/0/0/0/10/0, b2d = 56/0/0/0/1/22/3/0.
+  Chosen b2c_500 and b2d_250. Both: 0 window falls in all 12 cells; speed pack nominal 0.0772 and 0.1068 (need 0.0536);
+  walking floor met (0.077 to 0.202); jumps nominal walking b2c 65.5/69.5/87.0, b2d 18.5/22.5/28.5 per 10 s against 3.0
+  (missed); nominal standing jumps within the line; whole-episode falls nominal b2d 0 everywhere, b2c pack walk 24 of 60
+  (22 before the 17.0 s stop command). Last saves b2c_999, b2d_999: 0 of 60 in the screening (line (b) met). Reference
+  walk61 0/60, 0.0894 m/s, 1.0 jump. Kill text not met (gain400 cells held). Contract attempts[1] closed fail with the
+  prediction check, stage status approved, checker BLOCKED until a route review. Hand-back to Fable.
