@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "cad-practice"))
 import print_fit as F  # noqa: E402
 
-PRINTER = "H2S"                                  # default club printer; one STL serves all three (see HOLE notes)
+PRINTER = "Elegoo-CC"                            # D2 (2026-11-21): printed on the Elegoo (D1 used the H2S offset, printed on X1C/Elegoo: M2 fell out)
 
 # ------------------------------------------------------------------ the fan: one named parameter set, one source
 # Axial positions t are measured from the inlet lip face toward the motor (mm). Every fan-dependent dimension of the

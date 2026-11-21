@@ -117,7 +117,9 @@ add_part('esc', 'MicoAir 55A 四合一电调（堆叠下层，电池片朝上）
          box((xe1, yc - 20.5, zc - 20.5), (xe0, yc + 20.5, zc + 20.5)))
 fc_mesh = trimesh.util.concatenate([box((xf1, yc - 18.0, zc - 18.0), (xf0, yc + 18.0, zc + 18.0))])
 add_part('fc', 'MicoAir743v2 飞控（堆叠上层）', '#1f5fbf', 'flight-electronics', 'purchased', fc_mesh)
-add_part('mtf01', 'MTF-01 光流模块（小方块，镜头朝下）', '#6b4fa0', 'flight-electronics', 'purchased', stl(B / 'dummy_mtf01-world.stl'))
+# module with its socket and plugged lead end (cad dummies mtf01 + mtf_plug), so the step shows which way the socket faces
+add_part('mtf01', 'MTF-01 光流模块（两个金色镜筒朝下，背面白色插座朝外侧）', '#6b4fa0', 'flight-electronics', 'purchased',
+         trimesh.util.concatenate([stl(B / 'dummy_mtf01-world.stl'), stl(B / 'dummy_mtf_plug-world.stl')]))
 add_part('capacitor', '1000 µF 电容（圆柱，躺在右臂顶上）', '#24324a', 'flight-electronics', 'purchased', stl(B / 'dummy_esc_capacitor-world.stl'))
 # the foam tape strip under the capacitor (cad build_pack dummies cap_tape; the D1 tie slots cannot take a tie, features.json cap_slots)
 add_part('cap_tape', '1 mm 双面泡棉胶条（电容底下）', '#f2efe6', 'flight-electronics', 'owned', stl(B / 'dummy_cap_tape-world.stl'))
@@ -316,7 +318,7 @@ BUY = [  # CURRENT-STATE key, Chinese line
     ('fc_esc_micoair743v2_stack', 'MicoAir 743 V2 堆叠：飞控 + 55A 四合一电调'),
     ('optical_flow_mtf01', 'MicoAir MTF-01 光流模块'),
     ('fan_bullets_amass_3p5mm', 'Amass 3.5 mm 子弹头 20 对（用 12 个母头）'),
-    ('sh1_cable_kit', 'SH1.0 硅胶线套装（电调↔飞控 8 针线、飞控↔光流 4 针线，还有自己做 A7Z 线用的 3 根 5 cm 线和 1 个 4 针外壳）'),
+    ('sh1_cable_kit', 'SH1.0 硅胶线套装（自己做 A7Z 线用的 3 根 5 cm 线和 1 个 4 针外壳；飞控↔光流用光流盒里自带的 4 针转 4 针线）'),
     ('battery_straps', '2 根 16 × 250 mm 电池绑带'),
     ('charger_htrc_b6_v2', 'HTRC B6 V2 平衡充电器'),
 ]
@@ -466,13 +468,17 @@ step(id='b-tabs', chapter='bench', bench=True, stage='wiring', title='两根电�
 
 step(id='b-mtf', chapter='bench', bench=True, title='光流模块拧到支架下面的小平台', add=['fc_bracket', 'mtf01'], approach={'mtf01': [0, 0, -25]},
      screws=screws_for('flow module', 'b-mtf'),
-     prepare=[dict(item='飞控支架（橙色竖板）', qty=1, kind='printed'), dict(item='MTF-01 光流', qty=1, kind='electronic'),
-              dict(item='SH1.0 套装里 4 针、10 cm 的线', qty=1, kind='cable')],
-     instructions=['先把 4 针、10 cm 的 SH 线一头插进光流背面的插座。',
-                   '支架竖板平放在桌上，带小平台的那头朝你，平台下面悬空。',
-                   '光流镜头朝下，贴在平台下面，四个孔对准平台上的四个小孔。',
+     prepare=[dict(item='飞控支架（橙色竖板，FlightPack-D2 新打的那件：小平台一条边上开了一个槽）', qty=1, kind='printed'),
+              dict(item='MTF-01 光流（带两个金色镜筒的小板）', qty=1, kind='electronic'),
+              dict(item='光流盒里两头都是 4 孔白色小插头的那根线（4 针转 4 针）', qty=1, kind='cable')],
+     instructions=['光流盒里有 3 根线，只用两头插头一样、都是 4 个孔的那根。另外两根一头是 6 针或 7 针，是给别的飞控用的，收起来。',
+                   '认光流的两面：有两个金色镜筒的是正面，镜筒朝地面；另一面是背面，长边正中间有一个白色小插座。',
+                   '把线的一头插进光流背面的白色插座，听到“咔”一声。线顺着插座的方向，从光流的长边伸出去。',
+                   '支架竖板平放在桌上，带小平台的那头朝你，平台下面悬空。看平台：一条长边上开了一个通到边上的槽。',
+                   '光流镜筒朝下，背面贴到平台下面：白色插座和插头正好落进那个槽里，线从槽口伸出平台外面。四个孔对准平台上的四个小孔。',
                    '四颗 M2 × 4 从下往上穿过光流的孔，拧进平台，拧到光流贴平就停。'],
-     checks=['镜头朝下、前面没有挡住；线从光流上伸出来。'])
+     checks=['光流背面整块贴平在平台上，没有被插座顶起来、不翘。', '插头在槽里，线从槽口出来，没有被光流压住。',
+             '两个金色镜筒朝下，下面没有东西挡住。'])
 
 step(id='b-xt60', still='soldering XT60 plugs onto loose leads (wiring drawing)', chapter='bench', bench=True, stage='wiring', title='两根电池尾线的另一头各焊一个 XT60 公头', show=['esc', 'capacitor'],
      wiring=only(BENCH_POWER, wires={'pig_Rp', 'pig_Rn', 'pig_Lp', 'pig_Ln'}, title='两根电池尾线'),
@@ -535,7 +541,7 @@ step(id='b-fc', chapter='bench', bench=True, title='飞控插好两根线，扣�
      wiring=only(BENCH_SIGNAL, groups={'escfc', 'mtf'}, title='电调 ↔ 飞控，飞控 ↔ 光流', caption='两根都是直通线：第 1 位对第 1 位。'),
      prepare=[dict(item='MicoAir743v2 飞控（带四个胶圈）', qty=1, kind='electronic')],
      instructions=['8 针线的另一头插进飞控的 ESC 插座。',
-                   '光流线的另一头插进飞控的 UART4 插座。',
+                   '光流线的另一头插进飞控外侧边的 UART4 插座；线多出来的部分顺着支架外侧边理好，不要夹在飞控和电调中间。',
                    '飞控和电调同一个方向（ESC 插座都在下沿），四个胶圈孔套到四个隔离柱上。',
                    '四颗 M3 × 8 螺丝穿过胶圈，拧进隔离柱，拧到飞控不晃就停，胶圈不要压扁。'],
      checks=['8 针线在两块板的下沿，没有被夹在两块板中间。', '飞控 UART1 插座（上沿）空着，留给 A7Z 线。'])

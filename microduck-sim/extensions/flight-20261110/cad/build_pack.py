@@ -88,6 +88,15 @@ def tube_path(r, pts):
         out.append(L.cyl(r, a, tuple(d), float(np.linalg.norm(d))))
     out += [m3.Manifold.sphere(r, 24).translate(p) for p in pts]
     return out
+
+
+def prism_z(xy, z0, z1):
+    """Straight prism of an (x, y) outline from z0 to z1."""
+    pts = [list(map(float, p)) for p in xy]
+    area = sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(pts, pts[1:] + pts[:1]))
+    if area < 0:
+        pts = pts[::-1]
+    return m3.Manifold.extrude(m3.CrossSection([pts]), z1 - z0).translate([0.0, 0.0, z0])
 # The capacitor is held by a strip of 1 mm double-sided foam tape on the right top flange plus its soldered legs. The two
 # tie slots (CAP_SLOTS) cannot take a tie on D1: under the flange the gusset at y -54.5..-52.5 is solid down to its
 # window (z 22..34), and a tie taken round through that window runs taut straight across the outer bay, behind the battery
@@ -95,6 +104,15 @@ def tube_path(r, pts):
 CAP_TAPE = dict(t=1.0, x=(-63.5, -51.5), w=6.0)
 MTF_C = (-86.0, -59.0)                                             # MTF-01 centre (x, y): behind the leg sweep at x > -70
 SHELF_Z = (13.5, 17.5)
+# MTF-01 SH1.0-4P socket (maker drawing, micoair.com MTF-01 manual): on the back face (the face against the shelf), at the
+# middle of a long edge, about 6 wide x 4.25 deep x 3.2 proud of the PCB; the plug enters from that edge. The socket edge
+# faces robot right (-y, outboard), toward the FC's UART4 on the stack's outboard edge. 2026-11-21: D1 drew the module as a
+# plain box, the solid shelf sat where the socket is, and the module could not lie flat (Shawn at guide step b-mtf).
+MTF_SOCK = dict(x=(MTF_C[0] - 3.0, MTF_C[0] + 3.0), y=(MTF_C[1] - 8.5, MTF_C[1] - 4.25), h=3.2)
+MTF_PLUG = dict(x=(MTF_C[0] - 3.5, MTF_C[0] + 3.5), y=(MTF_C[1] - 14.5, MTF_C[1] - 5.0), h=3.4)   # plug + wire bend 6 past the edge
+# Notch through the shelf for socket and plug, open to the outboard edge (y -72); its far wall (world -x, print 'up') is a
+# 45 deg roof so the open notch prints without support: (x, y) outline, extruded through the shelf.
+MTF_NOTCH = [(-81.5, -73.0), (-81.5, -62.5), (-90.5, -62.5), (-101.0, -73.0)]
 
 
 # ================================================================== wing plate
@@ -425,7 +443,8 @@ def fc_bracket():
     bosses = [L.cyl(3.5, (x0 - FC_BOSS, y, z), X_AX, FC_BOSS + 0.01) for (y, z) in m3h]
     shelf = L.box((MTF_C[0] - 16.0, -72.0, SHELF_Z[0]), (x1, -46.0, SHELF_Z[1]))
     b = L.union([plate, shelf] + bosses)
-    cuts = [L.box((x0 - 1, -66.5, FCB_WINDOW_Z[0]), (x1 + 1, -55.5, FCB_WINDOW_Z[1]))]   # leads from the bay into the ESC gap
+    cuts = [L.box((x0 - 1, -66.5, FCB_WINDOW_Z[0]), (x1 + 1, -55.5, FCB_WINDOW_Z[1])),   # leads from the bay into the ESC gap
+            prism_z(MTF_NOTCH, SHELF_Z[0] - 1.0, SHELF_Z[1] + 1.0)]                      # MTF-01 socket + plug notch
     for j, (y, z) in enumerate(FCB_SCREWS):
         cuts.append(L.cyl(CLR_V / 2, (x0 - 1, y, z), X_AX, FCB_T + 2))
         fit_clear(f"fcb-clear-{j}", "fc_bracket", X_AX, CLR_V)
@@ -498,6 +517,10 @@ def dummies():
     mx, my = MTF_C
     sz = MTF01["size"]
     D["mtf01"] = L.box((mx - sz[0] / 2, my - sz[1] / 2, SHELF_Z[0] - sz[2]), (mx + sz[0] / 2, my + sz[1] / 2, SHELF_Z[0]))
+    # socket on the back face + plug and wire bend: a dummy of its own, so the pair check holds it clear of the shelf
+    so, pl = MTF_SOCK, MTF_PLUG
+    D["mtf_plug"] = L.union([L.box((so["x"][0], so["y"][0], SHELF_Z[0]), (so["x"][1], so["y"][1], SHELF_Z[0] + so["h"])),
+                             L.box((pl["x"][0], pl["y"][0], SHELF_Z[0]), (pl["x"][1], pl["y"][1], SHELF_Z[0] + pl["h"]))])
     hs, hr = W["harness_side"], W["harness_rear"]
     D["cross_harness"] = L.union([L.box((hs["x"][0], hs["y"][0], hs["z"][0]), (hs["x"][1], hs["y"][1], hs["z"][1])),
                                   L.box((hr["x"][0], hr["y"][0], hr["z"][0]), (hr["x"][1] + 0.01, hr["y"][1], hr["z"][1]))])

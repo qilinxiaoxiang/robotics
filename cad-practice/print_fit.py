@@ -42,8 +42,10 @@ MAX_ENGAGEMENT_D = {"any": 2.5, "tap": 3.0, "machine": 2.0}   # thread engagemen
 # printed at the club since the H2S arrived (RIG 1.3 on the H2S, the V1.40 battery pack) needed their pilots drilled
 # while no earlier X1C or Elegoo duck pilot did. Replace it with the measured
 # coupon result (coupons/pilot-coupon.stl) the day it is printed.
-PRINTER_OFFSET = {"X1C": 0.00, "Elegoo-CC": 0.00, "H2S": 0.10}
-PRINTER_OFFSET_STATUS = {"X1C": "as-built", "Elegoo-CC": "as-built", "H2S": "provisional, coupon not yet measured"}
+PRINTER_OFFSET = {"X1C": -0.20, "Elegoo-CC": -0.20, "H2S": 0.10}
+PRINTER_OFFSET_STATUS = {"X1C": "provisional 2026-11-21: FlightPack-D1 M2 pilots of 2.15 (2.05 horizontal + the H2S offset, printed on X1C/Elegoo) let M2 screws fall out; -0.20 puts M2 vertical at 1.65, inside the as-built 1.6..1.75 that took TAP screws",
+                         "Elegoo-CC": "provisional 2026-11-21, same bench report as X1C",
+                         "H2S": "provisional, coupon not yet measured"}
 
 # Screw stock and seats the pilots must accept (Shawn's rule: pilots through or deep enough for common lengths, seats for
 # pan and button heads).

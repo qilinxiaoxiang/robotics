@@ -31,7 +31,8 @@ T0 = time.time()
 # world files hold the Dual Lock pose (-8.7); with the wing plate the pack sits the wing-centre thickness (6.9) behind today's
 BACKPACK_SHIFT = round(8.7 - (Pm.WING["x_front"] - Pm.WING["x_centre_back"]), 3)
 BACKPACK = ("battery_backpack_frame.", "battery_backpack_cap.", "battery_backpack_bars.", "battery_hatch.", "bp_battery.",
-            "bp_plugs.", "bp_plug2.", "bp_switch.", "bp_dfr1202.")
+            "bp_plugs.", "bp_plug2.", "bp_switch.", "bp_dfr1202.",
+            "bv2_")   # battery backpack V2 (MicroDuck V1.43, 2026-11-21): same four post screws, moves back on the wing centre too
 SKIP = {   # world files that are not on the robot as built, with the reason
     "rear_pack_cover": "replaced by the backpack front plate (no back plate fitted)",
     "duallock_plate": "not fitted (Shawn 2026-11-10)", "duallock_strips": "not fitted",
@@ -57,6 +58,7 @@ DESIGNED = {   # contacts by design (face contact or a bought part seated in its
     ("fc_bracket", "wing_plate"): "plate on the flange bosses",
     ("dummy:battery_L", "tray_L"): "pack on its deck", ("dummy:battery_R", "tray_R"): "pack on its deck",
     ("dummy:mtf01", "fc_bracket"): "under its shelf",
+    ("dummy:mtf_plug", "dummy:mtf01"): "socket soldered on the module's back face, plug in it",
     ("dummy:battery_leads_L", "dummy:battery_L"): "leads leave the pack end", ("dummy:battery_leads_R", "dummy:battery_R"): "leads leave the pack end",
     ("wing_plate", "bp_swap_plugs"): "unchanged: plugs 3 + 4 stand 0.8 in front of the x -45 face today (backpack front plate)",
     ("dummy:fc_esc_stack", "fc_bracket"): "on its standoffs", ("dummy:esc_capacitor", "wing_plate"): "lies on the top flange",

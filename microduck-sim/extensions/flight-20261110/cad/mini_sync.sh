@@ -24,7 +24,8 @@ case "$1" in
     ssh mac-mini "mkdir -p $REMOTE/$SIM/build-pack-20260913/redesign-20260913/head-redesign-20261008"
     rsync -a $LOCAL/$SIM/build-pack-20260913/redesign-20260913/head-redesign-20261008/run_bounded_cad.py \
       mac-mini:$REMOTE/$SIM/build-pack-20260913/redesign-20260913/head-redesign-20261008/
-    rsync -a --exclude='*.html' --exclude='duck_mesh.json' --exclude='duck_poses.json' --exclude='cad/build/' --exclude='cad/slices/' \
+    # train/ (6 GB of training runs) is never read by the CAD chain (2026-11-21: a push with it ran over 10 minutes)
+    rsync -a --exclude='*.html' --exclude='duck_mesh.json' --exclude='duck_poses.json' --exclude='cad/build/' --exclude='cad/slices/' --exclude='/train/' \
       $LOCAL/$FL/ mac-mini:$REMOTE/$FL/
     ;;
   run)

@@ -16,7 +16,7 @@ from build_pack import POSES, COLOUR
 
 H = Path(__file__).resolve().parent
 SIM = H.parents[2]
-VER = "FlightPack-D1"
+VER = "FlightPack-D2"   # D2 (2026-11-21): FC bracket shelf gets the MTF-01 socket notch; other parts as D1
 REL = H / "slices" / f"release-{VER}"
 BASE = SIM / "guide/print/release-V1.41/manifest-V1.41.json"
 GAP = 6.0          # mm between parts on the plate
