@@ -22,9 +22,9 @@ TAG = 'battery V2 rev M guide 2026-11-20 (print/battery-v2-cad-20261120/update_f
 S = json.loads((HERE / 'SCREWS.json').read_text())['screws']
 
 
-def rec(id_, step, spec, L, center, thru, into, engagement, stack, evidence, note, axis=(1.0, 0.0, 0.0)):
+def rec(id_, step, spec, L, center, thru, into, engagement, stack, evidence, note):
     return {'id': id_, 'step': step, 'spec': f'M2 × {L} TAP', 'kind': 'TAP', 'diameterMm': 2.0, 'lengthMm': float(L),
-            'headDiameterMm': 4.0, 'headHeightMm': 1.5, 'nut': None, 'washer': None, 'center': center, 'axis': list(axis),
+            'headDiameterMm': 4.0, 'headHeightMm': 1.5, 'nut': None, 'washer': None, 'center': center, 'axis': [1.0, 0.0, 0.0],
             'throughPart': thru[0], 'throughParts': thru, 'intoPart': into, 'engagementMm': engagement, 'verified': False,
             'evidence': evidence, 'note': note, 'stack': stack, 'source': 'print/battery-v2-cad-20261120/build_v2.py', 'bv2': TAG}
 
@@ -56,16 +56,6 @@ def bv2_records():
                        + (f'frame wing column with a {boss:g} mm blind 1.95 pilot (H2S print_fit).' if blind
                           else f'frame boss {boss:g} mm with a 1.95 through pilot (H2S print_fit).'),
                        'Cap to the frame ' + ('wing column.' if blind else 'boss.')))
-    # M4 (2026-11-21): the button retainer bar onto the two cap bosses, on the bench, head inside the cap, pointing back (-x)
-    ret = [s for s in S if s['id'].startswith('btn-retainer')]
-    for i, s in enumerate(ret, 1):
-        out.append(rec(f'BV2-btn-0{i}', 'bv2-retainer', 'M2 x 4', 4, list(map(float, s['seat'])), ['bv2_btn_retainer'], 'bv2_cap', 2.1,
-                       [{'part': 'bv2_btn_retainer', 'fromMm': 0.0, 'toMm': 1.6, 'holeDiameterRangeMm': [2.5, 2.5]},
-                        {'part': 'bv2_cap', 'fromMm': 1.6, 'toMm': 6.9, 'holeDiameterRangeMm': [1.95, 1.95]}],
-                       f'build_v2.py retainer screws {s["id"]}: head seat x -68.65 on the retainer bar (1.6 mm, 2.5 clearance), '
-                       'cap boss d5 to x -70.25 over the 1.7 mm plate with a 1.95 through pilot (5.3 mm, H2S print_fit): 2.4 mm of '
-                       'thread in the boss less 0.3 mm lead-in. A 4.3 mm switch uses retainer43 and M2 x 6 instead (build.json).',
-                       'Button retainer bar to the cap boss, on the bench, from inside the cap.', axis=(-1.0, 0.0, 0.0)))
     return out
 
 
@@ -92,7 +82,7 @@ def main():
     c.update(total=len(out), byStep=by_step, bySpec=by_spec, verified=sum(1 for r in out if r.get('verified')))
     F['updated'] = '2026-11-20'
     FAST.write_text(json.dumps(F, indent=1, ensure_ascii=False) + '\n')
-    print(json.dumps({k: c[k] for k in ('total', 'verified')}), {k: by_step.get(k) for k in ('box-frame', 'bv2-frame', 'bv2-cap', 'bv2-retainer')})
+    print(json.dumps({k: c[k] for k in ('total', 'verified')}), {k: by_step.get(k) for k in ('box-frame', 'bv2-frame', 'bv2-cap')})
 
 
 if __name__ == '__main__':

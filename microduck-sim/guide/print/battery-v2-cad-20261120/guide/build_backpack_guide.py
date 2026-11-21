@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Battery backpack V2 M4 assembly guide (Chinese, standalone page): writes guide-data.json for the shared guide-kit viewer.
+"""Battery backpack V2 rev M assembly guide (Chinese, standalone page): writes guide-data.json for the shared guide-kit viewer.
 
     /tmp/microduck-cad-venv/bin/python microduck-sim/guide/print/battery-v2-cad-20261120/guide/build_backpack_guide.py
     python3 guide-kit/build_guide.py --data microduck-sim/guide/print/battery-v2-cad-20261120/guide/guide-data.json \
@@ -9,8 +9,8 @@ Shawn 2026-11-20: "新电池包的3D打印件和拼装指南也单独出一份�
 (guide/content/steps.py), read here from the built guide/data/guide-data.json (same meshes, same screws, same guide frame,
 audited by the MicroDuck print gate). This page takes the chapter's steps as they are, the backpack parts and screws, and
 the rest of the robot as grey context (the same body set as the flight-pack page), and puts a first page in front of them
-with what to print (times and grams from guide/print/release-V1.43, the one plate for everything unprinted), what to buy, what to take from RoboClub
-and what moves over from the old backpack.
+with what to print (time and grams from guide/print/release-V1.44: one plate with everything unprinted, H2S only, Bambu PLA Silk+),
+what to buy and what moves over from the old backpack. Shawn 2026-11-21 "改做 M3": M4 (Pololu + XIAO cutoff) was dropped.
 The bench converter box is not drawn: the robot carries the old battery backpack today, which the guide does not model.
 """
 from __future__ import annotations
@@ -24,7 +24,7 @@ HERE = Path(__file__).resolve().parent
 CAD = HERE.parent
 SIM = CAD.parents[2]
 SRC = SIM / 'guide' / 'data' / 'guide-data.json'
-REL = SIM / 'guide' / 'print' / 'release-V1.43'   # the one Orange plate with everything unprinted (backpack M4 + saddle V4)
+REL = SIM / 'guide' / 'print' / 'release-V1.44'   # the one plate with everything unprinted (backpack M3 + saddle V4), H2S only
 OUT = HERE / 'guide-data.json'
 
 BODY_ZH = {'left-leg': '左腿（鸭子原有）', 'right-leg': '右腿（鸭子原有）', 'neck': '脖子（鸭子原有）',
@@ -34,41 +34,30 @@ BODY_KEYS = {'rear_pack': 'OpenRB 盒子（躯干后面，背包拧在它的四�
              'shell_right': '右侧壳（鸭子原有）', 'saddle_body': 'A7Z 座（躯干顶上）', 'sd_a7z_pcb': 'A7Z 板',
              'sd_heatsink_6530b': 'A7Z 散热器', 'head_bottom': '头的下壳（鸭子原有）', 'head_cap': '头盖（鸭子原有）'}
 GREY = '#c9ced6'
-PRINTERS = (('X1C-CoolPlate', 'Bambu X1C（Cool Plate 光面板）'), ('Elegoo', 'Elegoo Centauri Carbon'), ('H2S', 'Bambu H2S'))
+PRINTERS = (('H2S', 'Bambu H2S（纹理 PEI 板）'),)   # V1.44 pilots are sized for the H2S only (PRINT-FIT 2026-11-21)
 CHAPTERS = [
     {'id': 'start', 'title': '0. 开始之前', 'intro': False,
-     'summary': '要打印的一盘、要买的 Pololu 开关板、RoboClub 拿的小零件、从旧背包上拆下来再用的东西和工具。'},
-    {'id': 'bench', 'title': '1. 在桌上：拆旧背包、烧固件、焊电路、试通电',
-     'summary': '拆下旧背包留下开关线和 DFR1202；给 XIAO 烧固件；按钮装进新后盖；开关线焊到 Pololu；焊好 XIAO 保护电路；接上电池按按钮试一次开关。'},
-    {'id': 'fit', 'title': '2. 装进背包',
-     'summary': '框架拧到 OpenRB 盒子上，依次贴 DFR1202、接插头 2、贴 XIAO、推进电池、贴 Pololu，盖上后盖，接插头 1、平衡插头、插头 3 和 4。'},
-    {'id': 'use', 'title': '3. 开机、关机和充电',
-     'summary': '按一下按钮开机，关 A7Z 后再按一下关机；没电时 XIAO 自己关；充电时把白色 3 针插头从排针上拔下插到 HTRC B3 上，不开盖。'},
+     'summary': '要打印的一盘、要买的一块电池、从旧背包上拆下来再用的东西和工具。'},
+    {'id': 'move', 'title': '1. 拆旧背包，装新框架和 DFR1202',
+     'summary': '拆下旧背包，留下开关、DFR1202 和全部插头线（不剪、不焊）；新框架用四颗 M2 × 6 拧到 OpenRB 盒子上，贴好 DFR1202。'},
+    {'id': 'fit', 'title': '2. 装电池、开关和后盖',
+     'summary': '电池竖着推进电池柱，开关卡进新后盖，接好插头 2 和插头 1，盖上后盖，接插头 3 和 4。'},
+    {'id': 'use', 'title': '3. 开机和充电',
+     'summary': '按开关开机；充电时关开关，把放在背包顶上的白色 3 针插头插到 HTRC B3 上，不开盖。'},
 ]
-CHAPTER_OF = {'bv2-strip': 'bench', 'bv2-flash': 'bench', 'bv2-button': 'bench', 'bv2-retainer': 'bench',
-              'bv2-solder-power': 'bench', 'bv2-solder-signal': 'bench', 'bv2-bench-test': 'bench',
-              'bv2-frame': 'fit', 'bv2-dfr': 'fit', 'bv2-plug2': 'fit', 'bv2-xiao': 'fit', 'bv2-battery': 'fit',
-              'bv2-pololu': 'fit', 'bv2-cap': 'fit', 'bv2-plugs': 'fit',
+CHAPTER_OF = {'bv2-strip': 'move', 'bv2-frame': 'move', 'bv2-dfr': 'move',
+              'bv2-battery': 'fit', 'bv2-switch': 'fit', 'bv2-plugs-inside': 'fit', 'bv2-cap': 'fit', 'bv2-plugs': 'fit',
               'bv2-power-up': 'use', 'bv2-charge': 'use'}
 
 
-def print_times(REL: Path = REL) -> list[str]:
-    """One line per printer from the Downloads-format delivery the release wrote (file names carry the slicer's time)."""
-    lines = []
-    deliv = REL / 'run' / 'delivery-folder'
-    files = sorted(deliv.rglob('*.gcode*')) + sorted((REL / 'delivery-x1c-cool').glob('*.gcode*')) + sorted((REL / 'delivery-h2s').glob('*.gcode*'))
-    grams = {}
-    for name, gpath in (('X1C-CoolPlate', REL / 'run-x1c-cool/Orange/plate_1.gcode'), ('H2S', REL / 'run-h2s/Orange/plate_1.gcode'),
-                        ('Elegoo', REL / 'run/native/Orange_Elegoo/plate_1.gcode')):
-        m = re.search(r'(?:total filament weight \[g\] :|total filament used \[g\] =) ([\d.]+)', gpath.read_text(errors='ignore'))
-        grams[name] = float(m.group(1))
-    for key, label in PRINTERS:
-        hit = [f for f in files if (key == 'X1C-CoolPlate' and 'X1C-CoolPlate' in f.name) or (key == 'Elegoo' and 'Elegoo' in f.name)
-               or (key == 'H2S' and 'H2S' in f.name)]
-        assert hit, f'no sliced file for {key}'
-        t = re.search(r'_(\d+h\d+m|\d+m)\.gcode', hit[0].name).group(1).replace('h', ' h ').replace('m', ' min')
-        lines.append(f'· {label}：{t}，{grams[key]:.0f} g，文件 {key}/{hit[0].name}')
-    return lines
+def print_times() -> list[str]:
+    """The H2S line from the release's Downloads-format delivery (the file name carries the slicer's time) and its plate gcode."""
+    files = sorted(REL.rglob('*H2S*.gcode.3mf'))
+    assert files, f'no H2S file under {REL}'
+    gcode = REL / 'run-h2s' / 'Orange' / 'plate_1.gcode'
+    m = re.search(r'(?:total filament weight \[g\] :|total filament used \[g\] =) ([\d.]+)', gcode.read_text(errors='ignore'))
+    t = re.search(r'_(\d+h\d+m|\d+m)\.gcode', files[0].name).group(1).replace('h', ' 小时 ').replace('m', ' 分')
+    return [f'· {PRINTERS[0][1]}：{t}，{float(m.group(1)):.0f} g，文件 H2S/{files[0].name}']
 
 
 def main():
@@ -96,44 +85,39 @@ def main():
         if s['id'] == 'bv2-strip':
             t['still'] = 'the old backpack comes off; the old backpack is not drawn, the robot is shown without it'
         steps.append(t)
-    times = print_times(REL)
+    times = print_times()
     overview = {
-        'id': 'overview', 'chapter': 'start', 'title': '新电池背包 M4：先把东西备齐',
+        'id': 'overview', 'chapter': 'start', 'title': '新电池背包：先把东西备齐',
         'still': 'inventory page: the finished robot with the new backpack is shown, nothing is installed',
         'show': list(body) + list(bv2), 'add': [], 'context': [],
         'instructions': [
             '图里是装好新背包的鸭子：灰色是鸭子原有的部分，彩色是这份指南要装的东西。',
-            'M4 = 大电池背包 M3 加一个低压保护：船型开关换成 Pololu 2813 电源开关板，后盖左上角一个小按钮按一下开、再按一下关；一块 XIAO 盯着电池电压，电池低于 6.3 V 或任一节低于 3.1 V 持续 3 秒就自己关电，电池不会再被放坏。框架和 M3 完全一样。充电不用开盖：关机，把电池白色 3 针插头从背包顶上的排针拔下来，插到 HTRC B3 上。',
-            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.43/ 这一盘（橙色，每台机器一个文件夹，Orange-plate.png 是这一盘的样子）。一盘 7 件：背包框架、后盖、平的按钮压条，备用的带脚压条和小按帽（按钮是 4.3 mm 高时用），还有 A7Z 座 V4 的座体和顶板（第 7 章用）。',
+            '这次只换大电池、重做背包：开关、DFR1202 和全部插头线从旧背包上拆下来照原样再用，不剪线、不焊接。充电不用开盖：关开关，把放在背包顶上的电池白色 3 针插头直接插到 HTRC B3 上。',
+            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.44/ 这一盘，只用 H2S 打，耗材用 Bambu PLA Silk+（文件里已经设好 Silk+ 和 100 % 填充）。Orange-plate.png 是这一盘的样子。一盘 4 件加一条小测试条：背包框架、背包后盖、A7Z 座 V4 的座体和顶板（第 7 章用），还有一条 M2 螺丝孔测试条。',
             *times,
-            '· 以前的 V1.42、BatteryV2-M4、BatteryV2-M4F 文件都不要再打，V1.43 已经包含了它们要打的东西；V1.42 里那个船型开关后盖 M4 用不上，不打。',
-            '· 打印好不用修、不用钻、不用锉；只有 A7Z 座体底下有少量树状支撑，掰掉就行。',
-            '二、要买：',
-            '· Pololu 2813 电源开关板（pololu.com，已下单，订单 1J607281，FedEx 2Day，约 11 月 25 日到）。',
-            '· Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD，已下单）。',
-            '三、从 RoboClub 拿（都在 INVENTORY.md 列的抽屉里）：',
-            '· Seeed XIAO SAMD21 一块（C 柜 XIAO 抽屉，密封袋）。',
-            '· 6 × 6 轻触按钮一个（面包板按钮抽屉；总高 5 mm 最好，4.3 mm 的也能用）。',
-            '· 电阻：6.8 kΩ 两个、4.7 kΩ 一个、62 kΩ 三个（D 柜电阻抽屉）。',
-            '· 1N4148 小信号二极管两个（F 柜 small-signal 100 V 0.2 A 抽屉）。',
-            '· 0.1 英寸直排针一小段（掰 3 针）、26 AWG 细线、20 AWG 红黑线（备用接长）、热缩管。',
-            '四、从旧背包上拆下来再用：',
-            '· 船型开关连着的开关线（两头各一个 XT30）：开关剪下不用，两段线焊到 Pololu 上。',
+            '· 只用 H2S：螺丝孔是按 H2S 的尺寸做的，X1C 和 Elegoo 打出来孔偏大，螺丝会掉。',
+            '· 打印好不用修、不用钻、不用锉；A7Z 座体底下有少量树状支撑，掰掉就行。',
+            '· 测试条上一排孔标着 15 到 22（1.5 到 2.2 mm）：拿一颗 M2 螺丝从小到大试，告诉我它最小能拧进哪个孔，我记进打印配合表。',
+            '· 以前的 V1.43（M4）、V1.42 和 BatteryV2 文件都不要再打。',
+            '二、要买（只有这一样）：',
+            '· Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD），一块。带 XT30 主插头、白色 3 针平衡插头和一根不用的 DC5.5 线。',
+            '三、从旧背包上拆下来再用（第 1 章拆）：',
+            '· 船型开关（Swann 39），连着它的开关线，开关线两头各一个 XT30（插头 1 和插头 2 的开关一侧）。',
             '· DFR1202 5 V 降压板，连着它的三根线：输入线（XT30 公头）、插头 3 线（XT30 母头，去舵机）、插头 4 线（MR30 母头，去 A7Z）。',
             '· 四颗 M2 × 6 自攻螺丝（旧框架拧在 OpenRB 盒子上的那四颗），新框架原样拧回去。',
-            '五、自己的库存：',
-            '· M2 自攻螺丝：M2 × 8 两颗、M2 × 6 两颗（后盖），M2 × 4 两颗（按钮压条）。',
-            '· 3M 1 mm 泡沫双面胶（贴 DFR1202、XIAO、Pololu 和电池背面）、异丙醇和布、一小段胶布（包 DC5.5 圆头）。',
-            '· HTRC B3 平衡充电器（充电用），一根 USB-C 数据线（烧 XIAO）。',
-            '六、工具：细杆螺丝刀（杆径不超过 4 mm）、电烙铁和焊锡、剥线钳、斜口钳、万用表、剪刀。',
+            '四、自己的库存：',
+            '· M2 自攻螺丝：M2 × 8 两颗、M2 × 6 两颗（后盖用）。',
+            '· 3M 1 mm 泡沫双面胶（贴 DFR1202 和电池背面）、异丙醇和布、一小段胶布（包 DC5.5 圆头）。',
+            '· HTRC B3 平衡充电器（充电用）。',
+            '五、工具：细杆螺丝刀（杆径不超过 4 mm）、万用表（量新电池电压）、剪刀。',
         ],
         'warnings': ['锂电池压坏或短路会起火：装的时候不要硬塞，不要压引线；充电时人不要走开。'],
     }
     screws = [s for s in g['screws'] if s['step'] in CHAPTER_OF]
-    assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap', 'bv2-retainer'}, {s['step'] for s in screws}
-    data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M4 组装（带低压保护）',
-                subtitle='2S 3000 mAh 电池竖装，后盖按钮开关机，XIAO 低压自动关电，充电只插白色 3 针头',
-                revision='BatteryV2-M4 (print V1.43)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
+    assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap'}, {s['step'] for s in screws}
+    data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M3 组装',
+                subtitle='2S 3000 mAh 电池竖装，旧开关卡在后盖上，充电只插白色 3 针头',
+                revision='BatteryV2-M3 (print V1.44)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(body.values()) + list(bv2.values()), chapters=CHAPTERS, steps=[overview] + steps,
                 cables=[], screws=screws, legend=[])
     OUT.write_text(json.dumps(data, ensure_ascii=False))

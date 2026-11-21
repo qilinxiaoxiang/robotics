@@ -94,7 +94,28 @@ def main() -> int:
     # Downloads copy: the SD zip itself, or (Shawn 2026-10-14, no zip) the folder from print/make_delivery_folder.py: one subfolder per printer holding exactly
     # the delivered machine files, byte for byte.
     p = rel(rel_['downloadsCopy'])
-    if p.is_dir():
+    subset = rel_.get('deliveryMachines')
+    if subset is not None and p.is_dir():
+        # A machine-subset delivery (V1.44, make_delivery_folder.py --machines H2S: the backpack pilots are sized for the H2S
+        # only, PRINT-FIT 2026-11-21): one subfolder per listed machine, H2S/ holding exactly the passing make_h2s.py files,
+        # and at the top the plate pictures make_delivery_folder.py drew for that subset, byte for byte against the release's
+        # record of the delivered folder (deliveryRecord).
+        assert subset == ['H2S'], subset
+        hs = rel_['h2s']; exp = []; ok_ = True
+        for h in hs:
+            src = rel(h['file']); res = json.loads(rel(h['result']).read_text())
+            exp.append((src.name, sha(src)))
+            ok_ &= res.get('passed') is True and res['delivered']['sha256'] == sha(src)
+        got = sorted((f.name, sha(f)) for f in (p / 'H2S').glob('*') if f.is_file() and not f.name.startswith('.'))
+        made = rel(rel_['deliveryRecord'])
+        pics = sorted((f.name, sha(f)) for f in made.glob('*-plate.png'))
+        top = sorted((f.name, sha(f)) for f in p.iterdir() if f.is_file() and not f.name.startswith('.'))
+        c['downloadsH2SFiles'] = len(got); c['downloadsFolderFiles'] = len(top)
+        if not ok_ or got != sorted(exp):
+            fail('release', 'downloadsCopy_h2s', str(p / 'H2S'))
+        if not pics or top != pics or sorted(x.name for x in p.iterdir() if x.is_dir()) != subset:
+            fail('release', 'downloadsCopy_folder', str(p))
+    elif p.is_dir():
         index = json.loads((rel(rel_['archive']).parent / 'delivery-index.json').read_text())
         # The club X1C has a Cool Plate (Shawn 2026-11-12): when the release lists x1cCoolPlate, X1C-CoolPlate/ holds that
         # file and its plate picture (scripts/make_x1c_coolplate.py, x1c_coolplate_to_delivery.py) in place of X1C/ with the
@@ -165,7 +186,16 @@ def main() -> int:
         if key not in keys or v['of'] not in keys or sha(rel(keys[v['of']]['path'])) not in world.values() or not fits:
             fail('release', 'size_variant_unchecked', key)
     c['sizeVariants'] = sorted(variants)
-    released = {sha(rel(pt['path'])) for pt in manifest['parts'] if rel(pt['path']).is_file() and pt not in colour_only and pt['key'] not in variants}
+    # A test piece (V1.44 M2 pilot strip from cad-practice/coupons, PRINT-FIT.md) rides on the plate to check the printer's
+    # holes; it is not part of the robot, so the guide never draws it. Only files from the shared coupon folder qualify.
+    tests = set(rel_.get('testPieces', []))
+    for key in tests:
+        pt = keys.get(key)
+        if not pt or '/cad-practice/coupons/' not in str(rel(pt['path'])):
+            fail('release', 'test_piece_not_a_coupon', key)
+    c['testPieces'] = sorted(tests)
+    released = {sha(rel(pt['path'])) for pt in manifest['parts']
+                if rel(pt['path']).is_file() and pt not in colour_only and pt['key'] not in variants and pt['key'] not in tests}
     c['partsInGuideWorld'] = sum(1 for h in released if h in world.values())
     if c['partsInGuideWorld'] != len(released):
         fail('release', 'released_part_missing_from_guide_geometry', len(released) - c['partsInGuideWorld'])

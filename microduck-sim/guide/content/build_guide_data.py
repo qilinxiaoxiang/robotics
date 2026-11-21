@@ -427,25 +427,17 @@ def build_parts() -> dict:
     # the old Swann 39 rocker switch snaps into the cap with its rocker facing back, plug 1 (XT30) sits above the battery and
     # the battery's white XH-3P balance plug comes out through the cap notch for charging on the HTRC B3. No dock.
     # guide-data 'alternates' keeps the backpack and the bench box apart (never on the robot together).
-    # 2026-11-21 M4 = M3 + Pololu 2813 + XIAO cutoff (Shawn "那直接按这个做电池包呗"): same frame; the cap loses the rocker
-    # opening and gains a 6 x 6 button with a screwed retainer bar; the Pololu is taped under the roof, the XIAO on the
-    # right wall; the balance plug lives on a 3-pin header on top (bv2_tap). bv2_switch and bv2_balance are gone.
-    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（V1.43 橙色打印件，和 M3 框架相同）', 'torso', 'new-print', None),
-                      'bv2_cap': ('电池背包后盖（V1.43 橙色打印件，M4 后盖：左上方按钮孔、上沿电池线缺口）', 'torso', 'new-print', None),
-                      'bv2_btn_retainer': ('按钮压条（V1.43 橙色打印件），两颗 M2 × 4 把按钮压在后盖里', 'torso', 'new-print', None),
-                      'bv2_button': ('6 × 6 轻触按钮（RoboClub 面包板按钮，5 mm 高），装在后盖左上角，两条对角的腿接 Pololu 的 A、B', 'controller', 'owned', '#2b2b2b'),
-                      'bv2_pololu': ('Pololu 2813 电源开关板（元件朝下），贴在背包顶板下面、原来开关的位置', 'controller', 'purchased', '#1a5c2e'),
-                      'bv2_pololu_tape': ('Pololu 背后的两层 1 mm 泡沫胶', 'controller', 'owned', '#d9d0b8'),
-                      'bv2_xiao': ('Seeed XIAO SAMD21 低压保护板（RoboClub），USB-C 朝后，贴在背包右墙里面', 'controller', 'owned', '#3060b0'),
-                      'bv2_xiao_tape': ('XIAO 背后的 1 mm 泡沫胶', 'controller', 'owned', '#d9d0b8'),
-                      'bv2_tap': ('电池白色 3 针平衡插头插在 3 针排针上（排针中间一针接 XIAO），放在背包顶上靠后，充电时拔下插 B3', 'controller', 'purchased', '#f2f2f2'),
+    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（V1.44 打印件，M3）', 'torso', 'new-print', None),
+                      'bv2_cap': ('电池背包后盖（V1.44 打印件，M3：左上方开关方孔、上沿电池线缺口）', 'torso', 'new-print', None),
                       'bv2_battery': ('2S 3000 mAh 电池（Crazepony B08LZ8L4YD），竖立在框架电池柱里', 'controller', 'purchased', '#3a6b35'),
                       'bv2_foam': ('电池背面的 1 mm 泡沫垫（3M 泡沫胶，外侧保留离型纸）', 'controller', 'owned', '#d9d0b8'),
                       'bv2_dfr1202': ('DFRobot DFR1202 5 V 降压板（A7Z 供电，从旧背包拆来），焊线的一边朝下，贴在电池柱左肋上', 'controller', 'owned', '#1f3f8f'),
                       'bv2_dfr_tape': ('DFR1202 背后的 3M 泡沫胶', 'controller', 'owned', '#d9d0b8'),
                       'bv2_dfr_leads': ('DFR1202 下边焊着的三根线（输入线、插头 3 线、插头 4 线）和焊点，向下垂', 'controller', 'owned', '#c03030'),
-                      'bv2_plug1': ('插头 1（XT30 一对：电池线接 Pololu 输入线），放在背包顶上，外面', 'controller', 'owned', '#e0c020'),
-                      'bv2_plug2': ('插头 2（XT30 一对：Pololu 输出线接 DFR1202 输入线），竖着放在 DFR1202 外侧，贴着左墙', 'controller', 'owned', '#e0c020'),
+                      'bv2_switch': ('船型开关（Swann 39，从旧背包拆来），卡进后盖左上方孔，按键朝后', 'controller', 'owned', '#2b2b2b'),
+                      'bv2_plug1': ('插头 1（XT30 一对：电池线接开关线），放在背包顶上，外面', 'controller', 'owned', '#e0c020'),
+                      'bv2_plug2': ('插头 2（XT30 一对：开关线接 DFR1202 输入线），竖着放在 DFR1202 外侧，贴着左墙', 'controller', 'owned', '#e0c020'),
+                      'bv2_balance': ('电池白色 3 针平衡插头（JST XH-3P），放在背包顶上，充电时插 B3', 'controller', 'purchased', '#f2f2f2'),
                       'bv2_dc5': ('电池的 DC5.5 圆头（不用，胶布包好），放在背包顶上', 'controller', 'purchased', '#222222')}
     # The swap plugs (plug 3 servo XT30, plug 4 A7Z MR30) leave the backpack at its lower left rear (CURRENT-STATE
     # backpack_swap_plugs, 2026-10-31); they are no longer drawn in the pack channel (bp_swap_plugs.stl is a record).
@@ -765,9 +757,8 @@ ALTERNATES = [
     {'id': 'bench-box', 'label': 'Rear converter box (USB-C bench supply, D-007)',
      'parts': ['rear_frame', 'rear_lid', 'xl4015_top', 'xl4015_mid', 'pd5991'],
      'cables': ['pw-15v', 'pw-15v-link', 'pw-7v', 'pi-lead']},
-    {'id': 'battery-backpack', 'label': 'Battery backpack V2 M4 (2S 3000 mAh, Pololu 2813 switch with a cap button, XIAO low-voltage cutoff, balance plug on a header for B3 charging)',
-     'parts': ['bv2_frame', 'bv2_cap', 'bv2_battery', 'bv2_foam', 'bv2_dfr1202', 'bv2_dfr_tape', 'bv2_dfr_leads', 'bv2_pololu', 'bv2_pololu_tape',
-               'bv2_xiao', 'bv2_xiao_tape', 'bv2_button', 'bv2_btn_retainer', 'bv2_plug1', 'bv2_plug2', 'bv2_tap', 'bv2_dc5'],
+    {'id': 'battery-backpack', 'label': 'Battery backpack V2 rev M (2S 3000 mAh, the old rocker switch in the cap, balance plug out for B3 charging)',
+     'parts': ['bv2_frame', 'bv2_cap', 'bv2_battery', 'bv2_foam', 'bv2_dfr1202', 'bv2_dfr_tape', 'bv2_dfr_leads', 'bv2_switch', 'bv2_plug1', 'bv2_plug2', 'bv2_balance', 'bv2_dc5'],
      'cables': []},
 ]
 
@@ -811,8 +802,8 @@ def main() -> None:
     data = {
         'schemaVersion': 1,
         'title': 'MicroDuck build guide: torso, neck, head and wiring',
-        'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 M4 (2S 3000 mAh, Pololu 2813 switch on a cap button, XIAO low-voltage cutoff, charging through the battery balance plug on the HTRC B3)',
-        'revision': 'guide-20261121-release-v143',
+        'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 rev M (2S 3000 mAh, the old rocker switch, charging through the battery balance plug on the HTRC B3)',
+        'revision': 'guide-20261121-battery-m3-v144',
         'units': 'mm',
         'frame': 'x forward, y left, z up',
         'parts': out_parts,

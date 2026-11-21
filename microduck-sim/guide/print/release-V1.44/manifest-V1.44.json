@@ -1,0 +1,543 @@
+{
+ "schemaVersion": 1,
+ "releaseKind": "incremental",
+ "version": "V1.44",
+ "prototype": true,
+ "prototypeScope": "V1.44: one Orange plate, H2S only, Bambu PLA Silk+, 100 % infill: battery backpack V2 rev M3 frame and cap (Swann 39 switch), the A7Z roof saddle V4 body and roof plate, and the PRINT-FIT pilot coupon. Replaces the unprinted V1.43 (M4). Gated: the assembly guide is built from this geometry and the print gate runs on it.",
+ "knownFitBoundary": "Bought part at its published size: pack 74 x 34 x 20 envelope (B08LZ8L4YD listing); moved in: Swann 39 switch (DESIGN-D010 cutout 27.5 x 12.3, 3 mm panel), DFR1202. Saddle V4: the 6530B heatsink envelope is a photo estimate (build.json estimatedFromPhotos); the roof screws use the pilot drilled in the earlier build (bottom z 33.51, M2 x 10 tip at z 33.6). Backpack M2 pilots are sized for the H2S (1.95 vertical); X1C and Elegoo files of this plate are not delivered (PRINT-FIT 2026-11-21: 1.65 there).",
+ "baselineStock": {
+  "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/copy-manifest.json",
+  "sha256": "6baa7326bb3a16cd8e7b8cd2241c77f494a39afabd5450b40ae403c89510f42a"
+ },
+ "profiles": {
+  "Yellow_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Yellow_Bambu_editable.3mf",
+   "sha256": "520eb05aa94d0b1cae266a3f32a4efdb4786623729a0e02ff832076f7381d478"
+  },
+  "Yellow_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Yellow_Elegoo_editable.3mf",
+   "sha256": "c737d7bca008862c870a734859bbfd9afed6b76e12309865b1dd3df80e8e31df"
+  },
+  "White_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/delivery-V1.3-Incremental/White/White_V1.3_editable.3mf",
+   "sha256": "ea11150668bf990d7e30dc932b4295cc55990682ac649f71698ed349fd3a9311"
+  },
+  "White_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/White_Elegoo_editable.3mf",
+   "sha256": "8fb2ced2fc38b8cb21a289608c344b601e0072fba034241b149cc356cc4fcf44"
+  },
+  "Orange_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Orange_Bambu_editable.3mf",
+   "sha256": "474dd745f8416caa8be9a2603454a6dfad59d882cdb7e1b4a8f765531d0898ba"
+  },
+  "Orange_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Orange_Elegoo_editable.3mf",
+   "sha256": "e6ef710f2a7ca3c220c1b4e02b0ace80056a813fd2a5e96971365ad55b035fca"
+  },
+  "Black_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Black_Bambu_editable.3mf",
+   "sha256": "08cc2bf9c451ad04836ca613908b73baca7fc3e3075bf5e2d914e61dd3b8d6c2"
+  },
+  "Black_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Black_Elegoo_editable.3mf",
+   "sha256": "c2954f042a62096191201a4a355c356247b084f8ae5b08398d1db4a612585163"
+  }
+ },
+ "placements": {
+  "Orange": [
+   {
+    "key": "battery_v2_frame",
+    "copy": 1,
+    "translation": [
+     21.4,
+     91.0,
+     0.0
+    ]
+   },
+   {
+    "key": "battery_v2_cap",
+    "copy": 1,
+    "translation": [
+     93.5,
+     91.0,
+     0.0
+    ]
+   },
+   {
+    "key": "saddle_body",
+    "copy": 1,
+    "translation": [
+     210.6,
+     134.5,
+     0.0
+    ]
+   },
+   {
+    "key": "roof_plate",
+    "copy": 1,
+    "translation": [
+     251.6,
+     135.5,
+     0.0
+    ]
+   },
+   {
+    "key": "pilot_coupon",
+    "copy": 1,
+    "translation": [
+     96.5,
+     76.0,
+     0.0
+    ]
+   }
+  ]
+ },
+ "processOverrides": {},
+ "processOverrideReason": "none in the pipeline slices (release profiles as in V1.41 to V1.43, Orange, 0.2 mm layers, tree support auto); the delivered H2S file is retargeted by make_h2s.py to Bambu PLA Silk+ @BBL H2S with 100 % sparse infill (Silk+ is weaker across layers; solid bosses carry the M2 screws)",
+ "parts": [
+  {
+   "key": "battery_v2_frame",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/battery_v2_frame-world.stl",
+   "sha256": "92d749796d487770f59b12b165e43ce7018aae2149737ce5605030539719807a",
+   "sourceFrame": "robot frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     32.049999
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     43.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     -45.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 3375,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "front face (x -45) on the bed: the open back faces up, so the box has no ceiling; the fixing holes print vertical; 3750.5 mm2 bed contact, 28.8 mm tall",
+   "poseCheck": {
+    "bedContactMm2": 3750.54,
+    "printSizeMm": [
+     64.1,
+     89.0,
+     28.8
+    ],
+    "printStl": {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/battery_v2_frame-print.stl",
+     "sha256": "97e7ee36f144c9dca8020ab31c08f7854da3d660ea56dcb8170ed03e4f46601d"
+    }
+   },
+   "changeReason": "Battery backpack V2 rev M (Shawn 2026-11-20 '最小改造', '重做背包'): upright 74 x 34 x 20 pack, lower tier to z -46 so the robot still sits, today's Swann 39 switch in the cap, balance-plug notch. New part: battery v2 frame (26.18 cm3). Carried into V1.44 unchanged from V1.42 (V1.42 and V1.43 were not printed), pose as there.",
+   "supersedes": "battery_backpack_frame of V1.40 and battery_backpack_cap/battery_hatch of V1.41 (when built)",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/build.json",
+    "sha256": "0d2ccb19419736d5e82f20b33468535860d64871936eb72ff13e63ecc7cde64c"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build_v2.py",
+     "sha256": "e9289cde44a4b2d30cef468b9531772ff0792faaf67c46768c87641683319b68"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/DESIGN-CONTRACT.json",
+     "sha256": "85a39137d71a72c5897f797270e4c441ef5e1ae89c8de064a630e97185e4c6a2"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/features.json",
+     "sha256": "2ef373f05d6cdf698adf6af67ab1b00a58098fd495f2ccee6b54a728e6bf3aaa"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/FITS.json",
+     "sha256": "8b198455c099ade875f2e55f812f410c2b8b57afe0cb88637b87b21835927b75"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/checks/checks.json",
+     "sha256": "6a3564def6521eee89427674a58f0e7a474d004ed43886f3b6b0a9b015ef0544"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "battery_v2_cap",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/battery_v2_cap-world.stl",
+   "sha256": "fd25cd97338ca2c173c01341c6cccaca761655858ed5089e851ee46fc9c6cee4",
+   "sourceFrame": "robot frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     32.049999
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     46.0
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     75.550003
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 4224,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "back face (x -75.55) on the bed, ribs up; the screw holes and the switch cutout print vertical; 4693.7 mm2 bed contact, 9.6 mm tall",
+   "poseCheck": {
+    "bedContactMm2": 4693.69,
+    "printSizeMm": [
+     64.1,
+     89.0,
+     9.6
+    ],
+    "printStl": {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/battery_v2_cap-print.stl",
+     "sha256": "950e6a16d16f02069a4696afc9ac954d9d9c71c021653081d63f51a7f835ec4a"
+    }
+   },
+   "changeReason": "Battery backpack V2 rev M (Shawn 2026-11-20 '最小改造', '重做背包'): upright 74 x 34 x 20 pack, lower tier to z -46 so the robot still sits, today's Swann 39 switch in the cap, balance-plug notch. New part: battery v2 cap (9.53 cm3). Carried into V1.44 unchanged from V1.42 (V1.42 and V1.43 were not printed), pose as there.",
+   "supersedes": "battery_backpack_frame of V1.40 and battery_backpack_cap/battery_hatch of V1.41 (when built)",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build/build.json",
+    "sha256": "0d2ccb19419736d5e82f20b33468535860d64871936eb72ff13e63ecc7cde64c"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/build_v2.py",
+     "sha256": "e9289cde44a4b2d30cef468b9531772ff0792faaf67c46768c87641683319b68"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/DESIGN-CONTRACT.json",
+     "sha256": "85a39137d71a72c5897f797270e4c441ef5e1ae89c8de064a630e97185e4c6a2"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/features.json",
+     "sha256": "2ef373f05d6cdf698adf6af67ab1b00a58098fd495f2ccee6b54a728e6bf3aaa"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/FITS.json",
+     "sha256": "8b198455c099ade875f2e55f812f410c2b8b57afe0cb88637b87b21835927b75"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/battery-v2-cad-20261120/checks/checks.json",
+     "sha256": "6a3564def6521eee89427674a58f0e7a474d004ed43886f3b6b0a9b015ef0544"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "saddle_body",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/world/saddle_body.stl",
+   "sha256": "0624806ffb0a9d2a1316bbf12e4bd9f4c41a6f90200826ab10fa159f3bc10618",
+   "sourceFrame": "robot frame (mm, x forward, y left, z up; guide world at HOME)",
+   "sourceToPrint": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "poseName": "upright, flat floor on the bed",
+   "flatContact": {
+    "minimumAreaMm2": 1869,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "the V4 flat floor underside (z 44.1) on the bed, so the taped face is a smooth bed face; walls, the four board bosses, the rear port window, the +y bulge channel, exhaust slots and the side lid-screw holes print vertical; the board-screw pockets and the two roof-screw pockets open on the bed; tree support only under the port window top and the front wall slot; 2077.3 mm2 bed contact, 22.4 mm tall",
+   "poseCheck": {
+    "bedContactMm2": 2077.29,
+    "printSizeMm": [
+     40.0,
+     70.8,
+     22.4
+    ],
+    "printStl": {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build/saddle_body-print.stl",
+     "sha256": "9dd46e3ab0844516025e3b3d286fe70f933652823be6a95448a78064f0989b34"
+    }
+   },
+   "changeReason": "A7Z roof saddle V4 (Shawn 2026-11-21 '你试一试呢'): the V1.35 saddle, taped on its curved, tree-supported floor, keeps falling off; V4 screws a roof plate down with the two existing roof screws (M2 x 10) and tapes the saddle's flat floor to the plate's flat top. Volume 9.22 cm3. Carried into V1.44 unchanged from V1.42 (V1.42 and V1.43 were not printed), pose as there.",
+   "supersedes": "saddle_body of V1.35",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build/build.json",
+    "sha256": "48b0a696c228f7b65c29914bd1fb6ea27d1b3d65662aa988acccca818aac2f04"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build_saddle.py",
+     "sha256": "04817e71a4b47acb4996215f95a632863e0edbcd697f6cd27150bf35c80b099f"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/DESIGN-CONTRACT.json",
+     "sha256": "9f4fc4c4226489370748acb27c2a8da1e81152cf7f67bb0c774926f98334aa77"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/features.json",
+     "sha256": "a2e571db293c87092cdacfa02a2813f788681deed76458237a5102c7f8cf8a0f"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/guide-world.json",
+     "sha256": "733eb8e4be071b4ef30df6ce61c77aefe3336a67c91c422d07b0a20fafb900a0"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "roof_plate",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/world/roof_plate.stl",
+   "sha256": "fb3baac3a02a6c1ccf17e5b18318da3829dc74843da051b92be016eb2243c55b",
+   "sourceFrame": "robot frame (mm, x forward, y left, z up; guide world at HOME)",
+   "sourceToPrint": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     -1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "poseName": "upside down, flat top on the bed",
+   "flatContact": {
+    "minimumAreaMm2": 803,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "the flat top (z 43.6, the face the saddle is taped to) on the bed; the underside that follows the shell roof is the top surface, no support; the two dia 2.5 screw holes print vertical with their mouth on the bed; 892.8 mm2 bed contact, 4.7 mm tall",
+   "poseCheck": {
+    "bedContactMm2": 892.77,
+    "printSizeMm": [
+     21.0,
+     52.0,
+     4.7
+    ],
+    "printStl": {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build/roof_plate-print.stl",
+     "sha256": "e28384f2313b7dacf97446c08fdd5bdb736c98a3872693c61e36db3800c49ce2"
+    }
+   },
+   "changeReason": "A7Z roof saddle V4 (Shawn 2026-11-21 '你试一试呢'): the V1.35 saddle, taped on its curved, tree-supported floor, keeps falling off; V4 screws a roof plate down with the two existing roof screws (M2 x 10) and tapes the saddle's flat floor to the plate's flat top. Volume 2.36 cm3. Carried into V1.44 unchanged from V1.42 (V1.42 and V1.43 were not printed), pose as there.",
+   "supersedes": "nothing (new part)",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build/build.json",
+    "sha256": "48b0a696c228f7b65c29914bd1fb6ea27d1b3d65662aa988acccca818aac2f04"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/build_saddle.py",
+     "sha256": "04817e71a4b47acb4996215f95a632863e0edbcd697f6cd27150bf35c80b099f"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/DESIGN-CONTRACT.json",
+     "sha256": "9f4fc4c4226489370748acb27c2a8da1e81152cf7f67bb0c774926f98334aa77"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/features.json",
+     "sha256": "a2e571db293c87092cdacfa02a2813f788681deed76458237a5102c7f8cf8a0f"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/guide/print/a7z-saddle/guide-world.json",
+     "sha256": "733eb8e4be071b4ef30df6ce61c77aefe3336a67c91c422d07b0a20fafb900a0"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "pilot_coupon",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/cad-practice/coupons/pilot-coupon.stl",
+   "sha256": "8b97ae09c5e443b648ee9a6e89316d401c75afcf745fa487533c1c481bc2cf54",
+   "sourceFrame": "print frame (mm, modelled on the bed, top face up)",
+   "sourceToPrint": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 377,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "as modelled: the 63 x 7 mm bottom on the bed; vertical pilots 1.5 to 2.2 print vertical, horizontal teardrop pilots 1.7 to 2.3 with the tip up; 419.2 mm2 bed contact, 6.0 mm tall",
+   "poseCheck": {
+    "bedContactMm2": 419.18,
+    "printSizeMm": [
+     63.0,
+     7.0,
+     6.0
+    ],
+    "printStl": {
+     "path": "/Users/xiangzheng/code/robotics/cad-practice/coupons/pilot-coupon.stl",
+     "sha256": "8b97ae09c5e443b648ee9a6e89316d401c75afcf745fa487533c1c481bc2cf54"
+    }
+   },
+   "changeReason": "PRINT-FIT acceptance coupon (cad-practice/PRINT-FIT.md, Acceptance; bench note 2026-11-21: X1C/Elegoo M2 pilots 1.65, H2S 1.95, all offsets provisional): printed on the H2S beside the parts, the smallest pilot an M2 x 8 machine screw and an M2 x 8 thread-forming screw enter by hand driver gives the H2S offset. Volume 2.33 cm3.",
+   "supersedes": "nothing (test coupon)",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/cad-practice/coupons/build_pilot_coupon.py",
+    "sha256": "a460ffe6c5b2bcb990da8bbe4b3a72778a9f3bdb51a3f154c9a6c6ff1b365171"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/cad-practice/PRINT-FIT.md",
+     "sha256": "7631947fd4c6f88060cabc86a83923a2326cbab8d610ce0452238f2ebfbe2605"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": [
+    {
+     "bbox": [
+      [
+       61.5,
+       0.3,
+       1.5
+      ],
+      [
+       63.0,
+       6.9,
+       4.0
+      ]
+     ],
+     "minMm": 0.95,
+     "reason": "pilot coupon end wall beyond the largest (2.3 mm) teardrop test pilot, as built by cad-practice/coupons/build_pilot_coupon.py: the coupon is a fit gauge that carries only a hand-driven M2 test screw, not a robot part; a split wall there still reads the largest hole size"
+    }
+   ]
+  }
+ ],
+ "retiredParts": [
+  {
+   "part": "battery_v2_cap rev M4, battery_v2_btn_retainer, battery_v2_btn_retainer43, battery_v2_btn_plunger43 (V1.43, BatteryV2-M4/-M4F; M4 cap sha256 c9189c4219ca)",
+   "printed": "never printed",
+   "reason": "Shawn 2026-11-21 dropped the M4 button cap: \"改做 M3\""
+  },
+  {
+   "part": "battery_backpack_frame (V1.40), battery_backpack_cap and battery_hatch (V1.41)",
+   "printed": "2026-11-01 (Orange)",
+   "reason": "the battery backpack on the robot is replaced by the battery backpack V2 rev M3 (frame, cap with the Swann 39 switch) for the 2S 3000 mAh pack"
+  },
+  {
+   "part": "saddle_body (V1.35)",
+   "printed": "V1.35 (Orange)",
+   "reason": "replaced by the A7Z roof saddle V4 body on the screwed roof plate; the V1.35 saddle lid stays"
+  }
+ ],
+ "deliveryContract": {
+  "colors": [
+   "Orange"
+  ],
+  "filesPerColor": 2,
+  "fileCount": 2,
+  "baseline": "printed releases through V1.41 (V1.35 saddle printed; V1.42, V1.43, BatteryV2-M3, -M4, -M4F not printed)",
+  "supersedes": [
+   "V1.43",
+   "V1.42",
+   "BatteryV2-M3",
+   "BatteryV2-M4",
+   "BatteryV2-M4F"
+  ],
+  "status": "INCREMENTAL_REPRINT",
+  "downloadsDelivery": "H2S only (Bambu PLA Silk+ @BBL H2S, 100 % sparse infill); X1C and Elegoo sliced for the pipeline checks only"
+ }
+}

@@ -14,6 +14,8 @@ Creates ~/Downloads/zhengxia_MicroDuck_<version>/ with
                       each machine file (X1C and Elegoo), and every part rendered on its own, in the pose it prints in
                       on the bed (Shawn 2026-10-20: cards drawn in the model frame did not match the Elegoo file).
 Nothing else goes in the folder (Shawn 2026-10-20: no HTML in it).
+--machines H2S (or another subset) delivers only those machines' folders: V1.44's backpack pilots are sized for the H2S, so
+its folder is H2S/<file>.gcode.3mf plus <Colour>-plate.png whose header names the H2S file, with the H2S bed and thumbnail.
 Every machine file is copied from run/delivery-index.json and checked byte for byte against its recorded sha256, and each
 part's footprint centre in the picture is checked against the object boxes written in both machine files.
 """
@@ -41,6 +43,8 @@ sys.path.insert(0, str(HERE))
 import make_parts_sheet as sheet  # noqa: E402  (part names, colours)
 
 FOLDERS = {'Bambu X1 Carbon': 'X1C', 'Elegoo Centauri Carbon': 'Elegoo'}
+H2S_MACHINE = 'Bambu H2S'   # make_h2s.py files; in the plate picture only when the delivery is a machine subset (--machines)
+MACHINE_SETS = ('X1C', 'Elegoo', 'H2S')
 
 
 def sha(p: Path) -> str:
@@ -76,35 +80,40 @@ BED_MM = 256.0
 EXCLUDED = {'X1C': (0, 0, 18, 28), 'Elegoo': (246, 0, 256, 20)}   # release_pipeline_v2.first_layer exclusion boxes (x0, y0, x1, y1)
 
 
-def bed_map(prep: dict, colour: str, size: int = 470) -> tuple[Image.Image, list[float]]:
-    """Top-down view of the 256 x 256 mm bed as the slicer shows it (front edge at the bottom): grid every 32 mm, the bed
-    centre cross, both printers' excluded corners and every part's footprint at its plate position. Returns the image and
-    the model footprint centre offset from the bed centre in mm."""
+def bed_map(prep: dict, colour: str, size: int = 470, bed: tuple = (BED_MM, BED_MM), shift: tuple = (0.0, 0.0),
+            excluded: dict = EXCLUDED, title: str = 'Bed 256 x 256 mm') -> tuple[Image.Image, list[float]]:
+    """Top-down view of the bed as the slicer shows it (front edge at the bottom): grid every 32 mm, the bed centre cross,
+    the printers' excluded corners and every part's footprint at its plate position. Default: the 256 x 256 mm bed of the
+    X1C and the Centauri Carbon; an H2S-only delivery passes the 340 x 320 bed and make_h2s.py's plate shift. Returns the
+    image and the model footprint centre offset from the bed centre in mm."""
     row = next(r for r in prep['rows'] if r['color'] == colour and r['machine'] == 'Bambu')
     parts = {p['key']: p for p in prep['parts']}
-    m = 34; s = (size - 2 * m) / BED_MM
-    px = lambda x, y: (m + x * s, m + (BED_MM - y) * s)
-    img = Image.new('RGB', (size, size), (255, 255, 255)); d = ImageDraw.Draw(img)
-    d.rectangle((*px(0, BED_MM), *px(BED_MM, 0)), fill=(236, 236, 232), outline=(120, 120, 124), width=2)
-    for g in range(32, 256, 32):
-        d.line((*px(g, 0), *px(g, BED_MM)), fill=(220, 220, 214)); d.line((*px(0, g), *px(BED_MM, g)), fill=(220, 220, 214))
-    for name, (x0, y0, x1, y1) in EXCLUDED.items():
-        d.rectangle((*px(x0, y1), *px(x1, y0)), fill=(242, 205, 205)); d.text((px(x0, y1)[0] + (2 if x0 < 128 else -44), px(x0, y1)[1] - 16), name, fill=(170, 60, 60), font=font(12))
+    W, H = map(float, bed); sh = np.array(shift, float)
+    m = 34; s = (size - 2 * m) / max(W, H)
+    px = lambda x, y: (m + x * s, m + (H - y) * s)
+    img = Image.new('RGB', (size, round(2 * m + H * s)), (255, 255, 255)); d = ImageDraw.Draw(img)
+    d.rectangle((*px(0, H), *px(W, 0)), fill=(236, 236, 232), outline=(120, 120, 124), width=2)
+    for g in range(32, int(max(W, H)), 32):
+        if g < W: d.line((*px(g, 0), *px(g, H)), fill=(220, 220, 214))
+        if g < H: d.line((*px(0, g), *px(W, g)), fill=(220, 220, 214))
+    for name, (x0, y0, x1, y1) in excluded.items():
+        d.rectangle((*px(x0, y1), *px(x1, y0)), fill=(242, 205, 205)); d.text((px(x0, y1)[0] + (2 if x0 < W / 2 else -44), px(x0, y1)[1] - 16), name, fill=(170, 60, 60), font=font(12))
     shade = {'White': (190, 188, 180)}.get(colour, sheet.RGB[colour])
     for pl in row['placements']:
         p = parts[pl['key']]; T = np.array(p['sourceToPrint'], float); T[2, 3] += p['dropToBedMm']
         mesh = trimesh.load(p['source']['path'], force='mesh', process=False); mesh.apply_transform(T)
-        tri = mesh.triangles[:, :, :2] + np.array(pl['translation'][:2])
+        tri = mesh.triangles[:, :, :2] + np.array(pl['translation'][:2]) + sh
         for t in tri:
             d.polygon([px(*v) for v in t], fill=shade)
     b = [np.array(x) for x in row['modelBounds']]
-    lo = np.min([x[0][:2] for x in b], axis=0); hi = np.max([x[1][:2] for x in b], axis=0); off = ((lo + hi) / 2 - BED_MM / 2).round(1) + 0.0   # no "-0.0"
+    lo = np.min([x[0][:2] for x in b], axis=0) + sh; hi = np.max([x[1][:2] for x in b], axis=0) + sh
+    off = ((lo + hi) / 2 - np.array([W, H]) / 2).round(1) + 0.0   # no "-0.0"
     d.rectangle((*px(lo[0], hi[1]), *px(hi[0], lo[1])), outline=(60, 110, 200), width=1)
-    c = px(BED_MM / 2, BED_MM / 2); fc = px(*((lo + hi) / 2))
+    c = px(W / 2, H / 2); fc = px(*((lo + hi) / 2))
     d.line((c[0] - 12, c[1], c[0] + 12, c[1]), fill=(29, 29, 31), width=2); d.line((c[0], c[1] - 12, c[0], c[1] + 12), fill=(29, 29, 31), width=2)
     d.ellipse((fc[0] - 5, fc[1] - 5, fc[0] + 5, fc[1] + 5), outline=(60, 110, 200), width=2)
-    d.text((m, 8), 'Bed 256 x 256 mm, top view, front edge at the bottom', fill=(93, 93, 99), font=font(15))
-    d.text((m, size - m + 8), 'front', fill=(93, 93, 99), font=font(14))
+    d.text((m, 8), f'{title}, top view, front edge at the bottom', fill=(93, 93, 99), font=font(15))
+    d.text((m, img.size[1] - m + 8), 'front', fill=(93, 93, 99), font=font(14))
     return img, off.tolist()
 
 
@@ -132,6 +141,11 @@ def file_objects(files: list[dict]) -> dict:
             with zipfile.ZipFile(path) as z:
                 objs = json.loads(z.read('Metadata/plate_1.json'))['bbox_objects']
             out['X1C'] = {o['name']: tuple(o['bbox']) for o in objs}
+        elif f['machine'] == H2S_MACHINE:   # back to the 256 mm plate frame of the Bambu row: minus make_h2s.py's shift
+            with zipfile.ZipFile(path) as z:
+                objs = json.loads(z.read('Metadata/plate_1.json'))['bbox_objects']
+            sx, sy = f['shiftMm']
+            out['H2S'] = {o['name']: (o['bbox'][0] - sx, o['bbox'][1] - sy, o['bbox'][2] - sx, o['bbox'][3] - sy) for o in objs}
         else:
             c = {}
             for l in path.read_text(errors='replace').splitlines():
@@ -166,7 +180,7 @@ def check_footprints(prep: dict, colour: str, files: list[dict]) -> None:
 
 
 def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict], thumbs: list, names: dict, prep: dict,
-                  folder_of: dict = FOLDERS) -> Image.Image:
+                  folder_of: dict = FOLDERS, bed_kw: dict | None = None) -> Image.Image:
     W, pad, cw, ch = 1500, 24, 460, 380
     cols = 3
     rows = (len(parts) + cols - 1) // cols
@@ -178,7 +192,7 @@ def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict
     for f in files:
         d.text((pad, y), f'{folder_of[f["machine"]]}/  {f["filename"]}', fill=(93, 93, 99), font=font(22)); y += 32
     d.text((pad, y + 8), 'Load this colour, print one file on one printer. Right: the parts on the bed. Below: each part.', fill=(93, 93, 99), font=font(22))
-    bm, off = bed_map(prep, colour)
+    bm, off = bed_map(prep, colour, **(bed_kw or {}))
     img.paste(bm, (W - pad - bm.size[0], pad))
     ok = max(abs(v) for v in off) <= 1.0
     d.text((pad, y + 48), f'Centre of the parts vs bed centre: x {off[0]:+.1f} mm, y {off[1]:+.1f} mm' + ('  (centred)' if ok else '  (NOT CENTRED)'),
@@ -201,21 +215,39 @@ def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict
 
 def main() -> None:
     ap = argparse.ArgumentParser(); ap.add_argument('release', type=Path)
-    ap.add_argument('--out-root', type=Path, default=Path.home() / 'Downloads'); a = ap.parse_args()
+    ap.add_argument('--out-root', type=Path, default=Path.home() / 'Downloads')
+    ap.add_argument('--machines', default=','.join(MACHINE_SETS),
+                    help='comma list of X1C, Elegoo, H2S to deliver (default all three). A subset writes only those folders; '
+                         'with H2S in a subset its file is named in the plate picture header, its thumbnail and footprints are '
+                         'shown and checked there, and no separate H2S thumbnail is copied (V1.44: H2S only, the backpack pilots '
+                         'are sized for the H2S)')
+    a = ap.parse_args()
+    sel = set(a.machines.split(',')); assert sel and sel <= set(MACHINE_SETS), a.machines
+    full = sel == set(MACHINE_SETS)
     rel = a.release.resolve(); run = rel / 'run'
     index = json.loads((run / 'delivery-index.json').read_text())
     assert index['status'] == 'RELEASED', index['status']
     prep = json.loads((run / 'preparation.json').read_text())
     version = index['version']
+    index['files'] = [f for f in index['files'] if FOLDERS[f['machine']] in sel]
     out = a.out_root / f'zhengxia_MicroDuck_{version}'
     if out.exists():
         shutil.rmtree(out)
-    names = sheet.INCREMENTAL_NAMES_BY_VERSION.get(version, {})
+    out.mkdir(parents=True)   # an H2S-only delivery writes the plate picture before any machine subfolder
+    names =sheet.INCREMENTAL_NAMES_BY_VERSION.get(version, {})
     written = []
     # The club X1C prints on a Cool Plate (2026-11-12). When the release has Cool Plate X1C slices, they replace the
     # Textured PEI X1C files everywhere: folder X1C-CoolPlate/, plate picture filename, thumbnail and footprint check.
-    folder_of = dict(FOLDERS)
-    if (rel / 'delivery-x1c-cool').is_dir():
+    folder_of = dict(FOLDERS, **{H2S_MACHINE: 'H2S'})
+    h2s_files = []   # passing make_h2s.py files of this release
+    if 'H2S' in sel and (rel / 'delivery-h2s').is_dir():
+        for src in sorted((rel / 'delivery-h2s').glob('*.gcode.3mf')):
+            colour = src.name.split('_')[2]
+            res = json.loads((rel / 'run-h2s' / colour / 'result.json').read_text())
+            assert res.get('passed') is True and res['delivered']['sha256'] == sha(src), src
+            h2s_files.append(dict(machine=H2S_MACHINE, color=colour, path=str(src), filename=src.name, sha256=sha(src), shiftMm=res['shiftMm']))
+    assert 'H2S' not in sel or h2s_files or full, 'H2S asked for but the release has no passing H2S file'
+    if 'X1C' in sel and (rel / 'delivery-x1c-cool').is_dir():
         for f in index['files']:
             if f['machine'] != 'Bambu X1 Carbon':
                 continue
@@ -231,20 +263,25 @@ def main() -> None:
         src = Path(f['path']); assert sha(src) == f['sha256'], src
         dst = out / folder_of[f['machine']] / f['filename']; dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst); assert sha(dst) == f['sha256'], dst; written.append(str(dst))
-    for colour in sorted({f['color'] for f in index['files']}):
-        files = [f for f in index['files'] if f['color'] == colour]
+    pictured = index['files'] + ([] if full else h2s_files)   # the default picture names the X1C and Elegoo files, as before
+    for colour in sorted({f['color'] for f in pictured}):
+        files = [f for f in pictured if f['color'] == colour]
         thumbs = []
         for f in files:
-            if f['machine'] == 'Bambu X1 Carbon':
+            if f['machine'] in ('Bambu X1 Carbon', H2S_MACHINE):
                 with zipfile.ZipFile(f['path']) as z:
-                    thumbs.append(('X1C file thumbnail', Image.open(io.BytesIO(z.read('Metadata/plate_1.png')))))
+                    thumbs.append((f'{folder_of[f["machine"]].split("-")[0]} file thumbnail', Image.open(io.BytesIO(z.read('Metadata/plate_1.png')))))
             else:
                 thumbs.append(('Elegoo file thumbnail', elegoo_thumbnail(Path(f['path']))))
         check_footprints(prep, colour, files)
         parts = [p for p in prep['parts'] if p['color'] == colour]
         pic = out / f'{colour}-plate.png'
-        plate_picture(version, colour, parts, files, thumbs, names, prep, folder_of).save(pic, optimize=True); written.append(str(pic))
-    for src in sorted((rel / 'delivery-h2s').glob('*')) if (rel / 'delivery-h2s').is_dir() else []:
+        only_h2s = {f['machine'] for f in files} == {H2S_MACHINE}
+        bed_kw = dict(bed=(340.0, 320.0), shift=tuple(files[0]['shiftMm']), excluded={}, title='H2S bed 340 x 320 mm') if only_h2s else None
+        plate_picture(version, colour, parts, files, thumbs, names, prep, folder_of, bed_kw).save(pic, optimize=True); written.append(str(pic))
+    for src in sorted((rel / 'delivery-h2s').glob('*')) if 'H2S' in sel and (rel / 'delivery-h2s').is_dir() else []:
+        if not full and not src.name.endswith('.gcode.3mf'):
+            continue   # a subset delivery shows the H2S thumbnail in the plate picture instead
         if src.name.endswith('.gcode.3mf'):
             colour = src.name.split('_')[2]
             res = json.loads((rel / 'run-h2s' / colour / 'result.json').read_text())

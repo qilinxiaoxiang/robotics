@@ -1,16 +1,6 @@
-"""MicroDuck battery backpack V2 M4: the M3 frame unchanged, a new cap, and the Pololu 2813 + XIAO low-voltage cutoff.
+"""MicroDuck battery backpack V2 rev M ("minimal"): printable frame and cap for the bigger battery only.
 
     Mac mini:  zsh mini_sync.sh push && zsh mini_sync.sh run '$PY build_v2.py && $PY checks.py' && zsh mini_sync.sh pull
-
-M4 (Shawn 2026-11-21: "那直接按这个做电池包呗", "美国下单"; concept in concept-m4/): the Swann 39 rocker leaves. The Pololu
-2813 power switch is taped by its back under the roof where the rocker was (component side down), the XIAO SAMD21 cutoff
-board is taped to the right wall, both with foam tape and no printed feature for them. The cap's rocker cutout is closed
-and its two panel pads are gone. A 6 x 6 tact switch (RoboClub breadboard pushbutton, 5 mm overall) wired to the Pololu's
-A/B pins sits in a pocket at the cap's upper left, its plunger in a 4.5 mm hole 0.2 mm below the cap face, held from behind
-by a separate printed retainer bar and two M2 x 4 into two bosses on the cap. A 4.3 mm switch (same 3.4-3.5 mm body, 0.9 mm
-plunger) uses the 4.3 retainer (feet 2.0 mm) and a printed plunger whose flange floats between the cap and the switch, with
-two M2 x 6. The battery's balance plug is pushed onto a 3-pin header (middle cell tap for the XIAO), parked on top at the
-back edge. The frame code below is M3's, unchanged (frame STL identical).
 
 Shawn 2026-11-20: "就是把电池换大 然后重做背包 充电用电池的3针头直接插在充电器上充 这样也不用拆包 最小改造", then
 "重做背包". Rev M is the rev B outline (../battery-v2-concept-20261119, approved "可以，加购物车") with the new electronics
@@ -54,7 +44,7 @@ BP = MD / "microduck_rl/cmu/hardware/battery-backpack"
 OUT = HERE / "build"; OUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(MD.parent / "cad-practice")); import print_fit as F  # noqa: E402
 PRINTER = "H2S"                                                 # fit values for the H2S (+0.10); inside the X1C/Elegoo band
-REV = "M4"
+REV = "M3"
 
 # ------------------------------------------------------------------ outline (concept rev B)
 WALL, FLOOR, ROOF, BACK, PLATE = 1.7, 1.4, 1.4, 1.7, 2.0   # floor and roof 1.4 (>= 1.2 wall rule): room for the switch body
@@ -136,46 +126,6 @@ PILOT_D = F.pilot("M2", "vertical", printer=PRINTER)            # 1.95 (boss pil
 MOUTH = F.BED_CHAMFER                                           # 0.4 x 45 deg mouth chamfer on every hole end
 SHELL_CLEAR = 0.5                                               # gap kept to the shell rear lips
 FLIGHT_CLEAR = 0.3                                              # gap kept to the flight wing plate cheeks
-
-# ------------------------------------------------------------------ M4 electronics (concept-m4/notes.md, m4_geom.py)
-# Pololu 2813 (pololu.com/product/2813, dimension diagram): PCB 20.3 x 25.4 x 1.57 (+-0.3 edge), parts 2.4 tall on the
-# component side; under the roof in the rocker's old room, component side DOWN, back taped to the roof with two layers of
-# 1 mm foam tape (wires pushed in from below keep their solder fillets inside the 2 mm tape gap).
-P_L, P_W, P_T, P_PARTS, P_TAPE = 25.4, 20.3, 1.57, 2.4, 2.0
-Y_IN_L, Y_IN_R = UP[1][1] - WALL, UP[0][1] + WALL               # 30.35, -30.35
-PY0, PY1 = Y_IN_L - 0.5 - P_L, Y_IN_L - 0.5                    # 4.45 .. 29.85, big-hole edge at the left end
-PX0 = (SPLIT_X + X_IN) / 2 - P_W / 2; PX1 = PX0 + P_W           # -70.575 .. -50.275
-PZ_TAPE = (ROOF_IN - P_TAPE, ROOF_IN)                          # 39.6 .. 41.6
-PZ_PCB = (PZ_TAPE[0] - P_T, PZ_TAPE[0])                        # 38.03 .. 39.6
-PZ_PARTS = (PZ_PCB[0] - P_PARTS, PZ_PCB[0])                    # 35.63 .. 38.03
-BIG_Y = PY1 - 2.29                                             # big holes 2.18 along the left edge, VIN at the front
-BIG = {"VIN": PX1 - 2.64, "GND_in": PX1 - 7.64, "GND_out": PX1 - 12.64, "VOUT": PX1 - 17.64}
-def _pin_y(k): return PY1 - (5.08 + 2.54 * k)
-PINS = {"OFF": (PX1 - 1.27, _pin_y(5)), "GND": (PX1 - 1.27, _pin_y(3)), "A": (PX0 + 1.27, _pin_y(5)),
-        "B": (PX0 + 1.27, _pin_y(4)), "VOUT": (PX0 + 1.27, _pin_y(0))}
-# XIAO SAMD21 (21 x 17.5, 4.5 with the USB-C), taped by its back to the right wall, USB end toward the cap
-XIAO = ((-72.3, -29.35, 18.0), (-51.3, -24.85, 35.5))
-XIAO_TAPE = ((-72.3, Y_IN_R, 18.0), (-51.3, -29.35, 35.5))
-# Push button: RoboClub breadboard pushbutton, 6 x 6 tact switch. 5 mm overall = body 3.5 + plunger 1.5 (d 3.5); legs on a
-# 6.5 x 4.5 pitch, the 6.5 pair along z (0.25 outside the body), 3.5 long. A 4.3 mm switch (Omron B3F-1000 class: plunger
-# 0.9, so body 3.4) is the alternative. The body's front sits on the cap's inner face (5 mm switch), so its plunger top is at
-# x SPLIT_X - 1.5, 0.2 mm inside the cap face x -75.55.
-BTN_YC, BTN_ZC = 20.5, 29.0      # left of the battery top (y 11.0, rib top 29.7) and under the Pololu parts (z 35.63)
-BTN_BODY, BTN_ACT, BTN_ACT_D = 3.5, 1.5, 3.5
-BTN43_BODY, BTN43_ACT = 3.4, 0.9
-BTN_LEG_Z, BTN_LEG_Y, BTN_LEG_T = 3.25, 2.25, 0.4                # leg centre (z, y) and half thickness incl. solder
-BTN_HOLE_D = BTN_ACT_D + 2 * 0.5                               # 4.5: loose class 0.5 per side (print_fit FIT_CLASS loose)
-POCKET = 6.0 + 2 * 0.5                                         # 7.0: body 6.0, loose 0.5 per side
-PK_WALL = 1.4                                                  # pocket walls (>= 1.2)
-PK_Z_DEPTH = 2.9                                               # top/bottom walls stop before the legs leave the body (x0 + 3.0)
-BOSS_TOP = BTN_BODY + 0.1                                      # boss and side-wall tops 0.1 behind the body's back face
-RET_YOFF, RET_T, RET_HALF_Z, RET_HALF_Y = 6.0, 1.6, 2.6, 8.5   # retainer bar: screws at y +-6; z +-2.6 clears the legs (2.85)
-RET43_FOOT = 2.0                                               # 4.3 retainer feet: body back at x0 + 1.2 + 0.9 + 3.4 = x0 + 5.5
-PLG_FLANGE, PLG_STEM = 1.2, 1.5                                # 4.3 plunger: flange 6 x 6 x 1.2, stem d 3.5 to the 5 mm plunger's top
-RET_PILOT_DEPTH = F.pilot_depth("M2", RET_T, max_len=4)         # 3.4 = M2 x 4 through the 1.6 bar (M2 x 6 through 3.6 also 3.4)
-# Balance plug pushed onto a 3-pin 0.1" header (middle pin to the XIAO A1 divider), standing on the cap's top edge at the
-# back where M3 parked the balance plug: XH housing 9.9 x 5.75 x 7.8 + header 2.5 + tails 3.7 = 14 tall
-TAP = ((-79.3, 3.0, UP[1][2] + 0.2), (-73.55, 12.9, UP[1][2] + 14.2))
 
 
 def box(lo, hi):
@@ -272,59 +222,14 @@ def dfr_leads():
     return U(out)
 
 
-def pololu():
-    """Pololu 2813 envelope: PCB, the two MOSFETs at the big-hole half and the small parts at the far half (component
-    side down)."""
-    mos = [box((xc - 3.3, BIG_Y - 12.5, PZ_PARTS[0]), (xc + 3.3, BIG_Y - 4.0, PZ_PARTS[1])) for xc in (PX0 + 6.3, PX1 - 6.3)]
-    small = box((PX0 + 3.0, PY0 + 0.3, PZ_PARTS[1] - 1.9), (PX1 - 3.0, BIG_Y - 13.0, PZ_PARTS[1]))
-    return U([box((PX0, PY0, PZ_PCB[0]), (PX1, PY1, PZ_PCB[1])), small] + mos)
-
-
-def button(body=BTN_BODY, act=BTN_ACT, front=0.0):
-    """6 x 6 tact switch with its body front at x SPLIT_X + front; legs (6.5 pair along z) with solder room 2 mm."""
-    x0 = SPLIT_X + front
-    legs = [box((x0 + body - 0.5, BTN_YC - BTN_LEG_Y - 0.35, BTN_ZC + s * BTN_LEG_Z - BTN_LEG_T),
-                (x0 + body + 3.5 + 2.0, BTN_YC + BTN_LEG_Y + 0.35, BTN_ZC + s * BTN_LEG_Z + BTN_LEG_T)) for s in (1, -1)]
-    return U([box((x0, BTN_YC - 3.0, BTN_ZC - 3.0), (x0 + body, BTN_YC + 3.0, BTN_ZC + 3.0)),
-              cyl_x((BTN_YC, BTN_ZC), BTN_ACT_D / 2, x0 - act, x0 + 0.01)] + legs)
-
-
 def bought_parts():
     return {"battery 2S 3000 (B08LZ8L4YD)": box(*BAT), "battery foam pad": box(*FOAM),
             "DFR1202": box(*DFR),
             "DFR1202 tape": box((DFR[0][0] + 2.0, DFR[0][1] - TAPE, TAPE_Z[0]), (DFR[1][0] - 2.0, DFR[0][1], TAPE_Z[1])),
             "DFR1202 solder joints": dfr_joints(), "DFR1202 leads": dfr_leads(),
-            "Pololu 2813 (power switch)": pololu(),
-            "Pololu 2813 tape": box((PX0 + 3.5, PY0 + 4.0, PZ_TAPE[0]), (PX1 - 3.5, PY1 - 6.0, PZ_TAPE[1])),
-            "XIAO SAMD21 (cutoff)": box(*XIAO), "XIAO SAMD21 tape": box(*XIAO_TAPE),
-            "push button (6 x 6 x 5)": button(),
-            "plug 1 (XT30 pair)": box(*PLUG1), "plug 2 (XT30 pair)": box(*PLUG2), "balance tap (XH-3P on a 3-pin header)": box(*TAP),
+            "Swann 39 switch": switch_solid(), "Swann 39 snap wings": switch_wings(),
+            "plug 1 (XT30 pair)": box(*PLUG1), "plug 2 (XT30 pair)": box(*PLUG2), "balance plug (JST XH-3P)": box(*BAL),
             "DC5.5 plug": box(*DC5) + box(*DC5_BARREL)}
-
-
-def alt43_parts():
-    """The 4.3 mm switch configuration (bought switch only; its plunger and retainer are printed parts)."""
-    return {"push button 4.3 (alternative)": button(BTN43_BODY, BTN43_ACT, front=PLG_FLANGE + BTN43_ACT)}
-
-
-def button_prints():
-    """Separate printed parts of the button: the 5 mm retainer bar, the 4.3 retainer (with feet) and the 4.3 plunger."""
-    x0 = SPLIT_X
-    def bar(xa):
-        return box((xa, BTN_YC - RET_HALF_Y, BTN_ZC - RET_HALF_Z), (xa + RET_T, BTN_YC + RET_HALF_Y, BTN_ZC + RET_HALF_Z))
-    holes = lambda xa, xb: U([hole_x((BTN_YC + s * RET_YOFF, BTN_ZC), CLEAR_D, xa, xb) for s in (1, -1)])
-    r5 = bar(x0 + BOSS_TOP) - holes(x0 + BOSS_TOP, x0 + BOSS_TOP + RET_T)
-    xa43 = x0 + BOSS_TOP + RET43_FOOT
-    feet = [box((x0 + BOSS_TOP, BTN_YC + s * RET_YOFF - RET_HALF_Z, BTN_ZC - RET_HALF_Z),
-                (xa43 + 0.01, BTN_YC + s * RET_YOFF + RET_HALF_Z, BTN_ZC + RET_HALF_Z)) for s in (1, -1)]
-    r43 = (bar(xa43) + U(feet)) - holes(x0 + BOSS_TOP, xa43 + RET_T)
-    # plunger: flange (back face on the bed in print, 0.4 x 45 deg chamfer on that edge), stem forward through the hole
-    fl = mf.Manifold.batch_hull([box((x0, BTN_YC - 3.0, BTN_ZC - 3.0), (x0 + PLG_FLANGE - F.BED_CHAMFER, BTN_YC + 3.0, BTN_ZC + 3.0)),
-                                 box((x0, BTN_YC - 3.0 + F.BED_CHAMFER, BTN_ZC - 3.0 + F.BED_CHAMFER),
-                                     (x0 + PLG_FLANGE, BTN_YC + 3.0 - F.BED_CHAMFER, BTN_ZC + 3.0 - F.BED_CHAMFER))])
-    plg = fl + cyl_x((BTN_YC, BTN_ZC), BTN_ACT_D / 2, x0 - PLG_STEM, x0 + 0.01)
-    return {"battery_v2_btn_retainer": keep_main(r5), "battery_v2_btn_retainer43": keep_main(r43),
-            "battery_v2_btn_plunger43": keep_main(plg)}
 
 
 def slug(n):
@@ -409,28 +314,16 @@ def build():
         ribs.append(box((SPLIT_X - 0.01, y0, -34.0), (FOAM[0][0], y1, top)))                      # rear stop through the foam
         if tab: ribs.append(box((SPLIT_X - 0.01, y0, BAT_TOP), (-66.0, y1, BAT_TOP + 3.0)))       # rear top stop over the pack
     feat("F2-cap-ribs"); feat("F2-cap-top-tabs")
-    # M4 F17: button pocket on the cap's inner face. Side walls (+-y) and the two retainer bosses run to the body's back
-    # face + 0.1; the top and bottom walls stop at 2.9 because the 6.5-pitch legs leave the body's top and bottom faces
-    # from x0 + 3.0. Everything stands on the plate (vertical in the back-down print pose), so nothing overhangs.
-    x0, yc, zc, h = SPLIT_X, BTN_YC, BTN_ZC, POCKET / 2
-    pk = [box((x0 - 0.01, yc + s * h if s > 0 else yc - h - PK_WALL, zc - h - PK_WALL),
-              (x0 + BOSS_TOP, yc + h + PK_WALL if s > 0 else yc - h, zc + h + PK_WALL)) for s in (1, -1)]
-    pk += [box((x0 - 0.01, yc - h - PK_WALL, zc + h if s > 0 else zc - h - PK_WALL),
-               (x0 + PK_Z_DEPTH, yc + h + PK_WALL, zc + h + PK_WALL if s > 0 else zc - h)) for s in (1, -1)]
-    ribs += pk
-    feat("F17-button-pocket")
-    ribs += [cyl_x((yc + s * RET_YOFF, zc), BOSS_D / 2, x0 - 0.01, x0 + BOSS_TOP) for s in (1, -1)]
-    feat("F17-retainer-bosses")
+    for ya, yb in ((SW_YC - SW_CUT[0] / 2 - 2.6, SW_YC - SW_CUT[0] / 2), (SW_YC + SW_CUT[0] / 2, UP[1][1] - WALL - 0.2)):
+        ribs.append(box((SPLIT_X - 0.01, ya, SW_ZC - 5.75), (SPLIT_X + SW_PAD, yb, SW_ZC + 5.75)))
+    feat("F13-switch-panel-pads")
     cap = cap + U(ribs)
     ccuts = [hole_x(s["yz"], CLEAR_D, UP[0][0], SPLIT_X) for s in CAP_SCREWS]
     feat("F11-cap-holes")
+    ccuts.append(box((UP[0][0] - 1, SW_YC - SW_CUT[0] / 2, SW_ZC - SW_CUT[1] / 2), (SPLIT_X + SW_PAD + 0.5, SW_YC + SW_CUT[0] / 2, SW_ZC + SW_CUT[1] / 2)))
+    feat("F13-switch-cutout")
     ccuts.append(box((UP[0][0] - 1, LEAD_SLOT["y"][0], LEAD_SLOT["cap_z"]), (SPLIT_X + 0.01, LEAD_SLOT["y"][1], UP[1][2] + 1)))
     feat("F16-lead-slot-cap")
-    ccuts.append(hole_x((yc, zc), BTN_HOLE_D, UP[0][0], SPLIT_X))
-    feat("F17-button-hole")
-    for s in (1, -1):   # through pilots (boss top to cap face, 5.3 mm): any common M2 length fits (PRINT-FIT), chamfered both ends
-        ccuts.append(hole_x((yc + s * RET_YOFF, zc), PILOT_D, UP[0][0], x0 + BOSS_TOP))
-    feat("F17-retainer-pilots")
     cap = cap - U(ccuts)
     return keep_main(frame), keep_main(cap)
 
@@ -448,9 +341,6 @@ POSES = {   # print rotation (part frame -> print frame)
     # wall a 60 mm ceiling (2026-11-20 build: overhang 4175 mm2 rim-down against 275 front-down, bed contact 509 vs 4360)
     "battery_v2_frame": FRONT_DOWN,
     "battery_v2_cap": BACK_DOWN,                                     # back face down, ribs up
-    "battery_v2_btn_retainer": FRONT_DOWN,                           # flat, the face away from the switch on the bed
-    "battery_v2_btn_retainer43": FRONT_DOWN,                         # bar on the bed, feet up
-    "battery_v2_btn_plunger43": FRONT_DOWN,                          # flange on the bed, stem up
 }
 def print_rot(R):
     """POSES matrix as one print_fit rotation [[axis, deg]] (the fit_check pose format), checked on the three axes."""
@@ -479,24 +369,14 @@ def bed_mm2(pm): return round(float(pm.area_faces[np.max(np.abs(pm.triangles[:, 
 
 def main():
     frame, cap = build()
-    bprints = button_prints()
-    feat("F17-retainer"); feat("F17-retainer43"); feat("F17-plunger43")
     info = dict(rev=REV, frame="guide/trunk frame, mm", printer_fits=PRINTER, features_built=FEATURES,
-                params=dict(LEAD_SLOT=LEAD_SLOT, GROW=GROW, FLOOR=FLOOR, ROOF=ROOF,
-                            COL_PILOT=COL_PILOT, LOW_Y_LEFT=LOW_Y_LEFT, CLEAR_D=CLEAR_D, PILOT_D=PILOT_D,
-                            BTN_YC=BTN_YC, BTN_ZC=BTN_ZC, BTN_HOLE_D=BTN_HOLE_D, POCKET=POCKET, BOSS_TOP=BOSS_TOP,
-                            RET_YOFF=RET_YOFF, RET_T=RET_T, RET43_FOOT=RET43_FOOT, RET_PILOT_DEPTH=RET_PILOT_DEPTH,
-                            PLG_FLANGE=PLG_FLANGE, PLG_STEM=PLG_STEM,
-                            plunger_top_below_cap_face=round(SPLIT_X - BTN_ACT - UP[0][0], 3)),
-                pololu=dict(x=(PX0, PX1), y=(PY0, PY1), z_tape=PZ_TAPE, z_pcb=PZ_PCB, z_parts=PZ_PARTS, big_holes_x=BIG,
-                            big_hole_y=BIG_Y, pins=PINS),
-                xiao=XIAO, tap=TAP,
+                params=dict(SW_PART="Swann 39 (RoboClub, on the robot)", SW_YC=SW_YC, SW_ZC=SW_ZC, SW_CUT=SW_CUT,
+                            SW_PANEL=SW_PANEL, SW_PAD=SW_PAD, LEAD_SLOT=LEAD_SLOT, GROW=GROW, FLOOR=FLOOR, ROOF=ROOF,
+                            COL_PILOT=COL_PILOT, LOW_Y_LEFT=LOW_Y_LEFT, CLEAR_D=CLEAR_D, PILOT_D=PILOT_D),
                 outline=dict(UP=UP, LOW=LOW, SPLIT_X=SPLIT_X, X_IN=X_IN, ROOF_IN=ROOF_IN), battery=BAT,
-                screws=SCREWS, cap_screws=CAP_SCREWS,
-                retainer_screws=dict(five_mm="2 x M2 x 4", four_three_mm="2 x M2 x 6",
-                                     yz=[(BTN_YC + s * RET_YOFF, BTN_ZC) for s in (1, -1)]))
+                screws=SCREWS, cap_screws=CAP_SCREWS)
     solids = {}
-    for name, M in (("battery_v2_frame", frame), ("battery_v2_cap", cap), *bprints.items()):
+    for name, M in (("battery_v2_frame", frame), ("battery_v2_cap", cap)):
         tm = to_tm(M); tm.export(OUT / f"{name}-world.stl")
         pm, T = to_print(M, POSES[name]); pm.export(OUT / f"{name}-print.stl")
         solids[name] = dict(bodies=len(M.decompose()), status=str(M.status()), volume_cm3=round(M.volume() / 1000, 2),
@@ -506,13 +386,10 @@ def main():
                             overhang_over_45deg_mm2=overhang_mm2(pm))
     info["parts"] = solids
     pdir = OUT / "parts"; pdir.mkdir(exist_ok=True)
-    for p in sorted(pdir.glob("*-world.stl")): p.unlink()          # M3 parts (Swann 39, balance plug) leave
+    for p in sorted(pdir.glob("*-world.stl")): p.unlink()          # rev B parts (Pololu, XIAO, button, pads) leave
     for n, M in bought_parts().items():
         to_tm(M).export(pdir / (slug(n) + "-world.stl"))
     info["bought_parts"] = sorted(p.name for p in pdir.glob("*-world.stl"))
-    adir = OUT / "alt43"; adir.mkdir(exist_ok=True)
-    for n, M in alt43_parts().items():
-        to_tm(M).export(adir / (slug(n) + "-world.stl"))
     (OUT / "build.json").write_text(json.dumps(info, indent=1, default=float))
     print(json.dumps(solids, indent=1, default=float))
 

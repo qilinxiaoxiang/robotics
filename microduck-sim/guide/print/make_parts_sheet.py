@@ -822,6 +822,32 @@ INCREMENTAL_NOTES_BY_VERSION['V1.43'] = dict(
                  'underside is the taped face: keep it clean.'),
     roof_plate='Prints flat top down, no support. Screws to the torso roof with the two roof screws (M2 x 10); the saddle is taped on its flat top.')
 
+# V1.44 (2026-11-21): Shawn dropped the backpack M4 ("改做 M3"): battery backpack V2 rev M3 (frame, cap with the Swann 39
+# switch), the A7Z roof saddle V4 and the PRINT-FIT pilot coupon on one orange plate, H2S only (the backpack pilots are sized
+# for the H2S), Bambu PLA Silk+ at 100 % infill. Replaces the unprinted V1.43; it retires the same printed parts.
+RETIRED_INCREMENTAL['V1.44'] = [(n, c, HERE / 'release-V1.44' / 'retired' / p.name, why, repl)
+                                for n, c, p, why, repl in RETIRED_INCREMENTAL['V1.43']]
+RETIRED_INCREMENTAL['V1.44'][1] = RETIRED_INCREMENTAL['V1.44'][1][:4] + ('Battery backpack V2 cap (switch)',)
+INTRO_BY_VERSION['V1.44'] = ('V1.44 is one orange plate with everything still to print, for the H2S only: the battery backpack V2 M3 '
+                             '(frame, and the cap with the opening for the Swann 39 rocker switch), the A7Z saddle V4 (the body with a '
+                             'flat floor and the roof plate it is taped to) and the small pilot coupon that checks the H2S screw holes. '
+                             'Print it in Bambu PLA Silk+ at 100 % infill. It replaces the V1.43 files (M4 button cap), which were never '
+                             'printed. The V1.35 saddle lid stays.')
+RETIRED_HEADING_BY_VERSION['V1.44'] = RETIRED_HEADING_BY_VERSION['V1.43']
+RETIRED_LEAD_BY_VERSION['V1.44'] = RETIRED_LEAD_BY_VERSION['V1.43']
+PRINT_LEAD_BY_VERSION = {'V1.44': ('One plate, one file, for the Bambu H2S only: the backpack screw holes are sized for the H2S. '
+                                   'Load Bambu PLA Silk+ (orange); the file is set to 100 % infill.')}
+INCREMENTAL_NAMES_BY_VERSION['V1.44'] = dict(
+    battery_v2_frame='Battery backpack V2 frame', battery_v2_cap='Battery backpack V2 cap (switch)',
+    saddle_body='A7Z saddle V4 body', roof_plate='A7Z roof plate', pilot_coupon='Pilot coupon (H2S screw-hole check)')
+INCREMENTAL_NOTES_BY_VERSION['V1.44'] = dict(
+    battery_v2_frame=INCREMENTAL_NOTES_BY_VERSION['V1.43']['battery_v2_frame'],
+    battery_v2_cap='Prints back face down, ribs up. Check the rocker switch opening and the screw holes are open.',
+    saddle_body=INCREMENTAL_NOTES_BY_VERSION['V1.43']['saddle_body'],
+    roof_plate=INCREMENTAL_NOTES_BY_VERSION['V1.43']['roof_plate'],
+    pilot_coupon=('Small strip with numbered holes ("15" = 1.5 mm). Drive an M2 x 8 screw into each row by hand; the smallest hole '
+                  'it enters tells the H2S hole size for the next prints.'))
+
 def page_html(version: str, body: list[str]) -> str:
     css = CSS
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -841,7 +867,9 @@ def incremental(args) -> None:
     replaced = (f'and {nret} printed part{"s" if nret != 1 else ""} they replace' if nret else 'and they replace no printed part')
     body = [f'<header><h1>MicroDuck prints {version}</h1><p>{len(m["parts"])} parts to print, {replaced}. '
             'Every other printed part stays.</p>' + (f'<p>{html.escape(INTRO_BY_VERSION[version])}</p>' if version in globals().get('INTRO_BY_VERSION', {}) else '') + '</header>',
-            f'<section><h2>Print these {len(m["parts"])} parts</h2><p class="lead">One plate per colour. Each colour has a Bambu X1C file and an Elegoo Centauri Carbon file; use either printer.</p>']
+            f'<section><h2>Print these {len(m["parts"])} parts</h2><p class="lead">'
+            + html.escape(PRINT_LEAD_BY_VERSION.get(version, 'One plate per colour. Each colour has a Bambu X1C file and an Elegoo Centauri Carbon file; use either printer.'))
+            + '</p>']
     for c in COLOUR_ORDER:
         rows = [r for r in m['parts'] if r['color'] == c]
         if not rows:

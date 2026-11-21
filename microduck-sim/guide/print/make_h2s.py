@@ -15,6 +15,9 @@ check, then checks the H2S config, the bed bounds and the preview thumbnail. mak
 into the Downloads folder's H2S/ subfolder.
 
     /tmp/microduck-cad-venv/bin/python guide/print/make_h2s.py guide/print/release-V1.40 Orange     (under run_bounded_cad.py)
+    ... make_h2s.py <release> Orange --filament 'Bambu PLA Silk+ @BBL H2S' --infill 100%    (V1.44: another H2S filament
+        system preset and a sparse infill that replaces the release value; both are checked in the sliced config and the
+        G-code header; defaults keep the Generic PLA preset and the release infill)
 writes <release>/run-h2s/<Colour>/ (editable project, sliced.3mf, cli.log, result.json) and
 <release>/delivery-h2s/zhengxia_<version>_<Colour>_Bambu-H2S_<eta>.gcode.3mf plus <Colour>_H2S_plate.png"""
 import hashlib, json, re, shutil, subprocess, sys, zipfile
@@ -31,6 +34,7 @@ BBL = Path('/Applications/BambuStudio.app/Contents/Resources/profiles/BBL')
 X1C = ('Bambu Lab X1 Carbon 0.4 nozzle', '0.20mm Standard @BBL X1C', 'Bambu PLA Basic @BBL X1C')
 H2S = ('Bambu Lab H2S 0.4 nozzle', '0.20mm Standard @BBL H2S', 'Generic PLA @BBL H2S')
 BED = 'Textured PEI Plate'; BED_XY = (340.0, 320.0); MARGIN = 18.0
+FULL_OK = {'zig-zag', 'alignedrectilinear', 'monotonic', 'monotonicline', 'concentric', 'hilbertcurve', 'archimedeanchords', 'octagramspiral'}
 META = {'name', 'type', 'from', 'inherits', 'include', 'instantiation', 'version', 'setting_id', 'filament_colour', 'description'}
 
 
@@ -45,7 +49,7 @@ def presets(names):
     return [resolve(n, d) for n, d in zip(names, ('machine', 'process', 'filament'))]
 
 
-def retarget(cfg):
+def retarget(cfg, H2S=H2S, infill=None):
     old, new = presets(X1C), presets(H2S)
     keys = (set().union(*old) | set().union(*new)) - META
     tgt = {}
@@ -59,6 +63,15 @@ def retarget(cfg):
     else:   # V1.40 projects (V1.39 profiles) carry no delta list: every process key whose value differs from the X1C system process
         proc_delta = sorted(k for k in old[1] if k not in META and k in cfg and cfg[k] != old[1][k])
     for k in proc_delta: out[k] = cfg[k]
+    if infill is not None:   # --infill: the release value is replaced (V1.44 Silk+: 100 %, solid bosses carry the M2 screws)
+        out['sparse_infill_density'] = infill
+        if 'sparse_infill_density' not in proc_delta: proc_delta = sorted(proc_delta + ['sparse_infill_density'])
+        # Bambu Studio refuses 100 % with the release's gyroid ("gyroid doesn't work at 100% density"): a full infill takes
+        # the project's own solid infill pattern (zig-zag in the release profiles), so it prints like the solid layers
+        if infill == '100%' and out.get('sparse_infill_pattern') not in FULL_OK:
+            out['sparse_infill_pattern'] = out.get('internal_solid_infill_pattern', 'zig-zag')
+            assert out['sparse_infill_pattern'] in FULL_OK, out['sparse_infill_pattern']
+            if 'sparse_infill_pattern' not in proc_delta: proc_delta = sorted(proc_delta + ['sparse_infill_pattern'])
     out.update(printer_settings_id=H2S[0], print_settings_id='MicroDuck ' + H2S[1], filament_settings_id=[H2S[2]], inherits_group=[H2S[1], H2S[2], H2S[0]],
                different_settings_to_system=[';'.join(proc_delta), '', ''], curr_bed_type=BED, filament_colour=cfg['filament_colour'],
                filament_ids=[new[2]['filament_id']], print_compatible_printers=new[1]['compatible_printers'])
@@ -74,12 +87,25 @@ def check_h2s(cfg):
     assert t <= set(range(190, 231)) and b <= set(range(25, 61)), ('outside Overture SUPER PLA+ ranges', t, b)
 
 
-def main(release, color):
+def check_choice(cfg, filament, infill, g=None):
+    """The chosen filament preset and infill reached the config (and, with g, the G-code header)."""
+    assert cfg['filament_settings_id'] == [filament], cfg['filament_settings_id']
+    if infill is not None: assert cfg['sparse_infill_density'] == infill, cfg['sparse_infill_density']
+    if g is not None:
+        assert re.search(rb'; filament_settings_id = "' + re.escape(filament.encode()) + rb'"\n', g), 'G-code header filament differs'
+        if infill is not None: assert re.search(rb'; sparse_infill_density = ' + re.escape(infill.encode()) + rb'\n', g), 'G-code header infill differs'
+
+
+def main(release, color, filament=H2S[2], infill=None):
     REL = Path(release).resolve(); VER = REL.name.split('-', 1)[1]
+    h2s = (H2S[0], H2S[1], filament)
+    assert (BBL / 'filament' / f'{filament}.json').is_file(), f'no Bambu filament preset {filament!r}'
+    assert infill is None or re.fullmatch(r'\d{1,3}%', infill) and 0 < int(infill[:-1]) <= 100, infill
     prep = rp.read(REL / 'run/preparation.json'); row = next(r for r in prep['rows'] if r['color'] == color and r['machine'] == 'Bambu')
     project = rp.bound(row['project'])
     with zipfile.ZipFile(project) as z: files = {n: z.read(n) for n in z.namelist()}
-    cfg, delta = retarget(json.loads(files['Metadata/project_settings.config']))
+    cfg, delta = retarget(json.loads(files['Metadata/project_settings.config']), h2s, infill)
+    check_choice(cfg, filament, infill)
     cfg['filename_format'] = f'zhengxia_{VER}_{color}_Bambu-H2S.gcode'
     check_h2s(cfg)
     shift = np.array([BED_XY[0] / 2 - 128, BED_XY[1] / 2 - 128, 0])
@@ -105,7 +131,7 @@ def main(release, color):
     with (out / 'cli.log').open('w') as f: r = subprocess.run(cmd, stdout=f, stderr=subprocess.STDOUT, timeout=300)
     assert r.returncode == 0, f'native failure {r.returncode}: {out / "cli.log"}'
     arc = out / 'sliced.3mf'; rp.check_bambu_archive(arc)
-    g, scfg, imgs = rp.native_payload(arc); check_h2s(scfg)
+    g, scfg, imgs = rp.native_payload(arc); check_h2s(scfg); check_choice(scfg, filament, infill, g)
     assert b'G1 ' in g and re.search(rb'printer_model = Bambu Lab H2S', g), 'G-code header is not for the H2S'
     body = g[g.index(b'; MACHINE_START_GCODE_END'):g.index(b'; MACHINE_END_GCODE_START')]   # the start G-code purges at Y -0.5 by design
     xy = np.array([(float(a), float(b)) for a, b in re.findall(rb'G1 [^\n;]*X([-\d.]+) Y([-\d.]+)[^\n;]*E[\d.]', body)])
@@ -122,11 +148,19 @@ def main(release, color):
     for old in dest.parent.glob(f'zhengxia_{VER}_{color}_Bambu-H2S_*.gcode.3mf'): old.unlink()
     shutil.copyfile(arc, dest); (dest.parent / f'{color}_H2S_plate.png').write_bytes(imgs[thumbs[0]])
     fil = re.search(rb'total filament weight \[g\] : ([\d.]+)', g) or re.search(rb'filament used \[g\] = ([\d.]+)', g)
-    res = dict(passed=True, color=color, machine=H2S[0], process=H2S[1], filament=H2S[2], bed=BED, processKeysFromRelease=delta,
+    hdr = lambda k: (m.group(1).decode() if (m := re.search(rb'\n; ' + k.encode() + rb' = ([^\n]*)\n', g)) else None)
+    res = dict(passed=True, color=color, machine=H2S[0], process=H2S[1], filament=filament, bed=BED, processKeysFromRelease=delta,
+               sparseInfillDensity=scfg['sparse_infill_density'], infillOverride=infill,
+               gcodeHeader={k: hdr(k) for k in ('filament_settings_id', 'sparse_infill_density', 'sparse_infill_pattern', 'nozzle_temperature', 'textured_plate_temp', 'curr_bed_type')},
                shiftMm=shift[:2].tolist(), extrusionXYBoundsMm=[lo.round(2).tolist(), hi.round(2).tolist()], estimatedTime=eta,
                filamentGrams=float(fil.group(1)) if fil else None, cliErrorLines=errs, source=rp.ref(project), archive=rp.ref(arc), delivered=rp.ref(dest), command=cmd)
     rp.write(out / 'result.json', res); print(json.dumps(res, indent=1))
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    import argparse
+    ap = argparse.ArgumentParser(); ap.add_argument('release'); ap.add_argument('color')
+    ap.add_argument('--filament', default=H2S[2], help=f'Bambu H2S filament system preset (default {H2S[2]!r})')
+    ap.add_argument('--infill', help="sparse infill density, e.g. '100%%' (default: the release process value)")
+    a = ap.parse_args()
+    main(a.release, a.color, a.filament, a.infill)

@@ -37,14 +37,11 @@ def load(p): return B.load_mf(p)
 STEPS = [
     ("dfr1202", ["DFR1202", "DFR1202 tape", "DFR1202 solder joints", "DFR1202 leads"], [-25, 0, 0], "frame"),
     ("plug2", ["plug 2 (XT30 pair)"], [-25, 0, 0], "frame"),
-    ("xiao", ["XIAO SAMD21 (cutoff)", "XIAO SAMD21 tape"], [-25, 0, 0], "frame"),
     ("battery", ["battery 2S 3000 (B08LZ8L4YD)", "battery foam pad"], [-40, 0, 0], "frame"),
-    ("pololu", ["Pololu 2813 (power switch)", "Pololu 2813 tape"], [[-30, 0, -3], [0, 0, -3], [0, 0, 0]], "frame"),
     ("plug1", ["plug 1 (XT30 pair)"], [-25, 0, 0], "frame"),
-    ("balance-tap", ["balance tap (XH-3P on a 3-pin header)"], [0, 0, 20], "frame"),
-    ("button-into-cap (bench)", ["push button (6 x 6 x 5)"], [12, 0, 0], "cap"),
-    ("retainer-onto-button (bench)", ["retainer"], [10, 0, 0], "cap+button"),
-    ("cap-with-button", ["cap", "push button (6 x 6 x 5)", "retainer"], [-25, 0, 0], "frame"),
+    ("balance-plug", ["balance plug (JST XH-3P)"], [-25, 0, 0], "frame"),
+    ("switch-into-cap (bench)", ["Swann 39 switch"], [-35, 0, 0], "cap"),
+    ("cap-with-switch", ["cap", "Swann 39 switch", "Swann 39 snap wings"], [-25, 0, 0], "frame"),
 ]
 N_SWEEP = 41
 
@@ -60,17 +57,16 @@ def path_points(p):
     return out
 
 
-def insertion(frame, cap, mating, parts, retainer):
+def insertion(frame, cap, mating, parts):
     """Sweep each part along its path against what is already in; a collision is any sample whose overlap exceeds the
     seated overlap by more than 0.01 mm3. Also reports the narrowest gap met on the way (search 3 mm)."""
-    lib = dict(parts); lib["cap"] = cap; lib["retainer"] = retainer
+    lib = dict(parts); lib["cap"] = cap
     robot = [mating[k] for k in ("shell_left", "shell_right", "rear_pack", "openrb-board-upright") if k in mating]
     installed = [frame] + robot
     res = []
     for sid, names, path, base in STEPS:
         mover = B.U([lib[n] for n in names])
-        obst = (B.U(installed) if base == "frame" else cap if base == "cap"
-                else cap + parts["push button (6 x 6 x 5)"])
+        obst = B.U(installed) if base == "frame" else cap
         seated = (mover ^ obst).volume()
         worst, at, gap = 0.0, None, 99.0
         pts = path_points(path)
@@ -81,19 +77,17 @@ def insertion(frame, cap, mating, parts, retainer):
             if v <= 0.01 and k < len(pts) - 1: gap = min(gap, m.min_gap(obst, 3.0))   # on the way (0 = sliding contact)
         res.append(dict(id=sid, parts=names, path=path, samples=N_SWEEP, seated_overlap_mm3=r3(seated),
                         max_overlap_mm3=r3(worst), worst_offset=at, narrowest_gap_mm=r3(gap), collides=bool(worst > 0.01)))
-        if base == "frame" and sid != "cap-with-button": installed.append(mover)
+        if base == "frame" and sid != "cap-with-switch": installed.append(mover)
     return res
 
 
 def main():
     frame = load(BUILD / "battery_v2_frame-world.stl"); cap = load(BUILD / "battery_v2_cap-world.stl")
-    retainer = load(BUILD / "battery_v2_btn_retainer-world.stl")
-    printed = {"frame": frame, "cap": cap, "btn_retainer": retainer}          # the 5 mm button configuration
-    extra = {n: load(BUILD / f"battery_v2_{n}-world.stl") for n in ("btn_retainer43", "btn_plunger43")}
+    printed = {"frame": frame, "cap": cap}
     out = {}
     # ---------------------------------------------------------------- solids
     sol = {}
-    for n, M in {**printed, **extra}.items():
+    for n, M in printed.items():
         t = trimesh.load(BUILD / f"battery_v2_{n}-world.stl", force="mesh")
         sol[n] = dict(bodies=len(M.decompose()), watertight=bool(t.is_watertight), volume_cm3=r3(M.volume() / 1000),
                       mass_g_100pct=r3(M.volume() / 1000 * 1.24))
@@ -126,30 +120,10 @@ def main():
         for b in names[i + 1:]:
             if "tape" in a and b.startswith(a.split(" tape")[0]) or "tape" in b and a.startswith(b.split(" tape")[0]): continue
             if {"battery 2S 3000 (B08LZ8L4YD)", "battery foam pad"} == {a, b}: continue
+            if {"Swann 39 switch", "Swann 39 snap wings"} == {a, b}: continue
             v = (parts[a] ^ parts[b]).volume()
             if v > 0.01: pp[f"{a} | {b}"] = r3(v); fails.append(f"overlap {a} | {b} {v:.2f}")
     out["parts_overlap_mm3"] = pov; out["parts_min_gap_mm (search 3)"] = pgap; out["part_part_overlap_mm3"] = pp
-    # ---------------------------------------------------------------- 4.3 mm button configuration
-    # the 4.3 switch, its printed plunger and the 4.3 retainer replace the 5 mm switch and retainer; everything else stays
-    alt = {n: B.load_mf(p) for n, p in ((n, BUILD / "alt43" / f"{B.slug(n)}-world.stl") for n in B.alt43_parts())}
-    alt.update({"plunger43": extra["btn_plunger43"], "retainer43": extra["btn_retainer43"]})
-    others = {"frame": frame, "cap": cap, **{n: S for n, S in parts.items() if n != "push button (6 x 6 x 5)"}}
-    a43 = {}
-    for an, A in alt.items():
-        for on, O in list(others.items()) + [(k, v) for k, v in alt.items() if k > an]:
-            v = (A ^ O).volume()
-            if v > 0.01: a43[f"{an} | {on}"] = r3(v); fails.append(f"4.3 config overlap {an} | {on} {v:.2f}")
-    sw43 = alt["push button 4.3 (alternative)"]
-    out["alt43"] = dict(overlaps=a43, plunger_tip_below_cap_face=r3(B.SPLIT_X - B.PLG_STEM - B.UP[0][0]),
-                        plunger_room_before_body_mm=r3(B.BTN43_ACT),
-                        switch_to_retainer43_mm=r3(sw43.min_gap(extra["btn_retainer43"], 2.0)),
-                        plunger_to_switch_body_mm=r3(extra["btn_plunger43"].min_gap(sw43, 2.0)))
-    # ---------------------------------------------------------------- 5 mm button: plunger depth and play
-    btn = parts["push button (6 x 6 x 5)"]
-    bb = btn.bounding_box()
-    out["button5"] = dict(plunger_top_below_cap_face=r3(bb[0] - B.UP[0][0]), body_to_retainer_mm=r3(btn.min_gap(retainer, 2.0)),
-                          retainer_to_legs_note="retainer z +-2.6, legs from z +-2.85")
-    if not 0.1 <= out["button5"]["plunger_top_below_cap_face"] <= 0.3: fails.append(f"button plunger depth {out['button5']}")
     # ---------------------------------------------------------------- robot trunk points
     poses = json.load(open(FLIGHT / "duck_poses.json"))
     pts = []
@@ -175,7 +149,7 @@ def main():
     out["trunk_points"] = res
     # ---------------------------------------------------------------- flight pack
     heads = B.U([B.cyl_x(s["yz"], B.HEAD_D / 2, B.UP[0][0] - B.HEAD_H, B.UP[0][0]) for s in B.CAP_SCREWS])
-    bp = (frame + cap + heads + parts["balance tap (XH-3P on a 3-pin header)"] + parts["plug 1 (XT30 pair)"]).translate((-6.9, 0, 0))
+    bp = (frame + cap + heads + parts["Swann 39 switch"] + parts["balance plug (JST XH-3P)"]).translate((-6.9, 0, 0))
     fl = {}
     for f in sorted((FLIGHT / "cad/build").glob("*-world.stl")):
         if "wing_plate" in f.name and f.name != "wing_plate-world.stl": continue
@@ -185,7 +159,7 @@ def main():
     if fl: fails.append(f"flight pack overlap {fl}")
     # ---------------------------------------------------------------- wall thickness
     wc = {}
-    for pn in list(printed) + list(extra):
+    for pn in printed:
         pm = trimesh.load(BUILD / f"battery_v2_{pn}-print.stl", force="mesh")
         r = W.check(pm, (), pn)
         bad = [{k: g[k] for k in ("bbox", "minMm", "areaMm2", "status")} for g in r["regions"] if g["status"] == "FAIL"]
@@ -193,27 +167,8 @@ def main():
         if bad: fails.append(f"wall check {pn}: {len(bad)} regions under {W.MIN_WALL_MM} mm")
     out["wall_check"] = wc
     # ---------------------------------------------------------------- fits
-    rot = {f"battery_v2_{k}": B.print_rot(B.POSES[f"battery_v2_{k}"]) for k in list(printed) + list(extra)}
+    rot = {f"battery_v2_{k}": B.print_rot(B.POSES[f"battery_v2_{k}"]) for k in printed}
     fits = []
-    # M4 button: retainer screws (clearance in both retainers, blind pilots in the cap bosses), body in its pocket, plunger
-    # (5 mm switch) or printed plunger stem (4.3) in the button hole
-    for s in (1, -1):
-        y = B.BTN_YC + s * B.RET_YOFF
-        for part, clamped, L in (("battery_v2_btn_retainer", B.RET_T, 4), ("battery_v2_btn_retainer43", B.RET_T + B.RET43_FOOT, 6)):
-            fits.append(dict(id=f"{part[11:]}-clear y{y:+.1f}", type="clear", part=part, screw="M2", d=B.CLEAR_D, axis=[1, 0, 0],
-                             teardrop=None, at_bed=True, chamfer=B.MOUTH))
-        fits.append(dict(id=f"btn-boss-pilot y{y:+.1f}", type="pilot", part="battery_v2_cap", screw="M2", kind="any", d=B.PILOT_D,
-                         axis=[1, 0, 0], teardrop=None, at_bed=True, chamfer=B.MOUTH, engagement=round(4 - B.RET_T, 2),
-                         depth="through", clamped=B.RET_T))
-    fits.append(dict(id="btn-pocket (6.0 body)", type="pair", fit_class="loose",
-                     female=dict(part="battery_v2_cap", d=B.POCKET, axis=[1, 0, 0], teardrop=None, at_bed=False, chamfer=0.0),
-                     male=dict(part=None, d=6.0, axis=[1, 0, 0], teardrop=None, at_bed=False, chamfer=0.0)))
-    fits.append(dict(id="btn-hole (5 mm switch plunger d3.5)", type="pair", fit_class="loose",
-                     female=dict(part="battery_v2_cap", d=B.BTN_HOLE_D, axis=[1, 0, 0], teardrop=None, at_bed=True, chamfer=B.MOUTH),
-                     male=dict(part=None, d=B.BTN_ACT_D, axis=[1, 0, 0], teardrop=None, at_bed=False, chamfer=0.0)))
-    fits.append(dict(id="btn-hole (4.3 printed plunger stem d3.5)", type="pair", fit_class="loose",
-                     female=dict(part="battery_v2_cap", d=B.BTN_HOLE_D, axis=[1, 0, 0], teardrop=None, at_bed=True, chamfer=B.MOUTH),
-                     male=dict(part="battery_v2_btn_plunger43", d=B.BTN_ACT_D, axis=[1, 0, 0], teardrop=None, at_bed=False, chamfer=0.0)))
     for y, z in B.SCREWS:
         fits.append(dict(id=f"fix-clear y{y:+.1f} z{z:+.1f}", type="clear", part="battery_v2_frame", screw="M2", d=B.CLEAR_D,
                          axis=[1, 0, 0], teardrop=None, at_bed=True, chamfer=B.MOUTH))
@@ -235,13 +190,14 @@ def main():
         fp.write_text(json.dumps(spec, indent=1))
         r = subprocess.run([sys.executable, str(ROB / "cad-practice/fit_check.py"), str(fp), "--json", str(CK / f"fit_check_{printer}.json")],
                            capture_output=True, text=True)
-        fres[printer] = dict(exit=r.returncode, tail=r.stdout.strip().splitlines()[-3:])
-        if r.returncode: fails.append(f"fit_check {printer} exit {r.returncode}: {r.stdout[-400:]}")
+        # The pilots are sized for B.PRINTER only: since the 2026-11-21 PRINT-FIT bench note the X1C and Elegoo carry -0.20
+        # and the H2S +0.10, so no M2 pilot passes both. The other printer's check is reported, and its files are not delivered.
+        fres[printer] = dict(exit=r.returncode, tail=r.stdout.strip().splitlines()[-3:], gates=(printer == B.PRINTER))
+        if r.returncode and printer == B.PRINTER: fails.append(f"fit_check {printer} exit {r.returncode}: {r.stdout[-400:]}")
     out["fit_check"] = fres
     # ---------------------------------------------------------------- access
     pdir = BUILD / "parts"
-    meshes = {"frame": "battery_v2_frame-world.stl", "cap": "battery_v2_cap-world.stl",
-              "btn_retainer": "battery_v2_btn_retainer-world.stl"}
+    meshes = {"frame": "battery_v2_frame-world.stl", "cap": "battery_v2_cap-world.stl"}
     for f in sorted((B.BP / "mating").glob("*.stl")):
         if f.stem not in ("rear_frame", "rear_lid"): meshes[f.stem] = str(f)
     for f in sorted(pdir.glob("*-world.stl")): meshes[f.stem.replace("-world", "")] = str(f.relative_to(BUILD))
@@ -258,20 +214,13 @@ def main():
         screws.append(dict(id=s["id"], step="close the cap (everything fitted)", spec=f"M2 x {s['L']}", where="from behind into the frame boss",
                            seat=[B.UP[0][0], s["yz"][0], s["yz"][1]], axis=[1, 0, 0], head_d=B.HEAD_D, head_h=B.HEAD_H, length=s["L"],
                            through_mm=B.BACK, drive="phillips", present=every, movable=[], table_z=None))
-    for s in (1, -1):   # the retainer is screwed on the bench, cap lying face down, button in its pocket
-        screws.append(dict(id=f"btn-retainer y{B.BTN_YC + s * B.RET_YOFF:+.1f}", step="button retainer on the cap (bench)",
-                           spec="M2 x 4", where="through the retainer bar into the cap boss",
-                           seat=[B.SPLIT_X + B.BOSS_TOP + B.RET_T, B.BTN_YC + s * B.RET_YOFF, B.BTN_ZC], axis=[-1, 0, 0],
-                           head_d=B.HEAD_D, head_h=B.HEAD_H, length=4, through_mm=B.RET_T, drive="phillips",
-                           present=["cap", "btn_retainer", "push_button"], movable=[], table_z=None,
-                           note="cap on the bench, inside up; nothing else is on it yet"))
     (HERE / "SCREWS.json").write_text(json.dumps(dict(mesh_dir="build", meshes=meshes, screws=screws), indent=1))
     r = subprocess.run([sys.executable, str(ROB / "cad-practice/access_check.py"), str(HERE / "SCREWS.json"), "--json", str(CK / "access.json")],
                        capture_output=True, text=True)
     out["access"] = dict(exit=r.returncode, lines=r.stdout.strip().splitlines())
     if r.returncode: fails.append("access_check: a screw is blocked")
     # ---------------------------------------------------------------- insertion paths
-    out["insertion"] = insertion(frame, cap, mating, parts, retainer)
+    out["insertion"] = insertion(frame, cap, mating, parts)
     for r in out["insertion"]:
         if r["collides"]: fails.append(f"insertion {r['id']}: {r['max_overlap_mm3']} mm3 at {r['worst_offset']}")
     # ---------------------------------------------------------------- contract and registry
@@ -281,7 +230,7 @@ def main():
     if rc: fails.append(f"design contract exit {rc}: {lines}")
     feats = json.loads((HERE / "features.json").read_text())
     built = json.loads((BUILD / "build.json").read_text())["features_built"]
-    ids = {f["id"]: f for sec in ("frame", "cap", "button_prints") for f in feats[sec]}
+    ids = {f["id"]: f for sec in ("frame", "cap") for f in feats[sec]}
     need = ("what", "problems", "purpose", "premises", "simpler", "validation", "change_when")
     reg = dict(missing=[i for i in built if i not in ids], unbuilt=[i for i in ids if i not in built],
                incomplete=[i for i, f in ids.items() if any(not f.get(k) for k in need)],

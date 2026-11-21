@@ -1,6 +1,6 @@
 {
  "schema": "design-rationale/1",
- "design": "MicroDuck battery backpack V2 M4 (2026-11-21): the M3 frame unchanged, a new cap with a push-button pocket, and three small printed button parts; the Pololu 2813 power switch and the XIAO SAMD21 low-voltage cutoff are taped in. M3 was rev M (minimal: bigger battery, today's switch and DFR1202 moved in), printable frame and cap (build_v2.py). Every built feature and hole is listed with its reason; checks.py fails on a built feature missing here, an entry not built, an empty field or an unknown premise.",
+ "design": "MicroDuck battery backpack V2 rev M (minimal: bigger battery, today's switch and DFR1202 moved in), printable frame and cap (build_v2.py). Every built feature and hole is listed with its reason; checks.py fails on a built feature missing here, an entry not built, an empty field or an unknown premise.",
  "premises": {
   "P-BAT": {
    "rev": 1,
@@ -85,28 +85,8 @@
   },
   "P-SWITCH": {
    "rev": 1,
-   "says": "Swann 39 rocker (RoboClub, on the robot): flange 30 x 13.8 x 1.5, rocker 25 x 10, 6.5 tall beyond the flange (8.0 proud of the panel face), body 27.3 x 11.5 about 16 deep, lugs to 25.5 behind the panel face; cutout 27.5 x 12.3 in a 3 mm panel; snap wings reach y +-16.22. M4: the rocker leaves the robot; this premise still sizes the frame's F16 roof rim (unchanged M3 frame) and the cap's top tabs",
+   "says": "Swann 39 rocker (RoboClub, on the robot): flange 30 x 13.8 x 1.5, rocker 25 x 10, 6.5 tall beyond the flange (8.0 proud of the panel face), body 27.3 x 11.5 about 16 deep, lugs to 25.5 behind the panel face; cutout 27.5 x 12.3 in a 3 mm panel; snap wings reach y +-16.22",
    "source": "microduck_rl/cmu/hardware/battery-backpack/DESIGN-D010.md, envelopes/switch_swann-world.stl and build.json (Shawn measured the body 11.5, 2026-10-17)"
-  },
-  "P-M4": {
-   "rev": 1,
-   "says": "M4 = M3 + Pololu 2813 + XIAO SAMD21 low-voltage cutoff + one RoboClub 6 x 6 pushbutton on the Pololu's A/B; only the cap is reprinted, the M3 frame stays; Pololu and XIAO are held by foam tape on existing frame surfaces with no printed feature; the button's plunger sits about 0.2 mm below the cap face so a flat impact cannot press it",
-   "source": "Shawn 2026-11-21 \"那直接按这个做电池包呗\" and \"美国下单\" (Pololu 2813 ordered in the US); concept-m4/notes.md, m4-concept.png, m4-wiring.png; CURRENT-STATE parts_battery_charging"
-  },
-  "P-POLOLU": {
-   "rev": 2,
-   "says": "Pololu 2813 Big Pushbutton Power Switch HP: PCB 20.3 x 25.4 x 1.57 (+-0.3 edge), parts 2.4 tall on the component side, 2.18 mm big holes on one 20.3 edge (VIN, GND, GND, VOUT), 0.1 in rows for OFF, GND, A, B, VOUT; under the roof component side down on 2 mm of foam tape",
-   "source": "pololu.com/product/2813 dimension diagram (read 2026-11-21); concept-m4/m4_geom.py"
-  },
-  "P-XIAO": {
-   "rev": 2,
-   "says": "Seeed XIAO SAMD21 21 x 17.5 mm, 4.5 mm with the USB-C receptacle; taped by its back to the right wall, 1.0 mm or more from the frame",
-   "source": "Seeed XIAO SAMD21 wiki drawing; concept-m4/notes.md"
-  },
-  "P-BTN6": {
-   "rev": 1,
-   "says": "RoboClub breadboard pushbutton, 6 x 6 tact switch: body 6.0 x 6.0 x 3.5 with a d 3.5 plunger 1.5 above the body (5 mm overall); legs on a 6.5 x 4.5 pitch (the 6.5 pair 0.25 outside the body), about 3.5 long, from the body's base; a 4.3 mm switch (Omron B3F-1000 class) has a 0.9 mm plunger, so its body is 3.4",
-   "source": "concept-m4/notes.md (assumed type, not settled); Omron B3F datasheet and RS 686-6847 listing (B3F-1000: 6 x 6 x 4.3, actuator length 0.9 mm)"
   },
   "P-HARNESS": {
    "rev": 1,
@@ -448,7 +428,7 @@
    "what": "back plate x -75.55..-73.85 over both tiers with the lower tier's chamfer",
    "problems": [
     "the box must close over the pack, the DFR1202 and the leads",
-    "M4: the push button needs a face to sit behind"
+    "the switch needs a panel to snap into"
    ],
    "purpose": "the cap",
    "premises": [
@@ -506,74 +486,43 @@
    "change_when": "the bosses move"
   },
   {
-   "id": "F17-button-hole",
-   "what": "4.5 mm hole through the cap at (y 20.5, z 29.0), 0.4 mouth chamfers; the 5 mm switch's d 3.5 plunger top sits in it 0.2 mm below the cap face",
+   "id": "F13-switch-cutout",
+   "what": "27.5 (y) x 12.3 (z) cutout through the cap at (y 13.8, z 35.6), the Swann 39 in it rocker facing back",
    "problems": [
-    "M4: the Pololu's power button must be pressed from behind with the cap closed",
-    "a fall or a flat knock on the cap must not press it"
+    "the robot's on/off switch moves in from today's backpack",
+    "rev B's lower tier is the battery column, so the switch cannot sit flush in a floor as today"
    ],
-   "purpose": "finger access to the push button, recessed 0.2 mm",
+   "purpose": "the robot's one power switch, reachable from behind, above the flight harness",
    "premises": [
-    "P-M4",
-    "P-BTN6",
-    "P-FIT"
+    "P-MIN",
+    "P-SWITCH",
+    "P-HARNESS",
+    "P-ENV"
    ],
-   "simpler": "the Pololu's own onboard button: it is on the component side and cannot face out without moving the frame's cap-high-left boss (frame reprint; placement search 0 of 4 rotations, concept-m4/notes.md); a plunger standing proud of the face is pressed by a flat impact",
-   "validation": "fit_check loose pair (0.5 per side); checks.py button5 plunger 0.2 below the face; flight overlap 0",
-   "change_when": "the button type or height changes"
+   "simpler": "floor or side wall: the switch needs 30 mm of flange length and 33.6 mm of depth, which only the cap with the length across y offers; a lower spot on the cap puts the rocker in the flight harness (z 4..28); recessing it needs 8 mm of depth the box lacks",
+   "validation": "switch envelope overlap 0 with frame, cap and parts; flight overlap 0 with the switch included; wings 0.3 inside the left wall",
+   "change_when": "the switch is replaced or the flight harness moves"
   },
   {
-   "id": "F17-button-pocket",
-   "what": "pocket walls on the cap's inner face around the button, 7.0 x 7.0 inside, 1.4 thick: the two side walls (+-y) to 3.6 mm (0.1 behind the body), the top and bottom walls to 2.9 mm (the 6.5-pitch legs leave the body's top and bottom from 3.0)",
+   "id": "F13-switch-panel-pads",
+   "what": "two 1.3 mm pads inside the cap at the cutout's ends (y -2.55..0.05 and 27.55..30.15, z 29.85..41.35)",
    "problems": [
-    "the switch must stay centred on the hole in y and z"
+    "the switch's snap wings were set for today's 3.0 mm floor panel; the cap is 1.7"
    ],
-   "purpose": "locates the 6 x 6 body (loose 0.5 per side); with the retainer it boxes the switch with solid walls",
+   "purpose": "make the panel the wings grip 3.0 mm, as today",
    "premises": [
-    "P-BTN6",
-    "P-FIT",
+    "P-SWITCH",
     "P-ROBUST"
    ],
-   "simpler": "the concept's slide-in seat (switch pushed in from +y with a printed back shelf): the legs cross the shelf on the way in, and the shelf is an 8 mm overhang in the back-down print pose; a hole alone lets the switch fall in",
-   "validation": "button overlap 0 with the cap; wall check cap 0 regions; insertion button-into-cap (bench)",
-   "change_when": "the button size changes"
-  },
-  {
-   "id": "F17-retainer-bosses",
-   "what": "two d 5.0 bosses at (y 14.5 and 26.5, z 29.0), 3.6 tall from the cap's inner face, merged with the pocket's side walls",
-   "problems": [
-    "the press pushes the switch into the box; something solid must stop it"
-   ],
-   "purpose": "seat for the retainer bar and its two M2 screws, 0.1 mm behind the 5 mm switch's body",
-   "premises": [
-    "P-BTN6",
-    "P-ROBUST",
-    "P-SCREWS"
-   ],
-   "simpler": "foam tape behind the switch compresses under the press; a printed snap or clip is forbidden; a fixed shelf on the cap cannot be fitted past the legs",
-   "validation": "access_check btn-retainer screws; insertion retainer-onto-button (bench); wall check",
-   "change_when": "the retainer or the button changes"
-  },
-  {
-   "id": "F17-retainer-pilots",
-   "what": "two M2 pilots 1.95 through the bosses and the cap (5.3 mm), 0.4 mouth chamfers at both ends",
-   "problems": [
-    "the retainer screws need a thread"
-   ],
-   "purpose": "M2 x 4 through the 1.6 retainer (2.4 engaged) or M2 x 6 through the 3.6 retainer43 (2.4 engaged); through, so a longer M2 picked by mistake does not bottom out (PRINT-FIT: pilots through or deep enough for every common length)",
-   "premises": [
-    "P-FIT",
-    "P-SCREWS"
-   ],
-   "simpler": "a 3.4 mm blind pilot fails PRINT-FIT (the longest common M2 needs 9.4) and the bosses cannot be taller than the switch's back",
-   "validation": "fit_check H2S and X1C",
-   "change_when": "the bosses or the screw lengths change"
+   "simpler": "a 3 mm cap everywhere adds about 8 g; a 1.7 panel lets the switch rattle 1.3 mm",
+   "validation": "frame-cap overlap 0 (pads 0.2 from the left wall, 0.25 under the roof); wall check",
+   "change_when": "the switch is replaced"
   },
   {
    "id": "F16-lead-slot-cap",
    "what": "open-top notch through the cap's top edge y -24..-4.8, z 37..43, in line with the roof slot",
    "purpose": "the slot continues through the cap so the cap goes on over the standing leads",
-   "validation": "cap overlap 0; 2.5 mm of cap to the high-right screw hole",
+   "validation": "cap overlap 0; 2.5 mm of cap to the high-right screw hole; 1.0 mm to the switch panel pad",
    "problems": [
     "the battery's three leads (XT30, white balance, DC5.5) and their plugs had no room inside: the DC5.5 had no place at all and plug 1 and the balance plug filled the lead bay",
     "Shawn: the leads may stick out of the top"
@@ -588,58 +537,7 @@
    "change_when": "the pack's lead exit, the camera's USB-C plug or the flight harness moves"
   }
  ],
- "button_prints": [
-  {
-   "id": "F17-retainer",
-   "what": "separate printed bar 17.0 x 5.2 x 1.6 with two 2.5 clearance holes, across the back of the 5 mm switch between its legs, on the two bosses, two M2 x 4",
-   "problems": [
-    "the press pushes the switch into the box; something solid must stop it"
-   ],
-   "purpose": "back stop of the 5 mm switch (0.1 mm play); its 5.2 width passes between the legs (z +-2.85)",
-   "premises": [
-    "P-BTN6",
-    "P-ROBUST",
-    "P-FIT"
-   ],
-   "simpler": "a back shelf printed on the cap: it cannot be passed by the legs and would overhang; foam tape compresses",
-   "validation": "body to retainer 0.1 (checks.py button5); fit_check clear; wall check; access_check",
-   "change_when": "the button changes"
-  },
-  {
-   "id": "F17-retainer43",
-   "what": "the 4.3 version: the same bar on two 2.0 mm feet (5.2 x 5.2) at the screw positions, two M2 x 6",
-   "problems": [
-    "a 4.3 mm switch (0.9 mm plunger) behind the 1.7 cap leaves its plunger 0.8 mm inside the face, and no spacer behind it can bring it forward (its body already touches the cap)"
-   ],
-   "purpose": "holds the 4.3 switch 2.1 mm back from the cap, behind the printed plunger's flange",
-   "premises": [
-    "P-BTN6",
-    "P-ROBUST",
-    "P-FIT"
-   ],
-   "simpler": "a flat spacer between the switch and the retainer moves nothing forward; a printed button cap glued on the plunger is under 1.2 mm",
-   "validation": "checks.py alt43 overlaps 0, switch to retainer43 0.1",
-   "change_when": "the button changes"
-  },
-  {
-   "id": "F17-plunger43",
-   "what": "printed plunger for the 4.3 switch: flange 6 x 6 x 1.2 (0.4 bed chamfer) in the pocket, stem d 3.5 x 1.5 through the button hole, tip 0.2 mm below the cap face",
-   "problems": [
-    "a 4.3 mm switch's plunger would sit 0.8 mm inside the cap face"
-   ],
-   "purpose": "brings the 4.3 switch's press face to the 5 mm switch's depth; the flange floats between the cap and the switch's plunger (0.9 mm before it meets the body), so a press moves only the switch's plunger",
-   "premises": [
-    "P-BTN6",
-    "P-FIT"
-   ],
-   "simpler": "see F17-retainer43",
-   "validation": "fit_check loose pair stem in hole; checks.py alt43 plunger tip 0.2",
-   "change_when": "the button changes"
-  }
- ],
  "removed": {
-  "F13-switch-cutout": "27.5 x 12.3 cutout at (y 13.8, z 35.6) for the Swann 39 rocker: M4 replaces the rocker with the Pololu 2813 and a push button (Shawn 2026-11-21 \"那直接按这个做电池包呗\"); the cap is closed there.",
-  "F13-switch-panel-pads": "two 1.3 mm pads making the rocker's 3 mm snap panel: no rocker in M4.",
   "rev-B1 low cap bosses (+-9, -38.9), their floor feet and pilots": "3.5 mm bosses behind the pack clamped the pad tabs with M2 x 6; with the pads in they and the tabs blocked the battery's floor push (steps_audit bv2-battery, 2026-11-20). Replaced by F11-low-columns in the wings and F8-cap-pad-pins; the pads now go in after the battery.",
   "F4-pololu-ribs": "rear rib and ledge for the Pololu 2813: the Pololu power switch is not built (rev M, P-MIN).",
   "F6-xiao-ledge": "ledge under the XIAO SAMD21: no XIAO cutoff (rev M, P-MIN).",
@@ -648,18 +546,18 @@
   "F8-pad-pockets": "floor pockets for the Keystone 615 contact pads: no dock charging now (deferred with BatteryDock-B1); the floor goes 2.1 -> 1.4.",
   "F8-cap-pad-pins": "cap pins locating the pad tabs: no pads (rev M).",
   "F5-dfr-ledge": "ledge under the DFR1202 (z -15..-13.6): it sat under the pad edge, on the soldered joints and across the leads, so the wired board could not go in (Shawn 2026-11-20 '降压板这样肯定装不上的 现在上面焊着线呢'). The board's weight is on its tape; the leads hang free.",
-  "F14-balance-notch": "open-top notch 12 x 9 at the cap's upper right for the balance plug: in M3 all three battery leads leave through the wider F16 slot and their plugs sit outside on top (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\")."
+  "F14-balance-notch": "open-top notch 12 x 9 at the cap's upper right for the balance plug: in M3 all three battery leads leave through the wider F16 slot and their plugs sit outside on top (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\").",
+  "F17-button-pocket-and-retainer": "M4 cap (2026-11-21): 4.5 mm button hole, 6 x 6 button pocket, two retainer bosses with M2 pilots, the flat retainer bar and the 4.3 mm retainer and plunger spares. Removed the same day with all of M4: Shawn judged M4 impossible before 2026-12-05 and chose \"改做 M3\"; the cap is the M3 cap again (rocker opening and its two panel pads restored). Re-add only with a cutoff design Shawn approves."
  },
  "no_printed_feature": {
   "swap leads": "servo XT30 and A7Z MR30 leave through F10 at the lower left, as rev B and today",
   "XT30 plug 2": "the switch lead's female XT30 on the DFR1202 feed lead's male, mated pair standing upright in the left wing outboard of the DFR1202 (x -66..-55, y 23..28.6, z -11..16, envelope from a free-room box search; insertion from the back checked under the cap-high-left boss); wiring only",
   "DFR1202 leads": "the three soldered leads hang straight down from the pad edge into the corridor and leave through F15/F10; no tie points",
-  "Pololu 2813": "M4: taped by its back to the roof (2 x 1 mm foam tape) in the rocker's old room, component side down, centred in the depth, 0.5 mm from the left wall; no printed feature (P-M4)",
-  "XIAO SAMD21": "M4: taped by its back to the right wall at rev B's place moved 1.0 forward and 0.5 up; no printed feature (P-M4)",
-  "balance tap header": "M4: the battery's balance plug pushed onto a 3-pin 0.1 in header (middle pin wired to the XIAO A1 divider), standing on the cap's top edge at the back where M3 parked the balance plug; pulled off and plugged into the B3 to charge",
-  "battery plugs outside":"plug 1 (XT30 pair), the balance plug and the DC5.5 plug lie on top of the backpack, outside, behind the camera's USB-C plug; no printed holder (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\")"
+  "battery plugs outside": "plug 1 (XT30 pair), the balance plug and the DC5.5 plug lie on top of the backpack, outside, behind the camera's USB-C plug; no printed holder (Shawn 2026-11-20: \"电池的充放电线翘在上面就行 不用设置这么规整的出口\")"
  },
  "removed_premises": {
+  "P-POLOLU": "Pololu 2813 Big Pushbutton Power Switch HP, 0.8 x 1.0 x 0.16 in (20.3 x 25.4 x 4.2 mm with parts)",
+  "P-XIAO": "Seeed XIAO SAMD21 21 x 17.5 mm, 4.5 mm with the USB-C receptacle (8.94 x 3.2) on the top face",
   "P-BTN": "E-Switch PV6F240SS-331 (DigiKey EG4731-ND): M16 x 1.0, panel cutout 16.00 +0.20/-0, panel 1-10 mm, bezel 18.0 x 1.50 above the panel, 20.0 mm body plus terminals behind the panel face, green LED 2.8 V 20 mA without a resistor; the nut is not dimensioned, the box keeps a 22 x 3 mm sweep circle",
   "P-PAD": "Keystone 615 right-angle bracket: brass 0.81, width 7.1, vertical leg 10.7, horizontal leg 8.7, vertical-leg hole 3.7 centred 7.1 above the horizontal leg's outer face, horizontal-leg hole 3.3 centred 5.2 from the vertical leg's outer face",
   "P-DIODE": "1N5822 in DO-201AD, 9.5 x 5.3 mm body, in the lead bay"

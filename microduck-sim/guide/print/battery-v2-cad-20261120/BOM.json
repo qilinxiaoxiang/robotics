@@ -1,7 +1,7 @@
 {
  "chapter": "backpack",
  "generated_from": "guide/data/guide-data.json",
- "guide_data_sha256": "346a4566ff6c9cd641179b8444c0f0ef34f16a267b56a491caefaaf5e77f00b0",
+ "guide_data_sha256": "e4cd0cf11e46b3359de39eefda84b41bcc1fe9c15804ae1a8a09b9638cc923cf",
  "items": [
   {
    "part": "机器人背后现在装的旧电池背包（V1.40 框架、V1.41 后盖）",
@@ -11,7 +11,7 @@
    "used_in_step": [
     "bv2-strip"
    ],
-   "note": "要留下的东西：船型开关连着的开关线（两头各一个 XT30，开关本身后面会剪下不用）、DFR1202（连着它的输入线和插头 3、插头 4 两根线）和固定框架的四颗 M2 × 6。旧框架、旧后盖、两根压条和舱盖不再装回；Tattu 650 电池留作备用。"
+   "note": "要留下的东西：船型开关（连着它的开关线，两头各一个 XT30）、DFR1202（连着它的输入线和插头 3、插头 4 两根线）和固定框架的四颗 M2 × 6。旧框架、旧后盖、两根压条和舱盖不再装回；Tattu 650 电池留作备用。"
   },
   {
    "part": "细杆螺丝刀（杆径不超过 4 mm）",
@@ -20,218 +20,21 @@
    "qty": 1,
    "used_in_step": [
     "bv2-strip",
-    "bv2-retainer",
     "bv2-frame",
     "bv2-cap"
    ]
   },
   {
-   "part": "Seeed XIAO SAMD21（RoboClub C 柜 XIAO 抽屉，密封袋）",
-   "kind": "electronic",
-   "source": "RoboClub cabinet C drawer, 3 sealed (inventory 2026-10-20)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-flash"
-   ],
-   "note": "先按“给 XIAO 烧固件”一步烧好程序，再焊线。"
-  },
-  {
-   "part": "USB-C 数据线",
-   "kind": "other",
-   "source": "owned: the USB-A to USB-C cable from the OMX-AI kit (chapter 1 list; used to flash the OpenRB)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-flash"
-   ],
-   "note": "一头插 Mac，一头插 XIAO。"
-  },
-  {
-   "part": "电池背包后盖（BatteryV2-M4 打印件，橙色）",
+   "part": "电池背包框架（BatteryV2-M3 打印件，橙色）",
    "kind": "printed",
-   "source": "print: BatteryV2-M4 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M4; -M4F adds the frame)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button"
-   ]
-  },
-  {
-   "part": "6 × 6 轻触按钮（RoboClub 面包板按钮抽屉），四条腿，总高 5 mm",
-   "kind": "electronic",
-   "source": "RoboClub sensors cabinet, \"breadboard pushbuttons\" drawer (INVENTORY.md); height to be read off the part (5 mm or 4.3 mm, both printed for)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button"
-   ],
-   "note": "总高（腿以上）是 4.3 mm 的那种也能用：换成同一盘打印出来的 4.3 mm 压条和小按帽，下一步写着怎么装。"
-  },
-  {
-   "part": "26 AWG 细线（RoboClub），几种颜色",
-   "kind": "other",
-   "source": "RoboClub stock silicone wire (brief 2026-11-20: 16/20/26 AWG from RoboClub)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button",
-    "bv2-solder-signal"
-   ],
-   "note": "每根剪 12 cm；剪好后在两头各剥 3 mm。"
-  },
-  {
-   "part": "电烙铁和焊锡（RoboClub 焊台）",
-   "kind": "tool",
-   "source": "RoboClub soldering bench (INVENTORY.md)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button",
-    "bv2-solder-power",
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "剥线钳",
-   "kind": "tool",
-   "source": "chapter 1 tools: wire stripper for 18 to 28 AWG",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button",
-    "bv2-solder-power",
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "热缩管（套在每个焊点和电阻上）",
-   "kind": "other",
-   "source": "RoboClub soldering bench; not listed in INVENTORY.md, to be checked",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-button",
-    "bv2-solder-power",
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "按钮压条（BatteryV2-M4 打印件，橙色，平的那根）",
-   "kind": "printed",
-   "source": "print: BatteryV2-M4 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M4; -M4F adds the frame)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-retainer"
-   ]
-  },
-  {
-   "part": "Pololu 2813 电源开关板（Pushbutton Power Switch HP，pololu.com 订单）",
-   "kind": "electronic",
-   "source": "pololu.com #2813, cart 1J1255256 in Shawn's account, not paid as of 2026-11-21 (CURRENT-STATE parts_battery_charging)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-power"
-   ],
-   "note": "一面有元件（两颗大 MOSFET 和板载按钮），另一面是平的。一条短边上有一排四个大孔：VIN、GND、GND、VOUT；另外有一排小孔，其中用到 OFF、GND、A、B、VOUT 五个。"
-  },
-  {
-   "part": "船型开关连着的开关线（拆旧背包时留下的）",
-   "kind": "electronic",
-   "source": "owned: the switch lead of the Swann 39 rocker on the robot now (two XT30 pigtails); the rocker itself is retired",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-power"
-   ]
-  },
-  {
-   "part": "斜口钳",
-   "kind": "tool",
-   "source": "RoboClub tool wall (not listed in INVENTORY.md)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-power"
-   ]
-  },
-  {
-   "part": "20 AWG 红黑线（RoboClub），备用",
-   "kind": "other",
-   "source": "RoboClub stock silicone wire (brief 2026-11-20: 16/20/26 AWG from RoboClub)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-power"
-   ],
-   "note": "只有某段线不够长时才用。"
-  },
-  {
-   "part": "电阻 6.8 kΩ（RoboClub D 柜电阻抽屉）",
-   "kind": "electronic",
-   "source": "RoboClub cabinet D resistors, 6.8K (INVENTORY.md)",
-   "qty": 2,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "电阻 4.7 kΩ（RoboClub D 柜电阻抽屉）",
-   "kind": "electronic",
-   "source": "RoboClub cabinet D resistors, 4.7K (INVENTORY.md)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "电阻 62 kΩ（RoboClub D 柜电阻抽屉）",
-   "kind": "electronic",
-   "source": "RoboClub cabinet D resistors, 62K (INVENTORY.md)",
-   "qty": 3,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "小信号二极管 1N4148（RoboClub F 柜 small-signal 100 V 0.2 A 抽屉）",
-   "kind": "electronic",
-   "source": "RoboClub cabinet F, \"small-signal 100 V 0.2 A\" (INVENTORY.md); marking to be checked",
-   "qty": 2,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ],
-   "note": "玻璃小管，一头有黑色色环。"
-  },
-  {
-   "part": "0.1 英寸直排针（RoboClub），掰下 3 针一段",
-   "kind": "electronic",
-   "source": "RoboClub headers drawer, male 0.1\" header (INVENTORY.md)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "万用表（量电阻）",
-   "kind": "tool",
-   "source": "chapter 1 tools: multimeter with continuity beep",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-solder-signal"
-   ]
-  },
-  {
-   "part": "Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD）",
-   "kind": "electronic",
-   "source": "Amazon B08LZ8L4YD (purchase-decision-20261120.json)",
-   "qty": 1,
-   "used_in_step": [
-    "bv2-bench-test",
-    "bv2-battery"
-   ],
-   "note": "带三根线：红黑粗线上的 XT30 母头（主电源）、白色 3 针平衡插头（充电用）、一根 DC5.5 圆头线（不用）。到货先用万用表量 XT30：7.0 到 8.4 V。"
-  },
-  {
-   "part": "电池背包框架（BatteryV2-M3 或 M4F 打印件，橙色）",
-   "kind": "printed",
-   "source": "print: the M3 frame, already printed or on the BatteryV2-M4F Orange plate (slices/release-BatteryV2-M4F)",
+   "source": "print: BatteryV2-M3 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M3)",
    "qty": 1,
    "used_in_step": [
     "bv2-frame"
    ]
   },
   {
-   "part": "DFR1202 5 V 降压板（拆下来的那块，三根原来的线还焊着，VOUT 焊盘上多了去 XIAO 的细线）",
+   "part": "DFR1202 5 V 降压板（上一步拆下来的，三根线还焊在上面，不剪不焊）",
    "kind": "electronic",
    "source": "owned: on the robot now, kept from the old backpack",
    "qty": 1,
@@ -259,14 +62,14 @@
    ]
   },
   {
-   "part": "3M 泡沫双面胶 1 mm（Shawn 的库存）",
-   "kind": "other",
-   "source": "Shawn's stock 3M foam tape",
+   "part": "Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD）",
+   "kind": "electronic",
+   "source": "Amazon B08LZ8L4YD (purchase-decision-20261120.json)",
    "qty": 1,
    "used_in_step": [
-    "bv2-xiao"
+    "bv2-battery"
    ],
-   "note": "剪一块约 17 × 15 mm，贴在 XIAO 背面（没有元件的那面）中间。"
+   "note": "带三根线：红黑粗线上的 XT30 母头（主电源）、白色 3 针平衡插头（充电用）、一根 DC5.5 圆头线（不用）。到货先用万用表量 XT30：7.0 到 8.4 V。"
   },
   {
    "part": "3M 泡沫胶 1 mm，剪成电池背面大小",
@@ -289,14 +92,31 @@
    "note": "把电池的 DC5.5 圆头包起来，免得金属头碰到别的东西。"
   },
   {
-   "part": "3M 泡沫双面胶 1 mm（Shawn 的库存），两层叠起来",
-   "kind": "other",
-   "source": "Shawn's stock 3M foam tape",
+   "part": "电池背包后盖（BatteryV2-M3 打印件，橙色）",
+   "kind": "printed",
+   "source": "print: BatteryV2-M3 Orange plate (battery-v2-cad-20261120/slices/release-BatteryV2-M3)",
    "qty": 1,
    "used_in_step": [
-    "bv2-pololu"
-   ],
-   "note": "剪两块约 20 × 15 mm 叠在一起，贴在 Pololu 平面中间，离左边那排大孔的焊点至少 2 mm。"
+    "bv2-switch"
+   ]
+  },
+  {
+   "part": "船型开关（Swann 39，旧背包上拆下来的，连着开关线）",
+   "kind": "electronic",
+   "source": "owned: the Swann 39 rocker switch on the robot now (RoboClub), moved over from the old backpack",
+   "qty": 1,
+   "used_in_step": [
+    "bv2-switch"
+   ]
+  },
+  {
+   "part": "万用表（直流电压档）",
+   "kind": "tool",
+   "source": "chapter 1 tools: multimeter with continuity beep",
+   "qty": 1,
+   "used_in_step": [
+    "bv2-power-up"
+   ]
   },
   {
    "part": "HTRC B3 平衡充电器（Shawn 已有）",
@@ -325,15 +145,6 @@
    "qty": 2,
    "used_in_step": [
     "bv2-cap"
-   ]
-  },
-  {
-   "part": "M2 × 4 self-tapping screw (TAP)",
-   "kind": "fastener",
-   "source": "M2 screw stock (even lengths 4/6/8/10)",
-   "qty": 2,
-   "used_in_step": [
-    "bv2-retainer"
    ]
   }
  ],
