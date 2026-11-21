@@ -1,8 +1,22 @@
-"""Stage B2 of ../TRAIN-CONTRACT.json: the scoring wrapper for the two arms of attempt 1. Its output decides whether
-the stage passes or is killed. Nothing here trains; every number of the rule is the contract's and is checked against
-the contract text before anything runs (assert_contract; a mismatch exits 2).
+"""Stage B2 of ../TRAIN-CONTRACT.json: the scoring wrapper for the two runs of an attempt (--attempt N, default 2).
+Its output decides whether the stage passes or is killed. Nothing here trains; every number of the rule is the
+contract's and is checked against the contract text of the selected attempt (attempts[N-1]) before anything runs
+(assert_contract; a mismatch exits 2).
 
-MacBook (run from the flight folder):
+Attempts (ATTEMPTS below):
+  --attempt 1  arms A b2a-fq2-gain (fq2 1999) and B b2b-uni5-pack (walk61), kernel b2a-fq2-gain, train/ckpt/b2a_<N>,
+               b2b_<N>; outputs train/out/b2_score/, logs train/logs/b2_score_{heartbeat.txt,status.json}, b2_score.log.
+               Stage PASS when arm A meets the line (as scored on 2026-11-21; unchanged).
+  --attempt 2  runs A1 b2c-s04-seed1 and A2 b2d-s04-seed2, both fq2 1999 with --delta universal5_pack_s04, seeds 1 and
+               2, both ending --track-grace 700 --low-speed-floor 0.012; kernel b2c-s04-seed1; train/ckpt/b2c_<N>,
+               b2d_<N>; outputs train/out/b2_score_a2/, logs with an _a2 suffix. Lines (attempts[1].pass_line): attempt
+               1's, plus at most 6 whole-episode falls of 60 in each of the six nominal-gain cells. Stage PASS when (a)
+               the chosen save of at least one run meets every line and (b) in both runs the last save written counts at
+               most 12 falls of 60 in the screening; (a) without (b) is FAIL, "one good save, recipe unstable". Kill
+               (attempts[1].kill_reading): a gain400 walking cell under 0.03 m/s is not held. Reported only: per walking
+               cell the whole-episode falls before and after the stop command at 17.0 s.
+
+MacBook (run from the flight folder; every command takes --attempt N):
   python3 train/b2_score.py fetch  [--dry]   Kaggle status + download of the paired kernel (kaggle_flight.py status /
                                              fetch b2a-fq2-gain), every model_<N>.pt (N > 0) of each arm converted with
                                              ckpt2onnx.py into train/ckpt/b2a_<N>/ and b2b_<N>/ (walk61.onnx = stand61.onnx),
@@ -58,14 +72,6 @@ import b1k_rescore as b1k  # noqa: E402  group_reading (cross-check of the fall 
 sys.argv = _argv
 
 CONTRACT = EFF / "TRAIN-CONTRACT.json"
-OUT = HERE / "out" / "b2_score"
-FROZEN = OUT / "contract_b2.json"        # the B2 block as checked on the MacBook; the mirror has no TRAIN-CONTRACT.json
-SAVES = OUT / "saves.json"
-SCREEN = OUT / "screen.json"
-SUMMARY = OUT / "summary.json"
-HB = HERE / "logs" / "b2_score_heartbeat.txt"
-STATUS = HERE / "logs" / "b2_score_status.json"
-LOG = HERE / "logs" / "b2_score.log"
 RL = (HERE / "../../../microduck_rl").resolve()
 PY_RL = RL / ".venv/bin/python"
 MIRROR = "code/flight-train-mirror/robotics/microduck-sim/extensions/flight-20261110"  # under $HOME on the Mac mini
@@ -73,8 +79,34 @@ LOCK = Path.home() / ".flight-mirror-sim.lock"
 
 # ---- the rule, from the contract (assert_contract checks every value against the text) -----------------------------
 STAGE = "B2"
-KERNEL = "b2a-fq2-gain"                    # a paired kernel is named after its first run (kaggle_job.py)
-ARMS = {"A": dict(run="b2a-fq2-gain", tag="b2a"), "B": dict(run="b2b-uni5-pack", tag="b2b")}
+# per attempt: the paired kernel (named after its first run, kaggle_job.py), the two runs, the output and log suffix
+ATTEMPTS = {
+    1: dict(kernel="b2a-fq2-gain", suffix="",
+            arms={"A": dict(run="b2a-fq2-gain", tag="b2a"), "B": dict(run="b2b-uni5-pack", tag="b2b")}),
+    2: dict(kernel="b2c-s04-seed1", suffix="_a2",
+            arms={"A1": dict(run="b2c-s04-seed1", tag="b2c", seed=1), "A2": dict(run="b2d-s04-seed2", tag="b2d", seed=2)}),
+}
+DEFAULT_ATTEMPT = 2
+
+
+def configure(n):
+    """point every name that depends on the attempt at attempt n (module globals, read at call time)"""
+    global ATTEMPT, KERNEL, ARMS, OUT, FROZEN, SAVES, SCREEN, SUMMARY, HB, STATUS, LOG, SUFFIX
+    if n not in ATTEMPTS:
+        sys.exit(f"--attempt {n}: only {sorted(ATTEMPTS)} are known")
+    cfg = ATTEMPTS[n]
+    ATTEMPT, KERNEL, ARMS, SUFFIX = n, cfg["kernel"], cfg["arms"], cfg["suffix"]
+    OUT = HERE / "out" / f"b2_score{SUFFIX}"
+    FROZEN = OUT / "contract_b2.json"        # the B2 block as checked on the MacBook; the mirror has no TRAIN-CONTRACT.json
+    SAVES = OUT / "saves.json"
+    SCREEN = OUT / "screen.json"
+    SUMMARY = OUT / "summary.json"
+    HB = HERE / "logs" / f"b2_score_heartbeat{SUFFIX}.txt"
+    STATUS = HERE / "logs" / f"b2_score_status{SUFFIX}.json"
+    LOG = HERE / "logs" / f"b2_score{SUFFIX}.log"
+
+
+configure(DEFAULT_ATTEMPT)
 SAVE_INTERVAL, MAX_ITERS = 125, 1000
 WITH_PACK = {"50 %": "load050", "75 %": "load075", "full pack": "pack"}
 CASE_WORDS = {"standing": "stand", "walking": "walk"}
@@ -117,6 +149,34 @@ WORKERS = 7                                 # b1k_rescore.py's default on the mi
 CHUNK_EPISODES = 480                        # 480 x 4.34 s / 7 workers = 5.0 min at the slowest recorded plain rate
 EP_SECS = (1.15, 4.34)                      # out/rescore_b1k/summary.json episode_secs_mean: fq2 falling at gain400 .. deployed standing
 WAIT_H = 12
+# attempt 2's own fields (attempts[1]), verbatim pieces checked like RULE_QUOTES
+A2_QUOTES = {
+    "pass_line": [
+        "never loosened",
+        "Per run one save chosen by the stage's screening rule, then 60 episodes in the 12 with-pack cells against the "
+        "stage's pass.metric and pass.threshold, plus one added line",
+        "at most 6 whole-episode falls of 60 in each of the six nominal-gain cells",
+        "The stage passes when (a) the chosen save of at least one run meets every line and (b) in both runs the last save "
+        "(iteration 999, or the last save written if the worker's guard stopped the run) counts at most 12 falls of 60 in "
+        "the screening.",
+        "(a) without (b) is a fail recorded as 'one good save, recipe unstable'",
+    ],
+    "kill_reading": [
+        "The stage's kill text is read with the 0.03 m/s walking floor",
+        "a save that stands still at the walk command does not hold a gain400 walking cell",
+        "Either way a failed attempt 2 is the second failure and the route review follows.",
+    ],
+    "guard_change": ["--low-speed-floor 0.012"],
+}
+A2_DELTA = "universal5_pack_s04"
+A2_ONNX = "--onnx /root/assets/init/fq2_1999.onnx"
+A2_TAIL = "--track-grace 700 --low-speed-floor 0.012"   # both jobs' flags end with this (attempts[1].command, guard_change)
+WHOLE_MAX = 6              # "at most 6 whole-episode falls of 60 in each of the six nominal-gain cells" (pass_line)
+UNSTABLE_LIMIT = 12        # "(b) in both runs the last save ... counts at most 12 falls of 60 in the screening" (pass_line)
+KILL_FLOOR = 0.03          # "read with the 0.03 m/s walking floor" (kill_reading)
+UNSTABLE_NOTE = "one good save, recipe unstable"
+STOP_S = 17.0              # b1_rescore episode: command from 2.0 s to 17.0 s, zero command to 20.0 s (asserted on its docstring)
+STOP_DOC = "from 2.0 s to 17.0 s, zero command to 20.0 s"
 
 
 def sha16(p):
@@ -174,34 +234,89 @@ def assert_contract(s):
     g = re.search(r"max\(([0-9.]+) x walk61, walk61 \+ ([0-9.]+)\)", t)
     if not g or any(b1.jump_limit(x) != round(max(float(g[1]) * x, x + float(g[2])), 2) for x in (0.0, 1.0, 3.0, 4.0, 7.5, 19.0)):
         bad.append(f"jump line {g and g.groups()} is not b1_rescore.jump_limit")
-    a = s["attempts"][-1]
+    if len(s["attempts"]) < ATTEMPT:
+        print(f"CONTRACT MISMATCH, nothing runs:\n  stage {STAGE} has {len(s['attempts'])} attempts, no attempt {ATTEMPT}", file=sys.stderr)
+        sys.exit(2)
+    a = s["attempts"][ATTEMPT - 1]
+    if a.get("n") != ATTEMPT:
+        bad.append(f"attempts[{ATTEMPT - 1}] is numbered {a.get('n')}, not {ATTEMPT}")
+    g = re.search(r"after (\d+) attempts", fields["kill.condition"])
+    if not g or int(g[1]) != s["budget"]["max_attempts"]:
+        bad.append(f"kill.condition counts {g and g[1]} attempts, budget.max_attempts is {s['budget']['max_attempts']}")
+    runs = list(ARMS)
     g = re.search(r"--run-name (\S+) --pair-run-name (\S+)", a["command"])
-    if not g or (g[1], g[2]) != (ARMS["A"]["run"], ARMS["B"]["run"]):
-        bad.append(f"run names in the attempt command {g and g.groups()} are not arm A {ARMS['A']['run']}, arm B {ARMS['B']['run']}")
+    if not g or (g[1], g[2]) != (ARMS[runs[0]]["run"], ARMS[runs[1]]["run"]):
+        bad.append(f"run names in the attempt command {g and g.groups()} are not {runs[0]} {ARMS[runs[0]]['run']}, "
+                   f"{runs[1]} {ARMS[runs[1]]['run']}")
     for f, val in (("pass.metric", SCREEN_WALK_FLOOR), ("pass.threshold", FINAL_WALK_FLOOR)):
         g = re.search(r"(?:below|at least) ([0-9.]+) m/s", fields[f])
         if not g or float(g[1]) != val:
             bad.append(f"{f}: walking floor {g and g[1]} m/s is not {val}")
     jobs = a["command"].split(" -- ")[1:]
-    want = {"A": "--onnx /root/assets/init/fq2_1999.onnx", "B": "--onnx /root/assets/init/walk61.onnx"}
     if len(jobs) != 2:
         bad.append(f"the attempt command has {len(jobs)} job groups after --, not 2")
-    else:
+    elif ATTEMPT == 1:
+        want = {"A": "--onnx /root/assets/init/fq2_1999.onnx", "B": "--onnx /root/assets/init/walk61.onnx"}
         for arm, job in zip(ARMS, jobs):
             for flag in (want[arm], "--delta universal5_pack", f"--max-iters {MAX_ITERS}", f"--save-interval {SAVE_INTERVAL}",
                          "--seed 1", "--track-grace 700"):
                 if flag not in job:
                     bad.append(f"arm {arm} job of the attempt command does not say {flag!r}")
-    # 2026-11-20 21:20: arm A changed before launch to arm B's delta from fq2 1999 (contract, attempts[0].pre_launch)
-    if not s["arms"]["A_main"].startswith("delta universal5_pack") or "start fq2 iteration 1999" not in s["arms"]["A_main"] \
-            or not s["arms"]["B_control"].startswith("delta universal5"):
-        bad.append("arms.A_main / arms.B_control no longer name universal5_pack from fq2 1999 / universal5")
+    else:
+        for arm, job in zip(ARMS, jobs):
+            for flag in (A2_ONNX, f"--max-iters {MAX_ITERS}", f"--save-interval {SAVE_INTERVAL}",
+                         f"--seed {ARMS[arm]['seed']}", "--track-grace 700", "--low-speed-floor 0.012"):
+                if not re.search(re.escape(flag) + r"(\s|$)", job):
+                    bad.append(f"run {arm} job of the attempt command does not say {flag!r}")
+            if not job.strip().endswith(A2_TAIL):
+                bad.append(f"run {arm} job of the attempt command does not end with {A2_TAIL!r}")
+            d = re.findall(r"--delta (\S+)", job)
+            if d != [A2_DELTA]:
+                bad.append(f"run {arm} job of the attempt command has --delta {d}, not [{A2_DELTA!r}]")
+        strip = [re.sub(r"--seed \d+", "--seed <n>", j.strip()) for j in jobs]
+        if strip[0] != strip[1]:
+            bad.append("the two jobs of the attempt command differ in more than --seed")
+    if ATTEMPT == 1:
+        # 2026-11-20 21:20: arm A changed before launch to arm B's delta from fq2 1999 (contract, attempts[0].pre_launch)
+        if not s["arms"]["A_main"].startswith("delta universal5_pack") or "start fq2 iteration 1999" not in s["arms"]["A_main"] \
+                or not s["arms"]["B_control"].startswith("delta universal5"):
+            bad.append("arms.A_main / arms.B_control no longer name universal5_pack from fq2 1999 / universal5")
+    else:
+        aa = a.get("arms") or {}
+        if sorted(k for k in aa if k not in ("dropped", "why_two_seeds")) != list(ARMS):
+            bad.append(f"attempts[1].arms names {sorted(aa)}, not runs {list(ARMS)} (plus dropped / why_two_seeds)")
+        for arm, x in ARMS.items():
+            t = aa.get(arm, "")
+            for w in ("from fq2 1999", f"seed {x['seed']}", f"run {x['run']}"):
+                if w not in t:
+                    bad.append(f"attempts[1].arms.{arm} no longer says {w!r}: {t!r}")
+        for f, quotes in A2_QUOTES.items():
+            bad += [f"attempts[1].{f} no longer says: {q!r}" for q in quotes if q not in (a.get(f) or "")]
+        pl = a.get("pass_line") or ""
+        g = re.search(r"at most (\d+) whole-episode falls of (\d+) in each of the six nominal-gain cells", pl)
+        if not g or (int(g[1]), int(g[2])) != (WHOLE_MAX, FINAL_SEEDS):
+            bad.append(f"pass_line's whole-episode line {g and g.groups()} is not {WHOLE_MAX} of {FINAL_SEEDS}")
+        g = re.search(r"the last save \(iteration (\d+)", pl)
+        if not g or int(g[1]) != MAX_ITERS - 1:
+            bad.append(f"pass_line's last save {g and g[1]} is not iteration {MAX_ITERS - 1}")
+        g = re.search(r"counts at most (\d+) falls of (\d+) in the screening", pl)
+        if not g or (int(g[1]), int(g[2])) != (UNSTABLE_LIMIT, len(SCREEN_CELLS) * SCREEN_SEEDS):
+            bad.append(f"pass_line's last-save limit {g and g.groups()} is not {UNSTABLE_LIMIT} of {len(SCREEN_CELLS) * SCREEN_SEEDS}")
+        if f"'{UNSTABLE_NOTE}'" not in pl:
+            bad.append(f"pass_line no longer names {UNSTABLE_NOTE!r}")
+        g = re.search(r"read with the ([0-9.]+) m/s walking floor", a.get("kill_reading") or "")
+        if not g or float(g[1]) != KILL_FLOOR or KILL_FLOOR != FINAL_WALK_FLOOR:
+            bad.append(f"kill_reading's floor {g and g[1]} m/s is not {KILL_FLOOR} (= the pass line's {FINAL_WALK_FLOOR})")
+        if s["budget"]["max_attempts"] != ATTEMPT:
+            bad.append(f"budget.max_attempts is {s['budget']['max_attempts']}: attempt {ATTEMPT} is not the last attempt")
+        if STOP_DOC not in " ".join((b1.__doc__ or "").split()):
+            bad.append(f"b1_rescore's episode no longer reads {STOP_DOC!r} (the stop command at {STOP_S} s)")
     if not any(re.search(p, "b2_score.py") for p in a.get("launch_match", [])):
         bad.append("no launch_match of the running attempt covers b2_score.py")
     if bad:
         print("CONTRACT MISMATCH, nothing runs:\n  " + "\n  ".join(bad), file=sys.stderr)
         sys.exit(2)
-    return dict(attempt_n=a.get("n"), attempt_verdict=a.get("verdict"), max_attempts=s["budget"]["max_attempts"])
+    return dict(attempt_n=a.get("n"), attempt_verdict=a.get("verdict"), max_attempts=s["budget"]["max_attempts"], attempt=a)
 
 
 def freeze_contract():
@@ -535,6 +650,8 @@ def verdict():
                          gain400_cells_all_at_most_6=all(k <= b1.FALL_MAX for k in g400.values()), gain400_window_falls=g400,
                          verdict="PASS" if passes else "FAIL", failing_cells=failing,
                          b1k_group_reading_agrees=True)
+    if ATTEMPT != 1:
+        return verdict_two_runs(info, h, stage, arms, ref, C)
     a, b = arms["A"], arms["B"]
     holds = {arm: x["gain400_cells_all_at_most_6"] for arm, x in arms.items()}
     n, mx = info["attempt_n"], info["max_attempts"]
@@ -570,6 +687,113 @@ def verdict():
        f"{kill['this_attempt_has_a_save_holding_every_gain400_cell']}, kill met {kill['kill_condition_met']}")
 
 
+def falls_around_stop(eps):
+    """whole-episode falls of one cell split at the stop command (STOP_S): before = fell_at < 17.0 s, after = >= 17.0 s"""
+    t = [e["fell_at"] for e in eps if e["fell_at"] is not None]
+    return dict(of=len(eps), whole_episode=len(t), before_stop=sum(x < STOP_S for x in t), after_stop=sum(x >= STOP_S for x in t))
+
+
+def verdict_two_runs(info, h, stage, arms, ref, C):
+    """attempt 2 (attempts[1].pass_line, kill_reading): two seeds of one recipe. Per run the chosen save meets every line
+    of attempt 1 plus at most 6 whole-episode falls of 60 in each of the six nominal-gain cells. The stage passes when
+    (a) the chosen save of at least one run meets every line and (b) in both runs the last save written counts at most
+    12 falls of 60 in the screening; (a) without (b) is FAIL, 'one good save, recipe unstable'. Kill: no scored save
+    holds every gain400 with-pack cell, a gain400 walking cell under the 0.03 m/s floor not held. The falls before and
+    after the stop command are reported beside it."""
+    a = info["attempt"]
+    n, mx = info["attempt_n"], info["max_attempts"]
+    eps = load_cells("final", episodes=True)[1]
+    scr = json.loads(SCREEN.read_text())
+    nominal = [c for c in FINAL_CELLS if C[c]["cond"] == "nominal"]
+    g400 = [c for c in FINAL_CELLS if C[c]["cond"] == "gain400"]
+    for r, x in arms.items():
+        whole = {c: x["cells"][c]["whole_episode_falls"] for c in nominal}
+        over = {c: k for c, k in whole.items() if k > WHOLE_MAX}
+        x["whole_episode_line"] = dict(max=WHOLE_MAX, of=FINAL_SEEDS, cells=nominal, falls=whole, ok=not over, cells_over=over)
+        x["verdict_attempt1_lines"] = x["verdict"]
+        meets = x["verdict"] == "PASS" and not over
+        x["verdict"] = "PASS" if meets else "FAIL"     # (a) for this run: every line
+        x["failing_cells"] = sorted(set(x["failing_cells"]) | set(over))
+    # (b): the last save written by each run (iteration 999, or earlier if the worker's guard stopped the run)
+    last = {}
+    for r in ARMS:
+        ls = max(scr["arms"][r]["saves"], key=lambda x: x["iteration"])
+        last[r] = dict(run=ARMS[r]["run"], last_save=ls["save"], iteration=ls["iteration"],
+                       stopped_before_last_iteration=ls["iteration"] != MAX_ITERS - 1,
+                       screen_counted_falls_of_60=ls["window_falls_sum_of_60"], screen_raw_window_falls_of_60=ls["raw_window_falls_sum_of_60"],
+                       walk_floor_applied_in=ls["walk_floor_applied_in"], limit=UNSTABLE_LIMIT,
+                       ok=ls["window_falls_sum_of_60"] <= UNSTABLE_LIMIT)
+    passing = [r for r, x in arms.items() if x["verdict"] == "PASS"]
+    cond_a, cond_b = bool(passing), all(v["ok"] for v in last.values())
+    stage_pass = cond_a and cond_b
+    if stage_pass:
+        note = f"run(s) {passing} meet every line and both runs' last saves count at most {UNSTABLE_LIMIT} of 60: the stage passes"
+    elif cond_a:
+        note = (f"{UNSTABLE_NOTE}: run(s) {passing} meet every line, but the last save of "
+                f"{[r for r, v in last.items() if not v['ok']]} counts more than {UNSTABLE_LIMIT} of 60; the save may be kept as a "
+                "candidate, the recipe is not reused for the thrust stage")
+    else:
+        note = "neither run's chosen save meets every line"
+
+    def holds_g400(cells):   # every gain400 with-pack cell at most 6 window falls of 60, walking cells at or over the floor
+        return all(cells[c]["window_falls_of_60"] <= b1.FALL_MAX and
+                   (not c.endswith("_walk") or (cells[c]["speed_mean_upright"] is not None and cells[c]["speed_mean_upright"] >= KILL_FLOOR))
+                   for c in g400)
+    holds = {r: holds_g400(x["cells"]) for r, x in arms.items()}
+    earlier = {}
+    for k in range(1, n):
+        p = HERE / "out" / f"b2_score{ATTEMPTS[k]['suffix']}" / "summary.json"
+        if p.is_file():
+            ea = json.loads(p.read_text())["arms"]
+            earlier[k] = dict(file=str(p.relative_to(HERE)), scored_saves={r: v["save"] for r, v in ea.items()},
+                              holds_with_floor={r: holds_g400(v["cells"]) for r, v in ea.items()})
+        else:
+            earlier[k] = dict(file=str(p.relative_to(HERE)), missing=True)
+    earlier_hold = any(any(v["holds_with_floor"].values()) for v in earlier.values() if not v.get("missing"))
+    met = (not any(holds.values())) and (not earlier_hold) and n >= mx
+    kill = dict(condition=stage["kill"]["condition"], reading=a["kill_reading"], attempt=n, max_attempts=mx, walk_floor_m_s=KILL_FLOOR,
+                scored_saves={r: arms[r]["save"] for r in ARMS}, gain400_cells_hold_per_run=holds,
+                this_attempt_has_a_save_holding_every_gain400_cell=any(holds.values()),
+                earlier_attempts=earlier, earlier_attempt_files_missing=[k for k, v in earlier.items() if v.get("missing")],
+                kill_condition_met=met,
+                how=("each scored (chosen) save's 60-episode data: every gain400 with-pack cell at most 6 window falls of 60 and "
+                     "each gain400 walking cell's mean upright speed at least the floor; earlier attempts recomputed the same way "
+                     "from their summary.json"),
+                then=stage["kill"]["then"] if met else None)
+    walk_cells = [c for c in FINAL_CELLS if C[c]["case"] == "walk"]
+    stop = {r: {c: falls_around_stop(eps[f"{arms[r]['save']}__{c}"]) for c in walk_cells} for r in ARMS}
+    SUMMARY.write_text(json.dumps(dict(
+        stage=STAGE, attempt=n, contract_sha256_16=h, written=now(), rule=dict(
+            metric=stage["pass"]["metric"], threshold=stage["pass"]["threshold"], pass_line=a["pass_line"], cells=FINAL_CELLS,
+            seeds=[FINAL_SEED0, FINAL_SEED0 + FINAL_SEEDS - 1], windows_s=b1.WINDOW,
+            code="b1_rescore.cell_specs / one / summarise / jump_limit; falls and jumps cross-checked with b1k_rescore.group_reading"),
+        selection=scr["chosen"],
+        reference=dict(save=b1.REF, files=b1.REF_SHA, cells={c: dict(window_falls_of_60=ref[c]["falls_in_window"], speed_mean_upright=ref[c]["speed_mean_upright"],
+                                                                      jumps_per_10s_median=ref[c]["jumps_per_10s_median"]) for c in b1.CASES},
+                       b1k_value_for_comparison="0.0894 m/s walking, 1.0 jumps per 10 s (out/rescore_b1k/summary.json)"),
+        runs=arms,
+        stage_verdict=dict(verdict="PASS" if stage_pass else "FAIL", decided_by=A2_QUOTES["pass_line"][3],
+                           a_a_run_meets_every_line=cond_a, b_both_last_saves_at_most_12=cond_b, passing_runs=passing,
+                           recorded=UNSTABLE_NOTE if cond_a and not cond_b else None,
+                           per_run={r: dict(run=x["run"], save=x["save"], verdict=x["verdict"], failing_cells=x["failing_cells"],
+                                            last_save=last[r]["last_save"], last_save_counted_falls_of_60=last[r]["screen_counted_falls_of_60"],
+                                            last_save_ok=last[r]["ok"]) for r, x in arms.items()},
+                           note=note),
+        kill_check=kill,
+        last_save_reading=dict(part_of_the_pass=True, condition="(b)", limit_counted_falls_of_60=UNSTABLE_LIMIT, per_run=last),
+        falls_around_stop=dict(part_of_the_pass=False, stop_command_s=STOP_S,
+                               rule=f"whole-episode falls of the chosen save in each walking cell (60 episodes); before: fell_at < {STOP_S} s, "
+                                    f"after: fell_at >= {STOP_S} s (zero command from {STOP_S} s to 20.0 s)",
+                               per_run=stop)), indent=1, default=str))
+    for r, x in arms.items():
+        hb(f"VERDICT run {r} {x['save']}: {x['verdict']}; over the fall line {x['fall_line']['cells_over']}; speed {x['speed_line']['value']} "
+           f"against {x['speed_line']['need']}; walking cells under {FINAL_WALK_FLOOR} m/s {x['walk_floor_line']['cells_under']}; "
+           f"over the jump line {x['jump_line']['cells_over']}; over the whole-episode line {x['whole_episode_line']['cells_over']}; "
+           f"last save {last[r]['last_save']} screen {last[r]['screen_counted_falls_of_60']} of 60")
+    hb(f"STAGE {STAGE} attempt {n}: {'PASS' if stage_pass else 'FAIL'} ((a) {cond_a}, runs {passing}; (b) {cond_b}); {note}; "
+       f"kill check: a save holding every gain400 cell {kill['this_attempt_has_a_save_holding_every_gain400_cell']}, kill met {met}")
+
+
 def lock_holder():
     try:
         h = int(LOCK.read_text().strip())
@@ -597,8 +821,8 @@ def drive(step):
                             raise RuntimeError(f"the mirror's lock was held by pid {lock_holder()} for {WAIT_H} h")
                         time.sleep(60)
                     status_write(stage=st, chunk=f"{k}/{n}", state="RUNNING")
-                    rc = subprocess.run(["zsh", str(HERE / "mini_lock.sh"), "run", py, str(Path(__file__).resolve()), "_run", st, str(k)],
-                                        cwd=EFF).returncode
+                    rc = subprocess.run(["zsh", str(HERE / "mini_lock.sh"), "run", py, str(Path(__file__).resolve()), "_run", st, str(k),
+                                         "--attempt", str(ATTEMPT)], cwd=EFF).returncode
                     status_write(stage=st, chunk=f"{k}/{n}", last_exit=rc, state="RUNNING")
                     if rc not in (3, 4):  # 3: lock not taken in 90 min, 4: machine loaded; both start nothing
                         break
@@ -628,7 +852,7 @@ def launch(step, dry):
     info, h = freeze_contract() if not dry else (assert_contract(b2_block()[0]), b2_block()[1])
     print(f"contract {CONTRACT} sha256 {h}: cells, seeds, thresholds and run names match (attempt {info['attempt_n']}, "
           f"{info['attempt_verdict']}, at most {info['max_attempts']} attempts)")
-    print(f"arms: A {ARMS['A']['run']} -> train/ckpt/{ARMS['A']['tag']}_<N>, B {ARMS['B']['run']} -> train/ckpt/{ARMS['B']['tag']}_<N>")
+    print("arms: " + ", ".join(f"{r} {x['run']} -> train/ckpt/{x['tag']}_<N>" for r, x in ARMS.items()) + f"; outputs {OUT}")
     print(f"screen cells (gain400, with pack): {SCREEN_CELLS}")
     print(f"final cells (12): {FINAL_CELLS}; reference {b1.REF} in {REF_CELLS}")
     print(f"selection: {SELECTION_RULE}")
@@ -637,46 +861,48 @@ def launch(step, dry):
         for line in describe_plan(st, allow=dry or (step == "chain" and st == "final")):
             print(line)
     remote = f"~/{MIRROR}"
+    sh_cmd = f"nohup zsh train/b2_score.sh {step} attempt={ATTEMPT} > /dev/null 2>&1 < /dev/null & echo $!"
+    hb_rel, st_rel = HB.relative_to(EFF), STATUS.relative_to(EFF)
     cmds = [f"zsh {HERE / 'mini.sh'} push",
-            f"ssh mac-mini 'cd {remote} && nohup zsh train/b2_score.sh {step} > /dev/null 2>&1 < /dev/null & echo $!'",
+            f"ssh mac-mini 'cd {remote} && {sh_cmd}'",
             "ssh mac-mini 'ps -o ppid= -p <pid>'   (must be 1)"]
     if dry:
         print("[dry] would run:\n  " + "\n  ".join(cmds))
-        print(f"[dry] heartbeat on the mini: {remote}/train/logs/b2_score_heartbeat.txt, status {remote}/train/logs/b2_score_status.json")
+        print(f"[dry] heartbeat on the mini: {remote}/{hb_rel}, status {remote}/{st_rel}")
         return
     saves_by_arm(False)
     if step == "final":
-        assert ssh(f"test -f {remote}/train/out/b2_score/screen.json").returncode == 0, "screen.json is not on the mini: run screen first"
+        assert ssh(f"test -f {remote}/{SCREEN.relative_to(EFF)}").returncode == 0, "screen.json is not on the mini: run screen first"
     r = subprocess.run(["zsh", str(HERE / "mini.sh"), "push"], capture_output=True, text=True)
     if r.returncode:
         sys.exit(f"mini.sh push failed: {r.stderr[-800:]}")
-    r = ssh(f"cd {remote} && nohup zsh train/b2_score.sh {step} > /dev/null 2>&1 < /dev/null & echo $!")
+    r = ssh(f"cd {remote} && {sh_cmd}")
     pid = r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ""
     assert pid.isdigit(), f"no pid from the mini: {r.stdout!r} {r.stderr!r}"
     time.sleep(3)
     pp = ssh(f"ps -o ppid= -p {pid}").stdout.strip()
-    print(f"started {step} on the mac mini: pid {pid}, parent {pp or 'gone'}" + ("" if pp == "1" else "  (EXPECTED PARENT 1)"))
-    print(f"heartbeat: mac-mini:{remote}/train/logs/b2_score_heartbeat.txt; status: mac-mini:{remote}/train/logs/b2_score_status.json")
-    print("one-line status: python3 train/b2_score.py status")
+    print(f"started {step} (attempt {ATTEMPT}) on the mac mini: pid {pid}, parent {pp or 'gone'}" + ("" if pp == "1" else "  (EXPECTED PARENT 1)"))
+    print(f"heartbeat: mac-mini:{remote}/{hb_rel}; status: mac-mini:{remote}/{st_rel}")
+    print(f"one-line status: python3 train/b2_score.py status --attempt {ATTEMPT}")
 
 
 def status():
-    remote = f"~/{MIRROR}/train/logs"
-    r = ssh(f"cat {remote}/b2_score_status.json; echo ===; tail -n 1 {remote}/b2_score_heartbeat.txt")
+    remote = f"~/{MIRROR}"
+    r = ssh(f"cat {remote}/{STATUS.relative_to(EFF)}; echo ===; tail -n 1 {remote}/{HB.relative_to(EFF)}")
     js, _, last = r.stdout.partition("===")
     try:
         s = json.loads(js)
     except ValueError:
         print(f"no status file on the mini ({r.stderr.strip() or 'empty'})")
         return
-    print(f"B2 {s.get('state')}: stage {s.get('stage')} chunk {s.get('chunk', '-')}, started {s.get('started')}, updated "
+    print(f"B2 attempt {ATTEMPT} {s.get('state')}: stage {s.get('stage')} chunk {s.get('chunk', '-')}, started {s.get('started')}, updated "
           f"{s.get('updated')}, last exit {s.get('last_exit')}" + (f", error {s['error']}" if s.get("error") else "")
           + f" | last heartbeat: {last.strip()[:200]}")
 
 
 def pull():
     OUT.mkdir(parents=True, exist_ok=True)
-    r = subprocess.run(["rsync", "-a", f"mac-mini:{MIRROR}/train/out/b2_score/", f"{OUT}/"], capture_output=True, text=True)
+    r = subprocess.run(["rsync", "-a", f"mac-mini:{MIRROR}/{OUT.relative_to(EFF)}/", f"{OUT}/"], capture_output=True, text=True)
     print(r.stdout, r.stderr, f"exit {r.returncode}; {OUT}")
 
 
@@ -685,7 +911,10 @@ def main():
     ap.add_argument("cmd", choices=["fetch", "screen", "final", "chain", "status", "pull", "_drive", "_run", "_select", "_verdict"])
     ap.add_argument("args", nargs="*")
     ap.add_argument("--dry", action="store_true", help="print the plan; no Kaggle, no ssh job, no simulation")
+    ap.add_argument("--attempt", type=int, default=DEFAULT_ATTEMPT, choices=sorted(ATTEMPTS),
+                    help=f"which attempt of stage B2 (attempts[N-1] in the contract); default {DEFAULT_ATTEMPT}")
     a = ap.parse_args()
+    configure(a.attempt)
     if a.cmd == "fetch":
         fetch(a.dry)
     elif a.cmd in ("screen", "final", "chain"):

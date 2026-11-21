@@ -41,7 +41,7 @@ def record(delta, files, only_load=None, reason=None):
         if only_load:  # the delta trains at one load only; a file that names another load is refused
             ok &= ld in (None, only_load)
             ld = only_load
-        loads[ld] = v
+        loads[ld] = v if loads.get(ld) in (None, v) else "FAIL"  # several files at one load: any FAIL stays FAIL
         ok &= v == "PASS"
         shas[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
     need = {only_load} if only_load else NEED_LOADS
@@ -72,8 +72,10 @@ def check(delta):
 
 if __name__ == "__main__":
     cmd, delta, *files = sys.argv[1:]
-    if cmd == "record-one":  # record-one <delta> <load> <reason> <audit.json>: a delta whose every env carries one load
+    if cmd == "record-one":  # record-one <delta> <load> <reason> <audit.json>...: a delta whose every env carries one load
+        # several files at that one load (2026-11-21, B2 attempt 2: the case set split into two runs, each under the
+        # mini lock's 590 s); every file must PASS and name no other load, and every file's hash is checked at push
         load, why, *files = files
-        assert load in NEED_LOADS and len(why) >= 20 and len(files) == 1, "record-one <delta> <load> <reason> <audit.json>"
+        assert load in NEED_LOADS and len(why) >= 20 and len(files) >= 1, "record-one <delta> <load> <reason> <audit.json>..."
         sys.exit(0 if record(delta, files, only_load=load, reason=why) else 1)
     sys.exit(0 if (record(delta, files) if cmd == "record" else check(delta)) else 1)
