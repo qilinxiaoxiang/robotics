@@ -589,6 +589,11 @@
           "when": "2026-11-13 15:47 boot",
           "what": "right hip ID3 and ID4 silent, one red light seen; ID4 read RDT 250, Shutdown 53 after the rescue, ID3 came back by the same factory-ID write",
           "running": "first boot after about 16 h offline; what the pack did before is not recorded"
+        },
+        {
+          "when": "2026-11-21 13:50 boot (run app1121-135014)",
+          "what": "neck pitch ID12 silent at 1 Mbaud (scan_bus 14/15, missing [12]); the brain's sync read also lost ID13 and ID14, which reply after ID12, so it logged {12,13,14} missing every tick, ran 39 Hz (loop timeout 18 ms) and refused torque, so Fixed stand did nothing. rescue_factory_servo.py --id 12 brought it back on try 1 (error 0x00 after), scan 15/15, restarted brain app1121-135422 at 49.8 Hz with 0 misses",
+          "running": "Shawn had just swapped the battery pack back to the charger pack. Before it: last brain run app1120-ours55b ended 2026-11-20 17:12 at 7.2 V; boots b0125 (to 07:56) and b0126 (ended 11:36 about 214 s after boot, no brain run, so no battery guard) left no rail voltage (blackbox records none). An unguarded battery-pack boot ending in a power loss fits H1 but the rail was not measured"
         }
       ],
       "hypotheses": [
