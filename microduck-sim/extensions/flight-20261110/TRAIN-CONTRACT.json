@@ -552,13 +552,13 @@
       "title": "B2 背包模型：训练时变化舵机力度（已批；开训前改过一处，见说明）",
       "does": "训一个只在背包形态下用的走路和站立模型，输入和官方模型一样（61 个，机器人上都拿得到）。两个版本在 Kaggle 的两张卡上同时跑，只算一份额度：主版本从 11 月 11 日的背包模型出发，对照版本从官方模型出发。两个版本用同一套训练环境：每个环境都背整包，每回合随机改变舵机力度（0.8 到 2.2 倍），并带上机器人真实的控制延迟和上一轮防抖的奖励。开训前改过一处（21:20）：原计划主版本沿用 11 月 11 日那次的环境和奖励，只加舵机力度变化。开训前的检查没让它过，查出两条原因：一是那套奖励在“跟住速度指令”这一项上，站着不动比背包模型走路得分还高（力度不变化时也一样）；二是那套环境里没有控制延迟，舵机力度翻倍几乎不会让模型摔（每分钟 0.4 次），而带延迟的环境里同一个模型每分钟摔 6 到 8 次，和过筛时“两倍力度几乎全摔”对得上。所以在旧环境里练力度变化，练不到真正出问题的地方。主版本因此改用对照版本的环境和奖励，起点、力度变化、过线、止损、额度都不变。",
       "does_not": "不加推力（那是下一张单）；不换网络结构；不上机器人；不用不带背包的格子来要求它（不带背包沿用官方模型）。",
-      "pass": "带背包的 12 格（背包一半、四分之三、全重 x 站和走 x 正常和两倍舵机力度），每格 60 次最多摔 6 次；全重走路速度不低于官方模型不背包速度的六成；正常力度下动作突跳不超过官方模型的线。",
+      "pass": "带背包的 12 格（背包一半、四分之三、全重 x 站和走 x 正常和两倍舵机力度），每格 60 次最多摔 6 次；全重走路速度不低于官方模型不背包速度的六成；正常力度下动作突跳不超过官方模型的线。开训前加严一条（21:26）：6 个走路格都要真的在走，速度不低于每秒 3 厘米，站着不动不算过。",
       "kill": "2 次都没有任何一个存档在两倍力度的 6 格里做到每格最多摔 6 次：停下写路线复盘。候选路线是把背包重量和重心作为输入告诉模型，或者先做一次机器人辨识。",
       "budget": "0 美元；Kaggle 每次一场双卡会话，最长 1.7 小时，最多 2 次，合计不超过 4 小时额度（本周 30 小时，今晚 19:00 恢复）。"
      },
-     "question": "Fine-tuned in round 3's environment (control-loop delay, servo gain varied 0.8 to 2.2, UNIVERSAL5 rewards) with the full pack on every environment, does a 61-input policy hold the with-pack cells at the nominal gain and at gain400, and does starting from the pack walker fq2 iteration 1999 beat starting from walk61?",
+     "question": "Fine-tuned in round 3's environment (servo gain varied 0.8 to 2.2, control-loop delay, UNIVERSAL5 rewards) with the full pack on every environment, does a 61-input policy started from the pack walker fq2 iteration 1999 hold the with-pack cells at the nominal gain and at gain400 and still walk? (Arm B, the same from walk61, is reported beside it.)",
      "changes_vs_previous": [
-      "start weights fq2 iteration 1999 (the passed baseline B1F), trained with round 3's recipe on the full pack (delta universal5_pack). Against fq2's own recipe this bundles three differences that the pre-launch audit showed cannot be taken one at a time: the servo gain varied 0.8 to 2.2, the control-loop delay in the environment (without it the varied gain does not make fq2 fall), and the UNIVERSAL5 reward set (fq2's reward does not pass the audit from fq2). Inside the stage the two arms differ in one thing: arm A starts from fq2 iteration 1999, arm B from walk61."
+      "start weights fq2 iteration 1999 (the passed baseline B1F), trained with round 3's recipe on the full pack (delta universal5_pack). Against fq2's own recipe this is a bundle, not one change: servo gain varied 0.8 to 2.2, control-loop delay, pushes, a 12 mm centre-of-mass spread, wider commands, the payload as an event at its exact mass, the UNIVERSAL5 reward set and a learning rate of 1e-4. The one-change version (fq2's recipe plus the varied gain) is refused by the audit gate. Inside the stage the two arms differ in one thing, the start policy; with one seed per arm that comparison is an observation, not a verdict on the start."
      ],
      "depends_on": [
       "B0",
@@ -570,9 +570,11 @@
       "evidence": "train/out/rescore_b1k/summary.json"
      },
      "pass": {
-      "metric": "one save per arm, chosen by a rule fixed here: every save of the arm is screened on 10 episodes per cell (seeds 3000 to 3009) in the six gain400 with-pack cells; the save with the fewest window falls goes on (ties: the earlier save). That save is scored on 60 episodes per cell (seeds 2000 to 2059) in the with-pack cells {50 %, 75 %, full pack} x {standing, walking} x {nominal, gain400}: falls inside the robot-tested window, full-pack nominal walking speed, median action jumps per 10 s. The policy is fed only its 61 inputs.",
-      "threshold": "at most 6 window falls of 60 in each of the 12 cells; full-pack nominal walking speed at least 0.6 of walk61's no-pack nominal speed in the same run; median jumps at most max(1.5 x walk61, walk61 + 2) in the six nominal cells, each held to walk61's no-pack nominal cell of the same case (the B1 rule, unchanged). The stage passes when arm A's save meets it; arm B meeting it alone is reported as a finding and its recipe becomes the next sheet.",
-      "measured_by": "train/b1k_rescore.py cells and verdict code on the Mac mini (a small wrapper for the two saves), zero cloud cost"
+      "metric": "one save per arm, chosen by a rule fixed here: every save of the arm is screened on 10 episodes per cell (seeds 3000 to 3009) in the six gain400 with-pack cells; a gain400 walking cell whose mean speed along the command over its 10 episodes (fallen episodes included) is below 0.03 m/s counts as 10 falls of 10 (the choice rule of 2026-11-11: a walk case below 0.03 m/s counts as failed, because falls alone prefer a save that stopped walking); the save with the fewest window falls counted this way goes on (ties: the earlier save). That save is scored on 60 episodes per cell (seeds 2000 to 2059) in the with-pack cells {50 %, 75 %, full pack} x {standing, walking} x {nominal, gain400}: falls inside the robot-tested window, full-pack nominal walking speed, median action jumps per 10 s. The policy is fed only its 61 inputs.",
+      "threshold": "at most 6 window falls of 60 in each of the 12 cells; full-pack nominal walking speed at least 0.6 of walk61's no-pack nominal speed in the same run; mean walking speed over upright episodes at least 0.03 m/s in each of the six walking cells (added before the launch, 2026-11-20, after the fresh-context review: without it a save that stands still at the walk command passes five of the six walking cells; walk61 without the pack reads 0.040 m/s at gain400 and 0.089 at the nominal gain); median jumps at most max(1.5 x walk61, walk61 + 2) in the six nominal cells, each held to walk61's no-pack nominal cell of the same case (the B1 rule, unchanged). The stage passes when arm A's save meets it; arm B meeting it alone is reported as a finding and its recipe becomes the next sheet.",
+      "measured_by": "train/b2_score.py (b1_rescore.py cells and verdict code, plus the walking floor) on the Mac mini, zero cloud cost",
+      "metric_as_approved": "one save per arm, chosen by a rule fixed here: every save of the arm is screened on 10 episodes per cell (seeds 3000 to 3009) in the six gain400 with-pack cells; the save with the fewest window falls goes on (ties: the earlier save). That save is scored on 60 episodes per cell (seeds 2000 to 2059) in the with-pack cells {50 %, 75 %, full pack} x {standing, walking} x {nominal, gain400}: falls inside the robot-tested window, full-pack nominal walking speed, median action jumps per 10 s. The policy is fed only its 61 inputs.",
+      "threshold_as_approved": "at most 6 window falls of 60 in each of the 12 cells; full-pack nominal walking speed at least 0.6 of walk61's no-pack nominal speed in the same run; median jumps at most max(1.5 x walk61, walk61 + 2) in the six nominal cells, each held to walk61's no-pack nominal cell of the same case (the B1 rule, unchanged). The stage passes when arm A's save meets it; arm B meeting it alone is reported as a finding and its recipe becomes the next sheet."
      },
      "kill": {
       "condition": "after 2 attempts no save of either arm has at most 6 window falls of 60 in every gain400 with-pack cell",
@@ -589,18 +591,19 @@
        "hypothesis": "fq2 falls at gain400 because a higher servo gain oscillates together with the control-loop delay, and its training had neither the delay nor a varied gain. Fine-tuning it in round 3's environment (delay, gain 0.8 to 2.2, UNIVERSAL5 rewards) with the pack on every environment teaches a 61-input policy to hold gain400 with the pack; starting from a policy that already carries the pack (arm A) gets there within 1000 iterations more often than starting from walk61 (arm B).",
        "prediction": "Written 2026-11-20 about 21:20, before the push. Arm A: at least one save with at most 6 window falls of 60 in all six gain400 with-pack cells, about 40 % sure; its six nominal cells stay at most 6 of 60, about 70 % sure; its nominal walking jumps under the jump line, about 50 % sure; the full threshold met, about 25 % sure. Arm B: at least one save holds the six gain400 cells, about 25 % sure. Either arm holds them: about 50 % sure. If neither does, the reading expected is the one the recurrent student gave (s3AB_100: 49 of 60): one frame of 61 inputs cannot tell the gain, and the route review's first candidate is a policy told what the robot knows.",
        "prediction_zh": "开跑前写下（21:20）：主版本至少有一个存档在两倍舵机力度的 6 格里每格最多摔 6 次，约四成把握；正常力度的 6 格保持每格最多摔 6 次，约七成；走路动作突跳在线以内，约五成；完整过线，约两成半。对照版本做到两倍力度 6 格不摔，约两成半。两个里至少一个做到，约五成。",
-       "command": "from microduck_rl: python3 cmu/finetune/flight/kaggle_flight.py push run --run-name b2a-fq2-gain --pair-run-name b2b-uni5-pack -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 -- --onnx /root/assets/init/walk61.onnx --delta universal5_pack --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700",
+       "command": "from microduck_rl: python3 cmu/finetune/flight/kaggle_flight.py push run --run-name b2a-fq2-gain --pair-run-name b2b-uni5-pack -- --onnx /root/assets/init/fq2_1999.onnx --delta universal5_pack --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700 -- --onnx /root/assets/init/walk61.onnx --delta universal5_pack --manifest /root/assets/manifests/flightpack-none.json --max-iters 1000 --max-hours 1.7 --save-interval 125 --warmup-iters 100 --max-lr 0.0001 --guard-fraction 0.0 --track-guard 2.0 --seed 1 --track-grace 700",
        "launch_match": [
         "kaggle_flight\\.py push\\b.*b2a-fq2-gain",
         "b2_score\\.(sh|py)\\b",
         "ts3_audit\\.sh\\b.*b2",
-        "flight_audit\\.py\\b.*packwalk_tq_gain"
+        "flight_audit\\.py\\b.*packwalk_tq_gain",
+        "flight_audit\\.py\\b.*universal5_pack"
        ],
        "result": "",
        "verdict": "running",
        "evidence": "",
        "n": 1,
-       "started": "2026-11-20T20:48:51-05:00",
+       "started": "2026-11-20T21:32:19-05:00",
        "superseded_before_launch": {
         "hypothesis": "fq2 lost walk61's tolerance to servo gain because its 5000 iterations of fine-tuning with a torque hinge ran at one gain. Fine-tuning it further with the gain varied per episode restores the tolerance without losing the with-pack walk.",
         "prediction": "Arm A: at least one save with at most 6 window falls of 60 in all six gain400 with-pack cells (about 55 % sure); its nominal cells stay at most 3 of 60 (about 80 % sure); its walking jumps stay above the jump line of 3.0 per 10 s (fq2 reads 5.0 to 6.5 today), so the full threshold is missed on jumps even if the falls pass (about 60 % sure). Arm B: at least one save holds the six gain400 cells (about 45 % sure). Either arm holds them: about 70 % sure.",
@@ -615,10 +618,41 @@
          "the same reward without the varied gain (delta packwalk_tq, weight -1, same policies): the tracking check fails the same way (fq2 0.907, standing 0.982, stepping in place 1.148). So the cause is fq2's reward seen from fq2 (it walks at 0.054 m/s along the sampled commands), not the varied gain. Same finding as audit5 of 2026-11-11 for fw1 1250, which was not launched either. train/out/audit_b2a_nominalref.json",
          "delta universal5_pack with fq2 1999 as the intended walker and as the degenerate cases' policy: 128 x 250 steps FAIL on one check by 0.3 % (leaning back tracks 1.003 of walking; reward ratio 0.283); 128 x 600 steps PASS on every check (reward ratios 0.20 to 0.71, track ratios 0.90 to 0.998). train/out/audit_b2afq2_full.json, train/out/audit_b2afq2long_full.json"
         ],
-        "second_finding": "fq2 1999 under the varied gain falls 0.375 times per env-minute in fq2's own environment (0.188 without the varied gain) and 6.0 to 7.6 times per env-minute in the universal5 environment, which has the control-loop delay. The filter, which runs the runtime loop, reads 53 to 60 falls of 60 at gain400. So the varied gain makes fq2 fall only together with the delay, and arm A as approved would have trained where the failure does not show.",
+        "second_finding": "Observation, not an isolated cause: fq2 1999 under the varied gain falls 4 times in 128 envs x 5 s in fq2's own environment (2 times without the varied gain; too few to compare) and 6.0 to 7.6 times per env-minute in the universal5 environment. ts_start, a policy trained in that environment family, falls 6.6 per env-minute there too. The universal5 environment differs from fq2's in several things at once (control-loop delay, pushes of 0.35 m/s, a 12 mm centre-of-mass spread, wider commands, the payload as an event); no run here switched one of them off, so which of them makes the varied gain bite is not shown. What is shown elsewhere: the filter, which runs the runtime loop, reads 53 to 60 falls of 60 for fq2 at gain400, and the round 3 teachers trained in the universal5 environment hold gain400 on the filter when fed their trained inputs (train/out/rescore_b1k/summary_teachers.json).",
         "decision": "arm A as approved is not launched (the audit gate refuses it and its criterion is not relaxed). Arm A runs delta universal5_pack from fq2 1999: the gate holds a PASS for that delta, and the audit with fq2 itself as the walker passes on the longer sample. Start, varied gain, budget, pass and kill lines unchanged.",
-        "not_done": "no local training smoke of the worker with this start (the smoke script on the Mac mini is teacher-only); the first minutes of the Kaggle warm-up show a load failure, and the watcher checks the kernel within 20 minutes."
-       }
+        "not_done": "no local training smoke of the worker with this start (the smoke script on the Mac mini is teacher-only); the first minutes of the Kaggle warm-up show a load failure, and the watcher checks the kernel within 20 minutes.",
+        "other_readings": [
+         "The audit's tracking check may be miscalibrated for a slow walker: fq2's own reward, which produced the baseline, fails it from fq2 (by 13 % with the varied gain, 8 % without) while it passed from fw1 3000. The agent does not relax the check; the precedent of 2026-11-11 (audit5, fw1 1250) was the same reading and no launch.",
+         "With fq2 as the walker the universal5_pack audit wins the tracking check against standing only by 0.2 % (ratio 0.998 on 128 x 600 steps) and lost one check by 0.3 % on the shorter sample: a tie within noise. The gate entry for universal5_pack is the audit with ts_start as the walker, where every check is won.",
+         "The universal5 audit's standing case is the walker fed a zero command, which falls as often as the walk. A policy that stands still and survives is priced separately before the push (pre_launch.stander_price)."
+        ],
+        "sample": "128 envs x 250 steps (5 s) unless stated; fall counts below 10 are not compared",
+        "stander_price": "delta universal5_pack, full pack, 128 envs x 600 steps, the env's walk commands: fq2 1999 walking 3.457 reward per s (7.6 falls per env-minute); the pack stander fs1 1950 standing under the same commands -0.535 per s (9.8 falls per env-minute); stand61 -2.110 per s (39 falls per env-minute). No stander on hand survives in this environment, and standing earns far less than walking. train/out/audit_b2_stander_price.json"
+       },
+       "stop_rule_note": "Both arms: tracking-error stop from the first save, speed stops from iteration 700 (--track-grace 700). In this environment even a policy trained there falls 6.6 times per env-minute, so an early speed dip is expected and would stop arm A at iteration 250 on two saves; the filter's walking lines judge the saves instead.",
+       "limits": [
+        "one training seed per arm (two T4s, two arms): a pass is a pass of that save, not of the recipe's repeatability",
+        "the worker has not loaded fq2 1999 into this delta before; a load failure shows in the first minutes on Kaggle",
+        "the 1.7 h cap may end the run a little before iteration 999; every save that exists is screened"
+       ],
+       "review": {
+        "date": "2026-11-20 21:26",
+        "by": "fresh-context reviewer (Opus 5.5 helper), contract against the owner's words and the raw audit files",
+        "verdict": "FIX FIRST: walking floor in every walking cell and in the selection rule",
+        "taken": [
+         "walking floor 0.03 m/s in the six walking cells and in the screening",
+         "causes reworded as observations",
+         "other readings listed",
+         "arm texts made consistent",
+         "both arms the same track grace",
+         "stander priced before the push"
+        ],
+        "not_taken": [
+         "a jump line at gain400: walk61 itself reads 19 jumps per 10 s there, so the B1 rule keeps jumps to the nominal cells",
+         "a second seed per arm: two T4s per session; listed under limits"
+        ]
+       },
+       "started_as_first_opened": "2026-11-20T20:48:51-05:00"
       }
      ],
      "route_reviews": [],
@@ -628,11 +662,12 @@
       "2026-11-20 about 17:10: Shawn on the approval question: \"之后有了全景图再定吧\". Stage stays proposed. Preparation done without any launch: delta entries packwalk_tq_gain and universal5_pack in microduck_rl/cmu/finetune/flight/flight_worker.py, audit-table line in kaggle_flight.py, audit case mapping in flight_audit.py (uncommitted in the nested repository). Open before a launch: the audit record for arm A (audit_gate.py expects three loads, a pack-only delta has one).",
       "2026-11-20 17:19: B1 closed killed. Open before this sheet can be approved: it lists B1 in depends_on and, as a change, needs a passed baseline in the line. Candidate baseline record: fq2 1999's nominal with-pack numbers reproduced today (train/out/rescore_b1k/summary.json). To settle when the whole route is put to Shawn.",
       "2026-11-20 20:48: approved by Shawn (\"现在开\"); attempt 1 opened from the draft of 16:55, hypothesis and prediction unchanged. Baseline dependency settled by stage B1F. Order: audits of both arms on the Mac mini, then the paired Kaggle push.",
-      "2026-11-20 21:20: pre-launch audits: arm B PASS; arm A as approved FAIL on the tracking check, with and without the varied gain; fq2 falls under the varied gain only in the environment with the loop delay. Arm A changed before launch to delta universal5_pack from fq2 1999 (attempts[0].pre_launch, amended_after_approval). Hypothesis and prediction rewritten before the push; the earlier texts are kept under superseded_before_launch. Nothing had been launched."
+      "2026-11-20 21:20: pre-launch audits: arm B PASS; arm A as approved FAIL on the tracking check, with and without the varied gain; fq2 falls under the varied gain only in the environment with the loop delay. Arm A changed before launch to delta universal5_pack from fq2 1999 (attempts[0].pre_launch, amended_after_approval). Hypothesis and prediction rewritten before the push; the earlier texts are kept under superseded_before_launch. Nothing had been launched.",
+      "2026-11-20 21:26: fresh-context review before the launch (attempts[0].review). Pass line tightened: a walking cell must walk (0.03 m/s), in the screening too. Wording of the pre-launch causes corrected to what the audits show."
      ],
      "arms": {
-      "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed and learning rate as arm B, track guard on from the first save (no grace: fq2 walks in this environment)",
-      "B_control": "delta universal5 (the round 3 students' environment: 61 inputs, gain_dr 0.8 to 2.2, loop delay, UNIVERSAL5 rewards; no walk61 anchor term, which only the teacher variant universal5t carries) with the full pack on every environment (payload weights full 1.0, others 0), start walk61, 1000 iterations, saves every 125. It differs from arm A in reward set, delay model and start; it is read as a control, not as the stage's change: t3h_750, trained in this environment with eight extra inputs, holds every cell when fed the simulator's values. After the 2026-11-20 amendment it differs from arm A only in the start policy (and the track grace that a start policy unable to walk needs).",
+      "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",
+      "B_control": "delta universal5 (the round 3 students' environment: 61 inputs, gain_dr 0.8 to 2.2, loop delay, UNIVERSAL5 rewards; no walk61 anchor term) with the full pack on every environment (payload weights full 1.0, others 0), start walk61, 1000 iterations, saves every 125. After the 2026-11-20 amendment it differs from arm A in one thing, the start policy.",
       "why_two": "a paired Kaggle session runs two jobs on two T4s for one quota hour, so the control costs no extra quota",
       "A_main_as_approved": "delta packwalk_tq plus gain_dr, start fq2 iteration 1999, 1000 iterations, saves every 125: the one change of this stage"
      },

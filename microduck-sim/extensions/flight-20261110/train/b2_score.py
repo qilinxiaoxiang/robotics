@@ -17,13 +17,16 @@ Mac mini (started by b2_score.sh, never by hand): _drive <screen|final|chain>, _
 The rule (TRAIN-CONTRACT.json, stage B2, pass.metric, quoted in RULE_QUOTES and checked word for word):
   step 1 screen  every save of the arm (every model_<N>.pt, N > 0, the kernel wrote: 125, 250, ..., 875 and the last
                  one, 999 for a 1000-iteration run), 10 episodes per cell on seeds 3000 to 3009 in the six gain400
-                 with-pack cells; the save with the fewest window falls summed over those six cells goes on; a tie goes
+                 with-pack cells; the save with the fewest window falls (counted with the floor below) summed over those six cells goes on; a tie goes
                  to the earlier save (lower iteration), as the contract writes it.
   step 2 final   the chosen save of each arm, 60 episodes per cell on seeds 2000 to 2059 in the 12 with-pack cells
                  {load050, load075, pack} x {stand, walk} x {nominal, gain400}, beside walk61/stand61 ("deployed") in
                  the two no-pack nominal cells of the same run (the speed and jump references).
+  screen floor   (amended before launch) a gain400 walking cell whose mean speed over all 10 episodes (fallen ones
+                 included, a missing speed as 0) is below 0.03 m/s counts as 10 falls of 10 before the sums are compared.
   lines          (pass.threshold) at most 6 window falls of 60 in each of the 12 cells; pack_nominal_walk speed at least
-                 0.6 x deployed none_nominal_walk speed of this run; median jumps per 10 s at most
+                 0.6 x deployed none_nominal_walk speed of this run; mean speed over upright episodes at least 0.03 m/s in
+                 each of the six walking cells (none upright fails it); median jumps per 10 s at most
                  max(1.5 x walk61, walk61 + 2) in the six nominal cells, each against deployed none_nominal_<same case>.
                  Stage PASS when arm A (b2a-fq2-gain) meets all three; arm B (b2b-uni5-pack) is reported beside it.
 Cells, conditions, window, falls, speed, jumps, the episode and the feed are b1_rescore.py's (cell_specs, one,
@@ -85,7 +88,9 @@ RULE_QUOTES = {  # verbatim pieces of the contract's B2 fields; every one must b
     "pass.metric": [
         "one save per arm, chosen by a rule fixed here",
         "every save of the arm is screened on 10 episodes per cell (seeds 3000 to 3009) in the six gain400 with-pack cells",
-        "the save with the fewest window falls goes on (ties: the earlier save)",
+        "a gain400 walking cell whose mean speed along the command over its 10 episodes (fallen episodes included) is "
+        "below 0.03 m/s counts as 10 falls of 10",
+        "the save with the fewest window falls counted this way goes on (ties: the earlier save)",
         "That save is scored on 60 episodes per cell (seeds 2000 to 2059) in the with-pack cells "
         "{50 %, 75 %, full pack} x {standing, walking} x {nominal, gain400}",
         "The policy is fed only its 61 inputs.",
@@ -93,6 +98,7 @@ RULE_QUOTES = {  # verbatim pieces of the contract's B2 fields; every one must b
     "pass.threshold": [
         "at most 6 window falls of 60 in each of the 12 cells",
         "full-pack nominal walking speed at least 0.6 of walk61's no-pack nominal speed in the same run",
+        "mean walking speed over upright episodes at least 0.03 m/s in each of the six walking cells",
         "median jumps at most max(1.5 x walk61, walk61 + 2) in the six nominal cells, each held to walk61's no-pack "
         "nominal cell of the same case (the B1 rule, unchanged)",
         "The stage passes when arm A's save meets it; arm B meeting it alone is reported as a finding",
@@ -101,9 +107,12 @@ RULE_QUOTES = {  # verbatim pieces of the contract's B2 fields; every one must b
         "after 2 attempts no save of either arm has at most 6 window falls of 60 in every gain400 with-pack cell",
     ],
 }
-SELECTION_RULE = ("sum of window falls (b1_rescore.summarise falls_in_window) over the six gain400 with-pack cells, 10 "
-                  "episodes each on seeds 3000 to 3009; the lowest sum goes on; equal sums: the lower iteration "
-                  "(contract: 'ties: the earlier save')")
+SCREEN_WALK_FLOOR = 0.03   # m/s, "below 0.03 m/s counts as 10 falls of 10" (pass.metric)
+FINAL_WALK_FLOOR = 0.03    # m/s, "mean walking speed over upright episodes at least 0.03 m/s" (pass.threshold)
+SELECTION_RULE = ("per save: window falls (b1_rescore.summarise falls_in_window) in the six gain400 with-pack cells, 10 "
+                  "episodes each on seeds 3000 to 3009, except that a gain400 walking cell whose mean speed over all 10 "
+                  "episodes (fallen ones included; a missing speed counts as 0) is below 0.03 m/s counts as 10 falls of 10; "
+                  "the lowest counted sum goes on; equal sums: the lower iteration (contract: 'ties: the earlier save')")
 WORKERS = 7                                 # b1k_rescore.py's default on the mini
 CHUNK_EPISODES = 480                        # 480 x 4.34 s / 7 workers = 5.0 min at the slowest recorded plain rate
 EP_SECS = (1.15, 4.34)                      # out/rescore_b1k/summary.json episode_secs_mean: fq2 falling at gain400 .. deployed standing
@@ -169,8 +178,20 @@ def assert_contract(s):
     g = re.search(r"--run-name (\S+) --pair-run-name (\S+)", a["command"])
     if not g or (g[1], g[2]) != (ARMS["A"]["run"], ARMS["B"]["run"]):
         bad.append(f"run names in the attempt command {g and g.groups()} are not arm A {ARMS['A']['run']}, arm B {ARMS['B']['run']}")
-    if f"--max-iters {MAX_ITERS}" not in a["command"] or f"--save-interval {SAVE_INTERVAL}" not in a["command"]:
-        bad.append(f"the attempt command no longer says --max-iters {MAX_ITERS} --save-interval {SAVE_INTERVAL}")
+    for f, val in (("pass.metric", SCREEN_WALK_FLOOR), ("pass.threshold", FINAL_WALK_FLOOR)):
+        g = re.search(r"(?:below|at least) ([0-9.]+) m/s", fields[f])
+        if not g or float(g[1]) != val:
+            bad.append(f"{f}: walking floor {g and g[1]} m/s is not {val}")
+    jobs = a["command"].split(" -- ")[1:]
+    want = {"A": "--onnx /root/assets/init/fq2_1999.onnx", "B": "--onnx /root/assets/init/walk61.onnx"}
+    if len(jobs) != 2:
+        bad.append(f"the attempt command has {len(jobs)} job groups after --, not 2")
+    else:
+        for arm, job in zip(ARMS, jobs):
+            for flag in (want[arm], "--delta universal5_pack", f"--max-iters {MAX_ITERS}", f"--save-interval {SAVE_INTERVAL}",
+                         "--seed 1", "--track-grace 700"):
+                if flag not in job:
+                    bad.append(f"arm {arm} job of the attempt command does not say {flag!r}")
     # 2026-11-20 21:20: arm A changed before launch to arm B's delta from fq2 1999 (contract, attempts[0].pre_launch)
     if not s["arms"]["A_main"].startswith("delta universal5_pack") or "start fq2 iteration 1999" not in s["arms"]["A_main"] \
             or not s["arms"]["B_control"].startswith("delta universal5"):
@@ -400,7 +421,8 @@ def run_chunk(step, k):
     hb(f"END {step} chunk {k}/{len(ch)}: {len(todo)} cells in {wall:.0f} s" + (" (OVER 10 MIN)" if wall > 600 else ""))
 
 
-def load_cells(step):
+def load_cells(step, episodes=False):
+    """(rows, {label: summary}) or with episodes=True (rows, {label: episode list})"""
     rows, _ = cells_for(step)
     res, missing = {}, []
     for label, save, cell, s0, n, _ in rows:
@@ -410,7 +432,9 @@ def load_cells(step):
             continue
         d = json.loads(p.read_text())
         assert d["key"]["seeds"] == [s0, n] and d["summary"]["seeds"] == n, f"{p}: seeds {d['key']['seeds']}"
-        res[label] = d["summary"]
+        res[label] = d["episodes"] if episodes else d["summary"]
+        if episodes:
+            assert len(d["episodes"]) == n, f"{p}: {len(d['episodes'])} episodes, not {n}"
     assert not missing, f"{step}: cells missing {missing}"
     return rows, res
 
@@ -418,22 +442,37 @@ def load_cells(step):
 def select():
     info, h, _ = frozen_contract()
     rows, res = load_cells("screen")
+    eps = load_cells("screen", episodes=True)[1]
     by_arm, _ = saves_by_arm(False)
-    out = dict(stage=STAGE, contract_sha256_16=h, written=now(), rule=SELECTION_RULE, rule_quote=RULE_QUOTES["pass.metric"][1:3],
-               cells=SCREEN_CELLS, seeds=[SCREEN_SEED0, SCREEN_SEED0 + SCREEN_SEEDS - 1], arms={}, chosen={})
+    out = dict(stage=STAGE, contract_sha256_16=h, written=now(), rule=SELECTION_RULE, rule_quote=RULE_QUOTES["pass.metric"][1:4],
+               walk_floor_m_s=SCREEN_WALK_FLOOR, cells=SCREEN_CELLS, seeds=[SCREEN_SEED0, SCREEN_SEED0 + SCREEN_SEEDS - 1],
+               arms={}, chosen={})
     for arm in ARMS:
         table = []
         for save, sha in by_arm[arm]:
-            per = {c: res[f"{save}__{c}"]["falls_in_window"] for c in SCREEN_CELLS}
-            table.append(dict(save=save, iteration=iteration(save), onnx_sha256_16=sha, window_falls_per_cell_of_10=per,
-                              window_falls_sum_of_60=sum(per.values()),
+            per = {}
+            for c in SCREEN_CELLS:
+                label = f"{save}__{c}"
+                raw = res[label]["falls_in_window"]
+                walk = c.endswith("_walk")
+                # mean speed along the command over all 10 episodes, fallen ones included, a missing value as 0
+                sp_all = round(sum((e["speed"] or 0.0) for e in eps[label]) / len(eps[label]), 4) if walk else None
+                floor = walk and sp_all < SCREEN_WALK_FLOOR
+                per[c] = dict(raw_window_falls_of_10=raw, speed_mean_all_episodes=sp_all, walk_floor_applied=floor,
+                              counted_falls_of_10=SCREEN_SEEDS if floor else raw)
+            table.append(dict(save=save, iteration=iteration(save), onnx_sha256_16=sha, per_cell=per,
+                              raw_window_falls_sum_of_60=sum(v["raw_window_falls_of_10"] for v in per.values()),
+                              window_falls_sum_of_60=sum(v["counted_falls_of_10"] for v in per.values()),
+                              walk_floor_applied_in=[c for c, v in per.items() if v["walk_floor_applied"]],
                               whole_episode_falls_sum=sum(res[f"{save}__{c}"]["falls_whole_episode"] for c in SCREEN_CELLS)))
         best = min(table, key=lambda r: (r["window_falls_sum_of_60"], r["iteration"]))
         ties = [r["save"] for r in table if r["window_falls_sum_of_60"] == best["window_falls_sum_of_60"]]
         out["arms"][arm] = dict(run=ARMS[arm]["run"], saves=table, lowest_sum=best["window_falls_sum_of_60"], saves_at_lowest_sum=ties,
                                 tie_broken_to_earlier=len(ties) > 1)
         out["chosen"][arm] = dict(save=best["save"], iteration=best["iteration"], onnx_sha256_16=best["onnx_sha256_16"],
-                                  window_falls_sum_of_60=best["window_falls_sum_of_60"])
+                                  window_falls_sum_of_60=best["window_falls_sum_of_60"],
+                                  raw_window_falls_sum_of_60=best["raw_window_falls_sum_of_60"],
+                                  walk_floor_applied_in=best["walk_floor_applied_in"])
     SCREEN.write_text(json.dumps(out, indent=1))
     for arm, c in out["chosen"].items():
         a = out["arms"][arm]
@@ -472,16 +511,27 @@ def verdict():
         gr = b1k.group_reading(vw, save, C)["with_pack_50_75_full"]
         assert gr["falls_in_window"] == falls and sorted(gr["cells_over_the_jump_line"]) == sorted(over_jump) \
             and gr["cells_over_the_fall_line"] == over_fall, f"arm {arm}: b1k_rescore.group_reading disagrees: {gr}"
+        # walking floor (pass.threshold): mean speed over upright episodes at least 0.03 m/s in each walking cell; a cell
+        # with no upright episode (speed_mean_upright None) fails it
+        floor = {}
+        for c in FINAL_CELLS:
+            if C[c]["case"] != "walk":
+                continue
+            u = cells[c]["speed_mean_upright"]
+            floor[c] = dict(speed_mean_upright=u, floor=FINAL_WALK_FLOOR, ok=u is not None and u >= FINAL_WALK_FLOOR,
+                            why=None if u is not None else "no upright episode")
+        under_floor = [c for c, x in floor.items() if not x["ok"]]
         g400 = {c: falls[c] for c in FINAL_CELLS if C[c]["cond"] == "gain400"}
-        passes = not over_fall and not over_jump and speed["ok"] is True
-        failing = sorted(set(over_fall) | set(over_jump) | ({SPEED_CELL} if speed["ok"] is not True else set()))
+        passes = not over_fall and not over_jump and speed["ok"] is True and not under_floor
+        failing = sorted(set(over_fall) | set(over_jump) | set(under_floor) | ({SPEED_CELL} if speed["ok"] is not True else set()))
         arms[arm] = dict(run=ARMS[arm]["run"], save=save, onnx_sha256_16=ch[arm][1],
                          cells={c: dict(window_falls_of_60=falls[c], whole_episode_falls=cells[c]["falls_whole_episode"],
                                         speed_mean_upright=cells[c]["speed_mean_upright"], jumps_per_10s_median=cells[c]["jumps_per_10s_median"],
                                         jumps_per_10s_quartiles=cells[c]["jumps_per_10s_quartiles"], walk_gain=cells[c]["kp_rl"],
                                         fall_line_ok=falls[c] <= b1.FALL_MAX, jump_line=jumps.get(c)) for c in FINAL_CELLS},
                          fall_line=dict(max=b1.FALL_MAX, of=FINAL_SEEDS, ok=not over_fall, cells_over=over_fall),
-                         speed_line=speed, jump_line=dict(ok=not over_jump, cells_over=over_jump, per_cell=jumps),
+                         speed_line=speed, walk_floor_line=dict(ok=not under_floor, cells_under=under_floor, per_walking_cell=floor),
+                         jump_line=dict(ok=not over_jump, cells_over=over_jump, per_cell=jumps),
                          gain400_cells_all_at_most_6=all(k <= b1.FALL_MAX for k in g400.values()), gain400_window_falls=g400,
                          verdict="PASS" if passes else "FAIL", failing_cells=failing,
                          b1k_group_reading_agrees=True)
@@ -514,7 +564,8 @@ def verdict():
         kill_check=kill), indent=1, default=str))
     for arm, x in arms.items():
         hb(f"VERDICT arm {arm} {x['save']}: {x['verdict']}; over the fall line {x['fall_line']['cells_over']}; speed {x['speed_line']['value']} "
-           f"against {x['speed_line']['need']}; over the jump line {x['jump_line']['cells_over']}")
+           f"against {x['speed_line']['need']}; walking cells under {FINAL_WALK_FLOOR} m/s {x['walk_floor_line']['cells_under']}; "
+           f"over the jump line {x['jump_line']['cells_over']}")
     hb(f"STAGE {STAGE}: {a['verdict']} (arm A); arm B {b['verdict']}; kill check: a save holding every gain400 cell "
        f"{kill['this_attempt_has_a_save_holding_every_gain400_cell']}, kill met {kill['kill_condition_met']}")
 
