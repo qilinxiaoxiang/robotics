@@ -1,6 +1,23 @@
 # Flight training: handover to an executing session (Opus 5.5)
 
-**Draft, not in force (2026-11-20).** Shawn: "等有了结果再写交接清单". No session takes over from this file yet. It is completed after the thrust validation result is in and he has decided on the whole route; the approved stages and the queue are written in then.
+**In force from 2026-11-20 22:00 EST.** Completed after the thrust validation result, Shawn's route decisions ("九成只在起降里过", "现在开") and the start of the with-pack training. Section 0 is the state you take over; sections 1 to 4 are the standing rules.
+
+## 0. State at handover (2026-11-20 22:00 EST)
+
+**How you take over.** Shawn switches this session's model to Opus 5.5. The watcher (session cron `3d81f024`, every 15 minutes; its prompt repeats the steps below) lives in this session and keeps firing; do not open a second session for the same job, it would leave two watchers.
+
+**What is running.** Stage B2, attempt 1 (contract: `status` running, approval "现在开"). Kaggle kernel `shawnxiang9527/microduck-b2a-fq2-gain`, two jobs on two T4s, pushed 21:33, cap 1.7 h each, so it ends by about 23:20. Arm A (`b2a-fq2-gain`) starts from fq2 iteration 1999, arm B (`b2b-uni5-pack`) from walk61; both train delta `universal5_pack`, 1000 iterations, saves every 125. Status: from `microduck-sim/microduck_rl`, `python3 cmu/finetune/flight/kaggle_flight.py status b2a-fq2-gain`. Nothing runs on the Mac mini or on Modal.
+
+**What was changed before the launch and is now frozen.** Arm A's recipe (contract `attempts[0].pre_launch`, `amended_after_approval`) and one tightened pass line: every walking cell must walk at 0.03 m/s or more, in the screening too (`pass.metric`, `pass.threshold`). Shawn has been told both; he has not objected and has not confirmed. If he objects, stop arm A's kernel only on his word and hand back.
+
+**Your steps, in order.**
+1. While the kernel is RUNNING: one line per watcher tick, nothing else.
+2. Kernel ERROR or CANCEL: read the kernel log, write what happened into the B2 `history`, tell Shawn. If Kaggle ended the session with no worker error (infrastructure), you may push the identical command from `attempts[0].command` once. A worker error (traceback, refused flag, failed load of the start policy) is a hand-back.
+3. Kernel COMPLETE: from this folder run `python3 train/b2_score.py fetch`, then `python3 train/b2_score.py chain` (it pushes the files and starts `train/b2_score.sh chain` detached on the Mac mini under `train/mini_lock.sh`; never start the `.sh` by hand; one-line status with `python3 train/b2_score.py status`), and after the status reads DONE `python3 train/b2_score.py pull`. Expected 10 to 25 minutes. Results: `train/out/b2_score/screen.json` and `summary.json`. The script asserts the contract's cells, seeds, thresholds and commands at start; if it exits 2, do not edit the assertion, hand back.
+4. Record: `attempts[0].result` (chosen save per arm, window falls in the 12 cells, speed in the six walking cells, jumps in the nominal cells, each line met or missed), `verdict` exactly as `summary.json` gives it, `evidence`, and a line-by-line check against `attempts[0].prediction`. Set the stage `passed` only if arm A's verdict is PASS. Update `train/OVERVIEW.html` (the B2 card and the "现在在跑什么" entry), append to `train/RUNLOG.md`, run the contract checker, commit locally only the files you changed, delete the cron with `CronDelete`.
+5. Report to Shawn in Chinese with the numbers against the lines, then hand back. Every outcome of this stage ends in a hand-back: a pass leads to the thrust training sheet (B3), which has no attempt draft and no approval yet; a fail, or a pass on falls with a missed speed or jump line, or arm B passing alone, is a route decision.
+
+**Not yours tonight.** The thrust yardstick B0U (its cells must be re-run on the CAD fan geometry; it is `proposed` and cannot launch while B2 runs), the B3 sheet, the full take-off and landing yardstick, the leftover `sim_bisect_*` folders on the mirror (deletion needs Shawn's word), the uncommitted edits in `microduck_rl` (leave them; the team repository is not pushed).
 
 This file tells a session that runs approved training stages what is fixed, what it may decide, how to run one stage, and when to stop and hand the work back to a Fable session. It holds no numbers of its own: goals, stages, pass and kill lines, budgets and results live in `TRAIN-CONTRACT.json` in this folder, and the status Shawn reads is `train/OVERVIEW.html`.
 
@@ -13,9 +30,10 @@ Read line B of the contract (`goal_zh`, `owner_words`) before anything else. In 
 - **Two policy sets.** "走路的就不带涵道电机输入和输出 沿用walk61 背包形态自成一套 后面再考虑要不要融合". Without the pack the robot runs the deployed walk61 and stand61 unchanged. Every stage you run is about the pack set.
 - **Order.** "先不开 我们要先做一个能用背包走路和起飞的模型起来". The world-model line (line A, stage A0) stays on hold until he says otherwise.
 - **Load is told to the model.** "背包自重我们知道 四个涵道电机的出力我们也知道 就能算出一些东西 作为输入给到机器人". Fan output is an input of the policy. The policy's outputs stay the 14 joints; the fans belong to the flight controller.
-- **Thrust acceptance.** "站着不摔是肯定要的 而且也不能乱动和挣扎 走路可以不考". Standing holds at every thrust level without flailing; walking is tested up to half thrust.
+- **Thrust acceptance.** "站着不摔是肯定要的 而且也不能乱动和挣扎 走路可以不考". Standing holds without flailing; walking is tested up to half thrust. On the highest level he decided on 2026-11-20: "九成只在起降里过". Standing is tested with the fans carrying 0, a quarter, a half and three quarters of the weight; nine tenths is only passed through inside take-off and landing.
+- **Retreat on record, his words, for the thrust stage only.** "如果实在站不住 可能可以的降级是说 只要穿着背包 背包就一直穿着提供升力". It applies only after the thrust training has failed twice and a route review says so; it is not yours to invoke.
 
-Two facts measured on 2026-11-20 that every stage builds on: a with-pack policy must be trained with the servo gain varied (fq2 1999: 0 falls at the nominal gain, 53 to 58 of 60 at the doubled gain), and the doubled-gain filter only rejects (a pass on it is the ticket to a robot test, never proof).
+Two facts measured on 2026-11-20 that every stage builds on: a with-pack policy must be trained with the servo gain varied (fq2 1999: 0 falls at the nominal gain, 53 to 58 of 60 at the doubled gain), and the doubled-gain filter only rejects (a pass on it is the ticket to a robot test, never proof). A third, from the thrust validation: a rigid body with the pack stands at thrust 0 to 0.75 and tips forward at 0.9; that batch ran on a fallback fan geometry and its standing cells are re-run before the thrust yardstick is closed.
 
 ## 2. What you decide and what you do not
 
