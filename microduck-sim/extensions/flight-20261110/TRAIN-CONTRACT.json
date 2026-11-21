@@ -1491,7 +1491,7 @@
     {
      "id": "B2F",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "killed",
      "sheet_zh": {
       "title": "B2F 调仿真舵机的摩擦，直到复现 10 月 15 日的真机小修正测试",
       "does": "不训练，不碰真机。在仿真里用 10 月 15 日那版配重的模型重放当晚的测试（鸭子站着，给单个关节一个 2 到 3 度的小修正），调舵机摩擦直到读数落进真机的范围：带体重时推不动，抬起来能动，力度调高能动。先试“把现有摩擦模型各项放大或缩小”，不行再加一项“关节上压的重量越大越涩”的摩擦。每次重放只要几秒，可以反复看、反复调。",
@@ -1580,12 +1580,31 @@
        ]
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-21 11:10",
+       "after_attempt": 1,
+       "by": "Fable planning session a3f5dc55",
+       "finding": "Attempt 1 searched 790 members of the three declared families (2525 replays, 82.8 min) and none meets every band of the 2026-10-15 probe. The closest set is 59 load-dependent (F1m) members that meet the core bands; every one of them topples in the loaded P 800 sequence (tilt gain 90 to 91 deg) and lets the P 800 left ankle follow 0.52 to 0.87 against a band of 0.50. Two faults of the measure were found on the way: the lifted replay is weightless (b2i_score.replay resets the trunk's free joint after every physics step, so the legs carry 0.000 N), which favours load-dependent friction on the lifted bands, and b2f_fit.choose ranked a member first whose probe replays never ran. The second attempt is not spent, for three reasons that the first attempt did not change: the data fitted are ranges in a note from a build five weeks old whose logs are gone (B2I's review said so), a repaired lifted replay would be judged against those same ranges, and the stage's own kill consequence, a designed probe on the current robot with logs kept, is already sub-task 2 of SESSION-TASKS.md and has a robot session today to take its first readings from.",
+       "decision": "kill",
+       "decision_detail": "Closed after 1 of 2 attempts, by the planning session's judgment; the stage's kill text (2 attempts) was not reached, and this review says so instead of claiming it. No frozen setting exists (no chosen.json), B2H does not run, gain400 stays the stand-in for falls and decides nothing about calm. The friction question moves to sub-task 2: a probe sheet on the current robot carrying the pack, Shawn's to approve. For that sheet: fit against kept logs, give the lifted replay a real hold (legs hanging under gravity), start from the 59 F1m members in train/out/b2f_fit/replays.jsonl, and fix the ranking in b2f_fit.choose before reuse. Shawn was told at 10:30 the same day that the fit runs to its own clock with no second attempt and no B2H today. Closing B2F also frees line B's one active stage for B2R, the robot trial he agreed to.",
+       "not_claimed": "That servo friction cannot explain the probe, or that load-dependent friction is the mechanism: the lifted bands were judged on weightless legs.",
+       "budget_used": "1 of 2 attempts, 82.8 of 180 wall minutes, 0 USD",
+       "evidence": [
+        "train/out/b2f_fit/best.json",
+        "train/out/b2f_fit/validity.json",
+        "train/out/b2f_fit/first_look.json",
+        "train/out/b2f_fit/replays.jsonl",
+        "commit 4ae44d2e"
+       ]
+      }
+     ],
      "history": [
       "2026-11-21 09:18 (Fable): written from B2I's route review. Fresh-context review before the attempt opens.",
       "2026-11-21 09:25 (Fable): amended before any attempt after the fresh-context review (8 findings, all accepted): the added friction is applied inside BAM's per-substep update, has a sticking part, comes in a force and a moment variant; scales named term by term; a first look before the grids; the stage closes at the freeze.",
       "2026-11-21 09:36 (Opus): attempt 1 opened from attempt_1_draft; scripts train/b2f_friction.py, train/b2f_fit.py, train/b2f_fit.sh written (replay = b2i_score.replay unchanged).",
-      "2026-11-21 11:01 (Opus): attempt 1 fail: no member meets every band; F1m meets the core bands 59 times and each misses the P 800 checks (topples, left ankle 0.52 to 0.87). Lifted replay found weightless. 1 of 2 attempts used; hand-back (HANDOVER 4: verdict fail; measure in doubt for the lifted variant). Second attempt and B2H are not opened."
+      "2026-11-21 11:01 (Opus): attempt 1 fail: no member meets every band; F1m meets the core bands 59 times and each misses the P 800 checks (topples, left ankle 0.52 to 0.87). Lifted replay found weightless. 1 of 2 attempts used; hand-back (HANDOVER 4: verdict fail; measure in doubt for the lifted variant). Second attempt and B2H are not opened.",
+      "2026-11-21 11:10 (Fable planning session): route review after attempt 1, decision kill; the question moves to sub-task 2's probe on the current robot; line B's active stage is free for B2R"
      ],
      "as_reviewed_0918": {
       "families": "F0: BAM's own terms, base friction (friction_base, friction_stribeck) times sb, load friction (the load_friction_* terms) times sl; sb from 0.1 to 3, sl from 1 to 16; --stiction-hard off or 10. F1: F0 plus a friction torque on each leg joint equal to c times the magnitude of the force its child body passes to its parent (the weight carried through the joint), updated every control step; c from 0 up to the value that gives the standing ankle 0.10 N m. The script prints, for the standing and the lifted robot, each leg joint's motor torque, carried force and friction torque, so the families can be read.",
@@ -1667,7 +1686,7 @@
     {
      "id": "B2R",
      "kind": "transfer",
-     "status": "proposed",
+     "status": "running",
      "sheet_zh": {
       "title": "带包上机试验：昨晚的存档，全重，风扇不通电",
       "does": "新模型上机器人之前，先过仓库里上机脚本的检查：脚本在带包的仿真模型上，把新模型和现在部署的模型各跑一遍，新模型每一项都不比部署的差才放行。放行后由同一个脚本放文件、核对校验值；做完由它换回原模型。把昨晚训出的带包存档临时装到机器人上，背包全重（两块电池放进去、电池插头不接、风扇不通电），试站和走。同一场先用现在部署的模型做对照：不带包走 3 次，带包站和走 3 次。每一次做完我一分钟内告诉你：摔没摔、最大倾斜、动作突跳、舵机电压。做完换回原来的模型并核对。",
@@ -1780,13 +1799,33 @@
       "wall_hours": 1,
       "max_attempts": 2
      },
-     "approval": null,
-     "attempts": [],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-21",
+      "words": "嗯，可以把它拼起来，然后装到真机上看看，这个没问题。",
+      "source": "session 飞行扩展推进计划 (a3f5dc55), his first message of 2026-11-21, on building the pack and trying the save on the robot. He was then shown the sheet and objected to one item, the hand copy (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"); the amendment of the same day removed it as he asked. Read by the designer as approval of the trial with the script's gate as the only route to the robot; he was not asked a second time. Every robot run is started by Shawn himself from the remote."
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "hypothesis": "b2d_250 in the walk61 and stand61 slots is at least as good as the deployed set on the current robot carrying the full pack in deploy_policy.py's simulation gate, and then stands and walks on the robot with the pack.",
+       "prediction": "Gate (written before its first run; the deployed set carrying the pack has never been run through sim_suite): about 0.3 that b2d_250 matches or beats it on all real cases; the likeliest miss is action jumps (b2d_250 read 18.5 to 28.5 per 10 s walking with the pack in B2's scorer, and the suite allows the reference plus 2). Robot, if loaded: stands 3 of 3 about 0.6; at most 1 fall in 5 walks about 0.4; walking jumps at or under 27 per 10 s about 0.15.",
+       "command": "step 0 on the Mac mini: nohup zsh train/b2r_gate.sh (deploy_policy.py check train/ckpt/b2d_250/walk61.onnx --name b2d-250-pack --payload-manifest train/manifests/flightpack-nominal.json --slots walk61,stand61 under train/mini_lock.sh; heartbeat train/logs/b2r_gate_heartbeat.txt). Robot steps only if the gate passes: deploy_policy.py deploy with the same options and --restart, then rollback --restart.",
+       "launch_match": [
+        "b2r_gate\\.sh\\b",
+        "deploy_policy\\.py\\b"
+       ],
+       "started": "2026-11-21T11:02:59-05:00",
+       "verdict": "running",
+       "run_by": "Fable planning session a3f5dc55"
+      }
+     ],
      "route_reviews": [],
      "history": [
       "2026-11-21 written by the designer after B2's missed line was found to have no robot anchor; proposed, nothing on the robot before Shawn's approval",
       "2026-11-21 amended after the fresh-context review before being shown to Shawn (ten findings, see pre_launch_review); still proposed",
-      "2026-11-21 amended on Shawn's words (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"): deploy_policy.py gained --payload-manifest and --slots, the hand copy is removed, the save is loaded only if the script's gate passes on the current robot carrying the pack; still proposed"
+      "2026-11-21 amended on Shawn's words (\"检查这个东西，我们不是应该有个机制，让这两套东西都可以放行吗？什么叫需要手工批？手工批绝对不认\"): deploy_policy.py gained --payload-manifest and --slots, the hand copy is removed, the save is loaded only if the script's gate passes on the current robot carrying the pack; still proposed",
+      "2026-11-21 approval recorded from Shawn's words of the same day; attempt 1 opened for step 0, the gate on the Mac mini"
      ],
      "as_first_written_1021": {
       "sheet_zh": {
