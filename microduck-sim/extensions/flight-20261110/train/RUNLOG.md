@@ -2811,7 +2811,23 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
   fell everywhere, so the gate shows "does not fall", nothing about calm. Commit fa563c81.
 - Not done: no robot run. Waiting on Shawn building the pack; then one robot session (sheet train/SHEET-B2R.html).
 
-## 2026-11-21 18:00 pack redesigned (FlightPack-D2), robot trial waits; pack mass corrected (Fable planning session)
+## 2026-11-21 17:45 D2 pack: payload gate rerun PASSED (Fable planning session, Opus helper)
+- Repairs: `sim/manifest.py` got M3 masses (nominal geometry: 12 mm screw 1.0 g, 8 mm screw 0.85 g, 6 mm standoff
+  1.2 g, 8 mm spacer 1.5 g; not weighed) and an optional `--out-dir`; the CAD session made `cad/slices/grams.json`
+  final from the D2 slices (17:38, f073bd07: inner halves 34.5 g, no outer halves; its budget 921.9 g).
+- `train/make_d2_manifest.py` wrote `train/manifests/flightpack-d2-nominal.json` (sha256 d34219d7da89, pack 957.4 g,
+  COM 2.0 mm behind the old manifest's; outputs in `sim/out/d2-20261121/`, older files unchanged by hash). The 35.5 g
+  over the budget is wiring, connectors, straps and screws (121.8 against 85.2 g); the M3 stack hardware may be
+  counted twice (about 12 g). The 939.2 g estimate in the entry below is superseded.
+- `train/b2r_gate.sh` takes manifest and run name as optional arguments. 17:42:57 to 17:44:15 on the Mac mini, code
+  hash 1e03df32489a: b2d_250 stood in all 5 real cases (tilt 8.3 to 13.9 deg; 1.058, 0.895, 0.091, 1.128, 0.547 m; 6 to
+  52 jumps in 17 s); the deployed set fell in all 5 at 0.82 to 1.76 s. Stress: 6.3 V fell right at 8.38 s, dropped reads
+  plus slow IMU seed 1 fell right at 5.66 s, bare-floor friction fell forward at 8.44 s; the other two stood.
+- Noted: at command 0.2 the save moved 0.091 m in 10 s with the D2 manifest (0.45 m with the old one).
+- Clock times in the entry below and in the contract were corrected: Shawn's message was 17:32, the correction about
+  17:40 (they had been written as 17:35 and 18:00).
+
+## 2026-11-21 about 17:40 pack redesigned (FlightPack-D2), robot trial waits; pack mass corrected (Fable planning session)
 - 17:30 the CAD session released FlightPack-D2 (outer nacelle halves and clamp screws deleted); it must be reprinted
   (H2S: Black 2 h 31 min, Orange 3 h 44 min) and built. Shawn 17:35: "背包都要重新打印了，今天根本不可能上机，明天都不一定。"
   B2R's robot steps wait for it. Sub-task 3 (training sheet) no longer waits for the trial (SESSION-TASKS.md).

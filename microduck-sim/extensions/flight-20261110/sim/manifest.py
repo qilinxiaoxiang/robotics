@@ -29,6 +29,15 @@ import flight_params as FP  # noqa: E402  (read only; imports cad-practice/print
 PLA = 1.24          # g/cm3, flight_params.PLA_DENSITY
 PRINT_FRACTION = 0.851   # effective print fraction the project uses for every printed part (battery-20261104 provenance)
 STEEL_SCREW_G = {"M2 x 12": 0.37, "M2 x 10": 0.316, "M2 x 8": 0.26, "M2 x 6": 0.21, "M2 x 4": 0.15}   # 0.316 g: the model's M2 x 10 estimate; x 12 by the 0.027 g/mm step
+# M3 hardware of the FC/ESC stack (cad/build/screws.json, keyed by spec.split(" (")[0]): masses computed from nominal
+# geometry (steel 7.85 g/cm3, brass 8.5 g/cm3), not weighed
+STEEL_SCREW_G.update({
+    "M3 x 12": 1.0,
+    "M3 x 8 metal screw into the spacer's female end": 0.85,
+    "M3 x 6 male-female metal standoff": 1.2,   # brass estimate
+    "M3 x 8 male-female metal spacer": 1.5,     # brass estimate
+})
+BRASS_SPECS = ("M3 x 6 male-female metal standoff", "M3 x 8 male-female metal spacer")
 BACKPACK_SHIFT_MM = [0.0]   # set by pack_parts from flight_params.WING
 POST_SCREW_BASE = "M2 x 6"  # the backpack post screws in battery-20261104 (already in the duck's mass)
 NYLON_STANDOFF_G = 0.30
@@ -131,7 +140,7 @@ def pack_parts():
                               size_mm=[4, 4, 10]))
             continue
         g = NYLON_STANDOFF_G if "nylon" in sc["spec"] else STEEL_SCREW_G[spec]
-        parts.append(part(f"screw-{sc['id']}", g, sc["seat"], f"cad/build/screws.json {sc['spec']}; steel estimate", size_mm=[4, 4, 10]))
+        parts.append(part(f"screw-{sc['id']}", g, sc["seat"], f"cad/build/screws.json {sc['spec']}; {'brass' if spec in BRASS_SPECS else 'steel'} estimate", size_mm=[4, 4, 10]))
     # the battery backpack moves back by the wing-plate centre thickness (cad/flight_params.WING x_front - x_centre_back)
     shift = FP.WING["x_front"] - FP.WING["x_centre_back"]
     base = json.loads(BASE_MANIFEST.read_text())["parts"]
@@ -187,6 +196,10 @@ def robot_totals(parts):
 
 
 def main():
+    global OUT
+    # optional: --out-dir DIR writes every output there instead of sim/out (default unchanged)
+    if "--out-dir" in sys.argv:
+        OUT = Path(sys.argv[sys.argv.index("--out-dir") + 1]).resolve()
     OUT.mkdir(parents=True, exist_ok=True)
     parts, proc = pack_parts()
     pack = [p for p in parts if p["group"] == "pack"]
