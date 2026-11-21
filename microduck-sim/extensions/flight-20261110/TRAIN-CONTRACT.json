@@ -702,7 +702,7 @@
         "b2_score\\.(sh|py)\\b",
         "flight_audit\\.py\\b.*universal5_pack_s04"
        ],
-       "started": "2026-11-21T00:23:24-05:00",
+       "started": "2026-11-21T02:25:23-05:00",
        "verdict": "running",
        "one_change": "AMENDED before launch after the audits: delta universal5_pack_s04f = universal5_pack with (1) the linear speed target at 0.4 of the command (as approved) and (2) a price of 70 reward units on a fall (added: the audit showed that without it a policy that falls twice as often earns more). Two changes against attempt 1's arm A; which of them does the work is not separable from this run. Guard flag --low-speed-floor 0.012 as recorded.",
        "arms": {
@@ -902,6 +902,12 @@
          "whole_pass_line": "about 20 %"
         },
         "what_a_miss_would_mean": "Stand pull (speed under the floor, falls low): the fall price is too strong against the walk pay in an environment where the start policy falls 7.6 times per env-minute; the environment's harshness is the route question. Fast and falling again: the progress cap at 0.4 did not remove the speed pull. Either way this is the second failed attempt and the stage stops for a route review."
+       },
+       "started_as_first_opened": "2026-11-21T00:23:24-05:00",
+       "push": {
+        "when": "2026-11-21 02:25",
+        "kernel": "shawnxiang9527/microduck-b2c-s04-seed1",
+        "note": "kernel version 1, two T4s, seeds 1 and 2, source dataset afe8b04631440cc8"
        }
       }
      ],
@@ -924,7 +930,8 @@
       "2026-11-21 01:56 (Fable): Shawn returned the audit question as a technical one (\"这是能通过理性决策来判断的东西吗？...你为什么要问我？\"). Decision: the tracking condition is restated to its purpose (tracking + progress for cases that do not walk), not waived; recipe is universal5_pack_s04f (speed target 0.4 + fall price 70). Rerun, review, then push.",
       "2026-11-21 02:02 (Fable): fresh-context review of the restated audit rules and the fall price: GO WITH CHANGES. Taken: b2b_875 added as a degenerate reference before the push; margin form kept with its reason written; new prediction for the two-change recipe.",
       "2026-11-21 02:17 (Fable): s04f audit under the restated rules: four cases PASS; references FAIL on b2b_875 only, which earns 5.6 per second less than fq2 and falls more (12.3 against 7.6 per env-minute) but sat above the 0.03 m/s floor. Boundary of the walk-pay reading set to the intended walker's speed, reason recorded; rerun.",
-      "2026-11-21 02:24 (Fable): reference audit rerun PASS, gate recorded for universal5_pack_s04f."
+      "2026-11-21 02:24 (Fable): reference audit rerun PASS, gate recorded for universal5_pack_s04f.",
+      "2026-11-21 02:25 (Fable): attempt 2 pushed to Kaggle (shawnxiang9527/microduck-b2c-s04-seed1), two seeds, cap 1.7 h each."
      ],
      "arms": {
       "A_main": "delta universal5_pack (arm B's environment and reward), start fq2 iteration 1999, 1000 iterations, saves every 125, same seed, learning rate and track grace as arm B",
