@@ -63,7 +63,7 @@ the command ended. Policy input for a 0.5 rad/s command is about 1.0 to 1.15.
   `drive_once.py`: 90 deg, tilt 9 to 11 deg during the turn. The command ended at about 19:35:57; at 19:35:59 summed current reached
   2410 mA, from 19:35:59.2 the policy's largest action grew 1.24 to 2.91 rad and the side tilt 5 to 26 deg, and at 19:36:00 the robot rolled onto its side (the fourth occurrence of FAULTS.json yaw-oscillation-after-yaw-disturbance: an oscillation that grows after a turn stops; brain: "STOP -> stand: policy action over 3.0 rad in 3 of the last 10
   ticks"). The frame before this turn shows the power bank about 30 cm ahead and its lead running past the right foot; I sent the
-  turn anyway. Whether the foot caught the lead is not established. The installed file was removed and the brain restarted in
+  turn anyway. Shawn, who was watching, says it stepped on the charging lead behind it and tripped ("它是踩到后面的充电线摔倒的"); the log does not show the contact. The installed file was removed and the brain restarted in
   monitor mode (app1121-1938).
 
 **What the numbers say.** Without the backward speed the right turn reached 48 to 59 deg and was carried back 18 to 48 deg after the

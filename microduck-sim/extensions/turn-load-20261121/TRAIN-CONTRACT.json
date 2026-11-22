@@ -52,6 +52,16 @@
      "date": "2026-11-21",
      "quote": "往前走，把线绷直，和你转向有屁关系啊？我把线稍微往前调一调不就完了吗？但问题是，你不仅不转，而且还在往前走啊，这跟线有屁关系啊？",
      "source": "same session, about 19:31, watching the robot's turn trials on the hard floor: the two faults are the robot's own (it does not turn, and it walks forward while turning); the lead is not the topic"
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "现在问题就是一个充电背包左下出来一根线，这根线不仅会影响右转左转，还会有可能会缠上 ... 停下摇晃越大往往是因为被线绊倒了，或者因为充电口的线缠绕了，所以它有应力 ... 你module里面能不能尝试做一个充电宝呢？那充电宝我们用什么充电宝？你资料也是有的。用什么充电线？USB的充电线。它的摩擦力多少？它怎么缠绕？这个能做吗？或者仿真做到这个程度，你总能复现一些东西吧？",
+     "source": "same session, about 19:45, after the 19:36 fall: the lead leaves the lower left of the charger backpack, affects both turns, can wind up, and trips the robot; a question whether the sim can hold a power bank and a USB lead. A question, not an approval of a stage."
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "而且真的要做到这个程度吗？无非就是右转的时候用力一点，我们要的就是这么简单的东西 ... 你别管它什么原因，我就是要右转的时候用力 ... 无非就是髋关节多转一点，奖励函数就奖励它右转的时候；发现转不动，就给髋关节加一点 ... 我们能不能设置一些奖励函数，就奖励它在转不动的时候更加右转：转得多就加分，转得少就扣分。你别管是左脚踏不动，还是因为线的问题，还是我们现在仿真不准确。",
+     "source": "same session, a few minutes later: he does not want the lead modelled first; the ask is a reward that pays for turning more and charges for turning less when the turn falls short, whatever resists it. A proposal, not yet an approval of a training stage."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -324,6 +334,14 @@
        "mature_routes_reopened": "Sustained-wrench randomisation from iteration 0 (used here and on 2026-10-30): two seeds per arm cannot rank arms when seeds differ by 30 deg; not repeated as is. Already trained policy t3bt_a: still the sim's best under both stand-in loads and never turn-tested on the robot (robot-runs-20261030-t1/t3bt/README.md: one stand and one 3 s walk, no fall); its robot test is the cheapest next evidence. Not yet tried, from the 17:10 literature digest (sources not reopened by the main session): a load curriculum that ramps the disturbance over training in place of a fixed range, and identifying the hip-yaw joint (friction, strength) from robot turn logs so the sim holds the cause and not a stand-in.",
        "decision": "change_route",
        "plan": "No further run on this recipe. (1) Robot judges the two saves the sim does not reject, t3bt_a and t3btwist-b, beside walk61 on the same day, when Shawn powers the duck on (his words 17:40: '能，到时开机'). (2) From robot logs of the stalled right turn, separate three causes: the policy stops asking for more hip yaw, the hip-yaw servos do not follow, or the legs follow and the feet slip. The next training stage is written only after (1) and (2), and goes to Shawn as a stage sheet."
+      },
+      {
+       "date": "2026-11-21",
+       "after_attempt": 2,
+       "finding": "Reward read term by term after Shawn's question (about 19:50: '奖励函数就奖励它右转的时候；发现转不动，就给髋关节加一点 ... 转得多就加分，转得少就扣分'). All four runs kept walk61's reward: no turn pay was changed. (1) track_angular_velocity is exp(-err^2/0.5), weight 2.0: at a 0.5 rad/s command a turn at half speed keeps 0.88 of the term and standing still keeps 0.61; with the other terms a half-speed turn loses about 0.05 to 0.15 of 7.0 reward per second. In the audit the standing policy collected more of this term than walk61 (1.20 against 0.97 per second). (2) The behaviour-cloning anchor (beta 2.0) covers every state with vx == 0, so every turn in place was pulled toward walk61's own turning. (3) The progress files log the linear speed error only; no number watched the turn during training (the 0.236 to 0.245 'tracking error' quoted earlier is the linear one). So the load was added and nothing paid for beating it.",
+       "mature_routes_reopened": "Sustained-wrench randomisation stays the load; what was missing is the standard companion: a tracking term whose pay falls in proportion to the shortfall, and no imitation pull on the behaviour that is meant to change.",
+       "decision": "change_route",
+       "plan": "Stage C2: same load as the t3btwist arm, plus turn pay on turn-in-place envs and the anchor released there; tonight's t3btwist-a/b are the control arm."
       }
      ],
      "result": {
@@ -336,6 +354,89 @@
       "min_effect": "",
       "robot_agreement": ""
      }
+    },
+    {
+     "id": "C2",
+     "kind": "change",
+     "status": "proposed",
+     "question": "With the turn in place paid in proportion to the turn actually delivered, and the pull toward walk61's own turning released on those states, does the fine-tune learn to push through the twist load that stalls walk61 (fitted load: 0.014 N m/rad plus 0.004 N m), on both training seeds, without losing the free turn, the walk or the stand?",
+     "changes_vs_previous": [
+      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv."
+     ],
+     "depends_on": [
+      "Y1",
+      "B0"
+     ],
+     "reproduces": {
+      "what": "",
+      "reference_number": "",
+      "evidence": ""
+     },
+     "pass": {
+      "metric": "The LAST save of each of the two training seeds, in brain_sim_check.py through yardstick/turn_accept.py on the Mac mini (mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4), beside walk61 and tonight's t3btwist-a/b as the control arm.",
+      "threshold": "Both seeds: (a) fitted load, right AND left turn: median at least 100 deg in 6 s (walk61 46.8 and 68.9; tonight's best saves 77 to 78 right); (b) no fall in any turn or walk case; (c) no load: at least 150 deg each way; (d) walking 12 s at 0.25 m/s no shorter than walk61, with and without the load; (e) reported with every turn, deciding as reject: travel during the 6 s turn at most 0.05 m (Shawn 19:10: '转身的时候位置不应该动'; the sim does not show the robot's 0.21 m forward walk, so (e) can reject but cannot prove the robot holds position).",
+      "measured_by": "yardstick/turn_accept.py on the Mac mini; rows carry yaw_walk_deg, fell_at, dist_x, path_m",
+      "anchors": [
+       {
+        "number": "100 deg in 6 s",
+        "measure": "in-place turn at vtheta +-0.5: heading change over the 6 s commanded window",
+        "robot_good": {
+         "policy": "walk61 on the charger pack, lead slack, 2026-11-21 19:08",
+         "value": "right 103 to 122 deg, left 140 to 167 deg",
+         "source": "yardstick/robot-1121-evening.md"
+        },
+        "robot_bad": {
+         "policy": "walk61 on the charger pack with the lead resisting, 2026-11-21 evening trials A and D",
+         "value": "right 32 to 55 deg",
+         "source": "yardstick/robot-1121-evening.md"
+        },
+        "yardstick_stage": "Y1"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "150 deg",
+        "reason": "No-load line from walk61's own sim value (164 and 167 deg) less 15 deg, as in C1."
+       },
+       {
+        "number": "0.05 m",
+        "reason": "Shawn's requirement as a reject line; the sim has no robot-matched value for travel during a turn (robot 0.21 m, sim walk61 near 0)."
+       },
+       {
+        "number": "4.0",
+        "reason": "Design constant: weight of turn_delivery, twice the existing yaw term, so a half-speed turn loses about 2.2 of 7 reward per second."
+       }
+      ]
+     },
+     "kill": {
+      "condition": "Before the run: the reward audit of the new delta fails finetune.py's lines (standing collects more than 0.83 of walking's reward, or walk61 falls more than 0.5 times per env-minute), or on turn-in-place envs standing does not earn at least 3.0 per second less than walk61's free turn. After the run: fitted-load right turn under 80 deg on both seeds (no better than tonight's best 77 to 78), or either seed is rejected on (b) to (d).",
+      "then": "No third recipe on reward alone. The finding would be that pay is not what limits the turn in this sim; the next question is then physical (foot grip against the load: one foot reacts about 0.04 N m, the fitted load reaches 0.033 N m at 120 deg) and goes back to Shawn."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 4,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "",
+      "date": "",
+      "words": "",
+      "source": ""
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars)."
     },
     {
      "id": "T1",

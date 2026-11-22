@@ -361,7 +361,7 @@
         },
         {
           "when": "2026-11-21 19:35:58 to 19:36:00 EST (brain app1121-1937)",
-          "what": "charger pack, hard floor, walk61. A 6 s right turn in place (vtheta -0.5, 90 deg, tilt 9 to 11 deg) ended at 19:35:57.9 and the turn input reached zero at 19:35:58.6. From 19:35:59.2 the policy's largest action grew 1.24, 0.97, 1.23, 1.71, 2.91 rad, side tilt 5, 11, 14, 20, 26 deg, summed current to 2.3 A; guard to stand at 19:36:00.6 ('policy action over 3.0 rad in 3 of the last 10 ticks'), the robot rolled onto its side. During the turn the policy was given a backward speed of -0.2 (~/duck-spin-boost.json, installed minutes before and removed after the fall), which ended with the turn. The frame before the turn shows the power bank 30 cm ahead and its lead running past the right foot; contact with the lead is not established.",
+          "what": "charger pack, hard floor, walk61. A 6 s right turn in place (vtheta -0.5, 90 deg, tilt 9 to 11 deg) ended at 19:35:57.9 and the turn input reached zero at 19:35:58.6. From 19:35:59.2 the policy's largest action grew 1.24, 0.97, 1.23, 1.71, 2.91 rad, side tilt 5, 11, 14, 20, 26 deg, summed current to 2.3 A; guard to stand at 19:36:00.6 ('policy action over 3.0 rad in 3 of the last 10 ticks'), the robot rolled onto its side. During the turn the policy was given a backward speed of -0.2 (~/duck-spin-boost.json, installed minutes before and removed after the fall), which ended with the turn. The frame before the turn shows the power bank 30 cm ahead and its lead running past the right foot; Shawn, who was watching, says the robot stepped on the charging lead behind it and tripped (\"它是踩到后面的充电线摔倒的\"); the log alone does not show the contact, and the log of the seconds before the fall cannot separate a trip from a growing oscillation.",
           "running": "walk_wired.py only besides camera and blackbox (namecall stopped at 19:34); extensions/turn-load-20261121/yardstick/robot-1121-evening.md trial I"
         }
       ],
@@ -385,6 +385,13 @@
           "id": "H4-no-target-low-pass",
           "claim": "Pollen's robotd low-pass filters the policy targets (legs alpha 0.7, head 0.5) and scales walking actions by 0.9 and by 7.4 V / battery; robotd.toml says the alpha policies (walk61, stand61) were trained with that filter. walk_wired sends targets unfiltered and unscaled (a uniform 0.5 goal EMA trial on 2026-10-16 was inconclusive and removed). Run 2's growing head-yaw action is what an unfiltered head target with too much loop gain looks like. Predicts: sim replay with the robotd filter damps the growth where the unfiltered replay does not; on the robot the head-yaw step (T3) settles with the filter.",
           "status": "rejected 2026-11-11 (Shawn: \"加滤波肯定不是一个好的方式 我们之前试过很多次\"): no evidence separates it from H1. Against it: the 2026-10-16 robot trial (goal EMA 0.5) left the action jumps unchanged and fell once at the stop in three walks (walk_wired.py:1249); the 2026-10-29 sim check of robotd's 0.7/0.5 low-pass on the rise still fell 2 of 4; the public microduck_rl trains walk61's family unfiltered (low-pass reverted 2026-07-07); a low-pass adds phase lag, which feeds a growing oscillation rather than damping it. Not to be tried again without a new discriminating result."
+        },
+        {
+          "id": "H5-lead-trip-or-twist",
+          "claim": "On the charger pack the wobble after a turn stops is started by the power lead: a foot steps on or catches the lead, or the lead, wound by the turn, pushes back on the pack through its plug at the lower left of the charger backpack.",
+          "for": "Shawn's eyewitness of the 2026-11-21 19:36 fall (tripped on the lead behind the robot) and his statement the same evening: \"停下摇晃越大往往是因为被线绊倒了，或者因为充电口的线缠绕了，所以它有应力\". Tonight's turns on the lead also swung back 18 to 48 deg in the 2.5 s after the command ended (extensions/turn-load-20261121/yardstick/robot-1121-evening.md).",
+          "against": "The 2026-11-11 occurrences were on the battery backpack with no lead (H1 covers those); so the lead cannot be the only cause of this fault, it is a second way into the same roll-over.",
+          "status": "supported for the 2026-11-21 occurrence by eyewitness; not tested on purpose"
         }
       ],
       "tests": [
