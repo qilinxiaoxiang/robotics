@@ -58,7 +58,7 @@ ZU = 48.0                                          # PCB underside (floor bosses
 BOSS = dict(r=3.3, top_z=47.0, r_top=3.0, hole_r=1.1, pocket_r=2.1, pocket_top=46.5)   # floor bosses under the board holes: M2 x 6 head pocket from below (1.2 mm boss wall); r 3.0 for the top 1 mm under the board's underside parts
 TAPE = dict(t=0.5, w=8.0, where='roof plate top, flat to flat: one strip along each side of the plate and one across its rear')   # 3M foam double-sided tape (guide text; not modelled)
 FEATURES_BUILT = ['B1-plan-walls', 'B2-flat-floor', 'B3-board-bosses', 'B4-roof-screw-pockets', 'B5-floor-cut', 'B6-csi-relief', 'B7-port-window',
-                  'B8-exhaust-slots', 'B9-card-notch', 'B10-pigtail-bulge', 'B11-lid-screw-holes', 'B12-front-top-lowered',
+                  'B8-exhaust-slots', 'B9-card-notch', 'B10-pigtail-bulge', 'B11-lid-screw-holes', 'B12-front-top-lowered', 'B13-usb-shelf',
                   'P1-roof-plate', 'P2-plate-screw-holes', 'L1-lid-plate-lip', 'L2-lid-screw-bosses', 'L3-grille']   # ids in features.json
 BOARD = dict(xr=-41.7, yl=32.5, z_under=ZU)      # (s, d, h) -> (xr + 30 - d, yl - s, z_under + h): header edge d 0 at the front, pin 1 (s 0) at +y
 HOLES = [(3.5, 3.5), (3.5, 26.5), (61.5, 3.5), (61.5, 26.5)]
@@ -89,6 +89,16 @@ LID = dict(x1=-19.6, z0=66.5, z1=68.1, lip=2.2)                 # cover only: no
 LID_SCREWS = dict(x=-31.0, z=64.2, boss=dict(x=(-33.5, -28.5), y_in=29.0, above_hs=1.0), pilot_r=0.8, clear_r=1.1)
 GRILLE = dict(xs=[-42.0, -38.0, -34.0, -30.0, -26.0], w=2.0, y=(5.0, 30.0))   # the last slot would leave 0.4 mm to the lid front edge
 PLUG = dict(len_x=17.8, len_y=21.8, h=8.0)         # D-023 CableCreation B0194WSKOM right-angle body; leg to +y so port ① stays free
+# B13 USB shelf (Shawn 2026-11-21 "按 A 做", concept-usb-support-20261121/): the floor runs on behind the rear wall; the camera's
+# side-bend USB-C adapter (B097FY9CB9, 7.15 x 14.6 x 26.25 listing) in port ② and its USB-A plug (30 x 16 x 8.5, photo estimate)
+# lie on 2 x 0.5 mm foam tape on it, one zip tie round the shelf's +y end holds them down. y +36 stays inside the flight wing
+# plate's arm root (37.9); x -61.5 keeps 1.5 mm to the M3 backpack's DC plug (x -63).
+# Shawn 2026-11-21 "延长板只应该照顾转接头，而不应该照顾那根USB线 ... 它们两个是不一样厚的": the shelf carries the adapter only;
+# it ends at the plug's -y face (y 12.1) and sits right under the adapter (top = adapter bottom 47.7 - 1.0 tape), so the
+# plug hangs from the adapter and the box top below keeps the room it has (it was flush with the floor underside, z 44.1).
+SHELF = dict(x0=-61.5, y=(-16.0, 12.1), t=1.9, r=2.0, top=46.7)
+USB_ADAPTER = ((-60.4, -14.2, 47.7), (-45.8, 12.1, 54.8))   # concept boxes (cut from the CAD and the listing drawing)
+USB_A_PLUG = ((-61.1, 12.1, 47.0), (-45.2, 42.0, 55.5))
 STEP = 0.5
 
 
@@ -222,6 +232,9 @@ def build():
     hx = hole_xy()
     for x, y in hx:                                                      # board-carrier bosses: floor to the PCB underside; the top 1 mm is r 3.0
         adds.append((cyl_z(x, y, 30.0, BOSS['top_z'], BOSS['r']) + cyl_z(x, y, 30.0, ZU, BOSS['r_top'])) ^ above_floor)   # (A7Z underside parts sit within 3.3 of the holes)
+    # B13: shelf behind the rear wall, right under the adapter (free corners rounded; runs into the rear wall to join)
+    shelf_plan = rr_poly(SHELF['x0'], X0 + T, SHELF['y'][0], SHELF['y'][1], SHELF['r'])   # ends at the rear wall's inner face: the floor inside stays 1.6
+    adds.append(prism(shelf_plan, SHELF['top'] - SHELF['t'], SHELF['top']))
     body = P.union([body] + adds)
     cuts = []
     for x, y in ROOF_SCREWS:
@@ -283,7 +296,8 @@ def build():
            'thermal_pad_6530b': P.box((cx - 8, cy - 8, soc_top), (cx + 8, cy + 8, soc_top + HS['pad'])),
            'dupont_housings': bbox(DUPONT['s'][0] - DUPONT['half'], DUPONT['s'][1] + DUPONT['half'], DUPONT['rows_d'][0] - DUPONT['half'], DUPONT['rows_d'][1] + DUPONT['half'], 1.6, 1.6 + DUPONT['h']),
            'antenna': P.box((X1 - T - ANT['t'], ANT['y'][0], ANT['z'][0]), (X1 - T, ANT['y'][1], ANT['z'][1])),
-           'usb_c_plug': None}
+           'usb_c_plug': None,
+           'usb_adapter': P.box(*USB_ADAPTER), 'usb_a_plug': P.box(*USB_A_PLUG)}
     otg = parts['usb_c_otg_dp'].bounds
     face_x = float(otg[0, 0])                                                   # socket face (rear)
     env['usb_c_plug'] = P.box((face_x - PLUG['len_x'], otg[0, 1] - 1.1, ZU + 0.85), (face_x, otg[0, 1] - 1.1 + PLUG['len_y'], ZU + 0.85 + PLUG['h']))
@@ -340,12 +354,29 @@ def build():
             robot[n] = ov(body + lid, P.mesh_to_m(trimesh.load(str(f), force='mesh')))
             robot[f'plate_{n}'] = ov(plate, P.mesh_to_m(trimesh.load(str(f), force='mesh')))
     BP = MS / 'guide/print/back-plate'
+    # The rear converter box (rear_frame, rear_lid) is an alternative to the battery backpack and comes off when the backpack goes on
+    # (chapter 12 step bv2-strip). The B13 shelf sits where the box's top was, so saddle V5 and the box do not fit together: the box is
+    # checked against the saddle without the shelf (everything behind the rear wall's outer face X0), and the conflict is reported.
+    body_no_shelf = body - P.box((-90.0, -60.0, 0.0), (X0, 60.0, 100.0))
     for n in ('rear_frame', 'rear_lid'):
-        robot[n] = ov(body + env['usb_c_plug'], P.mesh_to_m(trimesh.load(str(BP / f'{n}-world.stl'), force='mesh')))
+        rb = P.mesh_to_m(trimesh.load(str(BP / f'{n}-world.stl'), force='mesh'))
+        robot[n] = ov(body_no_shelf + env['usb_c_plug'], rb)
+        chk[f'shelf_vs_retired_{n}'] = ov(body, rb)
     for n in ('battery_backpack_frame', 'battery_backpack_cap'):
         f = BP / 'battery-backpack-20261015' / f'{n}-world.stl'
         if f.exists():
             robot[n] = ov(env['usb_c_plug'], P.mesh_to_m(trimesh.load(str(f), force='mesh')))
+    # B13 shelf: the M3 battery backpack (frame, cap, roof plugs) and the flight wing plate must stay clear of the shelf
+    BV2 = MS / 'guide/print/battery-v2-cad-20261120/build'
+    for n, f in (('m3_frame', BV2 / 'battery_v2_frame-world.stl'), ('m3_cap', BV2 / 'battery_v2_cap-world.stl'),
+                 ('m3_dc_plug', BV2 / 'parts/DC5_5_plug-world.stl'), ('m3_plug1', BV2 / 'parts/plug_1-world.stl'),
+                 ('m3_balance_plug', BV2 / 'parts/balance_plug-world.stl')):
+        if f.exists():
+            robot[n] = ov(body, P.mesh_to_m(trimesh.load(str(f), force='mesh')))
+    chk['shelf_top_z'] = SHELF['top']
+    chk['shelf_end_y_vs_usb_a_plug_minus_y_face_mm'] = round(USB_A_PLUG[0][1] - SHELF['y'][1], 2)
+    chk['shelf_top_to_usb_adapter_bottom_mm'] = round(USB_ADAPTER[0][2] - SHELF['top'], 2)
+    chk['shelf_bottom_above_backpack_top43_mm'] = round(SHELF['top'] - SHELF['t'] - 43.0, 2)
     chk['body_vs_robot_overlap_mm3'] = robot
     chk['plate_body'] = ov(plate, body)
     screws = [dict(id=f'SD-board-{i + 1:02d}', spec='M2 x 6 TAP, from below', center=[round(x, 2), round(y, 2), BOSS['pocket_top']], axis=[0, 0, 1], through=['saddle_body floor boss', 'A7Z board hole'], into='6530B threaded boss') for i, (x, y) in enumerate(hx)]

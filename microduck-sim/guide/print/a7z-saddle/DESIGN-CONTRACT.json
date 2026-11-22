@@ -21,7 +21,9 @@
       "现在micro duck的那个鞍座一直往下掉，我们是直接换几个新的泡沫胶，还是要设计新的方案？有其他方案可以把它固定在侧壳上吗？",
       "并且现在的塞道和侧壳也不是很贴合。下面那个圆弧过渡的地方，收尾也不干净，因为是3D打印的嘛 ... 最好能有个更好的设计。",
       "嗯，可以啊，我大体能看明白，可能可以好一点吧，你试一试呢。",
-      "反正之前是没有螺丝的 ... 因为我们本身也要打其他电池Package的东西，可以合并在同一个打印文件里面。现在还有最新的一个打印文件还没打呢。"
+      "反正之前是没有螺丝的 ... 因为我们本身也要打其他电池Package的东西，可以合并在同一个打印文件里面。现在还有最新的一个打印文件还没打呢。",
+      "我们是不是需要给Saddle设置一块延长板，去架住那个USB转接口，以及脑袋里出来的USB线？那个转接口的尺寸你应该都能计算出来。或者通过一个什么样的结构去保持那个USB cable的稳定。",
+      "按 A 做"
     ],
     "history": "2026-10-22 concept B (a7z-slice-20261022/render_concept_b.py) was approved with the header at the front and USB-C at the rear; build_saddle.py V1.29 turned the board round without a recorded reason and D-022 copied the CAD. The copper block + 30 mm fan in V1.29 were never bought; the 6530B was ordered 2026-10-22 04:01 and arrived 2026-10-25. 2026-10-25 bound form corrected by the agent (not an approval change): the three socket checks were x_max < -38, which depends on the 8 mm socket depth; the approved property is the socket face at the rear wall, so the check is x_min < -43. Requirement 3 reworded by the agent from 'own window each' to 'one window over the three sockets': the right-angle camera plug body is 21.8 wide and covers ② and HDMI. 2026-10-25 evening: the head wires came under the front wall foot through the floor cut (V1.29 leftover) and the card slot was a flush slot for a push-push socket; Shawn's two quotes above: head wires come over the front wall (its top lowered to z 63 over the strip), the card gets a tweezer notch (the socket is a friction socket). Requirement 2 reworded, requirement 7 added. 2026-10-25 night (V3): Shawn rejected the V2 tray (loose on posts, held only by the lid pressing the heatsink) and the side-lug alternative; V3 = the saddle floor carries the board (four M2 x 6 from below on the bench), the unit is taped to the shell roof with 3M 0.5 mm foam tape, the lid is a cover that touches nothing. Requirements 4 and 5 rewritten; the print material is PLA (an earlier PETG note was wrong). 2026-11-21 (V4): the V3 saddle kept falling off the roof and did not sit well on the shells; the taped face was its curved floor underside, printed on tree support, against 0.5 mm tape on the shoulder slopes, and the walls draped down the roof shoulders to 0.1 mm feathered feet. Shawn approved the roof plate + flat-bottom saddle concept (quotes above). Requirement 4 rewritten: the two roof screws still cannot be reached once the board is on (they sit under it), so they now hold a plate that goes on first; the saddle unit is taped flat to flat onto the plate. Merged with the unprinted BatteryV2-M3 Orange plate.",
     "date_v4": "2026-11-21"
@@ -133,6 +135,18 @@
           "gt": -40.0
         }
       }
+    },
+    {
+      "part": "saddle_body",
+      "says": "USB shelf behind the rear wall stays inside the flight wing plate's arm root (y < 37.9) and does not reach the M3 backpack's DC plug (x > -63)",
+      "bounds": {
+        "y_max": {
+          "lt": 37.9
+        },
+        "x_min": {
+          "gt": -63.0
+        }
+      }
     }
   ],
   "forbidden_parts": [
@@ -147,7 +161,9 @@
     "Board + 6530B is one unit with the saddle: on the bench, saddle upside down, four M2 x 6 go up through head pockets in the saddle floor and dia 2.2 holes in four floor bosses, through the board holes into the 6530B's threaded bosses. No tray, no posts, no clamp. V4 fixing (Shawn 2026-11-21): a printed roof plate goes on the shell roofs first, its underside following the roof (printed upside down so that face is a top surface) and its top flat; the two shell-to-pack roof screws (-21.5, +-20) become M2 x 10 through the plate into the pack bar, heads on the plate top. The saddle floor underside is flat and lies on the plate top through 3M 0.5 mm foam tape (flat to flat); the two roof-screw heads stand in pockets in the saddle floor and stop it sliding. No wall drapes down the roof shoulders: every wall foot ends at the flat floor plane. No screw is reachable through the saddle (the roof screws sit under the board), no lug, no hole drilled.",
     "Lid covers only the heatsink (x -45..about -20) and is a cover, not a clamp: intake grille over the blower (+y end), lip inside the three closed walls, two side screws into bosses that end at least 1 mm above the heatsink; no bar, pad or rib touches the heatsink (PLA creeps against a 50-60 C heatsink). The header strip (x about -20..-5) stays open at the top: no lid over the Dupont housings, plugs reachable from above at any time; the front wall top is lowered over the strip so the head wires come over it. Exhaust slots at the -y end and along the fin sides.",
     "The old board-on-posts mount (M2 x 4 from above into floor posts) is gone: the 6530B's own screws occupy the four board holes.",
-    "microSD: the A7Z socket is a friction (push-pull) socket; the inserted card ends flush with the -y wall's outer face, so the wall has a notch round the card end (card width + 3 mm each side, z 44.5..50.5) through which tweezers pinch the card out"
+    "microSD: the A7Z socket is a friction (push-pull) socket; the inserted card ends flush with the -y wall's outer face, so the wall has a notch round the card end (card width + 3 mm each side, z 44.5..50.5) through which tweezers pinch the card out",
+    "USB shelf (Shawn 2026-11-21, concept A of concept-usb-support-20261121/: \"我们是不是需要给Saddle设置一块延长板，去架住那个USB转接口，以及脑袋里出来的USB线\", then \"按 A 做\"): a 1.9 mm shelf runs on behind the rear wall right under the camera's side-bend USB-C adapter in port 2, x -61.5..-45, y -16..+12.1, top 1.0 below the adapter; the adapter sits on two layers of 0.5 mm foam tape on it and one narrow zip tie goes round the shelf and the adapter (no printed tie slot); the sponge is gone. Shawn 2026-11-21 \"延长板只应该照顾转接头，而不应该照顾那根USB线 ... 它们两个是不一样厚的\": the shelf carries the adapter only, the USB-A plug hangs from it off the shelf. The shelf stays inside the flight wing plate's arm root (y 37.9) and above the backpack tops (z 43). Adapter weight, falls and head-cable pull go into the shelf, not the USB-C socket"
   ],
-  "concept_render_v4": "concept-plate-20261121/saddle-plate-concept.png (rear and side cross-sections cut from the V1.35 CAD; approved by Shawn 2026-11-21 \"你试一试呢\")"
+  "concept_render_v4": "concept-plate-20261121/saddle-plate-concept.png (rear and side cross-sections cut from the V1.35 CAD; approved by Shawn 2026-11-21 \"你试一试呢\")",
+  "concept_render_usb_shelf": "concept-usb-support-20261121/usb-support-concept.html (concept A, cut from the V4 CAD; approved by Shawn 2026-11-21 \"按 A 做\")"
 }
