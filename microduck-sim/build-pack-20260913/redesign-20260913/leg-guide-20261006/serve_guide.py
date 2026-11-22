@@ -43,6 +43,7 @@ ALLOWLIST = {
     "/A7Z-SOLDER-2MIC.html": "A7Z-SOLDER-2MIC.html",
     "/A7Z-TOUCH.html": "A7Z-TOUCH.html",
     "/POWER-12V.html": "POWER-12V.html",
+    "/CHARGING.html": "CHARGING.html",
     "/EXTENSION-REVIEW.html": "EXTENSION-REVIEW.html",
     "/HEAD-3D.html": "HEAD-3D.html",
     "/PARTS-SHEET-V1.9.html": "PARTS-SHEET-V1.9.html",
