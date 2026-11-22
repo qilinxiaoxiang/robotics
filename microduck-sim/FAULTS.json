@@ -674,30 +674,128 @@
       "symptom": "The A7Z loses power with no shutdown line in the journal or kernel log; the last blackbox snapshot is normal and on time, so power vanished in under 0.1 s. The robot is offline until the pack is swapped or the switch cycled.",
       "required_recovery": "The A7Z never browns out on a draining pack (it shuts down cleanly first), and a jolt or fall never cuts its power.",
       "occurrences": [
-        {"when": "2026-11-02 12:33:15", "what": "app1102-010842: brain started 01:08 at 7.6 V and ran 684 min (robot left on overnight), guard off (--supply bench, no battery_dv); servo reading under 6.6 V from 12:22:49, 4.5 V at the last row, log ends abruptly (same event as servo-factory-reset occurrence 1)", "running": "walk mode on the 2S Tattu 650, guard off"},
-        {"when": "2026-11-12 00:58:15", "what": "app1112-002642: 8.2 V at 00:26, BATTERY LOW, STOP x2, FLOOR 6.1 V, then 4.9 V; 16 s under 6.0 V, log ends 1.9 s after the low", "running": "brain after the floor"},
-        {"when": "2026-11-17 16:28", "what": "app1117-sym35: started on a pack at 6.8 V, FLOOR 6.0 V, 4.9 V within 0.8 min, log ends abruptly", "running": "brain start on a depleted pack"},
-        {"when": "2026-11-19 17:39:44, 18:09:22, 18:27:42", "what": "taskc2 4.6 V (ends abruptly); walk61 5.3 V and w2 4.6 V (log gaps of 371 s and 272 s, then 7.3 V: inferred cut and pack swap)", "running": "flight candidate trials; found 2026-11-21 by the log scan"},
-        {"when": "2026-11-20 16:19:59 (A7Z clock, boot b0110)", "what": "161928.out BATTERY LOW 6.6 V then BATTERY FLOOR 6.1 V, sit, torque off; servos 0.23 A; battery_dv 6.5 -> 6.0 -> 5.2 -> 4.6 V in 30 s, servo_v 4.5 at the last row 16:19:59.85", "running": "brain in monitor after the floor, A7Z and camera/namecall still on the same 2S Tattu 650"},
-        {"when": "2026-11-20 16:55:19 (boot b0111)", "what": "165314 started at 6.6 V (rested depleted pack, probably the same one); stop then floor, servos 0 mA; 6.6 -> 4.5 V in 30 s, last row 45 dV", "running": "brain after the floor"},
-        {"when": "2026-11-20 17:01:38 (boot b0112)", "what": "165711.jsonl: pack 7.2-7.3 V; the robot fell (body g z -0.97 -> -0.28, 15 -> 74 deg in 0.6 s); summed servo current 4.0 A at 38.47 (left hip roll ID7 2.10 A, ID8 1.08 A), servo_v sag to 6.3 V; the A7Z ran 10 more ticks with the current back at 0.19 A and died at about 74 deg tilt, at or just before impact. Same pack read 7.2 V after the 17:02:39 boot", "running": "brain switching stand/walk, b4-seed1-best flight policy set loaded (~/duck-policy)"},
-        {"when": "2026-11-20 17:09:38 (boot b0113)", "what": "brain app1120-ours55 started 17:07:58 at 7.0 V; its last status line reads battery 4.6 V floor: the pack used for cut 3 ran flat about 7 minutes after reading 7.3 V rested, far faster than a full 650 mAh pack at about 0.6 A (budget about 50 min), so that pack is weak or was not charged", "running": "brain in monitor, torque off, robot lying; an agent's idle-priority log copy over Wi-Fi was running"},
-        {"when": "2026-11-20 18:37:32, 19:14:13, 19:34:07", "what": "w61appball 4.6 V (310 s gap, then 7.5 V), w61appball3 4.5 V (started at 6.9 V), w61appball4 4.6 V (started at 7.3 V); the last two end abruptly. After 16:23 no brain start that day read above 7.5 V (a full pack reads 8.1-8.3 V), so the two remaining packs were put back in partly charged and each collapsed again within 2-7 min", "running": "ball pickup trials"}
+        {
+          "when": "2026-11-02 12:33:15",
+          "what": "app1102-010842: brain started 01:08 at 7.6 V and ran 684 min (robot left on overnight), guard off (--supply bench, no battery_dv); servo reading under 6.6 V from 12:22:49, 4.5 V at the last row, log ends abruptly (same event as servo-factory-reset occurrence 1)",
+          "running": "walk mode on the 2S Tattu 650, guard off"
+        },
+        {
+          "when": "2026-11-12 00:58:15",
+          "what": "app1112-002642: 8.2 V at 00:26, BATTERY LOW, STOP x2, FLOOR 6.1 V, then 4.9 V; 16 s under 6.0 V, log ends 1.9 s after the low",
+          "running": "brain after the floor"
+        },
+        {
+          "when": "2026-11-17 16:28",
+          "what": "app1117-sym35: started on a pack at 6.8 V, FLOOR 6.0 V, 4.9 V within 0.8 min, log ends abruptly",
+          "running": "brain start on a depleted pack"
+        },
+        {
+          "when": "2026-11-19 17:39:44, 18:09:22, 18:27:42",
+          "what": "taskc2 4.6 V (ends abruptly); walk61 5.3 V and w2 4.6 V (log gaps of 371 s and 272 s, then 7.3 V: inferred cut and pack swap)",
+          "running": "flight candidate trials; found 2026-11-21 by the log scan"
+        },
+        {
+          "when": "2026-11-20 16:19:59 (A7Z clock, boot b0110)",
+          "what": "161928.out BATTERY LOW 6.6 V then BATTERY FLOOR 6.1 V, sit, torque off; servos 0.23 A; battery_dv 6.5 -> 6.0 -> 5.2 -> 4.6 V in 30 s, servo_v 4.5 at the last row 16:19:59.85",
+          "running": "brain in monitor after the floor, A7Z and camera/namecall still on the same 2S Tattu 650"
+        },
+        {
+          "when": "2026-11-20 16:55:19 (boot b0111)",
+          "what": "165314 started at 6.6 V (rested depleted pack, probably the same one); stop then floor, servos 0 mA; 6.6 -> 4.5 V in 30 s, last row 45 dV",
+          "running": "brain after the floor"
+        },
+        {
+          "when": "2026-11-20 17:01:38 (boot b0112)",
+          "what": "165711.jsonl: pack 7.2-7.3 V; the robot fell (body g z -0.97 -> -0.28, 15 -> 74 deg in 0.6 s); summed servo current 4.0 A at 38.47 (left hip roll ID7 2.10 A, ID8 1.08 A), servo_v sag to 6.3 V; the A7Z ran 10 more ticks with the current back at 0.19 A and died at about 74 deg tilt, at or just before impact. Same pack read 7.2 V after the 17:02:39 boot",
+          "running": "brain switching stand/walk, b4-seed1-best flight policy set loaded (~/duck-policy)"
+        },
+        {
+          "when": "2026-11-20 17:09:38 (boot b0113)",
+          "what": "brain app1120-ours55 started 17:07:58 at 7.0 V; its last status line reads battery 4.6 V floor: the pack used for cut 3 ran flat about 7 minutes after reading 7.3 V rested, far faster than a full 650 mAh pack at about 0.6 A (budget about 50 min), so that pack is weak or was not charged",
+          "running": "brain in monitor, torque off, robot lying; an agent's idle-priority log copy over Wi-Fi was running"
+        },
+        {
+          "when": "2026-11-20 18:37:32, 19:14:13, 19:34:07",
+          "what": "w61appball 4.6 V (310 s gap, then 7.5 V), w61appball3 4.5 V (started at 6.9 V), w61appball4 4.6 V (started at 7.3 V); the last two end abruptly. After 16:23 no brain start that day read above 7.5 V (a full pack reads 8.1-8.3 V), so the two remaining packs were put back in partly charged and each collapsed again within 2-7 min",
+          "running": "ball pickup trials"
+        },
+        {
+          "when": "2026-11-21 18:48:33 (boot b0128, brain app1121-184813)",
+          "what": "CHARGER PACK, not a battery: power bank -> adapter in the bank's USB-C port -> USB-A-to-C cable -> Adafruit 5991 -> two XL4015 (Shawn: '今天我不是用的C to C的线，而是一根USB A to C的线，然后用了一个转接头插在充电宝的C口上'). Standing 7.13 to 7.17 V servo rail, 173 to 198 mA summed servo current; mode stand -> walk at 18:48:32.753, current peak 1422 mA at :32.914, last brain row :33.000, last blackbox snapshot :32.897. Last voltage reading 7.2 V at :32.627; none in the final 250 ms. No undervoltage or shutdown line in the kernel log.",
+          "running": "brain going from stand to walk at zero turn, robot on a table"
+        },
+        {
+          "when": "2026-11-21 18:53:23.9 (boot b0129, brain app1121-185057)",
+          "what": "Same supply path. Third seqtest trial of the evening: after a 6 s right turn (117 deg) and the stop, current peak 1444 mA at 18:53:23.785, last brain row :23.916. Rail 6.8 to 6.9 V in the last readings against 7.1 to 7.2 V idle; no slow sag. The same log passed 1435 mA at :12 and 1410 mA with the rail at 6.4 V at :21 without a cut. The A7Z was back up by about 18:54:45 with nobody acting through this session. Head camera after the cut: a uniform grey frame (the robot is down). Slices: session scratchpad powercut/ (may be cleared); the A7Z keeps the logs.",
+          "running": "walk mode, zero command 1.4 s after a right turn in place, robot on a table"
+        }
       ],
       "scan_20261121": "Log scan of mac-mini:~/duck-walks/raw (78 brain logs, 11-02 to 11-20): 12 runs with the supply under 6.0 V, 11 of them down to 4.5-4.9 V (about 2.3 V per cell) at the last logged row, 9 on 11-19 and 11-20; from 6.6 V the fall to about 4.6 V took 20-40 s each time. No log covers 10-30 to 11-02 01:08, 11-07 to 11-10, 11-14 to 11-16, 11-18, or any time with the brain off, so the count is a lower bound and the true lowest voltage (OpenRB and servos stay on the switch after the A7Z drops) is not recorded. Consequence reported by Shawn 2026-11-21: \"我们micro duck剩下两节电池好像也有这个问题，充不满了\" (all three Tattu 2S 650 packs now affected). Tattu's sheet (genstattu.com/content/Ordinary.pdf): never under 3.0 V per cell under load; over-discharge is excluded from warranty.",
       "hypotheses": [
-        {"id": "H1-guard-leaves-a7z-on", "claim": "At BATTERY FLOOR the brain sits the robot down and turns torque off, but the A7Z, camera and name call keep drawing about 1 A from the same pack; a 2S LiPo past its knee falls from 6.5 to 4.5 V in about 30 s and the DFR1202 (6 V minimum input) drops the A7Z. The pack is over-discharged to about 2.25 V per cell each time (likely link to servo-factory-reset H1 and the 11-19 dead Tattu cell).", "status": "supported by cuts 1, 2 and 4 (voltage traces); fix not built"},
-        {"id": "H2-contact-jolt", "claim": "Cut 3: an intermittent contact jolted by the fall (XT30 inline switch, MR30 5 V plug, or pack leads in the foam-taped backpack) cut the A7Z with a full pack.", "status": "favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall"},
-        {"id": "H3-current-brownout", "claim": "Cut 3: the 4 A servo spike sagged the DFR1202 input or the shared ground and reset the A7Z.", "status": "against: death came 10 ticks after the peak at 0.19 A; larger peaks passed on 11-11"}
+        {
+          "id": "H1-guard-leaves-a7z-on",
+          "claim": "At BATTERY FLOOR the brain sits the robot down and turns torque off, but the A7Z, camera and name call keep drawing about 1 A from the same pack; a 2S LiPo past its knee falls from 6.5 to 4.5 V in about 30 s and the DFR1202 (6 V minimum input) drops the A7Z. The pack is over-discharged to about 2.25 V per cell each time (likely link to servo-factory-reset H1 and the 11-19 dead Tattu cell).",
+          "status": "supported by cuts 1, 2 and 4 (voltage traces); fix not built"
+        },
+        {
+          "id": "H2-contact-jolt",
+          "claim": "Cut 3: an intermittent contact jolted by the fall (XT30 inline switch, MR30 5 V plug, or pack leads in the foam-taped backpack) cut the A7Z with a full pack.",
+          "status": "favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall"
+        },
+        {
+          "id": "H3-current-brownout",
+          "claim": "Cut 3: the 4 A servo spike sagged the DFR1202 input or the shared ground and reset the A7Z.",
+          "status": "against: death came 10 ticks after the peak at 0.19 A; larger peaks passed on 11-11"
+        },
+        {
+          "id": "H4-usb-source-cuts-output",
+          "claim": "On the charger pack fed through a USB-A-to-C cable and an adapter, the source (power bank port, adapter or cable) shuts its output when the robot's draw peaks. A USB-A plug has no CC wire, so the 5991 (HUSB238, D-007: 15 V 3 A over USB-C PD) cannot negotiate with the bank through this cable; what the bank then delivers is not recorded (the servo rail still reads 7.1 to 7.2 V, so more than 5 V arrives).",
+          "for": "both 11-21 evening cuts came 130 to 250 ms after a summed servo current peak of about 1.4 A, with no slow sag; the whole robot went down and the A7Z rebooted by itself about 80 s later; Shawn: '动作一大就掉电'",
+          "against": "peaks of the same size passed twice in the same log; the input voltage and current are not logged anywhere, so a loose plug in the adapter fits the same rows",
+          "status": "open"
+        }
       ],
       "tests": [
-        {"id": "T1-servo-torque-after-cut3", "what": "read the head of duck_wired_app1120-170239.out on the A7Z: servos still torqued at the 17:02:39 start means only the 5 V branch dropped (MR30 or DFR1202 output); torque off means the main XT30 path", "status": "queued", "blocker": "A7Z powered off by Shawn 2026-11-20 evening; runs at its next boot"},
-        {"id": "T2-wiggle", "what": "A7Z booted on a fresh pack, robot lying still, blackbox running and a live 5 V readout visible to Shawn: flex and tap the XT30 switch, then the MR30 plug, then the pack leads; the part that drops the board is replaced or strain-relieved", "status": "queued", "blocker": "needs the robot on and Shawn at it; separates H2 from H3"},
-        {"id": "T3-floor-poweroff", "what": "fix for H1: at BATTERY FLOOR, after torque off, the brain powers the A7Z off cleanly (systemctl poweroff) so the pack stops at about 6.1 V; acceptance: a bench run with a falling supply ends with a clean journal shutdown and the last battery_dv at or above 60", "status": "built, not yet on the robot", "thresholds_20261121": "commit 7195132d: warn under 7.4 V, stop 7.2 V, floor 7.1 V (was 7.0/6.6/6.4): on app1112-002642 the old floor left under 1 % of the run, the new one about 9 % (about 270 mAh on the 3000 mAh pack, about 1 h of the 0.26 A standby drain before 3.0 V per cell); --supply auto arms at 7.5 V, so at deploy ~/duck-supply must read battery (auto leaves a pack that starts under 7.5 V unguarded); test_battery 51 OK, test_walk_wired_battery 31 OK", "built": "commit 7b0b1aa2 (2026-11-20): walk_wired.py requests systemctl --no-ask-password poweroff, then sudo -n systemctl poweroff, 3 s after the floor's torque off with the guard armed (never bench); log fsynced first; --no-floor-poweroff disables; test_walk_wired_battery.py covers floor/bench/above-floor/one-read/flag", "blocker": "deploy to the A7Z and check that its user can run systemctl poweroff without a password (unknown); then the bench acceptance run. The Power V2 XIAO cutoff (guide/firmware/xiao-cutoff-20261120) is the hardware version and is not fitted, and it is NOT planned before the 2026-12-05 trip: on 2026-11-20 Shawn chose the minimal change (\"最小改造\": only the 3000 mAh pack, rocker switch and DFR1202 moved into the new M3 backpack, no Pololu, no XIAO, DigiKey cart not ordered). Do not offer the DigiKey or Pololu parts again unless Shawn reopens it. Before 12-05 the protection is this software fix plus switching off at BATTERY LOW"}
+        {
+          "id": "T1-servo-torque-after-cut3",
+          "what": "read the head of duck_wired_app1120-170239.out on the A7Z: servos still torqued at the 17:02:39 start means only the 5 V branch dropped (MR30 or DFR1202 output); torque off means the main XT30 path",
+          "status": "run",
+          "blocker": "-",
+          "result": "2026-11-21 18:59, robot on again: the head of ~/duck-logs/duck_wired_app1120-170239.out reads 'monitor ... torque False | battery 7.4 V ok' and then 'torque on at present positions', so the servos had lost torque at the 17:02:39 start: the main supply path dropped in cut 3, not only the 5 V branch."
+        },
+        {
+          "id": "T2-wiggle",
+          "what": "A7Z booted on a fresh pack, robot lying still, blackbox running and a live 5 V readout visible to Shawn: flex and tap the XT30 switch, then the MR30 plug, then the pack leads; the part that drops the board is replaced or strain-relieved",
+          "status": "queued",
+          "blocker": "needs the robot on and Shawn at it; separates H2 from H3"
+        },
+        {
+          "id": "T3-floor-poweroff",
+          "what": "fix for H1: at BATTERY FLOOR, after torque off, the brain powers the A7Z off cleanly (systemctl poweroff) so the pack stops at about 6.1 V; acceptance: a bench run with a falling supply ends with a clean journal shutdown and the last battery_dv at or above 60",
+          "status": "built, not yet on the robot",
+          "thresholds_20261121": "commit 7195132d: warn under 7.4 V, stop 7.2 V, floor 7.1 V (was 7.0/6.6/6.4): on app1112-002642 the old floor left under 1 % of the run, the new one about 9 % (about 270 mAh on the 3000 mAh pack, about 1 h of the 0.26 A standby drain before 3.0 V per cell); --supply auto arms at 7.5 V, so at deploy ~/duck-supply must read battery (auto leaves a pack that starts under 7.5 V unguarded); test_battery 51 OK, test_walk_wired_battery 31 OK",
+          "built": "commit 7b0b1aa2 (2026-11-20): walk_wired.py requests systemctl --no-ask-password poweroff, then sudo -n systemctl poweroff, 3 s after the floor's torque off with the guard armed (never bench); log fsynced first; --no-floor-poweroff disables; test_walk_wired_battery.py covers floor/bench/above-floor/one-read/flag",
+          "blocker": "deploy to the A7Z and check that its user can run systemctl poweroff without a password (unknown); then the bench acceptance run. The Power V2 XIAO cutoff (guide/firmware/xiao-cutoff-20261120) is the hardware version and is not fitted, and it is NOT planned before the 2026-12-05 trip: on 2026-11-20 Shawn chose the minimal change (\"最小改造\": only the 3000 mAh pack, rocker switch and DFR1202 moved into the new M3 backpack, no Pololu, no XIAO, DigiKey cart not ordered). Do not offer the DigiKey or Pololu parts again unless Shawn reopens it. Before 12-05 the protection is this software fix plus switching off at BATTERY LOW"
+        },
+        {
+          "id": "T5-c-to-c-cable",
+          "what": "Same robot, same table, the bank's USB-C port straight into the pack with a USB-C-to-C cable (the designed supply, no adapter): ten seqtest trials (left 2.5 s, right 6 s) and three 3 s walks. No cut in all of them supports H4 for the charger pack; a cut with the C-to-C cable rejects the cable and adapter as the cause.",
+          "status": "queued",
+          "blocker": "Shawn swaps the cable (asked 2026-11-21 19:02); runs the moment he says it is swapped"
+        }
       ],
-      "mitigations": ["Swap the pack at about 6.6 V (BATTERY LOW); a pack that hit the floor is recharged before reuse."],
-      "recovery": {"self_recovers": false, "verified_by_induced_fault": false, "evidence": "Manual pack swap or switch cycle each time"},
-      "cause": {"status": "hypothesis", "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3: contact jolted by a fall (H2), not yet separated by T1/T2."}
+      "mitigations": [
+        "Swap the pack at about 6.6 V (BATTERY LOW); a pack that hit the floor is recharged before reuse."
+      ],
+      "recovery": {
+        "self_recovers": false,
+        "verified_by_induced_fault": false,
+        "evidence": "Manual pack swap or switch cycle each time"
+      },
+      "cause": {
+        "status": "hypothesis",
+        "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3: contact jolted by a fall (H2), not yet separated by T1/T2."
+      }
     }
   }
 }
