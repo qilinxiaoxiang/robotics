@@ -221,6 +221,9 @@ def main() -> None:
                          'with H2S in a subset its file is named in the plate picture header, its thumbnail and footprints are '
                          'shown and checked there, and no separate H2S thumbnail is copied (V1.44: H2S only, the backpack pilots '
                          'are sized for the H2S)')
+    ap.add_argument('--x1c-both-plates', action='store_true',
+                    help='with Cool Plate X1C slices present, deliver them in X1C-CoolPlate/ next to the Textured PEI files in X1C/ '
+                         'instead of replacing them (Shawn 2026-11-21: "X1C的两种不同的托盘也各切一个出来")')
     a = ap.parse_args()
     sel = set(a.machines.split(',')); assert sel and sel <= set(MACHINE_SETS), a.machines
     full = sel == set(MACHINE_SETS)
@@ -248,14 +251,17 @@ def main() -> None:
             h2s_files.append(dict(machine=H2S_MACHINE, color=colour, path=str(src), filename=src.name, sha256=sha(src), shiftMm=res['shiftMm']))
     assert 'H2S' not in sel or h2s_files or full, 'H2S asked for but the release has no passing H2S file'
     if 'X1C' in sel and (rel / 'delivery-x1c-cool').is_dir():
-        for f in index['files']:
-            if f['machine'] != 'Bambu X1 Carbon':
-                continue
+        for f in [f for f in index['files'] if f['machine'] == 'Bambu X1 Carbon']:
             res = json.loads((rel / 'run-x1c-cool' / f['color'] / 'result.json').read_text())
             cool = Path(res['delivered']['path'])
             assert res.get('passed') is True and cool.parent == rel / 'delivery-x1c-cool' and sha(cool) == res['delivered']['sha256'], cool
-            f.update(path=str(cool), filename=cool.name, sha256=res['delivered']['sha256'])
-        folder_of['Bambu X1 Carbon'] = 'X1C-CoolPlate'
+            if a.x1c_both_plates:   # the Cool Plate file is the same project with only the plate type changed
+                dst = out / 'X1C-CoolPlate' / cool.name; dst.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(cool, dst); assert sha(dst) == res['delivered']['sha256'], dst; written.append(str(dst))
+            else:
+                f.update(path=str(cool), filename=cool.name, sha256=res['delivered']['sha256'])
+        if not a.x1c_both_plates:
+            folder_of['Bambu X1 Carbon'] = 'X1C-CoolPlate'
         for png in sorted((rel / 'delivery-x1c-cool').glob('*.png')):
             dst = out / 'X1C-CoolPlate' / png.name; dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(png, dst); written.append(str(dst))

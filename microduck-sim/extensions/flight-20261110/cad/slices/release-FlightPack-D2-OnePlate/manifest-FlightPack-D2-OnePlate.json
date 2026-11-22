@@ -1,0 +1,576 @@
+{
+ "schemaVersion": 1,
+ "releaseKind": "incremental",
+ "version": "FlightPack-D2-OnePlate",
+ "prototype": true,
+ "prototypeScope": "FlightPack-D2-OnePlate: the six FlightPack-D2 parts (wing plate, battery trays L/R, FC bracket, nacelle halves L/R) on one plate in any one PLA colour (the profile is the Orange one; colour does not change the print). Geometry and print gate: FlightPack-D2 STATUS.json (copied here).",
+ "knownFitBoundary": "Fans not in hand: ARESWEI HDS001 duct OD 50.6 (clamp closes on 49.1..52.5 with 1 mm foam tape), lip OD 58.4, ears from the listing drawing (+-1.5 mm). Battery 74 x 33 x 31 from the listing (+4 mm length slack). FC/ESC 30.5 mm pattern and MTF-01 holes from the listings, not measured. M3 standoffs are not in stock.",
+ "baselineStock": {
+  "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/copy-manifest.json",
+  "sha256": "6baa7326bb3a16cd8e7b8cd2241c77f494a39afabd5450b40ae403c89510f42a"
+ },
+ "profiles": {
+  "Yellow_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Yellow_Bambu_editable.3mf",
+   "sha256": "520eb05aa94d0b1cae266a3f32a4efdb4786623729a0e02ff832076f7381d478"
+  },
+  "Yellow_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Yellow_Elegoo_editable.3mf",
+   "sha256": "c737d7bca008862c870a734859bbfd9afed6b76e12309865b1dd3df80e8e31df"
+  },
+  "White_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/delivery-V1.3-Incremental/White/White_V1.3_editable.3mf",
+   "sha256": "ea11150668bf990d7e30dc932b4295cc55990682ac649f71698ed349fd3a9311"
+  },
+  "White_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/White_Elegoo_editable.3mf",
+   "sha256": "8fb2ced2fc38b8cb21a289608c344b601e0072fba034241b149cc356cc4fcf44"
+  },
+  "Orange_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Orange_Bambu_editable.3mf",
+   "sha256": "474dd745f8416caa8be9a2603454a6dfad59d882cdb7e1b4a8f765531d0898ba"
+  },
+  "Orange_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Orange_Elegoo_editable.3mf",
+   "sha256": "e6ef710f2a7ca3c220c1b4e02b0ace80056a813fd2a5e96971365ad55b035fca"
+  },
+  "Black_Bambu": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Black_Bambu_editable.3mf",
+   "sha256": "08cc2bf9c451ad04836ca613908b73baca7fc3e3075bf5e2d914e61dd3b8d6c2"
+  },
+  "Black_Elegoo": {
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/build-pack-20260913/redesign-20260913/printing/12-REPAIR-V1-20261008/dual-printer/Black_Elegoo_editable.3mf",
+   "sha256": "c2954f042a62096191201a4a355c356247b084f8ae5b08398d1db4a612585163"
+  }
+ },
+ "placements": {
+  "Orange": [
+   {
+    "key": "nacelle_inner_R",
+    "copy": 1,
+    "translation": [
+     148.3241,
+     110.65,
+     0.0
+    ]
+   },
+   {
+    "key": "nacelle_inner_L",
+    "copy": 1,
+    "translation": [
+     172.3241,
+     70.65,
+     0.0
+    ]
+   },
+   {
+    "key": "wing_plate",
+    "copy": 1,
+    "translation": [
+     98.0,
+     95.75,
+     0.0
+    ]
+   },
+   {
+    "key": "tray_R",
+    "copy": 1,
+    "translation": [
+     -7.5,
+     177.35,
+     0.0
+    ]
+   },
+   {
+    "key": "tray_L",
+    "copy": 1,
+    "translation": [
+     194.6,
+     59.25,
+     0.0
+    ]
+   },
+   {
+    "key": "fc_bracket",
+    "copy": 1,
+    "translation": [
+     177.5,
+     126.75,
+     0.0
+    ]
+   }
+  ]
+ },
+ "processOverrides": {
+  "Orange_Bambu": {
+   "sparse_infill_density": "100%",
+   "sparse_infill_pattern": "zig-zag",
+   "layer_height": "0.2"
+  },
+  "Orange_Elegoo": {
+   "sparse_infill_density": "100%",
+   "sparse_infill_pattern": "zig-zag",
+   "layer_height": "0.2"
+  }
+ },
+ "processOverrideReason": "100 % sparse infill (zig-zag), 0.2 mm layers, every part. The wing plate's root band needs it (lift-by-nacelle SF 1.73 to 1.79 assumes a solid section); the other parts would not, but the saving was about 18 g and Shawn chose solid (2026-11-21). 0.2 mm is the PRINT-FIT.md basis.",
+ "parts": [
+  {
+   "key": "nacelle_inner_R",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/nacelle_inner_R-world.stl",
+   "sha256": "469cddd0101cfdde54e962c0bfce5213f9e07dece045cb8c32c6e9a521131e7e",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     -1.0,
+     -0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     -1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 822,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "upright, the lowest collar rim (bed plane z 32.36) down; the clamp bore prints vertical (locating fit); 914.1 mm2 bed contact, 30.5 mm tall; turned 180 degrees about the print z axis to nest on the one plate",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: nacelle inner R (31.49 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "nacelle_inner_L",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/nacelle_inner_L-world.stl",
+   "sha256": "d1d9d4a437c175a7b5465a084cbcdcef0d6b7ddbd68609c232399a4c15d949e9",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 822,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "upright, the lowest collar rim (bed plane z 32.36) down; the clamp bore prints vertical (locating fit); 914.1 mm2 bed contact, 30.5 mm tall",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: nacelle inner L (31.49 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "wing_plate",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/wing_plate-world.stl",
+   "sha256": "d3c18b4c80b83c4427cb3d95d88ff9df04181b0015761f69ab9ec0c8f330e0f8",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     -0.0,
+     0.0,
+     -1.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 5368,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "front face (x -45) down: the arm webs, flanges and gussets stand up; the post holes print vertical; 5964.7 mm2 bed contact, 19.0 mm tall",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: wing plate (54.84 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "tray_R",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/tray_R-world.stl",
+   "sha256": "98fdf8321288964a78f1841e6137b082daaf2a87e90f3014b59cc07276813525",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     0.0,
+     -1.0,
+     0.0,
+     0.0
+    ],
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 3156,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "deck underside down; 3507.2 mm2 bed contact, 28.0 mm tall; turned 90 degrees about the print z axis to nest on the one plate",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: tray R (17.5 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "tray_L",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/tray_L-world.stl",
+   "sha256": "2a391ebcd024101947672c20abaa4fa6365723f2139eb81b57393bbb82fb6500",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 3156,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "deck underside down; 3507.2 mm2 bed contact, 28.0 mm tall",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: tray L (17.45 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  },
+  {
+   "key": "fc_bracket",
+   "color": "Orange",
+   "quantity": 1,
+   "decision": "addition",
+   "replacesStockIds": [],
+   "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/fc_bracket-world.stl",
+   "sha256": "5d4a5943987f745f49b411b6179cdd7d3d2534c63dc00a0ee443c8bc49ea0729",
+   "sourceFrame": "guide frame (mm, x forward, y left, z up)",
+   "sourceToPrint": [
+    [
+     0.0,
+     0.0,
+     1.0,
+     0.0
+    ],
+    [
+     0.0,
+     1.0,
+     0.0,
+     0.0
+    ],
+    [
+     -1.0,
+     0.0,
+     0.0,
+     0.0
+    ],
+    [
+     0.0,
+     0.0,
+     0.0,
+     1.0
+    ]
+   ],
+   "flatContact": {
+    "minimumAreaMm2": 1325,
+    "reason": "90 % of the measured contact in this pose."
+   },
+   "poseOrigin": "plate front face (x -64) down; the M3 standoff bosses stand up; 1473.1 mm2 bed contact, 38.0 mm tall",
+   "changeReason": "Flying MicroDuck four-EDF jetpack (Shawn 2026-11-10: '感觉还是4个电机好一点', '64太大太重了 就按50来做', '共用螺丝'). Geometry: world STL sha256[:12] in STATUS.json (wing_plate d3c18b4c80b8); the fans are not in hand, so the nacelle bore and stops follow the ARESWEI listing drawing and are confirmed on arrival. New part: fc bracket (5.59 cm3).",
+   "incrementalEvidence": {
+    "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build/build.json",
+    "sha256": "ac214b491b007987787c191c1833a663066bf9a50b603a7c568d33b7ae4b54bc"
+   },
+   "evidenceAlso": [
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/build_pack.py",
+     "sha256": "a1b8009c443d7283292da9d180275cefd3d305d61aab7cf89b6af81fcfef63d8"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/flight_params.py",
+     "sha256": "c1f4a361ba497eec02ea3fc89dca9bf7f6b428ddd6e9143b1b3fb8862d4142db"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/DESIGN-CONTRACT.json",
+     "sha256": "7f4af282e37ee18e1c85fd10f41fe0c07b0b331027116a501aafa984c6605923"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/features.json",
+     "sha256": "f8ccc1a9afb3aebfc08693dba8a34be1109def73e515f1aedcf31d9844860819"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/FITS.json",
+     "sha256": "9d5168b53bbf03197bec8891f0b945b4564365e17503657d4d9aabd442a37293"
+    },
+    {
+     "path": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/cad/checks/check_parts.json",
+     "sha256": "2aa835ffb96b56572d826c9c74e2677007cb217b67829e572df660dc9d23fb1b"
+    }
+   ],
+   "supportBlockers": [],
+   "thinWallAllowances": []
+  }
+ ],
+ "retiredParts": [],
+ "deliveryContract": {
+  "colors": [
+   "Orange"
+  ],
+  "filesPerColor": 2,
+  "fileCount": 2,
+  "baseline": "printed releases through V1.41 (no stock part replaced)",
+  "supersedes": [
+   "FlightPack-D2"
+  ],
+  "status": "RELEASED"
+ }
+}
