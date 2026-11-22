@@ -889,13 +889,25 @@
    "note_20261110": "No get-up attempt on the robot since 2026-10-30: the run ledger (all brain logs 11/02-11/06) holds no getup action, so the 10/30 result above is still the current one."
   },
   "open_loop_stand_pose": {
-   "value": "pi/stand_pose.py STAND_POSE = NEUTRAL with neck_pitch 0.25 rad (D-030), stand KP 400; on the A7Z since 2026-10-26 20:25 (sha256 matches the repository); not yet stood on the robot",
-   "meaning": "The pose walk_brain's stand mode and the boot stand hold; legs equal the policies' trained start",
-   "verified_at": "2026-10-26",
-   "source": "sim, guide/firmware/mac/stand-saddle-20261026 stages v135/v135b/v135push on the cmu plugged manifest with the as-built V1.35 saddle, 6530B and camera lead (901.6 g): COM calibrated 2.25-2.5 mm behind the model to the robot's 10/26 backward lean; neck 0.25 rests flat (1.4 to 0.2 deg) over -2.25..-3.0 mm, on its toes at -2.0, falls back at -3.5 and under a 0.1 m/s backward push at -2.5",
+   "value": "repository pi/stand_pose.py (2026-11-22, for the new 3000 mAh battery backpack): NEUTRAL legs, neck_pitch 0.25, ANKLE_BACK -0.045 (right ankle -0.408, left +0.408: body 2.6 deg forward of NEUTRAL), stand KP 400; not yet on the A7Z, which last held ANKLE_BACK 0.060 for the charger pack (2026-11-21 14:15, stood level, gravity x -0.01; A7Z offline 2026-11-22 16:20, not re-read); deploy when the new backpack is fitted; not yet stood on the robot with the new backpack",
+   "meaning": "The pose walk_brain's stand mode and the boot stand hold; legs equal the policies' trained start except both ankles (ANKLE_BACK)",
+   "verified_at": "2026-11-22",
+   "source": "sim, guide/firmware/mac/stand-ankle-20261122 (results/*.jsonl) on cmu battery-v2m5-20261121 (1034.8 g, estimated masses), robot set down in the pose: -0.045 stands over COM offsets 0..+2 mm (lean 0.7..7.3 deg), -0.04 and -0.05 over 0..+1.5; -0.03 falls back at 0..+0.5, 0.060 falls back at 0.7 s; at -0.04 friction 0.4 and 0.1 m/s forward / 0.05 m/s backward pushes hold, 0.1 m/s backward tips every pose. COM +1 mm is where the sim (same entry) stands the 650 mAh pack (battery-20261104) at ankle 0 as the robot did on 11-02/11-04 (gravity x -0.01..-0.11); the charger-pack evidence of 11-21 matches only the ramp-from-stand61 entry at +1 mm. Switching from stand61 to the Fixed stand fails on the new pack at every ankle value because stand61 drifts about 35 cm backward in 8 s at zero command. brain_sim_check --model asbuilt --manifest current --walk-s 8: stand-s 1 walks 0.60 m, 6.6 deg, 4 jumps (0.060 fell at 0.7 s)",
    "max_age_days": 14,
    "measure": "sha256 of ~/rt/microduck-sim/guide/firmware/pi/stand_pose.py on the A7Z against the repository, and the IMU pitch of the next open-loop stand (within 5 deg)",
    "superseded": [
+    {
+     "value": "pi/stand_pose.py STAND_POSE = NEUTRAL with neck_pitch 0.25, ANKLE_BACK 0.060 (charger pack), on the A7Z from 2026-11-21 14:15; stood level (gravity x -0.01)",
+     "source": "robot, 2026-11-21 (guide/firmware/mac/charger-pack-20261121/HANDOFF.md, commit 20f02d21)",
+     "until": "2026-11-22",
+     "why": "new 3000 mAh battery backpack: 0.060 tips the sim robot backward at 0.7 s; retuned to -0.045 (stand-ankle-20261122)"
+    },
+    {
+     "value": "pi/stand_pose.py STAND_POSE = NEUTRAL with neck_pitch 0.25 rad (D-030), stand KP 400; on the A7Z since 2026-10-26 20:25 (sha256 matches the repository)",
+     "source": "sim, guide/firmware/mac/stand-saddle-20261026 on the cmu plugged manifest",
+     "until": "2026-11-21",
+     "why": "charger pack: the robot leaned about 8 deg forward and tipped forward; ankles tilted back 0.060 on the robot"
+    },
     {
      "value": "pi/stand_pose.py STAND_POSE = NEUTRAL with neck_pitch 0.25 rad (D-030), stand KP 400; in the repository, not yet on the A7Z (robot off) and not yet stood on the robot",
      "source": "sim, guide/firmware/mac/stand-saddle-20261026 (cmu plugged manifest, COM calibrated 3 mm back to the robot's 10/26 backward lean)",
