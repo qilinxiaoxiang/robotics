@@ -1,6 +1,10 @@
 """Robot checkup for one walking policy (stage T1, turn-load-20261121/TRAIN-CONTRACT.json). Run through checkup.sh.
 
-    checkup.py run POLICY_NAME [--bank TEXT]   at the robot: stand, walk, right, right, left, back to zero command
+    checkup.py run POLICY_NAME [--bank TEXT] [--no-pause]
+                                               at the robot: stand, walk x3, then right/left alternating x3 each, back to
+                                               zero command; before every item after the first walk the zero command is
+                                               held and the operator puts the duck back and presses Enter (--no-pause
+                                               skips that, for a robot off the charging lead)
     checkup.py replay LOGFILE [--min-s S]      the same numbers from a brain log already on this Mac
 
 Commands go to walk_wired.py's control file /tmp/duck_cmd.json on the A7Z (atomic rename, as t1_robot_test.py). After
@@ -19,6 +23,7 @@ Segments are cut as fwd-robot/fc_scan.py cuts them: same command, rows less than
 import json
 import math
 import os
+import statistics
 import subprocess
 import sys
 import tempfile
@@ -38,13 +43,16 @@ ZERO = {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}
 # Every value here was run on the robot: vx 0.25 is the robot-tested walk speed (CURRENT-STATE walking_policy,
 # walk_speed_vx025; t1_robot_test.py walk), vtheta -0.5 / +0.5 for 6 s the 2026-11-21 turn trials (seqtest.py,
 # drive_once.py; robot-1121-evening.md trials A to H), plain (no spin_max, yaw_gain or spin_vx).
-STEPS = [
-    ("stand", "站立 5 秒，零指令", dict(ZERO), 5.0),
-    ("walk", "直走 2 秒，vx 0.25", dict(ZERO, vx=0.25, for_s=2), 2.0),
-    ("right1", "原地右转 6 秒（第 1 次）", dict(ZERO, vtheta=-0.5, for_s=6), 6.0),
-    ("right2", "原地右转 6 秒（第 2 次）", dict(ZERO, vtheta=-0.5, for_s=6), 6.0),
-    ("left", "原地左转 6 秒", dict(ZERO, vtheta=0.5, for_s=6), 6.0),
-]
+WALK = dict(ZERO, vx=0.25, for_s=2)
+RIGHT = dict(ZERO, vtheta=-0.5, for_s=6)
+LEFT = dict(ZERO, vtheta=0.5, for_s=6)
+# Each item (walk, right, left) at least 3 times; turns alternate so the lead does not wind up one way.
+STEPS = [("stand", "站立 5 秒，零指令", dict(ZERO), 5.0)]
+STEPS += [(f"walk{n}", f"直走 2 秒，vx 0.25（第 {n} 次）", dict(WALK), 2.0) for n in (1, 2, 3)]
+for n in (1, 2, 3):
+    STEPS += [(f"right{n}", f"原地右转 6 秒（第 {n} 次）", dict(RIGHT), 6.0),
+              (f"left{n}", f"原地左转 6 秒（第 {n} 次）", dict(LEFT), 6.0)]
+ITEMS = [s[0] for s in STEPS if s[0] != "stand"]      # the 9 numbered items: walk1..3, right1, left1, ... left3
 KNOWN = {"walk61": OVERLAY + "/models", "t3bt": OVERLAY + "/models-t3bt-a", "t3bt_a": OVERLAY + "/models-t3bt-a"}
 T1_KILL_RIGHT_DEG = 60.0      # TRAIN-CONTRACT.json T1 kill: under 60 deg in 6 s to the right, or a fall / tilt stop
 IN_PLACE_M = 0.05             # Shawn 2026-11-21: "转身的时候位置不应该动" (T1 approval_note: 0.05 m)
@@ -267,6 +275,17 @@ def countdown(text):
         time.sleep(1)
 
 
+def needs_pause(name, pause=True):
+    """Put-back wait before every item after the first walk (walk2 .. left3), unless --no-pause."""
+    return pause and name in ITEMS and ITEMS.index(name) > 0
+
+
+def put_back(name):
+    """Hold the zero command and wait for Enter while the operator puts the duck back on its start mark."""
+    put(dict(ZERO))
+    input(f"把鸭子放回起点、朝向起始方向，放好后按回车继续（第 {ITEMS.index(name) + 1} 项，共 {len(ITEMS)} 项）：")
+
+
 def switch_hint(policy):
     t1 = os.path.join(MAC, "t1_robot_test.py")
     if policy == "walk61":
@@ -289,7 +308,7 @@ def models_match(policy, models, duck_policy):
 def pick(rows, name, t_send, secs):
     """Row range (i, j) of the segment a step's command produced: the longest segment of the step's class that ends
     after the command was sent, starting no earlier than the send; the stand window is cut to its secs."""
-    want_cl = {"stand": "zero", "walk": "straight25"}.get(name, "turn")
+    want_cl = "zero" if name == "stand" else "straight25" if name.startswith("walk") else "turn"
     cand = [(k, i, j) for k, i, j in segments(rows, 0.5) if k[0] == want_cl and rows[j][0]["t"] >= t_send]
     if not cand:
         return None
@@ -302,7 +321,7 @@ def pick(rows, name, t_send, secs):
     return i, j
 
 
-def run(policy, bank):
+def run(policy, bank, pause=True):
     log, models = brain()
     if log is None:
         raise SystemExit("A7Z 上没有在跑的大脑（walk_wired.py）。先启动对应策略：\n  " + switch_hint(policy))
@@ -315,12 +334,16 @@ def run(policy, bank):
         print(f"注意：A7Z 上有调节文件，会改变转身：{boost}")
     print(f"策略 {policy}；大脑日志 {log}；模型 {models or '默认'}")
     print(f"充电宝位置记录为：{bank}")
+    print(f"共 {len(ITEMS)} 项：直走 3 次，右转 3 次，左转 3 次（右左交替）。" +
+          ("每项之间会停下来等你把鸭子放回起点。" if pause else "--no-pause：项与项之间不停。"))
     input("鸭子四脚着地站好、前方 1 米内没有东西、充电线按说明放好后，按回车开始（Ctrl-C 随时停）：")
     work = tempfile.mkdtemp(prefix="checkup_")
     results = []
     frame("before", policy)
     try:
         for name, text, cmd, secs in STEPS:
+            if needs_pause(name, pause):
+                put_back(name)
             countdown(text)
             t_send = put(cmd)
             if name == "stand":
@@ -366,6 +389,31 @@ def run(policy, bank):
     print("扭矩保持开着，等你说松。")
 
 
+def item_stats(res):
+    """Per item the three values in run order, with min and median: walk forward cm, right degrees (rightward
+    positive), left degrees. A segment that was not run, or a walk whose odometry was not computed, is None."""
+    by = {r["segment"]: r for r in res}
+    spec = (("walk", "直走前进", "cm", lambda r: r["forward_cm"]),
+            ("right", "右转", "度", lambda r: -r["degrees"]),
+            ("left", "左转", "度", lambda r: r["degrees"]))
+    out = []
+    for item, label, unit, val in spec:
+        vals = [val(by[f"{item}{n}"]) if f"{item}{n}" in by else None for n in (1, 2, 3)]
+        got = [v for v in vals if v is not None]
+        out.append(dict(item=item, label=label, unit=unit, values=vals, min=min(got) if got else None,
+                        median=statistics.median(got) if got else None))
+    return out
+
+
+def item_lines(res):
+    lines = []
+    for s in item_stats(res):
+        vs = " / ".join("没做或未算" if v is None else f"{v:+.1f}" for v in s["values"])
+        tail = (f"，最少 {s['min']:+.1f}，中位 {s['median']:+.1f} {s['unit']}" if s["min"] is not None else "，没有数")
+        lines.append(f"{s['label']} 3 次：{vs} {s['unit']}{tail}")
+    return lines
+
+
 def summary(policy, res):
     by = {r["segment"]: r for r in res}
     print(f"\n========== {policy} 体检结果 ==========")
@@ -379,8 +427,10 @@ def summary(policy, res):
               f"跳变 {r['jumps_per_s']} 次/秒{'，倾倒停止' if r['stop'] else ''}")
     stops = [r["segment"] for r in res if r["stop"]]
     rights = [-r["degrees"] for r in res if r["segment"].startswith("right")]
-    turns = [r for r in res if r["segment"] in ("right1", "right2", "left")]
+    turns = [r for r in res if r["segment"].startswith(("right", "left"))]
     moved = [abs(r["forward_cm"]) for r in turns if r["forward_cm"] is not None]
+    for line in item_lines(res):
+        print(line)
     print(f"倾倒停止：{'、'.join(stops) if stops else '无'}")
     if rights:
         low = min(rights)
@@ -418,7 +468,7 @@ def main():
         bank = "标准位置（见 README.zh.md）"
         if "--bank" in a:
             bank = a[a.index("--bank") + 1]
-        return run(a[1], bank)
+        return run(a[1], bank, pause="--no-pause" not in a)
     if len(a) >= 2 and a[0] == "replay":
         ms = float(a[a.index("--min-s") + 1]) if "--min-s" in a else 1.5
         replay(a[1], ms)
