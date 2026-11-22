@@ -236,10 +236,16 @@ def main():
         duck_note = ("the duck itself (960.45 g) is the battery-20261104 component estimate, never weighed; its backpack, saddle, "
                      "A7Z and camera lead are estimates in that manifest")
     else:
+        # the variant cmu/model/current.json names is the robot as it is now; any other named variant is a planned robot
+        is_current = json.loads((CMU / "model" / "current.json").read_text())["variant"] == BASE_VARIANT
+        status = ("the robot as it is now by cmu/model/current.json" if is_current
+                  else "a PLANNED robot, not the robot as it is now")
+        base_tag = f" (--base-variant {BASE_VARIANT}: {status})"
         duck_model = (f"cmu/model/scene.xml with cmu/model/manifests/{BASE_VARIANT}.json applied ({duck['mass_g']} g component "
-                      "estimate, never weighed; a PLANNED robot, not the robot as it is now)")
-        duck_note = (f"the duck itself ({duck['mass_g']} g) is the {BASE_VARIANT} component estimate, never weighed and not "
-                     "fitted (planned robot); its backpack, saddle, A7Z and camera lead are estimates in that manifest")
+                      f"estimate, never weighed; {status})")
+        duck_note = (f"the duck itself ({duck['mass_g']} g) is the {BASE_VARIANT} component estimate, never weighed"
+                     + ("" if is_current else " and not fitted (planned robot)")
+                     + "; its backpack, saddle, A7Z and camera lead are estimates in that manifest")
     report = dict(
         date="2026-11-10",
         frame="trunk_base = CAD guide frame, mm, x forward y left z up, stand keyframe (stand-world z = guide z + 120)",
@@ -290,8 +296,7 @@ def main():
     report["variants"] = {}
     for name, vp in variants.items():
         man = dict(schema=base.get("schema"), build=f"{BASE_VARIANT} + flight pack ({name}) from extensions/flight-20261110/sim/manifest.py; "
-                   "generated, do not edit" + ("" if BASE_VARIANT == DEFAULT_BASE else
-                                               f" (--base-variant {BASE_VARIANT}: a PLANNED robot, not the robot as it is now)"),
+                   "generated, do not edit" + ("" if BASE_VARIANT == DEFAULT_BASE else base_tag),
                    frame=base.get("frame"), parts=base["parts"] + vp)
         (OUT / f"manifest_pack_{name}.json").write_text(json.dumps(man))
         if name not in ("nominal", "none"):
