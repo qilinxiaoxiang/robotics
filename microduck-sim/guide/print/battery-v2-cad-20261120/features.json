@@ -102,6 +102,11 @@
    "rev": 1,
    "says": "the battery's XT30, balance and DC5.5 leads may simply stick out of the top of the backpack with their plugs outside on top; no tidy exits; plug 1 can sit outside on top as on the robot today; a too-short switch lead is re-soldered with a new XT30 ('无所谓 不行就重新焊一个xt30的头')",
    "source": "Shawn 2026-11-20 via the coordinator: \"无所谓 不行就重新焊一个xt30的头 你看合适就可以试试 我没见到讲压板位置有变更啊 看着还是很逼仄 电池的充放电线翘在上面就行 不用设置这么规整的出口\""
+  },
+  "P-RESOLDER": {
+   "rev": 1,
+   "says": "the Swann 39's switch joints are all re-soldered so the leads leave lug A toward -y then back and lug B toward +y then down; plug 2 then sits at x -60.2..-49.2, y 24.6..30.2, z -4..23, with its lower heat-shrink tail through the step floor",
+   "source": "Shawn 2026-11-21 'R 重焊', then '那如果代价很大的话，那就还是重新焊呗' after the no-solder search found no cap-mounted switch under 8.1 mm protrusion (16.05 mm best); concept-harness-fit-20261121/index.html (concept R)"
   }
  },
  "frame": [
@@ -250,23 +255,24 @@
   },
   {
    "id": "F2-front-top-pillars",
-   "what": "two pillars x -52.3..-49.3, y -14..-10 and -4..0, from the pack top + play to the roof",
+   "what": "two pillars x -52.3..-49.3, y -14..-10 and -8.5..-4.5, from the pack top + play to the roof",
    "problems": [
     "the pack must not lift on a fall"
    ],
-   "purpose": "front top stops clear of the lead exit and of the switch lugs (y 2.3..14.5 at x -59..-50)",
+   "purpose": "front top stops clear of the lead exit, the switch lugs (y 2.3..14.5 at x -59..-50) and lug A's re-soldered lead leaving toward -y",
    "premises": [
     "P-BAT",
     "P-SWITCH",
-    "P-ROBUST"
+    "P-ROBUST",
+    "P-RESOLDER"
    ],
    "simpler": "full-width ribs (concept) block the leads when the pack slides in",
    "validation": "battery and switch overlap 0; lead exit open",
-   "change_when": "the pack's lead exit moves"
+   "change_when": "the pack's lead exit or the switch lead route moves"
   },
   {
    "id": "F11-bosses",
-   "what": "two high cap screw bosses dia 5, 5 mm long: left (29, 19) and right (-29, 39)",
+   "what": "two high cap screw bosses dia 5, 5 mm long: left (29, 26.5) and right (-29, 39)",
    "problems": [
     "the cap must be held without snaps"
    ],
@@ -276,7 +282,8 @@
     "P-SCREWS",
     "P-FIT",
     "P-FLIGHT",
-    "P-INSERT"
+    "P-INSERT",
+    "P-RESOLDER"
    ],
    "simpler": "snaps or a slide-on cap are banned; tape cannot be reopened",
    "validation": "fit_check engagement; access_check; insertion sweep (outside every part's path)",
@@ -332,13 +339,15 @@
   },
   {
    "id": "F10-lead-slot",
-   "what": "3.5 mm slot in the left wing's step floor, y 22.6..26.1, open to the back to x -60",
+   "what": "slot in the left wing's step floor, y 22.6..26.1 open to the back to x -60, widened under plug 2 at x -60.2..-49.2 to y 22.6..29.5",
    "problems": [
-    "plug 3 and plug 4 leads must leave the box without threading a connector through a hole"
+    "plug 3 and plug 4 leads must leave the box without threading a connector through a hole",
+    "plug 2's lower heat-shrink tail must pass the step floor after the re-solder"
    ],
    "purpose": "leads laid in from behind",
    "premises": [
-    "P-PLUGS"
+    "P-PLUGS",
+    "P-RESOLDER"
    ],
    "simpler": "a closed hole needs the plug threaded through",
    "validation": "bought parts and the DFR1202 lead envelope clear of the slot; joined to F15",

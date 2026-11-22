@@ -30,6 +30,9 @@ Changes from rev B (each recorded in features.json, removed features under "remo
 - the DFR1202 is drawn as it is wired today (pad edge down, solder joints, the three leads with their bend room): the
   ledge under it is gone (it sat on the soldered pads), the tape rib starts above the joints, and a window through the
   lower tier's left wall under the step lets the leads out to the F10 slot (M2).
+- M5 (Shawn 2026-11-21 "R 重焊"): every switch joint is re-soldered so the leads leave the lugs sideways; plug 2 moves
+  to x -60.2..-49.2, z -4..23, the F10 slot widens under it to y 29.5 for its lower tail, and the right front top pillar
+  moves to y -8.5..-4.5, clear of lug A's lead (P-RESOLDER).
 
 Writes build/: battery_v2_frame-world.stl, battery_v2_cap-world.stl, *-print.stl, parts (bought-part envelopes,
 world frame) and build.json (geometry numbers, features built, print poses).
@@ -44,7 +47,7 @@ BP = MD / "microduck_rl/cmu/hardware/battery-backpack"
 OUT = HERE / "build"; OUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(MD.parent / "cad-practice")); import print_fit as F  # noqa: E402
 PRINTER = "H2S"                                                 # fit values for the H2S (+0.10); inside the X1C/Elegoo band
-REV = "M3"
+REV = "M5"            # M4 was the withdrawn Pololu + XIAO cap (V1.43); V1.44 went back to M3
 
 # ------------------------------------------------------------------ outline (concept rev B)
 WALL, FLOOR, ROOF, BACK, PLATE = 1.7, 1.4, 1.4, 1.7, 2.0   # floor and roof 1.4 (>= 1.2 wall rule): room for the switch body
@@ -103,7 +106,10 @@ DC5_BARREL = ((-82.5, 23.0, UP[1][2] + 1.95), (-72.5, 29.0, UP[1][2] + 7.95))   
 PLUG1 = ((-76.0, -25.0, UP[1][2] + 0.2), (-65.8, 1.0, UP[1][2] + 5.4))   # plug 1, mated XT30 pair 26 x 10.2 x 5.2 on the roof, outside
 # plug 2 (switch lead's female XT30 on the DFR1202 feed lead's male), mated pair standing upright in the left wing outboard of
 # the DFR1202: the free room found by a box search over frame, cap and every other part (2026-11-20), 0.8 mm play each way
-PLUG2 = ((-66.0, 24.6, -11.0), (-55.0, 30.2, 16.0))   # M3: 2.4 mm outboard of the DFR1202, against the left wall; top under the cap-high-left boss
+# M5 (Shawn 2026-11-21 "R 重焊"): the switch's joints are re-soldered so its leads leave the lugs sideways (lug A to -y then
+# back, lug B to +y then down); plug 2 moves 5.8 forward and 7 up so both its 11 mm heat-shrink tails can bend (harness
+# study concept-harness-fit-20261121, route check at 1.0 mm clearance, bend radius 5.1)
+PLUG2 = ((-60.2, 24.6, -4.0), (-49.2, 30.2, 23.0))   # was (-66, 24.6, -11)..(-55, 30.2, 16) in M3; 2.2 mm behind the front wall
 # fixing screws (unchanged): M2 x 6 from inside the box through the front wall into the OpenRB pack posts
 SCREWS = [(16.1, 26.0), (-16.1, 26.0), (16.1, -36.5), (-16.1, -36.5)]
 HEAD_D, HEAD_H = 3.8, 1.6
@@ -113,7 +119,8 @@ BOSS_D = 5.0
 # battery: insertion sweep in checks.py). The low screws are in the wings beside the battery column, on full-depth
 # columns from the front wall (vertical in the front-down print pose, so no support).
 COL_PILOT = 10.0             # blind pilot in the low columns: print_fit.pilot_depth(M2, 1.7 cap) = 9.3 for the longest M2
-CAP_SCREWS = [dict(id="cap-high-left", yz=(29.0, 19.0), L=8, boss=5.0, pilot="through", column=None),
+              # M5: cap-high-left up from z 19 to 26.5, out of plug 2's raised insertion path (plug top 23, switch body 29.85)
+CAP_SCREWS = [dict(id="cap-high-left", yz=(29.0, 26.5), L=8, boss=5.0, pilot="through", column=None),
               dict(id="cap-high-right", yz=(-29.0, 39.0), L=8, boss=5.0, pilot="through", column=None),
               # lower-left wing, above the lower-left fixing screw's driver lane (16.1, -36.5): 6.0 mm from its axis
               dict(id="cap-low-left", yz=(17.6, -28.0), L=6, boss=None, pilot=COL_PILOT,
@@ -260,7 +267,7 @@ def build():
     feat("F2-left-rib"); feat("F5-dfr-rib")
     add.append(box((-49.3, -12.0, LOW[0][2] + FLOOR - 0.01), (X_IN + 0.01, 8.0, -41.0)))           # front floor stop
     feat("F2-front-stop")
-    for y0, y1 in ((-14.0, -10.0), (-4.0, 0.0)):                                                  # front top stops
+    for y0, y1 in ((-14.0, -10.0), (-8.5, -4.5)):                                                 # front top stops (M5: right one 4.5 to -y, clear of lug A's re-soldered lead)
         add.append(box((-52.3, y0, BAT_TOP), (-49.3, y1, ROOF_IN + 0.01)))
     feat("F2-front-top-pillars")
     # F11 cap screw bosses (frame side): high bosses 5 mm with through pilots, low columns full depth with blind pilots
@@ -289,6 +296,7 @@ def build():
         cuts.append(hole_x((y, z), CLEAR_D, X_IN, UP[1][0]))
     feat("fixing-holes")
     cuts.append(box((SPLIT_X - 0.01, 22.6, UP[0][2] - 0.01), (-60.0, 26.1, UP[0][2] + WALL + 0.01)))
+    cuts.append(box((PLUG2[0][0], 22.6, UP[0][2] - 0.01), (PLUG2[1][0], 29.5, UP[0][2] + WALL + 0.01)))   # M5: under plug 2, its lower tail
     feat("F10-lead-slot")
     # F15: the DFR1202's soldered leads hang into the lower-left corridor; this window through the lower tier's left wall
     # under the step joins the corridor to the F10 slot, open to the back, so the plug 3 and plug 4 leads leave the box and
