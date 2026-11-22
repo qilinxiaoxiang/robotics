@@ -86,6 +86,7 @@ ALLOWLIST = {
     "/PARTS-SHEET-V1.44.html": "PARTS-SHEET-V1.44.html",   # V1.44: one plate (H2S, PLA Silk+), backpack V2 M3 + saddle V4; replaces V1.43
     "/PARTS-SHEET-V1.45.html": "PARTS-SHEET-V1.45.html",   # V1.45: one plate (H2S, PLA Silk+), backpack V2 M5 + saddle V5; replaces V1.44
     "/PARTS-SHEET-V1.46.html": "PARTS-SHEET-V1.46.html",   # V1.46: one plate (H2S, PLA Silk+), backpack V2 M5 only (saddle dropped); replaces V1.45
+    "/PARTS-SHEET-V1.47.html": "PARTS-SHEET-V1.47.html",   # V1.47: the V1.46 plate for H2S, X1C (PEI and Cool Plate) and Elegoo
     "/RIG-BUILD.html": "RIG-BUILD.html",   # 17-720 OMX-F sensing and cooling rig build guide
     "/Zero2W-Sensor-Wiring.html": "Zero2W-Sensor-Wiring.html",   # 17-720 RIG pin-level wiring (Zero 2 W, BMP388, C1001, fan)
     "/Zero2W-Sensor-Wiring.png": "Zero2W-Sensor-Wiring.png",

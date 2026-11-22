@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 CAD = HERE.parent
 SIM = CAD.parents[2]
 SRC = SIM / 'guide' / 'data' / 'guide-data.json'
-REL = SIM / 'guide' / 'print' / 'release-V1.46'   # the one plate to print: backpack M5 + pilot coupon, H2S only
+REL = SIM / 'guide' / 'print' / 'release-V1.47'   # the plate in four files (H2S from V1.46, X1C PEI, X1C Cool Plate, Elegoo)
 OUT = HERE / 'guide-data.json'
 
 BODY_ZH = {'left-leg': '左腿（鸭子原有）', 'right-leg': '右腿（鸭子原有）', 'neck': '脖子（鸭子原有）',
@@ -51,14 +51,20 @@ CHAPTER_OF = {'bv2-strip': 'move', 'bv2-frame': 'move', 'bv2-dfr': 'move',
               'bv2-power-up': 'use', 'bv2-charge': 'use'}
 
 
+NAMES_ZH = {'H2S': 'Bambu H2S（纹理 PEI 板）', 'X1C-TexturedPEI': 'Bambu X1C 纹理 PEI 板（粗糙板）',
+            'X1C-CoolPlate': 'Bambu X1C Cool Plate（光面板）', 'Elegoo': 'Elegoo Centauri Carbon'}
+
+
 def print_times() -> list[str]:
-    """The H2S line from the release's Downloads-format delivery (the file name carries the slicer's time) and its plate gcode."""
-    files = sorted(REL.rglob('*H2S*.gcode.3mf'))
-    assert files, f'no H2S file under {REL}'
-    gcode = REL / 'run-h2s' / 'Orange' / 'plate_1.gcode'
-    m = re.search(r'(?:total filament weight \[g\] :|total filament used \[g\] =) ([\d.]+)', gcode.read_text(errors='ignore'))
-    t = re.search(r'_(\d+h\d+m|\d+m)\.gcode', files[0].name).group(1).replace('h', ' 小时 ').replace('m', ' 分')
-    return [f'· {PRINTERS[0][1]}：{t}，{float(m.group(1)):.0f} g，文件 H2S/{files[0].name}']
+    """One line per file of the release's four-file Downloads folder (run/four-files.json); the file name carries the time."""
+    rec = json.loads((REL / 'run' / 'four-files.json').read_text())
+    out = []
+    for folder in NAMES_ZH:
+        f = next(k for k in rec['files'] if k.split('/')[0] == folder)
+        m = re.search(r'_(\d+h\d+m|\d+m)\.gcode', f)
+        t = m.group(1).replace('h', ' 小时 ').replace('m', ' 分') if m else '时间见切片软件'
+        out.append(f'· {NAMES_ZH[folder]}：{t}，文件 {f}')
+    return out
 
 
 def main():
@@ -94,12 +100,12 @@ def main():
         'instructions': [
             '图里是装好新背包的鸭子：灰色是鸭子原有的部分，彩色是这份指南要装的东西。',
             '这次只换大电池、重做背包：开关、DFR1202 和全部插头线从旧背包上拆下来照原样再用，不剪线；只有开关背面的焊点要在桌上重焊一次，让线从焊片侧面出（第 2 章）。充电不用开盖：关开关，把放在背包顶上的电池白色 3 针插头直接插到 HTRC B3 上。',
-            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.46/ 这一盘，只用 H2S 打，耗材用 Bambu PLA Silk+（文件里已经设好 Silk+ 和 100 % 填充）。Orange-plate.png 是这一盘的样子。一盘 2 件加一条小测试条：背包框架、背包后盖，还有一条 M2 螺丝孔测试条。A7Z 座这次不打，机器人上现在的座照旧用。',
+            '一、要打印：~/Downloads/zhengxia_MicroDuck_V1.47/ 这一盘，一盘 2 件加一条小测试条：背包框架、背包后盖，还有一条 M2 螺丝孔测试条。A7Z 座这次不打，机器人上现在的座照旧用。文件夹里有四个文件，哪台打印机空着就打哪个，只打一个：',
             *times,
-            '· 只用 H2S：螺丝孔是按 H2S 的尺寸做的，X1C 和 Elegoo 打出来孔偏大，螺丝会掉。',
+            '· 每个文件的螺丝孔按它那台打印机做：X1C 和 Elegoo 打出来孔偏大，所以它们的文件孔小 0.3 mm。别拿别的打印机的文件去打。都是 100 % 填充。H2S 文件设好了 Bambu PLA Silk+；X1C 和 Elegoo 文件是普通 PLA 设置，换 Silk+ 就在切片软件里把耗材改成 Silk+。',
             '· 打印好不用修、不用钻、不用锉，没有支撑要掰。',
             '· 测试条左边一排竖孔标着 15 到 22（1.5 到 2.2 mm），右边一排横孔 17 到 23：拿一颗 M2 × 8 螺丝在每排从小到大试，告诉我它最小能拧进哪个孔，我记进打印配合表。',
-            '· 以前的 V1.45、V1.44、V1.43（M4）、V1.42 和 BatteryV2 文件都不要再打。',
+            '· 以前的 V1.46（只有 H2S，已并进 V1.47）、V1.45、V1.44、V1.43（M4）、V1.42 和 BatteryV2 文件都不要再打。',
             '二、要买（只有这一样）：',
             '· Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD），一块。带 XT30 主插头、白色 3 针平衡插头和一根不用的 DC5.5 线。',
             '三、从旧背包上拆下来再用（第 1 章拆）：',
@@ -118,7 +124,7 @@ def main():
     assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap'}, {s['step'] for s in screws}
     data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M5 组装',
                 subtitle='2S 3000 mAh 电池竖装，旧开关卡在后盖上，充电只插白色 3 针头',
-                revision='BatteryV2-M5 (print V1.46)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
+                revision='BatteryV2-M5 (print V1.47)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(body.values()) + list(bv2.values()), chapters=CHAPTERS, steps=[overview] + steps,
                 cables=[], screws=screws, legend=[])
     OUT.write_text(json.dumps(data, ensure_ascii=False))

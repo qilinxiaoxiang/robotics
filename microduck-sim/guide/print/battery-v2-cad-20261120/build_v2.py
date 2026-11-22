@@ -37,16 +37,20 @@ Changes from rev B (each recorded in features.json, removed features under "remo
 Writes build/: battery_v2_frame-world.stl, battery_v2_cap-world.stl, *-print.stl, parts (bought-part envelopes,
 world frame) and build.json (geometry numbers, features built, print poses).
 """
-import json, sys
+import json, os, sys
 from pathlib import Path
 import numpy as np, trimesh, manifold3d as mf
 
 HERE = Path(__file__).resolve().parent
 MD = HERE.parents[2]                                            # microduck-sim
 BP = MD / "microduck_rl/cmu/hardware/battery-backpack"
-OUT = HERE / "build"; OUT.mkdir(exist_ok=True)
 sys.path.insert(0, str(MD.parent / "cad-practice")); import print_fit as F  # noqa: E402
-PRINTER = "H2S"                                                 # fit values for the H2S (+0.10); inside the X1C/Elegoo band
+# Fit values for one printer: H2S (+0.10) by default, written to build/ (the guide, checks.py and the H2S release read it).
+# MICRODUCK_BV2_PRINTER=X1C builds the same parts with the X1C/Elegoo fits (-0.20, PRINT-FIT 2026-11-21) into build-X1C/,
+# for the X1C and Elegoo files (Shawn 2026-11-21: "你把三种打印机的打印切片都做出来好了"); only hole sizes differ.
+PRINTER = os.environ.get("MICRODUCK_BV2_PRINTER", "H2S")
+assert PRINTER in ("H2S", "X1C"), PRINTER
+OUT = HERE / ("build" if PRINTER == "H2S" else f"build-{PRINTER}"); OUT.mkdir(exist_ok=True)
 REV = "M5"            # M4 was the withdrawn Pololu + XIAO cap (V1.43); V1.44 went back to M3
 
 # ------------------------------------------------------------------ outline (concept rev B)

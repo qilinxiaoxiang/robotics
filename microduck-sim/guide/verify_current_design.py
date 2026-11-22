@@ -95,7 +95,22 @@ def main() -> int:
     # the delivered machine files, byte for byte.
     p = rel(rel_['downloadsCopy'])
     subset = rel_.get('deliveryMachines')
-    if subset is not None and p.is_dir():
+    if rel_.get('fourFiles') and p.is_dir():
+        # V1.47 (Shawn 2026-11-21: "你把三种打印机的打印切片都做出来好了。然后X one C的那个光盘和粗糙盘都做一个，一共四种"): one folder,
+        # four files, each byte for byte its source: X1C-TexturedPEI/ and Elegoo/ the pipeline's delivery index, X1C-CoolPlate/
+        # the passing Cool Plate result, H2S/ the companion release's passing make_h2s.py file (scripts/add_h2s_and_coolplate.py).
+        index = json.loads((rel(rel_['archive']).parent / 'delivery-index.json').read_text())
+        exp = {('X1C-TexturedPEI' if f['machine'] == 'Bambu X1 Carbon' else 'Elegoo') + '/' + f['filename']: f['sha256'] for f in index['files']}
+        cool = json.loads(rel(rel_['x1cCoolPlate']['result']).read_text())
+        h2s = rel(rel_['h2sCompanion']['file']); h2s_res = json.loads((h2s.parents[1] / 'run-h2s/Orange/result.json').read_text())
+        ok_ = cool.get('passed') is True and h2s_res.get('passed') is True and h2s_res['delivered']['sha256'] == sha(h2s)
+        exp['X1C-CoolPlate/' + Path(cool['delivered']['path']).name] = cool['delivered']['sha256']
+        exp['H2S/' + h2s.name] = sha(h2s)
+        got = {str(f.relative_to(p)): sha(f) for f in p.rglob('*') if f.is_file() and f.name.endswith(('.gcode', '.gcode.3mf'))}
+        c['downloadsFourFiles'] = sorted(got)
+        if not ok_ or got != exp or len(got) != 4:
+            fail('release', 'downloadsCopy_four_files', {'want': sorted(exp), 'have': sorted(got)})
+    elif subset is not None and p.is_dir():
         # A machine-subset delivery (V1.44, make_delivery_folder.py --machines H2S: the backpack pilots are sized for the H2S
         # only, PRINT-FIT 2026-11-21): one subfolder per listed machine, H2S/ holding exactly the passing make_h2s.py files,
         # and at the top the plate pictures make_delivery_folder.py drew for that subset, byte for byte against the release's
@@ -194,8 +209,26 @@ def main() -> int:
         if not pt or '/cad-practice/coupons/' not in str(rel(pt['path'])):
             fail('release', 'test_piece_not_a_coupon', key)
     c['testPieces'] = sorted(tests)
+    # A printer hole variant (V1.47 backpack for the X1C/Elegoo, build_v2.py MICRODUCK_BV2_PRINTER=X1C) is the guide's part
+    # with only the hole sizes changed for another printer (PRINT-FIT offsets): the guide draws the default build (guideFile,
+    # which must be a world file), the variant has the same bounds and a volume within 60 mm3 of it, and its PRINT-FIT check
+    # passes with no failing fit.
+    hole_variants = rel_.get('printerHoleVariants', {})
+    for key, v in hole_variants.items():
+        pt = keys.get(key); gf = rel(v['guideFile'])
+        fc = json.loads(rel(v['fitCheck']).read_text())
+        fits_ok = bool(fc) and all(f.get('verdict') == 'OK' and not f.get('fails') for f in (fc if isinstance(fc, list) else fc.get('fits', [])))
+        same = False
+        if pt and gf.is_file():
+            import trimesh
+            a = trimesh.load(gf, force='mesh'); b = trimesh.load(rel(pt['path']), force='mesh')
+            same = bool(np.allclose(a.bounds, b.bounds, atol=0.01) and abs(a.volume - b.volume) < 60)
+        if not pt or sha(gf) not in world.values() or not fits_ok or not same:
+            fail('release', 'printer_hole_variant_unchecked', key)
+    c['printerHoleVariants'] = sorted(hole_variants)
     released = {sha(rel(pt['path'])) for pt in manifest['parts']
-                if rel(pt['path']).is_file() and pt not in colour_only and pt['key'] not in variants and pt['key'] not in tests}
+                if rel(pt['path']).is_file() and pt not in colour_only and pt['key'] not in variants and pt['key'] not in tests
+                and pt['key'] not in hole_variants}
     c['partsInGuideWorld'] = sum(1 for h in released if h in world.values())
     if c['partsInGuideWorld'] != len(released):
         fail('release', 'released_part_missing_from_guide_geometry', len(released) - c['partsInGuideWorld'])

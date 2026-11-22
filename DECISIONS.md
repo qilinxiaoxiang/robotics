@@ -390,3 +390,11 @@
 - **Implementation:** Release `microduck-sim/guide/print/release-V1.46/`: the V1.45 backpack M5 frame and cap and the PRINT-FIT pilot coupon (same part bytes) on one Orange plate, H2S only, Bambu PLA Silk+ at 100 % infill, 1 h 39 min, 46.6 g; verify RELEASED. The V1.35 saddle body and lid stay on the robot and are no longer retired. The guide keeps drawing the saddle V5 and roof plate in chapter 7, marked not printed; the standalone battery page now reads its print facts from V1.46.
 - **Why:** A taped saddle carries no more load than the V1.35 one already on the robot, so printing it buys nothing; the backpack is the part that is needed.
 - **Evidence that changes the decision:** A saddle design that is screwed to or printed with the torso shells, or the camera adapter on USB-C ② working loose again without the shelf.
+
+## D-048 — MicroDuck V1.47: the backpack plate for every printer (H2S, X1C PEI, X1C Cool Plate, Elegoo)
+
+- **Date:** 2026-11-21
+- **User-confirmed constraints:** "为什么只能用H2S打？如果到时候这台机器没有空出来，那不是傻逼了吗？" and "你把三种打印机的打印切片都做出来好了。然后X one C的那个光盘和粗糙盘都做一个，一共四种." Undersized holes are acceptable as a fallback ("孔径弄小一点没有问题 ... 最坏的情况也就是用钻头再钻一下"); the pilot coupon stays on every plate to measure each printer.
+- **Implementation:** `battery-v2-cad-20261120/build_v2.py` takes `MICRODUCK_BV2_PRINTER=X1C` and writes `build-X1C/` with the X1C/Elegoo fits (M2 pilot 1.65, clearance 2.2; PRINT-FIT 2026-11-21 offsets X1C/Elegoo -0.20, H2S +0.10); the default H2S build in `build/` is unchanged. Release `microduck-sim/guide/print/release-V1.47/`: the X1C geometry and the coupon sliced for the X1C (Textured PEI and Cool Plate) and the Elegoo at 100 % infill (zig-zag); fit check 12 fits 0 fail; verify RELEASED. `~/Downloads/zhengxia_MicroDuck_V1.47` holds four files, the H2S one copied from V1.46.
+- **Why:** The H2S may not be free; each printer gets holes sized for how it prints them, so no file needs drilling in the normal case.
+- **Evidence that changes the decision:** The coupon showing a printer's smallest usable pilot differs from its PRINT-FIT offset; then the offset changes and the files are rebuilt.

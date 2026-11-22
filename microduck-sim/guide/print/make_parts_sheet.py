@@ -886,6 +886,24 @@ PRINT_LEAD_BY_VERSION['V1.46'] = PRINT_LEAD_BY_VERSION['V1.45']
 INCREMENTAL_NAMES_BY_VERSION['V1.46'] = {k: v for k, v in INCREMENTAL_NAMES_BY_VERSION['V1.45'].items() if k not in ('saddle_body', 'roof_plate')}
 INCREMENTAL_NOTES_BY_VERSION['V1.46'] = {k: v for k, v in INCREMENTAL_NOTES_BY_VERSION['V1.45'].items() if k not in ('saddle_body', 'roof_plate')}
 
+# V1.47 (2026-11-21): Shawn asked for every printer ("你把三种打印机的打印切片都做出来好了 ... 一共四种"): the V1.46 parts built
+# with the X1C/Elegoo hole sizes, sliced for the X1C (Textured PEI and Cool Plate) and the Elegoo; the V1.46 H2S file joins them.
+RETIRED_INCREMENTAL['V1.47'] = [(n, c, HERE / 'release-V1.47' / 'retired' / p.name, why, repl)
+                                for n, c, p, why, repl in RETIRED_INCREMENTAL['V1.46']]
+INTRO_BY_VERSION['V1.47'] = ('V1.47 is the V1.46 plate for every printer: the battery backpack V2 M5 frame and cap and the small pilot '
+                             'coupon. The folder holds four files: H2S/ (the V1.46 file, H2S screw holes), X1C-TexturedPEI/, '
+                             'X1C-CoolPlate/ and Elegoo/ (screw holes 0.3 mm smaller, as those printers print holes larger). Print one '
+                             'of them, at 100 % infill. The saddle is not reprinted: the V1.35 saddle body and lid stay on the robot.')
+RETIRED_HEADING_BY_VERSION['V1.47'] = RETIRED_HEADING_BY_VERSION['V1.46']
+RETIRED_LEAD_BY_VERSION['V1.47'] = RETIRED_LEAD_BY_VERSION['V1.46']
+PRINT_LEAD_BY_VERSION['V1.47'] = ('One plate; pick the file for the printer that is free: H2S, X1C on the textured PEI plate, X1C on '
+                                  'the Cool Plate, or the Elegoo Centauri Carbon. Each file has the screw holes for its printer and 100 % infill.')
+INCREMENTAL_NAMES_BY_VERSION['V1.47'] = dict(INCREMENTAL_NAMES_BY_VERSION['V1.46'], pilot_coupon='Pilot coupon (screw-hole check)')
+INCREMENTAL_NOTES_BY_VERSION['V1.47'] = dict(
+    INCREMENTAL_NOTES_BY_VERSION['V1.46'],
+    pilot_coupon=('Small strip with numbered holes ("15" = 1.5 mm). Drive an M2 x 8 screw into each row by hand; the smallest hole '
+                  'it enters tells the hole size for that printer.'))
+
 def page_html(version: str, body: list[str]) -> str:
     css = CSS
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
