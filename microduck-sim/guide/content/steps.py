@@ -427,7 +427,7 @@ def build(ctx):
          instructions=[
              'Lay out everything in the list. The new purchases are the touch parts (the Seeed XIAO ESP32-S3 and the copper foil tape), the two INMP441 microphones and the thin double-sided tape for the speaker.',
              'Count the kit servo cables: you need five 180 mm and two 100 mm X3P cables beyond the ones already in the legs, plus up to six 180 mm and two 100 mm more if the legs were built without their cables (chapter 4 checks).',
-             'Keep the unused kit parts (OMX frames, the 12 V supplies and the SMPS2DXL boards) aside; this build uses two of the kit DC converters and nothing else of the power parts. The 12 V supply and the SMPS2DXL are not used. The DFRobot DFR1202 converter and the XT30 and MR30 plugs go into the battery backpack in chapter 12.',
+             'Keep the unused kit parts (OMX frames, the 12 V supplies and the SMPS2DXL boards) aside; this build uses two of the kit DC converters and nothing else of the power parts. The 12 V supply and the SMPS2DXL are not used. The DFRobot DFR1202 converter and the XT30 plugs go into the battery backpack in chapter 12.',
          ],
          checks=['All 15 servos are present and their ID stickers or notes are readable.',
                  'You have at least five 180 mm and two 100 mm spare X3P cables.',
@@ -1111,14 +1111,14 @@ def build(ctx):
          prepare=[{'item': 'Electrical tape', 'qty': 1, 'kind': 'other'},
                   {'item': '4 mm drill bit or screwdriver shank, to bend the wire loops round', 'qty': 1, 'kind': 'tool'}],
          instructions=[
-             'Done: each converter\'s OUT block has its own short red + black lead that comes out through its +Y window and ends in an XT30 pair hanging on the box\'s left-hand side: the upper pair from the top converter (#1, 7 V, servos), the lower pair from the middle converter (#2, 5 V, A7Z). The robot\'s own swap leads plug into them, the same plugs the battery backpack uses. Nothing crosses the box top. The bare ends at the OUT blocks are taped and go under the screws only in chapter 10.',
+             'Done: each converter\'s OUT block has its own short red + black lead that comes out through its +Y window and ends in an XT30 pair hanging on the box\'s left-hand side: the upper pair from the top converter (#1, 7 V, servos) ends in an XT30 male, the lower pair from the middle converter (#2, 5 V, A7Z) in an XT30 female, the same genders as the battery backpack\'s plug 3 and plug 4. The robot\'s own swap leads plug into them; one male and one female, so they cannot be crossed. Nothing crosses the box top. The bare ends at the OUT blocks are taped and go under the screws only in chapter 10.',
              '7 V lead: in through the top +Y window to the OUT block of the top converter (#1); outside, back along the left-hand wall about 2 mm off it to its XT30, which hangs beside the upper back corner of the box.',
              '5 V lead: in through the middle +Y window to the OUT block of the middle converter (#2); outside, along the left-hand wall below the 7 V lead to its XT30, which hangs lower on the box side.',
              'Plug the robot\'s servo swap lead into the upper XT30 and the A7Z swap lead into the lower one. The robot side of each lead comes out of the gap between the box and the body at the box\'s upper left corner.',
              'Leave each bare end pointing at its OUT screw with the red end beside OUT+ and the black beside OUT−, and tape the two ends of each pair apart from each other. They go under the OUT screws only in chapter 10, after each converter\'s voltage is read back.',
          ],
          checks=['Each lead enters the box only at its OUT window; nothing lies on the box top or inside the box over the components.',
-                 'The upper XT30 (7 V) goes to the servo swap lead and the lower XT30 (5 V) to the A7Z swap lead: follow each robot lead to its end before you plug in.',
+                 'The upper XT30 male (7 V) is on the servo swap lead (XT30 female) and the lower XT30 female (5 V) on the A7Z swap lead (XT30 male).',
                  'No bare copper touches a screw, a terminal or the other pair.'],
          warnings=['Never put the head 5 V lead on #1: #1 is the 7.4 V servo rail and the A7Z takes 5 V only. #1 is the top converter.'])
 
@@ -1914,7 +1914,7 @@ def build(ctx):
     # Sources: print/battery-v2-cad-20261120/ (build_v2.py, features.json, SCREWS.json, DESIGN-CONTRACT.json, checks.py insertion
     # sweep). Rev M, the minimal backpack: Shawn 2026-11-20 "就是把电池换大 然后重做背包 充电用电池的3针头直接插在充电器上充
     # 这样也不用拆包 最小改造". Only the battery is new; the Swann 39 rocker switch with its switch lead (plug 1, plug 2), the
-    # DFR1202 with its feed lead and the swap leads (plug 3 servo XT30, plug 4 A7Z MR30) move over unchanged from today's
+    # DFR1202 with its feed lead and the swap leads (plug 3 servo XT30 male, plug 4 A7Z XT30 female; photo IMG_7405, Shawn 2026-11-21 "一个公插头，一个母插头，不可能插反的") move over unchanged from today's
     # backpack (build-pack-20260913/power/battery-backpack-20261015/README.md section 5: nothing to solder). No dock, no
     # Pololu, XIAO, LED button or contact pads. World files: battery-v2-cad-20261120/to_guide_world.py; screws: its
     # update_fasteners.py (BV2-fix, BV2-cap). Guide frame = backpack frame (x forward, y left, z up): the frame's front face
@@ -1942,14 +1942,14 @@ def build(ctx):
              instructions=[
                  '完成后：机器人背后只剩 OpenRB 盒子，四根柱子上的螺孔空着；工作台上放着开关（带开关线）和 DFR1202（带输入线、插头 3 线和插头 4 线），一根线都没有剪。开关的焊点下一步在桌上重焊。',
                  '先让 A7Z 关机（手机页面或 ssh 运行 sudo shutdown -h now），等 15 秒，扶住机器人，再按旧背包底下的船型开关关电。',
-                 '拔下背包左下后方伸出来的插头 3（XT30）和插头 4（MR30）。',
+                 '拔下背包左下后方伸出来的插头 3（XT30 公头）和插头 4（XT30 母头）。',
                  '拧下旧后盖背面的三颗 M2 × 8，把后盖连同电池和压条一起向后拉下来。',
                  '拔开插头 1（电池的 XT30 和开关线之间那一对），电池放到一边。',
                  '在框架里拔开插头 2（开关线的另一头和 DFR1202 输入线之间那一对 XT30）。',
                  '取开关：在框架里面用两个手指捏住开关两侧的弹片，把开关从底板向外（向下）推出来。',
                  '把 DFR1202 两条长边从两对卡唇里轻轻撬出，连同它的三根线一起从框架开口后面抽出来。',
                  '从空框架里面拧下前板上的四颗 M2 × 6，把框架向后取下。四颗螺丝留着，下面装新框架要用。',
-                 '如果机器人上装的是后部转换盒：拔掉 USB-C 线，按第 5 章“Fit the rear box frame”反过来拧下四颗 M2 × 6，拔出它的 XT30 和 MR30，整盒取下。开关和 DFR1202 这时从旧电池背包上拆（同上）。',
+                 '如果机器人上装的是后部转换盒：拔掉 USB-C 线，按第 5 章“Fit the rear box frame”反过来拧下四颗 M2 × 6，拔开它的两个 XT30（一公一母），整盒取下。开关和 DFR1202 这时从旧电池背包上拆（同上）。',
              ],
              checks=['机器人背后的四个柱子螺孔都空着，插头 3 和插头 4 的机器人一侧公头完好。',
                      '开关两头的 XT30 和 DFR1202 的三根线都完好，焊点没有被扯松。'],
@@ -2067,11 +2067,11 @@ def build(ctx):
              approach={'bv2_plug1': [0, 0, 20], 'bv2_balance': [0, 0, 20], 'bv2_dc5': [0, 0, 20]},
              camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_cap') + pack, direction=(-1.0, 0.8, -0.3), margin=1.3),
              instructions=[
-                 '完成后：插头 1（电池的 XT30 母头插开关线的 XT30 公头）横躺在背包顶上靠后，白色平衡插头和包好的 DC5.5 圆头也躺在顶上靠后；插头 3（XT30）插在机器人 J4 的 XT30 公头上，插头 4（MR30）插在 A7Z 供电线的 MR30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
+                 '完成后：插头 1（电池的 XT30 母头插开关线的 XT30 公头）横躺在背包顶上靠后，白色平衡插头和包好的 DC5.5 圆头也躺在顶上靠后；插头 3（XT30 公头）插在机器人舵机输入的 XT30 母头上，插头 4（XT30 母头）插在 A7Z 供电线的 XT30 公头上，两个插头都在背包左下后方，和机器人之间的缝里。',
                  '插头 1：电池的 XT30 母头插到开关线的 XT30 公头上，插到底，横着放在背包顶上靠后（相机 USB-C 插头的后面，不要放到它下面）。开关线不够长就重新焊一个 XT30 头接长。',
                  '白色平衡插头和 DC5.5 圆头放在背包顶上靠后，不要压到相机线。',
-                 '插头 3 的 XT30 母头插到机器人舵机输入的 XT30 公头上，插到底。',
-                 '插头 4 的 MR30 母头插到 A7Z 供电线的 MR30 公头上，插到底。XT30 和 MR30 插不错。',
+                 '插头 3 的 XT30 公头插到机器人舵机输入的 XT30 母头上，插到底。',
+                 '插头 4 的 XT30 母头插到 A7Z 供电线的 XT30 公头上，插到底。两个插头一公一母，插不反。',
                  '两个插头塞进背包和身体之间的缝里。',
              ],
              checks=['两个插头都插到底，拉一下不掉。', '插头和线都不在腿的活动范围里。'])

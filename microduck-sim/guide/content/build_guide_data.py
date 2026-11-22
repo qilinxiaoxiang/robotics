@@ -440,7 +440,7 @@ def build_parts() -> dict:
                       'bv2_plug2': ('插头 2（XT30 一对：开关线接 DFR1202 输入线），竖着放在 DFR1202 外侧，贴着左墙', 'controller', 'owned', '#e0c020'),
                       'bv2_balance': ('电池白色 3 针平衡插头（JST XH-3P），放在背包顶上，充电时插 B3', 'controller', 'purchased', '#f2f2f2'),
                       'bv2_dc5': ('电池的 DC5.5 圆头（不用，胶布包好），放在背包顶上', 'controller', 'purchased', '#222222')}
-    # The swap plugs (plug 3 servo XT30, plug 4 A7Z MR30) leave the backpack at its lower left rear (CURRENT-STATE
+    # The swap plugs (plug 3 servo XT30 male, plug 4 A7Z XT30 female; photo IMG_7405) leave the backpack at its lower left rear (CURRENT-STATE
     # backpack_swap_plugs, 2026-10-31); they are no longer drawn in the pack channel (bp_swap_plugs.stl is a record).
     for key, (name, module, status, color) in BACKPACK_PARTS.items():
         path = first_existing(world / f'{key}.stl')
