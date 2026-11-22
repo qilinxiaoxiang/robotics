@@ -87,7 +87,12 @@ def cells_smoke():
     return [c for c in cells_tilt()[0] if c[0] in ("bat_none", "chg_zero55_lead_b135")], range(1)
 
 
-CELLS, SEEDS = {"smoke": cells_smoke, "tilt": cells_tilt, "cells": cells_named}[BATCH]()
+def cells_held():
+    """Stage Y4's verdict batch: the cells of OUT/cells.json on eval seeds 5 to 9, which no fit or cell choice has seen."""
+    return cells_named()[0], range(5, 10)
+
+
+CELLS, SEEDS = {"smoke": cells_smoke, "tilt": cells_tilt, "cells": cells_named, "held": cells_held}[BATCH]()
 CASES = [(c, k, s) for c in CELLS for s in SEEDS for k in "RLZ"]
 for sub in ("ticks", "o2"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)

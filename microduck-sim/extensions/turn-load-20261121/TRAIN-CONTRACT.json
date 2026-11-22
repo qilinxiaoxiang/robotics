@@ -89,6 +89,11 @@
      "date": "2026-11-21",
      "quote": "但我觉得讲不通的 往右转被线顶住 力总要被释放掉 之前用电池背包没往前走 换了charger就往前走 而左转就没问题 还能是什么原因引起的呢 你在仿真里面能复现出来吗",
      "source": "same session, about 22:20, his answer to my reading that the forward walk does not come from the stuck turn: he does not accept it (the blocked effort must go somewhere; no forward walk on the battery backpack, forward walk on the charger pack; the left turn is fine) and asks what else could cause it and whether the sim can reproduce it. Stage Y3 answers it."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "可以，按拟合定",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 00:30, his answer to the question put after stage Y3's two failed attempts: '重心前移量用真机转弯时的前倾读数来拟合，并以此定考题，可以吗？' The proposal he answered: stop looking for where the forward centre of mass comes from; fit it on the pitch the policy sees in the robot's turns (+0.63 deg), check it on readings it was not fitted on (forward travel in both directions, stillness at zero command, step rate, the stuck right turn with the lead), and randomise the centre of mass over a range in training. Stated cost: the right-turn forward speed stays low (about 1.8 against 3.3 cm/s) and the real cause stays open."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -472,7 +477,7 @@
     {
      "id": "Y3",
      "kind": "yardstick",
-     "status": "running",
+     "status": "killed",
      "question": "Run under the robot's own brain condition of 2026-11-21 (hip-roll zero shifts +5.5 / -3.5 deg outside the policy, sensor pitch as registered), does the evaluation sim show walk61 walking forward during a turn in place on the charger pack, in both turn directions, while it stays in place on the battery mass list without the shifts and stands still at zero command, as the robot did?",
      "changes_vs_previous": [
       "Against Y2: the reading is forward travel by leg odometry and the pitch the policy sees, for three commands (right turn, left turn, zero command), on two mass lists (battery-20261104 and charger-20261121). Y2 read heading only and used the charger list only.",
@@ -568,13 +573,13 @@
        "finding": "Both attempts looked for one sourced physical cause that makes the sim walk forward in turns, and both ended on the same gap: the sim does not reproduce the robot's static lean. On the robot the trunk rests 4.6 deg further forward since the pack swap although the mass lists differ by only 2.57 mm of centre of mass and the joints read the same; the sim is rigid there, so it shows the forward walk only when the centre of mass is moved forward by hand (4.9 to 8.2 mm), and neither a rebuilt mass list (0 to 0.8 mm sourced, on paper) nor loose feet (rest pitch separates 0.1 to 0.3 deg) supplies that. Rejected with numbers: hip-roll zero shifts, sensor pitch 0 to 4, the lead's push alone. Established: the forward walk in both directions with a still zero command follows from a forward centre of mass in this sim, and Y2's stuck right turn holds under every condition tried. What the attempts share as a method fault: the pass line demanded a sourced cause for a quantity (where the real centre of mass sits over the feet) that no record measures; the robot has never been weighed or balanced, and all model masses are estimates.",
        "mature_routes_reopened": "Standard practice for a parameter the records cannot source is system identification: fit it on one robot reading and check it on readings it was not fitted on. Here: fit the forward centre-of-mass offset on the pitch the policy sees in turns (robot +0.63 deg; the sim reads +0.23 at 4.9 mm and +0.92 at 6.6 mm), then check forward travel in both directions, stillness at zero command, step rate, and the stuck right turn with the lead. For training, the standard companion is to randomise the centre of mass over a range that covers the fitted value, so the policy does not depend on the exact number. The alternative route is a robot measurement of the centre of mass (balance test on an edge), which needs Shawn's hands and the robot.",
        "decision": "change_route",
-       "review": "Proposed by the agent, not yet approved: the change of route rewrites pass line (b), which the 23:25 fresh-context review had fixed so that a centre-of-mass cell cannot pass. It takes effect only with Shawn's words; until then no further Y3 launch, and C2 stays unapproved."
+       "review": "Proposed by the agent, not yet approved: the change of route rewrites pass line (b), which the 23:25 fresh-context review had fixed so that a centre-of-mass cell cannot pass. It takes effect only with Shawn's words; until then no further Y3 launch, and C2 stays unapproved. 2026-11-22 00:40: approved by Shawn ('可以，按拟合定'); Y3 closed as killed, the fitted route runs as stage Y4."
       }
      ],
      "result": {
-      "number": "",
-      "evidence": "",
-      "date": ""
+      "number": "Not passed in 2 attempts: best cell with every parameter sourced 1.60 / 1.39 cm/s forward in right / left turns against the robot's 3.33 / 2.79 (floor 1.7 in both). A centre of mass 4.9 to 8.2 mm forward gives 1.7 to 1.9 / 2.4 to 2.7 with a still zero command; foot play gives the right turn only.",
+      "evidence": "yardstick/y3-run1/, yardstick/y3-run2/",
+      "date": "2026-11-22"
      },
      "yardstick": {
       "repeat_spread": "",
@@ -589,6 +594,75 @@
      ]
     },
     {
+     "id": "Y4",
+     "kind": "yardstick",
+     "status": "approved",
+     "question": "With one forward centre-of-mass offset fitted on the pitch the policy sees in the robot's turns of 2026-11-21, does the evaluation sim reproduce the robot readings the offset was not fitted on: the forward walk in both turn directions, the still zero command, the step rate, and the right turn held by the lead while the robot walks forward?",
+     "changes_vs_previous": [
+      "Against Y3: one thing, the rule for the centre of mass. Y3 demanded a sourced cause and counted --com-x cells as diagnostic only. Y4 fits --com-x on one robot reading and judges on other readings and on eval seeds the fit never saw (route review of 2026-11-21 23:51, approved by Shawn 2026-11-22). Everything else as Y3's cells batch: walk61, charger-20261121.json, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, 7.15 V, 3.6 % read drops, --stand-s 0.2 (the open-loop fixed stand falls with the centre of mass forward; the robot stands in walk mode before its turns).",
+      "Unit: --com-x X sizes its 50 g pair for a 0.76 kg robot; on the 926 g charger model the whole-robot shift is 0.82 X mm. Values below are --com-x arguments, with the real shift in brackets.",
+      "Y3 is killed and is not a dependency; its two attempts are the evidence this stage starts from (yardstick/y3-run1, yardstick/y3-run2)."
+     ],
+     "depends_on": [
+      "Y2"
+     ],
+     "reproduces": {
+      "what": "walk61 on the robot on 2026-11-21: charger pack, hip-roll zero shifts +5.5 / -3.5, trim 4.0, plain turn gains (27 turns; 60 zero-command stretches)",
+      "reference_number": "Fitted on: pitch seen in turns +0.63 deg (27 turns, 17 right and 10 left; quartiles -0.40 and +1.38). Checked on: forward travel 3.33 cm/s in right turns (17) and 2.79 in left turns (10), all 27: quartiles 1.61 and 3.59, left lower quartile 1.54; zero command 0.04 cm/s with nine in ten stretches under 0.65 in size; 3.34 steps/s; two stuck right turns at 20:12 with heading -9 and +1 deg in about 6 s at 3.5 and 3.3 cm/s forward, left turns of 97 to 167 deg the same evening.",
+      "evidence": "yardstick/robot-turn-forward-1104-1121.md"
+     },
+     "pass": {
+      "metric": "walk61 (md5 2b68446b8d9a2d70a709cbd06d8b3a09) in brain_sim_check.py by yardstick/fwd_repro.py, conditions as above; right turn vtheta -0.5 for 7 s, left +0.5 for 6 s, zero command 6 s, after 4 s of standing; forward speed and steps by odo2.py over the commanded window, pitch seen = atan2(gb_x, -gb_z). FIT (batch cells, eval seeds 0 to 4): --com-x 7, 7.5, 8, 8.5 (5.7, 6.2, 6.6, 7.0 mm real), each without lead and with Y2's lead (EI 4e-3, 1 m, bank 0.45 m) at bearing 135 and 150. Fitted value = the grid value whose pitch seen in turns without lead, weighted 17 right to 10 left as the robot's turns, is closest to +0.63 deg. Lead cell = of bearing 135 and 150 at the fitted value, the one with the smaller heading in the right turn among those whose left turn reaches 90 deg. Nothing else is chosen. VERDICT (batch held, eval seeds 5 to 9, read once): the fitted cell without lead and the chosen lead cell.",
+      "threshold": "All of (a) to (d) on eval seeds 5 to 9, medians, no fall in any run. (a) Without lead: forward 1.7 to 4.5 cm/s in BOTH turn directions. (b) Without lead at zero command: forward under 0.65 cm/s in size and under 0.2 steps/s. (c) Without lead: 2.84 to 3.84 steps/s in both turn directions (robot 3.34). (d) With the chosen lead: right turn within 20 deg in 7 s, left turn at least 90 deg in 6 s, and at least 1.7 cm/s forward in the held right turn. Reported with it, not deciding: the fitted pitch against +0.63 on both seed sets; the right-turn speed against the robot's 3.33 (Y3's cells gave 1.7 to 1.9, known low); the pitch at zero command against the robot's +3.56 (Y3: about -0.3 to -0.7, known not reproduced); the battery list without offset (robot 0.40 cm/s; Y3: left turn 1.6 to 2.6 backward, known not reproduced).",
+      "measured_by": "yardstick/fwd_repro.py (with yardstick/odo2.py) on the Mac mini; batch cells for the fit, batch held for the verdict",
+      "anchors": [],
+      "not_anchored": [
+       {
+        "number": "1.7 to 4.5 cm/s, 0.65 cm/s, 20 deg, 90 deg",
+        "reason": "Y3's and Y2's lines, unchanged (set by the agent around the robot's quartiles of 2026-11-21)."
+       },
+       {
+        "number": "0.2 steps/s",
+        "reason": "Set by the agent: the robot's zero-command stretches show no stepping; one step in 6 s is 0.17."
+       },
+       {
+        "number": "2.84 to 3.84 steps/s",
+        "reason": "Set by the agent: the robot's 3.34 steps/s plus or minus 0.5; the sim's cells so far spread 2.8 to 3.7."
+       }
+      ]
+     },
+     "kill": {
+      "condition": "On eval seeds 5 to 9 the fitted cell without lead fails (a), (b) or (c).",
+      "then": "A fitted centre of mass is rejected as the exam condition; stage closed as killed and the choice goes back to Shawn (a robot balance measurement, or an exam without the forward walk). If (a) to (c) hold and only (d) fails, the stage is recorded failed with that finding: the forward walk is reproduced but not together with the held right turn, and a second attempt may widen the lead cell choice inside Y2's exam family (EI 2e-3 to 4e-3, bearing 120 to 160, bank 0.35 to 0.6 m) on eval seeds 0 to 4 before one more held-out read on seeds 10 to 14. C2 stays unapproved meanwhile."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 2,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "可以，按拟合定",
+      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 00:30"
+     },
+     "approval_note": "His words approve the route (fit the centre of mass on the pitch seen in turns and build the exam on it). The fit rule, the check lines and their numbers are the agent's and are reported with the result. What this stage does not do: it does not explain why the real robot's centre of mass sits forward or why it leans 4.6 deg at rest, it does not reproduce the battery-backpack days, and it trains nothing. CPU sim on the Mac mini only.",
+     "attempts": [],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "open_differences": []
+    },
+    {
      "id": "C2",
      "kind": "change",
      "status": "proposed",
@@ -600,7 +674,7 @@
      "depends_on": [
       "Y2",
       "B0",
-      "Y3"
+      "Y4"
      ],
      "reproduces": {
       "what": "",
