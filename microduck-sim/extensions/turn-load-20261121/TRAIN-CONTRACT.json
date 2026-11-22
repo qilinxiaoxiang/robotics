@@ -94,6 +94,11 @@
      "date": "2026-11-22",
      "quote": "可以，按拟合定",
      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 00:30, his answer to the question put after stage Y3's two failed attempts: '重心前移量用真机转弯时的前倾读数来拟合，并以此定考题，可以吗？' The proposal he answered: stop looking for where the forward centre of mass comes from; fit it on the pitch the policy sees in the robot's turns (+0.63 deg), check it on readings it was not fitted on (forward travel in both directions, stillness at zero command, step rate, the stuck right turn with the lead), and randomise the centre of mass over a range in training. Stated cost: the right-turn forward speed stays low (about 1.8 against 3.3 cm/s) and the real cause stays open."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "可以开训",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 01:15, his answer to the question put with stage C2's sheet after Y4 passed: 'C2 训练（转得多就加分，Kaggle 免费额度约 3 小时）可以开吗？' The sheet he answered: one change against C1's arm t3btwist (turn pay on turn-in-place envs plus the anchor released there), seeds 1 and 2, 1000 iterations, exam on Y4's cells (lead at bearing 150 and 160 under the fitted centre of mass), budget 0 USD and 4 Kaggle GPU hours. Told to him with it: this stage is not expected to remove the forward walk in turns; '转身的时候位置不应该动' (0.05 m) is the next stage's single change and a condition for the robot trial; the turn-pay code is not written yet and is written, audited and reviewed before the launch."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -687,12 +692,10 @@
     {
      "id": "C2",
      "kind": "change",
-     "status": "proposed",
+     "status": "approved",
      "question": "With the turn in place paid in proportion to the turn actually delivered, and the pull toward walk61's own turning released on those states, does the fine-tune learn to turn right against the lead that holds walk61 within 10 deg in stage Y4's cells, on both training seeds, without losing the left turn, the free turn, the walk or the stand, and without walking further forward in the turn than walk61 does?",
      "changes_vs_previous": [
-      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv.",
-      "2026-11-21 21:50, after Y2: the exam is Y2's lead cells (a physical lead and bank in the CPU sim), no longer the fitted yaw torque. The training side is unchanged from the first draft: one change against C1's arm t3btwist (turn pay), the training load stays t3btwist's twist spring because the GPU sim cannot carry the lead chain. Whether a policy trained on that formula load copes with the physical lead is part of what this stage measures; if it does not, the next stage changes the training load to what Y2 measured (a steady push toward one side of 0.02 to 0.04 N m on the pack), as its own single change.",
-      "2026-11-22 01:14, after Y4: the exam is Y4's condition and cells, no longer Y2's. Condition: charger-20261121.json with the centre of mass 4.92 mm forward (--com-x 6), hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, --stand-s 0.2, 7.15 V, 3.6 % read drops. Lead cells: Y2's lead (EI 4e-3, 1 m, bank 0.45 m) at bearing 150 and 160, where walk61 is held at +8 and +3 deg in 7 s while walking 1.86 and 2.25 cm/s forward, with its left turn at 124 and 125 deg; bearing 135 reported (walk61 +12 deg, 1.35 cm/s). The training side stays one change against C1's arm t3btwist (turn pay). Facts read from the training code 2026-11-22 (microduck_rl-t3tether): the fine-tune already draws the trunk centre of mass within +-15 mm per axis around the mass list at every reset (randomize_com, microduck_velocity_env_cfg.py lines 413 to 421 and 851 to 869, curricula at their final stage), so the fitted 4.92 mm is inside what training sees and no training change is needed for it. Drifting during a turn in place costs 0.016 to 0.036 reward per second at 2 to 3 cm/s against 0.79 to 1.73 per second for the turn itself, no term acts on position, and the behaviour-cloning anchor pulls turn-in-place states toward walk61's own turn, drift included. So this stage is not expected to remove the forward walk; the absolute requirement ('转身的时候位置不应该动', at most 0.05 m) is the next stage's single change (a drift term on turn-in-place envs) and stays a condition for the robot trial T1. Turn pay does not exist in code yet (no turn_delivery reward, no anchor release, no turn-in-place split in the reward audit); writing it and its audit is the first work of this stage after approval."
+      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv. The exam is Y4's cells (see sheet_history); walk61 and the control arm t3btwist-a/b are scored on the same cells before the run, so the comparison between the control arm and this arm carries this one training change."
      ],
      "depends_on": [
       "Y2",
@@ -722,25 +725,26 @@
          "value": "right -9 and +1 deg in 7.1 and 7.7 s",
          "source": "yardstick/robot-1121-2012-stuck-right.md"
         },
-        "yardstick_stage": "Y2"
+        "yardstick_stage": "Y4",
+        "note": "The 20:12 held turns and the evening free turns are the robot's good and bad readings of this measure; Y4 is the yardstick stage that reproduced the held turn in the cells this stage scores on (walk61: +8.2 and +2.7 deg in 7 s at bearing 150 and 160)."
        }
       ],
       "not_anchored": [
        {
         "number": "90 deg",
-        "reason": "Left line as in Y2: tonight's left turns with the lead reached +97 and +99 deg; walk61 in the cells reaches 98 to 110."
+        "reason": "Left line as in Y2 and Y4: the evening left turns with the lead reached 97 deg per 6 s at the median; walk61 in Y4's lead cells reaches 120 to 125."
        },
        {
         "number": "150 deg",
-        "reason": "No-lead line from walk61's own sim value (166.8 deg in 6 s) less 15 deg, as in C1."
+        "reason": "No-lead line from walk61's own sim value (166.8 deg in 6 s) less 15 deg, as in C1; the robot's free turns on the charger day reach about 112, so this line guards against losing sim turning ability, not a robot value."
        },
        {
-        "number": "0.05 m",
-        "reason": "Shawn's requirement as a reject line; the sim has no robot-matched value for travel during a turn."
+        "number": "0.03 m",
+        "reason": "Set by the agent: no worse than walk61 in the same cell, with 0.03 m for the cells' spread (0.13 to 0.27 cm/s over 6 to 7 s is 0.01 to 0.02 m). Shawn's absolute 0.05 m is reported here and is the next stage's line; Y4's cells drift at half to two thirds of the robot's speed."
        },
        {
-        "number": "4.0",
-        "reason": "Design constant: weight of turn_delivery, twice the existing yaw term, so a half-speed turn loses about 2.2 of 7 reward per second."
+        "number": "0.65 cm/s",
+        "reason": "Zero-command line as in Y3 and Y4, set by the agent around the robot's 0.01 cm/s."
        }
       ]
      },
@@ -755,10 +759,10 @@
       "max_attempts": 2
      },
      "approval": {
-      "by": "",
-      "date": "",
-      "words": "",
-      "source": ""
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "可以开训",
+      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 01:15"
      },
      "attempts": [],
      "route_reviews": [],
@@ -772,7 +776,25 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars). 2026-11-21 21:50: Y2 passed with limits; this sheet now takes its exam from Y2's lead cells. A fresh-context review of this sheet comes before its first launch. 2026-11-21 22:00: asked for approval, Shawn answered that the forward walk during turns must be reproduced first ('我觉得得把往前走也复现出来'). Not approved; C2 waits for that yardstick stage (Y3). 2026-11-22 01:14: Y4 passed (fitted centre of mass, route approved by Shawn '可以，按拟合定'); this sheet now takes its exam from Y4's cells. Still not approved: training needs his go. The turn-pay code and its audit are not written."
+     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars). 2026-11-21 21:50: Y2 passed with limits; this sheet now takes its exam from Y2's lead cells. A fresh-context review of this sheet comes before its first launch. 2026-11-21 22:00: asked for approval, Shawn answered that the forward walk during turns must be reproduced first ('我觉得得把往前走也复现出来'). Not approved; C2 waits for that yardstick stage (Y3). 2026-11-22 01:14: Y4 passed (fitted centre of mass, route approved by Shawn '可以，按拟合定'); this sheet now takes its exam from Y4's cells. Still not approved: training needs his go. The turn-pay code and its audit are not written. 2026-11-22 01:18: approved by Shawn ('可以开训'). Order of work: turn-pay code and its audit, fresh-context review of this sheet, attempt 1 written, control arm scored on Y4's cells, reward audit, paired Kaggle run.",
+     "sheet_history": [
+      "2026-11-21 21:50, after Y2: the exam is Y2's lead cells (a physical lead and bank in the CPU sim), no longer the fitted yaw torque. The training side is unchanged from the first draft: one change against C1's arm t3btwist (turn pay), the training load stays t3btwist's twist spring because the GPU sim cannot carry the lead chain. Whether a policy trained on that formula load copes with the physical lead is part of what this stage measures; if it does not, the next stage changes the training load to what Y2 measured (a steady push toward one side of 0.02 to 0.04 N m on the pack), as its own single change.",
+      "2026-11-22 01:14, after Y4: the exam is Y4's condition and cells, no longer Y2's. Condition: charger-20261121.json with the centre of mass 4.92 mm forward (--com-x 6), hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, --stand-s 0.2, 7.15 V, 3.6 % read drops. Lead cells: Y2's lead (EI 4e-3, 1 m, bank 0.45 m) at bearing 150 and 160, where walk61 is held at +8 and +3 deg in 7 s while walking 1.86 and 2.25 cm/s forward, with its left turn at 124 and 125 deg; bearing 135 reported (walk61 +12 deg, 1.35 cm/s). The training side stays one change against C1's arm t3btwist (turn pay). Facts read from the training code 2026-11-22 (microduck_rl-t3tether): the fine-tune already draws the trunk centre of mass within +-15 mm per axis around the mass list at every reset (randomize_com, microduck_velocity_env_cfg.py lines 413 to 421 and 851 to 869, curricula at their final stage), so the fitted 4.92 mm is inside what training sees and no training change is needed for it. Drifting during a turn in place costs 0.016 to 0.036 reward per second at 2 to 3 cm/s against 0.79 to 1.73 per second for the turn itself, no term acts on position, and the behaviour-cloning anchor pulls turn-in-place states toward walk61's own turn, drift included. So this stage is not expected to remove the forward walk; the absolute requirement ('转身的时候位置不应该动', at most 0.05 m) is the next stage's single change (a drift term on turn-in-place envs) and stays a condition for the robot trial T1. Turn pay does not exist in code yet (no turn_delivery reward, no anchor release, no turn-in-place split in the reward audit); writing it and its audit is the first work of this stage after approval."
+     ],
+     "design_constants": [
+      {
+       "number": "60 deg",
+       "reason": "Kill line set by the agent: clearly above walk61's +8.2 deg and under the 100 deg pass line; replaced by the control arm's value when that is higher."
+      },
+      {
+       "number": "3.0 per second",
+       "reason": "Audit line set by the agent from the design: turn_delivery pays 4.0 per second for the full turn and 0 for standing; walk61's free turn should collect most of it."
+      },
+      {
+       "number": "4.0",
+       "reason": "Design constant: weight of turn_delivery, twice the existing yaw term, so a half-speed turn loses about 2.2 of 7 reward per second."
+      }
+     ]
     },
     {
      "id": "T1",
