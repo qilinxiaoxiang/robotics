@@ -139,6 +139,16 @@
      "date": "2026-11-22",
      "quote": "线的摆位瞎猜没什么问题。然后脚和线的接触，那说明你的仿真没到位啊 ... 地面为什么你只仿了单一的硬地面呢",
      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:28, his reply to the account of the night's work. Agent's reading: sim gaps he names: feet tangling in the lead over several turns, and a carpet floor; guessing the lead's layout is acceptable to him."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "别训了，等明天我们电池到了，你这方式都没用了。",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 02:43, his answer to the request for his word on stage C3. Agent's reading: no training on this line; with the battery fitted the robot is off the charging lead, so the lead-bound route is void."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "我只是看看你解决这么一个简单问题需要多长时间。结果非常令人失望：时间非常长，浪费了非常多时间，也没有解决真正的问题。而且还缺很多真机数据，你也没有及时收集，尤其是今天晚上闲着的时候。",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 02:43, his answer to the request for his word on stage C3. His verdict on the effort of 2026-11-21 afternoon to 2026-11-22 03:00."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 2 s at 0.25 m/s (about 0.5 m: the robot is tied to a 1 m lead), and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -883,7 +893,7 @@
     {
      "id": "C3",
      "kind": "change",
-     "status": "proposed",
+     "status": "killed",
      "question": "Does paying the turn actually delivered on turn-in-place envs, counted only while the robot stays in place, with the anchor released there, make the fine-tune deliver more of the commanded in-place turn against the training load than the control arm does, without more forward walking, on both training seeds, while it still stands, walks and turns freely in the eval sim? Whether such a policy turns through the real charging lead is not decided here; only the robot trial T1 judges turning on the robot.",
      "changes_vs_previous": [
       "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay in place', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(A * sign(cmd) / |cmd|, 0, 1) * exp(-(V / 0.05)^2), where A is the 0.5 s average of the yaw rate (average first, then clip) and V is the size of the 0.5 s average of the trunk's planar velocity in m/s (average the vector first, so step sway cancels): half the commanded turn in place earns half, standing earns nothing, and a turn that moves off at 5 cm/s keeps about a third of its pay, at 20 cm/s nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Shawn's two sentences in one term: '转得多就加分，转得少就扣分' and '转身的时候位置不应该动'. Also logged, not a training change: delivered turn fraction, in-place factor, forward and planar speed on turn-in-place envs. Code: microduck_rl-t3tether commit 7c3244d7 (delta t3bpay). The control arm t3btwist-a/b and walk61 are measured with the same tools before the run."
@@ -953,13 +963,17 @@
      },
      "attempts": [],
      "route_reviews": [],
-     "result": null,
+     "result": {
+      "number": "Not run: stopped by Shawn before any launch ('别训了'). 0 GPU hours, 0 USD. No audit, no probe, no training.",
+      "evidence": "TRAIN-CONTRACT.json",
+      "date": "2026-11-22"
+     },
      "yardstick": {
       "repeat_spread": "",
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Repaired 2026-11-22 02:30. Not approved. Shawn was asked at about 02:26 for his word on C3 with the sheet in plain words (the gated pay, seeds 1 and 2, 1000 iterations, Kaggle free quota, 0 USD, about 2.8 of 4 GPU h, what the sim judges and does not judge). A re-check by the reviewer comes before the first launch.",
+     "approval_note": "Repaired 2026-11-22 02:30. Not approved. Shawn was asked at about 02:26 for his word on C3 with the sheet in plain words (the gated pay, seeds 1 and 2, 1000 iterations, Kaggle free quota, 0 USD, about 2.8 of 4 GPU h, what the sim judges and does not judge). A re-check by the reviewer comes before the first launch. 2026-11-22 02:43: Shawn declined ('别训了，等明天我们电池到了，你这方式都没用了'). Stage closed without a launch.",
      "design_constants": [
       {
        "number": "4.0",
@@ -1036,7 +1050,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3. 2026-11-22 02:30: stale in two places, to be rewritten before it goes to Shawn: every walk fits the 1 m lead (2 s walks, the first robot step of a candidate is one such walk, because the eval sim's walk refusal under the fitted offset is unconfirmed); the routine is the fixed checkup in robot-checkup/ run on walk61 and each candidate alike, numbers printed on the spot."
+     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3. 2026-11-22 02:30: stale in two places, to be rewritten before it goes to Shawn: every walk fits the 1 m lead (2 s walks, the first robot step of a candidate is one such walk, because the eval sim's walk refusal under the fitted offset is unconfirmed); the routine is the fixed checkup in robot-checkup/ run on walk61 and each candidate alike, numbers printed on the spot. 2026-11-22 02:43: no candidate exists; C3 was stopped by Shawn. This stage stays proposed and is not to be put to him as it stands."
     }
    ]
   }
