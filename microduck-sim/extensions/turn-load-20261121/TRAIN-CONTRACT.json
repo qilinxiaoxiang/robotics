@@ -16,7 +16,8 @@
   "^kaggle_job\\.py push\\b",
   "^turnfit\\.py\\b",
   "^turn_accept\\.py\\b",
-  "^tether_accept\\.sh\\b"
+  "^tether_accept\\.sh\\b",
+  "^lead_repro\\.py\\b"
  ],
  "readonly_patterns": [
   "^kaggle_job\\.py (status|fetch|quota|pack)\\b",
@@ -373,11 +374,12 @@
     {
      "id": "Y2",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "running",
      "question": "With the USB lead as a physical chain with its own bending stiffness, mass and floor friction, lying SLACK on the floor between the charger pack's lower left port and a power bank lying on the floor, does the evaluation sim show walk61 stuck in a right turn in place while its left turn stays normal, as on the robot tonight?",
      "changes_vs_previous": [
       "Against Y1: the load is no longer a yaw torque fitted to one robot curve (--yaw-spring 0.014 --yaw-torque 0.004 on the trunk, no force, no point of attack). It is a body chain attached at the port position from the pack's CAD (trunk_base frame, mm: plug mouth about -53, +15, -24; plug 25 mm long, pointing left) and a free box for the bank. CPU evaluation sim only (brain_sim_check.py); training is not touched in this stage.",
-      "2026-11-21 20:30, after Shawn's account: the lead is slack, not taut; what resists is its stiffness (drag on the floor, or propping against the pack). Swept: bending stiffness over the sourced range of USB leads, a rubber-jacket and a braided lead, length 1 to 3 m, bank placement."
+      "2026-11-21 20:30, after Shawn's account: the lead is slack, not taut; what resists is its stiffness (drag on the floor, or propping against the pack). Swept: bending stiffness over the sourced range of USB leads, a rubber-jacket and a braided lead, length 1 to 3 m, bank placement.",
+      "2026-11-21 21:20, after the fresh-context review: deciding cells narrowed to the robot's own lead (1 m, rubber, bank behind or behind-left); slack defined; conditions pinned; kill consequence aligned with Shawn's 20:50 words."
      ],
      "depends_on": [],
      "reproduces": {
@@ -386,24 +388,28 @@
       "evidence": "yardstick/robot-1121-2012-stuck-right.md, yardstick/robot-1121-evening.md"
      },
      "pass": {
-      "metric": "walk61 in brain_sim_check.py with the lead and bank, mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4, the same measures as on the robot: gyro heading over the commanded window, leg odometry by odo2.py on the sim's joint log, heading change in the 2.5 s after the command.",
-      "threshold": "Deciding (Shawn: '能复现到右转转不动就OK ... 左转没看出有任何问题'): with the lead slack on the floor (never taut during the turn), a stiffness, mass and friction inside the sourced range for a real USB lead of one of the two types, a length of 1 to 3 m and the bank lying on the floor, there is a bank placement where, in the median over eval seeds 0 to 4, walk61's 7 s right turn ends within 20 deg of its start (robot 20:12: -9 and +1 deg) AND its 6 s left turn from the same placement reaches at least 90 deg (robot tonight with the lead: +97 and +99 deg). Reported beside it, a model that shows neither is flagged, not passed silently: leg-odometry forward travel during the stuck turn (robot 0.31 and 0.27 m), the swing back to the left after the command (robot +21 and +13 deg), the moment about the vertical the lead puts on the pack. Checked once without retuning, reported: evening trials A (right, plain: end -32 deg) and F, G (right with backward speed -0.2: -102 and -115 deg).",
-      "measured_by": "a new yardstick script lead_repro.py on the Mac mini (to be listed in launch_patterns when the stage is approved)",
+      "metric": "walk61 (walk61.onnx md5 2b68446b8d9a2d70a709cbd06d8b3a09, the file on the robot) in brain_sim_check.py with the lead and bank of lead_model.py; mass list charger-20261121.json (md5 b3b5e0d509c8a51f6e868d9ea99abf8a, microduck_rl-t3tether/cmu/model/manifests, the list Y1 and C1 used), --model asbuilt, 7.15 V, 3.6 % read drops, floor friction 1.0 and no sole torsion (the sim's defaults, under which Y1's free turn matched the battery day's 27 deg/s), vtheta -0.5 for 7 s (right) and +0.5 for 6 s (left), then 2.5 s at zero command, eval seeds 0 to 4. Read per run: heading over the commanded window, heading change in the 2.5 s after it, travel, the lead's moment about the vertical on the trunk, largest lead tension, bank movement, lead-leg contacts, falls; leg odometry by odo2.py on the tick logs of the cells that come close.",
+      "threshold": "Deciding cells are the lead as it was on the robot: a 1 m smooth rubber lead (CURRENT-STATE parts: '只有个1米左右吧'; photo: smooth black jacket), stiffness inside 3e-4 to 4e-3 N m^2, the bank lying behind or behind-left (the photo layout, the photo layout with up to 0.2 m more slack because Shawn says the bank was closer during the turns, or a plain bow at bearing 135 or 180 deg), friction and mass inside the sourced ranges. Pass (Shawn: '能复现到右转转不动就OK ... 左转没看出有任何问题'): at least one deciding cell where, in the median over eval seeds 0 to 4, the 7 s right turn ends within 20 deg of its start AND the 6 s left turn reaches at least 90 deg, the lead stays slack (the bank moves under 1 cm and the lead tension stays under 2.0 N; the bank slides at about 2.5 N) and the robot does not fall. Reported with it, never only the best cell: how many deciding cells do so, lead-leg contacts in each, and beside the robot's numbers the travel during the stuck turn (robot leg odometry 0.31 and 0.27 m), the swing back to the left (robot +21 and +13 deg) and the lead's moment. Other lead types, lengths and bank bearings (the sweep batch) are sensitivity only: a stall found only there does not pass the stage. Ranking check, reported once without retuning: in the passing cell, walk61 with backward speed -0.2 must turn right farther than plain (robot: plain trial A -32 deg, with backward speed F -102 and G -115 deg); until that holds the cell is not used as an exam for training (stage C2).",
+      "measured_by": "yardstick/lead_repro.py on the Mac mini (batch photo decides; batch sweep is the kill grid)",
       "anchors": [],
       "not_anchored": [
        {
         "number": "20 deg",
-        "reason": "Band around tonight's two robot readings of -9 and +1 deg, widened by the 15 deg Y1 showed between sim and robot."
+        "reason": "Set by the agent as a band around the robot's two readings of -9 and +1 deg (20:12); Y1's held-out gap between sim and robot was 6 to 14 deg."
        },
        {
         "number": "90 deg",
-        "reason": "Tonight's left turns on the lead were +97 and +99 deg in 6 s; 90 leaves the 10 deg run-to-run spread."
+        "reason": "Set by the agent. No left turn was logged in the stuck placement; the source for the left turn being unaffected is Shawn's own words ('左转没看出有任何问题'). Left turns with the lead the same evening, at other bank placements and under another brain run, reached +99 (19:24, trial B) and +97 deg (19:33, trial E) in 6 s; the 19:08 left turns reached 140 and 167."
+       },
+       {
+        "number": "1 cm, 2.0 N",
+        "reason": "Definition of 'slack' for this stage: the bank (0.63 kg, friction 0.4) slides at about 2.5 N; 2.0 N is 80 % of that."
        }
       ]
      },
      "kill": {
-      "condition": "Across the sourced ranges of stiffness, mass and friction for both lead types, lengths 1 to 3 m and 8 bank bearings at 2 distances, no slack-lead placement holds the right turn within 20 deg; or every placement that does also holds the left turn under 90 deg.",
-      "then": "The lead and the bank do not explain the stuck turn in this sim. The exam stays untrusted, no training is judged against it, and the next suspect (foot grip on this floor, the pack's fit) is taken to Shawn with these numbers."
+      "condition": "In the deciding cells and in the whole sweep grid (rubber and braided, stiffness low / typical / high, lead 1, 2 and 3 m, 8 bank bearings at 2 distances; the grid is the agent's choice, the photo gives one layout) no slack cell holds the right turn within 20 deg without a fall; or every cell that does also holds the left turn under 90 deg.",
+      "then": "The lead model alone is rejected as the explanation in this sim and the attempt is recorded failed. The stage is not closed (Shawn 20:50: '复现不出来就是没办法测，所以一定要复现出来'): the next attempt adds the next measured difference between sim and robot, foot grip first (floor friction 1.0 and no sole torsion are unmeasured defaults; the supply sags to 6.4 V while turning), and after two failed attempts a route review is written before a third. The exam stays untrusted and no training launches meanwhile."
      },
      "budget": {
       "usd": 0,
@@ -417,7 +423,19 @@
       "words": "大部分时间，线绷住没关；大部分时间，线就耷拉在地上。但线耷拉在地上，因为线自己本身有强度，对你是要按强这个范围扫的。它有可能会提供拖拽的力，也有可能会顶住。也就是说，你转身的时候可能要对抗它的摩擦力，也可能要对抗它的支撑力。 小米官方的充电宝你应该很容易看到。线的长度也可以按1米，或者1米到3米之间来回调整。充电宝可以躺在地上。线的软硬程度，你可以查一查现有的USB充电线范围 ... 编织线和胶皮线都可以做成两种不同的模型去试：胶皮线可能硬一点、光滑一点；编织线可能稍微软一点、粗糙一点 ... 而且它是连到PAD的左下角，现在只影响右转，左转没看出有任何问题。我理解你能复现到右转转不动就OK。",
       "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, about 20:30"
      },
-     "attempts": [],
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-21 21:35",
+       "hypothesis": "A slack 1 m rubber USB lead with a bending stiffness inside the sourced range (3e-4 to 4e-3 N m^2), plugged into the charger pack's left wall and lying in a loop behind-left of the robot as in Shawn's photo, holds walk61's right turn in place and leaves its left turn alone.",
+       "prediction": "Written before the run, from the model's unit tests (a trunk stand-in without legs turned 90 deg in 3 s): the lead's mean moment on the trunk is about +0.011 N m against a right turn and -0.010 N m against a left turn at EI 1e-3 (0.004 to 0.007 at 3e-4, about 0.02 at 4e-3 with memory 1), nearly the same both ways, and the policies stalled near 0.024 N m of pure torque. So I expect NO deciding cell to reproduce: right turns of 50 to 140 deg in 7 s at EI 3e-4 and 1e-3, left turns within 30 deg of the right ones, both ways slowed to under 90 deg at EI 4e-3. The exception I cannot predict from the unit tests: cells where the lead touches the legs or feet (lead_leg_contacts above 0), because the stand-in had no legs; a stuck right turn, if one appears, should come with such contacts. Control without a lead: 160 to 170 deg both ways (C1 exam: 166.0 and 166.8 in 6 s; the right turn here runs 7 s, so up to about 195).",
+       "command": "On the Mac mini, detached, from guide/firmware/mac: python /tmp/turnfit1121/lead_repro.py /tmp/turnfit1121/y2 /tmp/turnfit1121/y2/charger-20261121.json smoke, then the same with batch photo (20 cells x 2 directions x seeds 0 to 4 = 200 runs); batch sweep (the kill grid) only if photo shows no reproducing cell. All lead cells run rest_curv=0 (code review: the built-in curve's direction is unsourced).",
+       "launch_match": [
+        "lead_repro\\.py\\b"
+       ],
+       "verdict": "running"
+      }
+     ],
      "route_reviews": [],
      "result": {
       "number": "",
