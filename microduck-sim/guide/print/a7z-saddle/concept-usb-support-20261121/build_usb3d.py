@@ -23,8 +23,10 @@ from build_guide import DEFAULT_THREE, load_three  # noqa: E402
 ADAPTER = ((-60.4, -14.2, 47.7), (-45.8, 12.1, 54.8))
 PLUG = ((-61.1, 12.1, 47.0), (-45.2, 42.0, 55.5))
 SHELF = ((-61.5, -16.0, 44.1), (-45.0, 36.0, 46.0))
-ARM = ((-61.5, 14.0, 56.5), (-44.2, 40.0, 59.5))     # proposal C: arm above the plug, fused into the rear wall band (solid z 58..66)
-FOAM = ((-61.1, 14.0, 55.5), (-45.2, 40.0, 56.5))    # 1 mm foam tape between the plug top and the arm
+ARM = ((-61.5, 14.0, 56.5), (-44.2, 34.5, 59.5))     # proposal C: arm above the plug, fused into the rear wall band (solid z 58..66)
+ARM_TIP = ((-61.5, 34.5, 56.5), (-45.6, 37.5, 59.5))  # past the saddle's rounded corner, set back 0.4 behind the plug face so the tie passes in front;
+# y <= 37.5 keeps 0.4 mm to the flight wing plate's root flange (y >= 37.9 above z 42.5, flight session 2026-11-21)
+FOAM = ((-61.1, 14.0, 55.5), (-45.2, 37.5, 56.5))    # 1 mm foam tape between the plug top and the arm
 ALL, CHG, BAT = 'abcd', 'ac', 'bd'
 
 
@@ -87,8 +89,8 @@ saddle_v4 = saddle_v5.slice_plane([-45.0, 0, 0], [1, 0, 0], cap=True)     # V4 =
 rib = lambda y: trimesh.creation.extrude_polygon(__import__('shapely.geometry', fromlist=['Polygon']).Polygon(
     [(-44.2, 59.0), (-56.0, 59.0), (-44.2, 66.0)]), 2.0).apply_transform(
     trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0])).apply_translation([0, y + 2.0, 0])
-arm = trimesh.util.concatenate([boxmesh(*ARM), rib(15.0), rib(31.0)])
-TIE = [[-62.2, 38.0, 46.3], [-44.0, 38.0, 46.3], [-44.0, 38.0, 60.2], [-62.2, 38.0, 60.2], [-62.2, 38.0, 46.3]]
+arm = trimesh.util.concatenate([boxmesh(*ARM), boxmesh(*ARM_TIP), rib(15.0), rib(31.0)])
+TIE = [[-61.7, 36.35, 46.6], [-44.7, 36.35, 46.6], [-44.7, 36.35, 59.9], [-61.7, 36.35, 59.9], [-61.7, 36.35, 46.6]]   # 2.5 mm tie, y 35.1..37.6
 wires_ok, wires_hit, hit_len = [], [], 0.0
 for pts in (pw7, pil):
     ok, bad = split_hits(pts)
@@ -117,7 +119,7 @@ items = [
     ('saddle（不带延长板）', shrink(saddle_v4, 9000), '#f0a050', 0.5, 'cd', '新提议：saddle 不要底下的延长板'),
     ('新提议：插头上方的挂臂和两根加强筋', arm, '#ef6c00', 1.0, 'cd', '挂臂从 saddle 后墙上沿伸出，3 mm 厚，在插头上方；两根筋把它和后墙连成三角，扛向上的拉力'),
     ('1 mm 泡沫胶', boxmesh(*FOAM), '#fff176', 1.0, 'cd', '插头顶面贴 1 mm 泡沫胶，再顶住挂臂'),
-    ('扎带', tube(TIE, 0.6), '#212121', 1.0, 'cd', '一根扎带在机器人左侧外面（y 38）把插头和挂臂绑在一起'),
+    ('扎带', tube(TIE, 0.6), '#212121', 1.0, 'cd', '一根 2.5 mm 宽的扎带，在 saddle 左后圆角外侧（y 35 到 37.6）把插头和挂臂绑在一起'),
     ('冲突：延长板压在这两对线上', trimesh.util.concatenate([tube(r, WR + 0.05) for r in wires_hit]), '#e53935', 1.0, 'a',
      f'红色这段线（共约 {hit_len:.0f} mm）正好在延长板下面，延长板会压住它们'),
     ('Charger Pack 顶上的两对电源线 ', trimesh.util.concatenate([tube(pw7, WR), tube(pil, WR)]), '#7b1fa2', 1.0, 'c',
@@ -142,7 +144,7 @@ three_js, orbit_js = load_three(DEFAULT_THREE)
 VIEWS = {
     'a': dict(title='A 方案 + Charger Pack', text=f'延长板（橙色）本身离 Charger Pack 顶面还有 1.1 mm，不碰外框。但 Charger Pack 的两对电源线（紫色：7 V 舵机线、A7Z 5 V 线）是横过它的顶面、从前边缺口钻进身体的，正好走在延长板下面。红色那段（约 {hit_len:.0f} mm）会被延长板压住。线必须进那个缺口，缺口就在延长板根部下面，所以改延长板形状也让不开。'),
     'b': dict(title='A 方案 + 电池背包', text='同一个 saddle 装在 M3 电池背包上：延长板在背包顶面上方 1.1 mm，下面没有线也没有插头，没有冲突。所以 A 方案只在装电池背包时成立。'),
-    'c': dict(title='新提议 + Charger Pack', text='saddle 底下不加延长板，改成在插头上方从后墙上沿伸出一根挂臂（深橙色），两根筋把它和后墙连成三角。插头顶面贴 1 mm 泡沫胶顶住挂臂，再用一根扎带在机器人左侧外面把插头和挂臂绑在一起。线往上、往后的拉力走挂臂，不再撬 USB 口。下面的电源线（紫色）完全碰不到。'),
+    'c': dict(title='新提议 + Charger Pack', text='saddle 底下不加延长板，改成在插头上方从后墙上沿伸出一根挂臂（深橙色），两根筋把它和后墙连成三角。插头顶面贴 1 mm 泡沫胶顶住挂臂，再用一根 2.5 mm 宽的扎带在 saddle 左后圆角外侧把插头和挂臂绑在一起。挂臂和扎带都不超出 y 37.5，离飞行背包机翼根部还有 0.4 mm。线往上、往后的拉力走挂臂，不再撬 USB 口。下面的电源线（紫色）完全碰不到。'),
     'd': dict(title='新提议 + 电池背包', text='同一个 saddle 装在电池背包上也一样：挂臂只在插头上方，和背包、插头、线都不碰。换背包时插头和扎带都不用动。'),
 }
 data = json.dumps(dict(parts=parts, views=VIEWS), ensure_ascii=False)
