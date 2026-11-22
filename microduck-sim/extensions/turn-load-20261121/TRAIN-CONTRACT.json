@@ -119,6 +119,26 @@
      "date": "2026-11-22",
      "quote": "你说的这个t3bt_a在仿真考题里能转，但真机其实转不动，那就说明你的仿真还是没到位。你的仿真仿了个什么？我们到底缺了什么东西？你知不知道？",
      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:10, after C2 was killed before training. Agent's reading: Objection: the eval sim is not adequate as an exam for the held turn; he asks what it models and what it lacks."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "我认为在训练之前有一个方式去判断这次训练是大概率有效还是大概率无效，这个机制是非常重要的。但问题是你做了5个小时，结果他妈了逼，屁都没做出来呀。",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:28, his reply to the account of the night's work. Agent's reading: the gate before training stays; what he rejects is a gate that takes hours and then cancels itself. The agent's question whether cheap runs may skip the exam is withdrawn."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "我们这个机器人在晚上的时候闲置，闲在那非常长时间，然后你没有做任何事情。",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:28, his reply to the account of the night's work. Agent's reading: he expects the powered, plugged-in robot to be used for exam data in the evening; whether the agent may command it with nobody beside it is asked, not assumed."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "考题不该是附线那个线，而是顶着阻力还能转出几成。",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:28, his reply to the account of the night's work. Agent's reading: he accepts 'how much of the commanded turn is delivered against resistance' as the question of the exam, and recalls that the earlier try (C1) did not succeed."
+    },
+    {
+     "date": "2026-11-22",
+     "quote": "线的摆位瞎猜没什么问题。然后脚和线的接触，那说明你的仿真没到位啊 ... 地面为什么你只仿了单一的硬地面呢",
+     "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:28, his reply to the account of the night's work. Agent's reading: sim gaps he names: feet tangling in the lead over several turns, and a carpet floor; guessing the lead's layout is acceptable to him."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 2 s at 0.25 m/s (about 0.5 m: the robot is tied to a 1 m lead), and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -924,8 +944,8 @@
       ]
      },
      "kill": {
-      "condition": "Before training: (k1) the reward audit of t3bpay fails (stand/walk over 0.83; fresh walk61 falls outside 0.406 to 0.586 per env-minute; walk61's turn pay under 0.6 per second, stand61's over 0.2, gap under 0.6, or pay over weight apart from the measured in-place fraction by more than 0.1 on lead-free turn-in-place envs); (k2) the better control seed already delivers 0.8 or more of the commanded turn with the lead (no room to show the change). After training: (k3) both seeds stay within 0.05 of the better control seed on the delivered fraction of (s1); (k4) a seed is rejected on (s2) or (s4); (k5) a seed is rejected on (s3), on (s5) or on the forward-speed part of (s1) alone; (k6) any other outcome that is not a pass.",
-      "then": "k1: repair the reward or the code and re-audit; no training on a failed audit. k2: the stage is pointless as written; back to Shawn. k3: the pay does not raise the delivered turn under this load in 1000 iterations; route review (longer run, or the training load). k4: unstable recipe or the released anchor; route review with earlier saves. k5: the in-place gate at 5 cm/s did not hold the turn in place, or the free turn was lost; route review. k6: failed attempt, route review. No third recipe on reward alone."
+      "condition": "Before training: (k1) the reward audit of t3bpay fails (stand/walk over 0.83; fresh walk61 falls outside 0.406 to 0.586 per env-minute; walk61's turn pay under 0.6 per second, stand61's over 0.2, gap under 0.6, or pay over weight apart from the measured in-place fraction by more than 0.1 on lead-free turn-in-place envs); (k2) the better control seed already delivers 0.8 or more of the commanded turn with the lead (no room to show the change). (k2b) the probe run (both seeds, 300 iterations, about 25 minutes) ends with the delivered turn fraction on turn-in-place envs (progress.csv) on either seed no more than 0.03 above its value at iteration 100, the end of the warm-up: the pay is not moving the turn, so the full run is not started. After training: (k3) both seeds stay within 0.05 of the better control seed on the delivered fraction of (s1); (k4) a seed is rejected on (s2) or (s4); (k5) a seed is rejected on (s3), on (s5) or on the forward-speed part of (s1) alone; (k6) any other outcome that is not a pass.",
+      "then": "k1: repair the reward or the code and re-audit; no training on a failed audit. k2: the stage is pointless as written; back to Shawn. k2b: no full run; route review on why the pay does not move the turn. k3: the pay does not raise the delivered turn under this load in 1000 iterations; route review (longer run, or the training load). k4: unstable recipe or the released anchor; route review with earlier saves. k5: the in-place gate at 5 cm/s did not hold the turn in place, or the free turn was lost; route review. k6: failed attempt, route review. No third recipe on reward alone."
      },
      "budget": {
       "usd": 0,
@@ -947,7 +967,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Repaired 2026-11-22 03:10. Not approved. Shawn was asked at 02:50 for his word on C3 with the sheet in plain words (the gated pay, seeds 1 and 2, 1000 iterations, Kaggle free quota, 0 USD, about 2.8 of 4 GPU h, what the sim judges and does not judge). A re-check by the reviewer comes before the first launch.",
+     "approval_note": "Repaired 2026-11-22 02:30. Not approved. Shawn was asked at about 02:26 for his word on C3 with the sheet in plain words (the gated pay, seeds 1 and 2, 1000 iterations, Kaggle free quota, 0 USD, about 2.8 of 4 GPU h, what the sim judges and does not judge). A re-check by the reviewer comes before the first launch.",
      "design_constants": [
       {
        "number": "4.0",
@@ -964,10 +984,14 @@
       {
        "number": "0.8 and 0.05",
        "reason": "k2 and k3, set by the agent: no room above 0.8 for a 0.15 step; 0.05 is about three times the eval noise."
+      },
+      {
+       "number": "300 iterations and 0.03",
+       "reason": "Probe before the full run, set by the agent: Kaggle shows nothing while a kernel runs, so a short paired run is the only early reading. 0.03 is about twice the eval noise the reviewer estimated; a rise smaller than that in 200 learning iterations is treated as no movement. Cost about 0.8 GPU h; with the audit (0.2) and the full run (2.6) the stage stays within its 4 GPU h."
       }
      ],
      "sheet_history": [
-      "2026-11-22 03:10, after the fresh-context review of the first C3 draft (BLOCK for the audit push and the training push, five blockers, each checked at its source) and Shawn's words of 02:10. (1) The control arm's ONNX files were not shipped to Kaggle: now shipped, loader checked on CPU (commit 00c7889b). (2) (s1) would have credited the failure the robot showed (turning by walking forward): forward speed on loaded turn-in-place envs is now recorded (71959624) and is part of (s1); and the reward itself is gated by staying in place, so the flaw is removed at the source, not only screened. (3) The 0.15 step named Y1 as its yardstick although Y1 validated another measure: it is now not_anchored as a sim-internal effect size; the anchored number is the forward-travel line 0.03 m under Y4's condition. (4) Reader and cells: c2_read.py --c3, yardstick/c3/cells_pre.json and cells_new.json (1defff11). (5) Wording: the '1.29 to 1.30 m' was t3btwist-b and t3bt_a, not the control arm; t3btwist-a is scored without the offset in the pre-training batch. Turn cells are back under Y4's condition (they work there for every policy); only the walk cell drops the offset, with its price stated. The reviewer also held that Shawn's '可以开训' for C2 cannot approve C3 (the checker refuses it as well): C3 waits for his own words."
+      "2026-11-22 02:30, after the fresh-context review of the first C3 draft (BLOCK for the audit push and the training push, five blockers, each checked at its source) and Shawn's words of 02:10. (1) The control arm's ONNX files were not shipped to Kaggle: now shipped, loader checked on CPU (commit 00c7889b). (2) (s1) would have credited the failure the robot showed (turning by walking forward): forward speed on loaded turn-in-place envs is now recorded (71959624) and is part of (s1); and the reward itself is gated by staying in place, so the flaw is removed at the source, not only screened. (3) The 0.15 step named Y1 as its yardstick although Y1 validated another measure: it is now not_anchored as a sim-internal effect size; the anchored number is the forward-travel line 0.03 m under Y4's condition. (4) Reader and cells: c2_read.py --c3, yardstick/c3/cells_pre.json and cells_new.json (1defff11). (5) Wording: the '1.29 to 1.30 m' was t3btwist-b and t3bt_a, not the control arm; t3btwist-a is scored without the offset in the pre-training batch. Turn cells are back under Y4's condition (they work there for every policy); only the walk cell drops the offset, with its price stated. The reviewer also held that Shawn's '可以开训' for C2 cannot approve C3 (the checker refuses it as well): C3 waits for his own words."
      ]
     },
     {
@@ -1019,7 +1043,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3. 2026-11-22 03:10: stale in two places, to be rewritten before it goes to Shawn: every walk fits the 1 m lead (2 s walks, the first robot step of a candidate is one such walk, because the eval sim's walk refusal under the fitted offset is unconfirmed); the routine is the fixed checkup in robot-checkup/ run on walk61 and each candidate alike, numbers printed on the spot."
+     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3. 2026-11-22 02:30: stale in two places, to be rewritten before it goes to Shawn: every walk fits the 1 m lead (2 s walks, the first robot step of a candidate is one such walk, because the eval sim's walk refusal under the fitted offset is unconfirmed); the routine is the fixed checkup in robot-checkup/ run on walk61 and each candidate alike, numbers printed on the spot."
     }
    ]
   }
