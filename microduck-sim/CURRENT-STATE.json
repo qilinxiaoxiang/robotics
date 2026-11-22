@@ -1490,11 +1490,20 @@
     },
     "imu_roll_reading_untrimmed_deg": "+3.1 in that pose; +2 to +3 at quiet stand in every log 2026-11-02..11-12; +1.8 on 2026-11-12 20:02 (stand on a table, trim 0, hip roll read +4.4 / -4.5, leg currents under 21 mA and equal left to right; Shawn's front photo IMG_7352 shows the pelvis about 1.3 deg left side down against the line of the feet)",
     "knee_current_left_over_right": "2.1 to 3.7 walking (2026-11-12)",
-    "cause": "walk mode holds the hips wider than the flat-sole angle, so the robot rests on a sole edge and tips left (FAULTS.json H7); why the robot's policy holds them wider than the sim's is open"
+    "cause": "walk mode holds the hips wider than the flat-sole angle, so the robot rests on a sole edge and tips left (FAULTS.json H7); why the robot's policy holds them wider than the sim's is open",
+    "trunk_pitch_charger_pack_20261121": {
+     "imu_raw_pitch_deg": 7.58,
+     "imu_raw_pitch_quartiles_deg": [7.23, 8.26],
+     "policy_sees_pitch_deg": 3.84,
+     "stretches": 137,
+     "conditions": "quiet walk-mode stands at zero command, at least 3 s, first second dropped, charger pack fitted from the 13:50 pack swap on 2026-11-21",
+     "leg_joints": "unchanged from the battery-backpack days (ankles -0.44 / +0.44 rad, hip pitch 0.46 / -0.42 rad); forward kinematics of the joints on flat feet explains -0.5 deg of the change; ankle current changes by about 17 mA, about a tenth of what a rigid 5 deg lean needs",
+     "cause": "open. Hypotheses, none tested: the IMU or its board moved at the pack swap; the robot rocks onto its toes; flex between foot and trunk that the encoders do not see. Separating check: inclinometer on a flat trunk face plus paper under each heel at zero command, or the first quiet stand after the next pack change"
+    }
    },
    "meaning": "How the powered robot really stands against the floor. Until 2026-11-12 it was NOT level: any reading taken 'at stand' (IMU roll, joint loads, foot contact) is taken on a robot leaning about 3 deg to its left on the outer edge of the left sole. Never treat a stand reading as an offset of the sensor without a measurement that is independent of the sim. Shawn 2026-11-12: left foot on its outer edge standing and walking, body leaning left, also with a short USB cable.",
-   "verified_at": "2026-11-17",
-   "source": "11-04 powered-stand scan 105634 with log app1104-105329 (10:56:34), scan-20261101/floor_truth.py blocks 2 and 3 (Mac mini ~/sims/scan-1104); guide/firmware/mac/play-locate-20261112/README.md correction paragraph. One scan, angles good to 2 to 3 deg; its trunk and thigh fits (5.5 mm rms) read level and are the weaker evidence.",
+   "verified_at": "2026-11-22",
+   "source": "Trunk pitch: brain logs on the Mac mini ~/duck-walks/raw (82 logs, 2026-11-04 to 11-21), read 2026-11-22, note extensions/turn-load-20261121/yardstick/stand-pitch-jump-1121.md. Roll: 11-04 powered-stand scan 105634 with log app1104-105329 (10:56:34), scan-20261101/floor_truth.py blocks 2 and 3 (Mac mini ~/sims/scan-1104); guide/firmware/mac/play-locate-20261112/README.md correction paragraph. One scan, angles good to 2 to 3 deg; its trunk and thigh fits (5.5 mm rms) read level and are the weaker evidence.",
    "measure": "scan the powered stand, then scan-20261101: inspect_scan.py, crop_robot.py, model_pose.py, fit_scan.py, floor_truth.py <dir> <scan> stand; quick read without a scan: lean_walk_turn.py then stand_read.py --mode walk",
    "max_age_days": 30,
    "superseded": [
@@ -1502,6 +1511,11 @@
      "value": "pelvis roll about 3 deg left side down, left sole outer edge 5 to 6 deg low, right near flat (2026-11-02..11-12)",
      "until": "2026-11-17",
      "why": "2026-11-17 walk-mode stops read level within 0.3 deg in four headings; 11-13 already 0.43"
+    },
+    {
+     "value": "trunk pitch at quiet walk-mode zero-command stand with the battery backpack: IMU raw 2.73 deg (quartiles 1.89 to 3.55, 245 stretches, 2026-11-04 to 11-13), policy sees -1.26 deg; 4.16 deg raw 2026-11-17 to 11-20 (65 stretches)",
+     "until": "2026-11-21",
+     "why": "At the 13:50 pack swap on 2026-11-21 (charger pack) raw pitch stepped to 7.58 deg with the leg joints unchanged; source extensions/turn-load-20261121/yardstick/stand-pitch-jump-1121.md"
     }
    ]
   },
