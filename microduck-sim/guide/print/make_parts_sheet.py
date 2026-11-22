@@ -848,6 +848,28 @@ INCREMENTAL_NOTES_BY_VERSION['V1.44'] = dict(
     pilot_coupon=('Small strip with numbered holes ("15" = 1.5 mm). Drive an M2 x 8 screw into each row by hand; the smallest hole '
                   'it enters tells the H2S hole size for the next prints.'))
 
+# V1.45 (2026-11-21): Shawn chose to re-solder the switch ("R 重焊"): battery backpack V2 rev M5 (plug 2 slot in the frame
+# step, cap boss moved) and the A7Z roof saddle V5 (a shelf under the USB adapter only), with the roof plate and the pilot
+# coupon, on one orange plate, H2S only, Bambu PLA Silk+ at 100 % infill. Replaces the unprinted V1.44; same printed parts retired.
+RETIRED_INCREMENTAL['V1.45'] = [(n, c, HERE / 'release-V1.45' / 'retired' / p.name, why, repl)
+                                for n, c, p, why, repl in RETIRED_INCREMENTAL['V1.44']]
+INTRO_BY_VERSION['V1.45'] = ('V1.45 is one orange plate with everything still to print, for the H2S only: the battery backpack V2 M5 '
+                             '(frame with a slot for plug 2 in its left step, and the cap with the opening for the Swann 39 rocker '
+                             'switch, whose joints are re-soldered), the A7Z saddle V5 (the body with a flat floor and a shelf under '
+                             'the USB adapter, and the roof plate it is taped to) and the small pilot coupon that checks the H2S screw '
+                             'holes. Print it in Bambu PLA Silk+ at 100 % infill. It replaces the V1.44 files, which were never '
+                             'printed. The V1.35 saddle lid stays.')
+RETIRED_HEADING_BY_VERSION['V1.45'] = RETIRED_HEADING_BY_VERSION['V1.44']
+RETIRED_LEAD_BY_VERSION['V1.45'] = RETIRED_LEAD_BY_VERSION['V1.44']
+PRINT_LEAD_BY_VERSION['V1.45'] = PRINT_LEAD_BY_VERSION['V1.44']
+INCREMENTAL_NAMES_BY_VERSION['V1.45'] = dict(INCREMENTAL_NAMES_BY_VERSION['V1.44'], saddle_body='A7Z saddle V5 body')
+INCREMENTAL_NOTES_BY_VERSION['V1.45'] = dict(
+    INCREMENTAL_NOTES_BY_VERSION['V1.44'],
+    battery_v2_frame=(INCREMENTAL_NOTES_BY_VERSION['V1.44']['battery_v2_frame']
+                      + ' Check the plug 2 slot in the left step (about 11 x 7 mm, open to the back) is clear.'),
+    saddle_body=('Prints standing on its flat floor, the USB adapter shelf flat on the bed too; tree support only under the rear '
+                 'port window top and the front wall slot. The floor underside is the taped face: keep it clean.'))
+
 def page_html(version: str, body: list[str]) -> str:
     css = CSS
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

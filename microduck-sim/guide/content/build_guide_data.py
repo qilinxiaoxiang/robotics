@@ -106,8 +106,8 @@ DECIMATE_OVER = 30000
 # tape, no screw). The lid is a cover over the heatsink end that touches nothing. The microSD card sticks out through the notch in
 # the -y wall. Every sd_* part is a bought part in the saddle pose. Both saddle prints are PLA, orange for now
 # (CURRENT-STATE.json print_filament_stock: white PLA is out; white when restocked).
-SADDLE_PRINTS = {'saddle_body': 'Roof saddle body for the A7Z (V4, 2026-11-21): flat floor taped to the roof plate, two pockets round the roof-screw heads locate it; four floor bosses carry the board (screwed from below into the 6530B), one rear window for the three sockets, open header strip at the front with the wall top lowered for the head wires, +Y wall bulge for the antenna pigtail, floor cut over the torso roof opening, exhaust slots, microSD notch in the -Y wall (new print, orange; white when restocked)',
-                 'roof_plate': 'Roof plate (V4, 2026-11-21): underside follows the shell roof, flat top; held down by the two roof screws (M2 x 10) through its holes; the saddle is taped to its flat top (new print, orange)',
+SADDLE_PRINTS = {'saddle_body': 'Roof saddle body for the A7Z (V5, 2026-11-21): flat floor taped to the roof plate, a rear shelf under the USB adapter, two pockets round the roof-screw heads locate it; four floor bosses carry the board (screwed from below into the 6530B), one rear window for the three sockets, open header strip at the front with the wall top lowered for the head wires, +Y wall bulge for the antenna pigtail, floor cut over the torso roof opening, exhaust slots, microSD notch in the -Y wall (new print, orange; white when restocked)',
+                 'roof_plate': 'Roof plate (V4 plate in the V5 saddle, 2026-11-21): underside follows the shell roof, flat top; held down by the two roof screws (M2 x 10) through its holes; the saddle is taped to its flat top (new print, orange)',
                  'saddle_lid': 'Roof saddle lid: a cover over the heatsink end only, intake grille over the blower, two side-screw bosses ending 1 mm above the heatsink; nothing on it touches the heatsink (new print, orange; white when restocked)'}
 SD_PARTS = {
     'sd_a7z_pcb': ('Radxa Cubie A7Z with soldered 40-pin header, on the four floor bosses of the roof saddle', '#1f5f3a'),
@@ -428,8 +428,8 @@ def build_parts() -> dict:
     # the old Swann 39 rocker switch snaps into the cap with its rocker facing back, plug 1 (XT30) sits above the battery and
     # the battery's white XH-3P balance plug comes out through the cap notch for charging on the HTRC B3. No dock.
     # guide-data 'alternates' keeps the backpack and the bench box apart (never on the robot together).
-    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（V1.44 打印件，M3）', 'torso', 'new-print', None),
-                      'bv2_cap': ('电池背包后盖（V1.44 打印件，M3：左上方开关方孔、上沿电池线缺口）', 'torso', 'new-print', None),
+    BACKPACK_PARTS = {'bv2_frame': ('电池背包框架（V1.45 打印件，M5：左侧台阶有插头 2 的槽）', 'torso', 'new-print', None),
+                      'bv2_cap': ('电池背包后盖（V1.45 打印件，M5：左上方开关方孔、上沿电池线缺口）', 'torso', 'new-print', None),
                       'bv2_battery': ('2S 3000 mAh 电池（Crazepony B08LZ8L4YD），竖立在框架电池柱里', 'controller', 'purchased', '#3a6b35'),
                       'bv2_foam': ('电池背面的 1 mm 泡沫垫（3M 泡沫胶，外侧保留离型纸）', 'controller', 'owned', '#d9d0b8'),
                       'bv2_dfr1202': ('DFRobot DFR1202 5 V 降压板（A7Z 供电，从旧背包拆来），焊线的一边朝下，贴在电池柱左肋上', 'controller', 'owned', '#1f3f8f'),
