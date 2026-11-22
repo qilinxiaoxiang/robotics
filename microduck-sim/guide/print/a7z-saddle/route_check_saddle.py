@@ -141,14 +141,14 @@ def build(routes: dict) -> dict:
         new[rid] = [list(p) for p in path[:idx[0]]] + lane_tail(pin)
     # Camera cable (D-023 head part kept as drawn by hand down the left side of the neck to (10.8, 16.5, 60)); V2 tail: down the
     # robot's left outside the saddle (the saddle +y wall is at y 34.4, its bulge 36.4; the shell ends at y 31.8), back along
-    # y 40 at z 50 (the guide draws it r 2.0; the bulge outer face is y 36.4) to behind the rear wall, into the right-angle plug from its +y end (plug body x -61.4..-43.6, y -14.8..7,
-    # z 48.85..56.85, leg to +y, in USB-C ② through the rear window).
+    # y 40 at z 50 (the guide draws it r 2.0; the bulge outer face is y 36.4) to behind the rear wall, into its own USB-A plug from the plug's +y end
+    # (saddle V5: plug x -61.1..-45.2, y 12.1..42.0, z 47.0..55.5 in the side-bend adapter, whose tongue is in USB-C ② through the rear window).
     cam = R['cam_usb']
     k = [i for i, p in enumerate(cam) if np.allclose(p, [10.8, 16.5, 60.0], atol=1e-6)]
     if not k:
         raise SystemExit('cam_usb: the neck point (10.8, 16.5, 60) is not in the current route')
-    new['cam_usb'] = [list(p) for p in cam[:k[0] + 1]] + [[7.0, 26.0, 56.0], [2.0, 36.5, 52.0], [-10.0, 40.0, 50.0], [-30.0, 40.0, 50.0],
-                                                           [-46.0, 39.5, 50.5], [-52.5, 30.0, 52.0], [-52.5, 14.0, 52.85], [-52.5, 8.0, 52.85]]
+    new['cam_usb'] = [list(p) for p in cam[:k[0] + 1]] + [[7.0, 26.0, 56.0], [2.0, 36.5, 53.0], [-10.0, 39.3, 53.5], [-30.0, 39.5, 53.5],
+                                                           [-38.0, 40.5, 53.5], [-43.0, 46.0, 53.0], [-49.5, 49.5, 52.3], [-53.15, 46.5, 51.5], [-53.15, 42.0, 51.25]]   # the cable leaves the plug's +y end and turns forward on about R 5 (y 42..50), behind the flight battery (x < -38); the turn passes the plug's front +y corner (-45.2, 42) at 4 mm (gate 2026-11-21: (-45, 44, 53) left the drawn spline 0.49 mm into the plug)
     # 6530B fan lead: out of the blower at the +y end of the heatsink, down the +y channel to J6 (pin-1 end, x -35.3..-30.4,
     # y 29.2..31.6, top z 52.6). The lead is about 10 mm; whether the 6530B base is relieved over J6 is checked on the part.
     new['fan_lead'] = [[-31.0, 31.0, 59.5], [-31.0, 33.6, 58.0], [-32.8, 33.6, 54.5], [-32.8, 30.4, 53.3], [-32.8, 30.4, 52.6]]
@@ -167,8 +167,8 @@ DOC = (" 2026-10-25 saddle V2 (D-028, print/a7z-saddle/build_saddle.py, route_ch
        " straight over the lowered front wall top (z 63 over |y| <= 28; wire centre z 64.6) into the open strip and down into its housing;"
        " nothing goes under the saddle. cam_usb: the head and"
        " neck part stays (left side of the neck); from (10.8, 16.5, 60) it runs down the robot's left outside the saddle wall, back along"
-       " y 39 at z 50 and into the right-angle plug from its +y end, the plug in USB-C 2 through the rear window (body along the rear wall"
-       " towards +y, USB-C 1 free). fan_lead: the 6530B blower lead down the +y channel to J6 (about 10 mm). antenna_coax: IPEX socket,"
+       " y 40 at z 50 and into its own USB-A plug from the plug's +y end, the plug in the side-bend adapter on the rear shelf (V5), the adapter in"
+       " USB-C 2 through the rear window (USB-C 1 free). fan_lead: the 6530B blower lead down the +y channel to J6 (about 10 mm). antenna_coax: IPEX socket,"
        " sideways into the +y bulge channel outside the board edge, forward to the front wall, onto the AC019 feed end at the strip's +y end"
        " (strip on the front wall inner face, y -11..31, z 50..62). Checked by route_check_saddle.py.")
 
