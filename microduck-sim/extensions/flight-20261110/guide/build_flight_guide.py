@@ -826,7 +826,8 @@ def main_fragment(world: Path, guide_keys: set) -> dict:
         if s['id'] == 'r-open':
             t['remove'] = [k for k in GUIDE_BACKPACK if k in guide_keys]
         steps.append(t)
-    screws = [dict(sc, step='fp-' + sc['step']) for sc in SCREWS_OUT]
+    screws = [dict(sc, step='fp-' + sc['step'], **{f: ren.get(sc[f], sc[f]) for f in ('throughPart', 'intoPart') if f in sc})
+              for sc in SCREWS_OUT]   # owners follow the parts' fp_ keys
     cables = copy.deepcopy(CABLES)
     # the kit's cable kinds are a fixed list and the legend holds one label per kind; the MicroDuck legend already labels
     # power-15v and uart, so both flight power leads go under the unused power-20v and the A7Z lead keeps uart unlabelled
