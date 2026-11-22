@@ -692,7 +692,7 @@
     {
      "id": "C2",
      "kind": "change",
-     "status": "running",
+     "status": "killed",
      "question": "With the turn in place paid in proportion to the turn actually delivered, and the pull toward walk61's own turning released on those states, does the fine-tune learn to turn right against the lead that holds walk61 within 10 deg in stage Y4's cells, on both training seeds, without losing the left turn, the free turn, the walk or the stand, and without walking further forward in the turn than walk61 does?",
      "changes_vs_previous": [
       "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(A * sign(cmd) / |cmd|, 0, 1) where A is the 0.5 s average of the yaw rate (average first, then clip), so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv. The exam is Y4's cells (see sheet_history); walk61 and the control arm t3btwist-a/b are scored on the same cells before the run, so the comparison between the control arm and this arm carries this one training change."
@@ -783,16 +783,27 @@
         "fwd_repro\\.py\\b",
         "kaggle_job\\.py push run --run-name (audit-t3bpay|t3bpay-a)\\b"
        ],
-       "verdict": "running",
-       "step1_result": "2026-11-22 01:55. Control batch: 200 runs, 886 s, no fall, no error (yardstick/c2-run1/summary_ctl.json, read by c2_read.py --yardstick t3bt_a). walk61 repeats Y4 exactly (no lead -203.1 / +166.7 deg; bearing 150 +8.2, bearing 160 +2.7) and walks 1.583 m in 12 s under Y4's flags. k1 FIRED: t3bt_a's right turn reads -61.6 deg at bearing 135, -84.6 at bearing 150 and -101.2 at bearing 160 (the line is -100 in the bearing 150 or 160 cell), where the robot gave it -27.3 deg in 6 s at 19:29 against walk61's -36.0 at 19:22 (segmetrics; one turn each). In those sim turns t3bt_a walks 5.4 cm/s forward (0.38 m in 7 s); on the robot it walked 0.27 m in 6 s (4.5 cm/s). So the sim reproduces its forward walk in the held turn and lets it turn two to four times as far as the robot did: the lead cells are too easy for a policy that walks forward in the turn. Control arm: t3btwist-a -9.4 / -0.3 deg at bearing 150 / 160, t3btwist-b -24.1 / -39.1; both walk 5.7 to 6.0 cm/s forward in the held turn (0.40 to 0.42 m). Second finding, not foreseen: under Y4's flags none of the three fine-tuned policies walks on command: 12 s at 0.25 m/s gives t3bt_a 0.001 m, t3btwist-b 0.003 m, t3btwist-a 0.143 m (no steps, pitch seen +2.5 to +3.1 deg), where t3btwist-b walked 1.181 m in C1's cells. Line (e) is failed by all three in every held turn (0.38 to 0.42 m against walk61's 0.13 to 0.16 plus 0.03). No audit and no training are started.",
-       "prediction_check_step1": "Right: walk61 repeats Y4 and walks without a fall (1.58 m, above my 1.0 to 1.3); t3btwist-a fails (d). Wrong: t3bt_a is not held (I gave k1 3 in 10; it reaches -101 at bearing 160); t3btwist-b turns -24 at bearing 150, short of my -30 to -90; and I did not foresee that t3btwist-b and t3bt_a stand still on a walk command under Y4's flags."
+       "verdict": "invalid",
+       "result": "2026-11-22 01:55. Control batch: 200 runs, 886 s, no fall, no error (yardstick/c2-run1/summary_ctl.json, read by c2_read.py --yardstick t3bt_a). walk61 repeats Y4 exactly (no lead -203.1 / +166.7 deg; bearing 150 +8.2, bearing 160 +2.7) and walks 1.583 m in 12 s under Y4's flags. k1 FIRED: t3bt_a's right turn reads -61.6 deg at bearing 135, -84.6 at bearing 150 and -101.2 at bearing 160 (the line is -100 in the bearing 150 or 160 cell), where the robot gave it -27.3 deg in 6 s at 19:29 against walk61's -36.0 at 19:22 (segmetrics; one turn each). In those sim turns t3bt_a walks 5.4 cm/s forward (0.38 m in 7 s); on the robot it walked 0.27 m in 6 s (4.5 cm/s). So the sim reproduces its forward walk in the held turn and lets it turn two to four times as far as the robot did: the lead cells are too easy for a policy that walks forward in the turn. Control arm: t3btwist-a -9.4 / -0.3 deg at bearing 150 / 160, t3btwist-b -24.1 / -39.1; both walk 5.7 to 6.0 cm/s forward in the held turn (0.40 to 0.42 m). Second finding, not foreseen: under Y4's flags none of the three fine-tuned policies walks on command: 12 s at 0.25 m/s gives t3bt_a 0.001 m, t3btwist-b 0.003 m, t3btwist-a 0.143 m (no steps, pitch seen +2.5 to +3.1 deg), where t3btwist-b walked 1.181 m in C1's cells. Line (e) is failed by all three in every held turn (0.38 to 0.42 m against walk61's 0.13 to 0.16 plus 0.03). No audit and no training are started. Step 1b, walk diagnostic (60 runs, 199 s, no fall, no error; yardstick/c2-run1/summary_diag.json), distance in 12 s at 0.25 m/s, t3btwist-b / t3bt_a: Y4's flags 0.003 / 0.001 m; without the centre-of-mass offset 1.291 / 1.300 m; offset kept, --imu-pitch 0: 0.004 / 1.911 m; offset kept, no zero shifts 0.004 / 0.003 m; no offset and pitch 0: 1.295 / 1.298 m; C1's cell 1.181 / 1.191 m (C1: 1.181). The 4.92 mm forward centre of mass is what stops the fine-tuned policies from starting to walk in the eval sim (for t3bt_a the +2 deg sensor pitch has to be there too); walk61 walks 1.583 m under the same flags. Training draws the trunk body's centre of mass within +-15 mm per axis at every reset (dr.body_ipos on trunk_base), which should cover this offset, so the refusal is not explained by the training range alone. No robot record shows a fine-tuned policy walking or refusing to walk on the charger pack: t3bt_a's only robot run on it is the 19:29 right turn. Stage stopped on k1 before the audit and the training: 0 GPU hours, 0 USD, about 18 minutes of Mac mini time.",
+       "prediction_check": "Right: walk61 repeats Y4 and walks without a fall (1.58 m, above my 1.0 to 1.3); t3btwist-a fails (d). Wrong: t3bt_a is not held (I gave k1 3 in 10; it reaches -101 at bearing 160); t3btwist-b turns -24 at bearing 150, short of my -30 to -90; and I did not foresee that t3btwist-b and t3bt_a stand still on a walk command under Y4's flags. Step 1b: right that one factor carries it and that it is the centre-of-mass offset (I gave it 5 in 10); C1's cell reproduces C1 (1.181 m). The audit and training predictions were not tested.",
+       "evidence": "yardstick/c2-run1/summary_ctl.json, yardstick/c2-run1/c2_read.json, yardstick/c2-run1/summary_diag.json (rows beside them)"
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-22 02:02",
+       "after_attempt": 1,
+       "shared_cause": "The exam was validated on walk61 alone. Y2 and Y4 fitted the lead and the centre of mass until walk61's robot turns were reproduced; the first time other policies were scored on it (this stage, at the reviewer's request) it failed both ways: too easy for a policy that pushes and walks forward (t3bt_a), and a walk refusal under the fitted offset that no robot record confirms or refutes. A yardstick fitted on one policy says nothing about policies that behave differently.",
+       "mature_routes_reopened": "(1) The robot as the exam for turning against the real lead: the standard transfer test, minutes per candidate, needs Shawn at the robot. (2) A sim lead fitted on more than one robot-ranked policy: needs robot turns of t3bt_a with the lead's layout recorded; only one such turn exists and its layout is unknown. (3) Judging the training change in the training sim, where its load lives: the delivered turn fraction against the twist-spring load, beside the control arm; measures the change itself, not the robot result.",
+       "decision": "change_route",
+       "proposal": "Stop treating the sim lead cells as the exam for 'turns through the lead'. Stage C3 (proposed) trains the same single change (turn pay, code ready at microduck_rl-t3tether 03ea4ad5) and is judged on what the sim can judge: more of the commanded turn delivered against the training load than the control arm, and a screen (no fall, walks, free turn, no extra forward travel). Whether it turns through the real lead is decided on the robot (T1). Beside it, one robot reading of about 10 minutes settles whether the fitted centre-of-mass offset is real for other policies: t3bt_a on the charger pack, two 12 s walk commands (the sim with the offset says it stands still, without it 1.3 m), two right turns and one left turn with a frame of the lead before each. Both need Shawn's word.",
+       "finding": "Y4's lead cells hold walk61 and let t3bt_a turn 85 to 101 deg where the robot gave it 27, so they cannot serve as the exam for turning through the lead; and under the fitted 4.92 mm centre-of-mass offset the fine-tuned policies do not start walking in the eval sim (0.001 to 0.143 m in 12 s, 1.3 m without the offset), which no robot record confirms or refutes. The exam was fitted on one policy."
+      }
+     ],
      "result": {
-      "number": "",
-      "evidence": "",
-      "date": ""
+      "number": "Killed on k1 before training: t3bt_a, which the robot did not rank above walk61 (-27.3 against -36.0 deg in 6 s, one turn each), turns -84.6 and -101.2 deg in 7 s through the lead of Y4's bearing 150 and 160 cells (line -100), walking 5.4 cm/s forward (robot 4.5). The cells hold walk61 and do not hold a policy that pushes and walks forward, so they cannot accept or reject a trained policy on line (a). Also found: t3bt_a, t3btwist-a and t3btwist-b walk 0.001, 0.143 and 0.003 m in 12 s under the fitted 4.92 mm centre-of-mass offset, 1.3 m without it.",
+      "evidence": "yardstick/c2-run1/summary_ctl.json",
+      "date": "2026-11-22"
      },
      "yardstick": {
       "repeat_spread": "",
@@ -830,13 +841,97 @@
      ]
     },
     {
+     "id": "C3",
+     "kind": "change",
+     "status": "proposed",
+     "question": "Does paying the turn actually delivered on turn-in-place envs (turn pay), with the anchor released there, make the fine-tune deliver more of the commanded in-place turn against the training load than the control arm does, on both training seeds, while it still stands, walks and turns freely in the eval sim? Whether such a policy turns through the real charging lead is not decided here; the robot trial T1 decides it.",
+     "changes_vs_previous": [
+      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(A * sign(cmd) / |cmd|, 0, 1) where A is the 0.5 s average of the yaw rate (average first, then clip), so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv. Code: microduck_rl-t3tether commit 03ea4ad5 (delta t3bpay). The control arm t3btwist-a/b and walk61 are measured with the same tools before the run."
+     ],
+     "depends_on": [
+      "Y1",
+      "B0"
+     ],
+     "reproduces": null,
+     "pass": {
+      "metric": "LAST save of each training seed. (s1) In the training sim, by the worker's eval (Kaggle T4, 2048 envs x 750 steps, charger-20261121.json, delta t3bpay's env): the delivered turn fraction (yaw rate along the command over the commanded rate, 0.5 s average, clipped to 0..1, mean over env-steps) on turn-in-place envs that carry the lead load; walk61 and the control arm t3btwist-a/b are measured the same way first. (s2 to s5) In the eval sim by yardstick/fwd_repro.py read by yardstick/c2_read.py: charger-20261121.json, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, --stand-s 0.2, 7.15 V, 3.6 % read drops, NO centre-of-mass offset (the control arm walks 1.29 to 1.30 m there, walk61 is scored in the same batch), no lead: right turn 7 s, left turn 6 s, zero command 6 s, walk 12 s; eval seeds 0 to 4. Reported, not deciding: the same policies under Y4's fitted offset with and without the lead cells.",
+      "threshold": "Both seeds: (s1) delivered turn fraction with the lead at least 0.15 above the better control seed's; (s2) no fall in any eval-sim run; (s3) the right turn at least 175 deg in 7 s and the left turn at least 150 deg in 6 s; (s4) the 12 s walk at 0.25 m/s at least 0.9 times walk61's distance; (s5) forward travel in each free turn at most walk61's plus 0.03 m and zero command under 0.65 cm/s. A pass makes the better seed the candidate for the robot trial T1; it does not claim the robot turns.",
+      "measured_by": "cmu/finetune/modal/finetune_worker.py eval through kaggle_job.py (s1); yardstick/fwd_repro.py read by yardstick/c2_read.py on the Mac mini (s2 to s5)",
+      "anchors": [
+       {
+        "number": "0.15",
+        "measure": "delivered turn fraction: yaw rate along the command over the yaw input the policy receives",
+        "robot_good": {
+         "policy": "walk61 on the charger pack, lead not hindering, 2026-11-21 19:08",
+         "value": "about 0.3 (103 to 122 deg in 6 s at a policy input of 1.0 to 1.15)",
+         "source": "yardstick/robot-1121-evening.md"
+        },
+        "robot_bad": {
+         "policy": "walk61 on the charger pack with the lead holding the turn, 2026-11-21 20:12",
+         "value": "about 0.0 (-9 and +1 deg in 7.1 and 7.7 s)",
+         "source": "yardstick/robot-1121-2012-stuck-right.md"
+        },
+        "yardstick_stage": "Y1",
+        "note": "walk61's fraction in the training sim without load is 0.35 (0.248 of 0.709 rad/s, FINETUNE-DELTA.md), beside the robot's about 0.3; the 0.15 step itself is set by the agent as half of the gap between a held and a free walk61 turn."
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "175 deg",
+        "reason": "No-lead right line: 150 deg per 6 s carried to 7 s (walk61 203 with the offset). Guards the sim's free turn, not a robot value."
+       },
+       {
+        "number": "150 deg",
+        "reason": "No-lead left line from walk61's own sim value less about 15 deg, as in C1."
+       },
+       {
+        "number": "0.9 times",
+        "reason": "Set by the agent: a walk no shorter than walk61's within the spread between eval seeds."
+       },
+       {
+        "number": "0.03 m",
+        "reason": "Set by the agent: no more forward travel in a turn than walk61 in the same cell, with 0.03 m for spread. Shawn's absolute 0.05 m stays the next change and a condition for T1."
+       },
+       {
+        "number": "0.65 cm/s",
+        "reason": "Zero-command line as in Y3 and Y4."
+       }
+      ]
+     },
+     "kill": {
+      "condition": "Before training: (k1) the reward audit of t3bpay fails (stand/walk over 0.83; fresh walk61 falls outside 0.406 to 0.586 per env-minute; walk61's turn pay under 1.0 per second, stand61's over 0.2, gap under 1.0, or pay and measured fraction apart by more than 0.1 on lead-free turn-in-place envs); (k2) the better control seed already delivers 0.8 or more of the commanded turn with the lead (no room to show the change). After training: (k3) both seeds stay within 0.05 of the better control seed on (s1); (k4) a seed is rejected on (s2) or (s4); (k5) a seed is rejected on (s3) or (s5) alone; (k6) any other outcome that is not a pass.",
+      "then": "k1: repair the reward or the code and re-audit; no training on a failed audit. k2: the stage is pointless as written; back to Shawn. k3: turn pay does not raise the delivered turn under this load in 1000 iterations; route review (longer run, or the training load). k4: unstable recipe or the released anchor; route review with earlier saves. k5: the pay was bought with forward walking or the free turn was lost; the drift term comes first. k6: failed attempt, route review. No third recipe on reward alone."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 4,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "",
+      "date": "",
+      "words": "",
+      "source": ""
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "result": null,
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "approval_note": "Drafted 2026-11-22 02:02 after C2 was killed on k1 before training. Not approved: the sheet differs from what Shawn approved for C2 in its exam (no sim lead cells on the pass line; the robot decides turning through the lead), so it needs his word. A fresh-context review comes before its first launch."
+    },
+    {
      "id": "T1",
      "kind": "transfer",
      "status": "proposed",
-     "question": "On the robot with the charger pack, does the C2 policy turn right and left in place at 20 deg/s or more and walk as calmly as walk61?",
+     "question": "On the robot with the charger pack, does the C3 candidate turn right and left in place at 20 deg/s or more and walk as calmly as walk61?",
      "changes_vs_previous": [],
      "depends_on": [
-      "C2"
+      "C3"
      ],
      "reproduces": {
       "what": "",
@@ -878,7 +973,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial."
+     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3."
     }
    ]
   }
