@@ -33,4 +33,10 @@ What the numbers say:
   the sim. A restraint that stops the turn inside about 10 deg is roughly ten times stiffer (inferred: the policies so far stall near
   0.024 N m of resisting torque; 0.024 N m at 0.15 rad is 0.16 N m/rad).
 
-Hypothesis, not established: the lead was taut or wound between the pack's lower left port and the bank, holding the rear of the robot.
+Shawn, who watched (about 20:30): the lead was not taut. Most of the time it lies slack on the floor, and because the lead is stiff it
+resists the turn either by dragging on the floor or by propping against the pack ("它有可能会提供拖拽的力，也有可能会顶住"). It joins the
+pack at its lower left; only the right turn is affected, the left turn shows no problem.
+
+My earlier guess that the lead was taut or wound is withdrawn. Open, to be tested in the sim (stage Y2): whether a slack lead of real
+stiffness, bent where it leaves the pack sideways and runs down to the floor, puts enough moment on the pack to hold the right turn
+and not the left.

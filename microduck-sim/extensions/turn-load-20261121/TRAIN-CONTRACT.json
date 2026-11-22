@@ -67,6 +67,11 @@
      "date": "2026-11-21",
      "quote": "我刚才又走了一段，虽然不是地毯路面，但右转完全转不动。这段数据能通过充电宝加上USB线在地上的缠绕以及拖拽，在仿真里面复现出来吗？",
      "source": "same session, about 20:17, after driving the robot himself at 20:12 (two right turns of 7 s, heading -9 and +1 deg; yardstick/robot-1121-2012-stuck-right.md). A question whether the sim can reproduce it, not an approval of a stage."
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "大部分时间，线绷住没关；大部分时间，线就耷拉在地上。但线耷拉在地上，因为线自己本身有强度，对你是要按强这个范围扫的。它有可能会提供拖拽的力，也有可能会顶住。也就是说，你转身的时候可能要对抗它的摩擦力，也可能要对抗它的支撑力。 小米官方的充电宝你应该很容易看到。线的长度也可以按1米，或者1米到3米之间来回调整。充电宝可以躺在地上。线的软硬程度，你可以查一查现有的USB充电线范围 ... 编织线和胶皮线都可以做成两种不同的模型去试：胶皮线可能硬一点、光滑一点；编织线可能稍微软一点、粗糙一点 ... 而且它是连到PAD的左下角，现在只影响右转，左转没看出有任何问题。我理解你能复现到右转转不动就OK。",
+     "source": "same session, about 20:30 (dictated; '绷住没关' reads as: tautness is not the point). He watched the robot: the lead lies slack on the floor most of the time and resists the turn by its own stiffness, as drag (friction) or as a prop; only the right turn is affected. He directs the sim work: Xiaomi's own power bank lying on the floor, lead 1 to 3 m, stiffness swept over the range of real USB leads, a rubber-jacket and a braided lead as two models; reproducing the stuck right turn is enough."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -363,10 +368,11 @@
     {
      "id": "Y2",
      "kind": "yardstick",
-     "status": "proposed",
-     "question": "With the 1 m USB lead as a physical chain from the charger pack's lower left port to a power bank lying on the floor (lead and bank with their own mass, floor friction and contact with the legs), does the evaluation sim show walk61 doing what the robot did tonight: a right turn in place that does not turn while the legs keep stepping forward, the swing back to the left when the command ends, and a normal turn when the lead is slack?",
+     "status": "approved",
+     "question": "With the USB lead as a physical chain with its own bending stiffness, mass and floor friction, lying SLACK on the floor between the charger pack's lower left port and a power bank lying on the floor, does the evaluation sim show walk61 stuck in a right turn in place while its left turn stays normal, as on the robot tonight?",
      "changes_vs_previous": [
-      "Against Y1: the load is no longer a yaw torque fitted to one robot curve (--yaw-spring 0.014 --yaw-torque 0.004 on the trunk, no force, no point of attack). It is a body chain attached at the port position from the pack's CAD (trunk_base frame, mm: plug mouth about -53, +15, -24; plug 25 mm long, pointing left) and a free box for the bank. CPU evaluation sim only (brain_sim_check.py); training is not touched in this stage."
+      "Against Y1: the load is no longer a yaw torque fitted to one robot curve (--yaw-spring 0.014 --yaw-torque 0.004 on the trunk, no force, no point of attack). It is a body chain attached at the port position from the pack's CAD (trunk_base frame, mm: plug mouth about -53, +15, -24; plug 25 mm long, pointing left) and a free box for the bank. CPU evaluation sim only (brain_sim_check.py); training is not touched in this stage.",
+      "2026-11-21 20:30, after Shawn's account: the lead is slack, not taut; what resists is its stiffness (drag on the floor, or propping against the pack). Swept: bending stiffness over the sourced range of USB leads, a rubber-jacket and a braided lead, length 1 to 3 m, bank placement."
      ],
      "depends_on": [],
      "reproduces": {
@@ -376,22 +382,22 @@
      },
      "pass": {
       "metric": "walk61 in brain_sim_check.py with the lead and bank, mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4, the same measures as on the robot: gyro heading over the commanded window, leg odometry by odo2.py on the sim's joint log, heading change in the 2.5 s after the command.",
-      "threshold": "Tuned on the 20:12 stuck turns and the 19:08 free turns only, within sourced ranges (lead 1.0 m; bank 0.3 to 0.7 kg; floor friction of bank and lead 0.2 to 0.6; bank position swept over 8 bearings): (a) one layout gives, in the median over seeds, a 7 s right turn with |heading| at most 20 deg AND leg-odometry forward travel of 0.15 to 0.45 m AND 8 to 30 deg back to the left after the command; (b) with the lead slack the same model turns right at least 100 deg and left at least 130 deg in 6 s. Then checked once, without retuning, on trials the tuning did not see: the evening trials A (right, plain: peak -55, end -32 deg) and F, G (right with backward speed -0.2: -102 and -115 deg) with the bank placed as their saved frames show; each within 25 deg.",
+      "threshold": "Deciding (Shawn: '能复现到右转转不动就OK ... 左转没看出有任何问题'): with the lead slack on the floor (never taut during the turn), a stiffness, mass and friction inside the sourced range for a real USB lead of one of the two types, a length of 1 to 3 m and the bank lying on the floor, there is a bank placement where, in the median over eval seeds 0 to 4, walk61's 7 s right turn ends within 20 deg of its start (robot 20:12: -9 and +1 deg) AND its 6 s left turn from the same placement reaches at least 90 deg (robot tonight with the lead: +97 and +99 deg). Reported beside it, a model that shows neither is flagged, not passed silently: leg-odometry forward travel during the stuck turn (robot 0.31 and 0.27 m), the swing back to the left after the command (robot +21 and +13 deg), the moment about the vertical the lead puts on the pack. Checked once without retuning, reported: evening trials A (right, plain: end -32 deg) and F, G (right with backward speed -0.2: -102 and -115 deg).",
       "measured_by": "a new yardstick script lead_repro.py on the Mac mini (to be listed in launch_patterns when the stage is approved)",
       "anchors": [],
       "not_anchored": [
        {
-        "number": "20 deg, 0.15 to 0.45 m, 8 to 30 deg",
-        "reason": "Bands around tonight's robot readings (-9 and +1 deg; 0.31 and 0.27 m; +21 and +13 deg), widened by the 15 deg and 35 % the earlier comparisons showed between sim and robot."
+        "number": "20 deg",
+        "reason": "Band around tonight's two robot readings of -9 and +1 deg, widened by the 15 deg Y1 showed between sim and robot."
        },
        {
-        "number": "25 deg",
-        "reason": "Held-out tolerance: Y1's 15 deg line plus the 10 deg run-to-run spread of tonight's robot turns."
+        "number": "90 deg",
+        "reason": "Tonight's left turns on the lead were +97 and +99 deg in 6 s; 90 leaves the 10 deg run-to-run spread."
        }
       ]
      },
      "kill": {
-      "condition": "Across the sourced ranges and all 8 bank bearings no layout gives a right turn held within 20 deg together with forward stepping of at least 0.15 m; or the model that fits the stuck turns misses two of the three held-out trials by more than 25 deg.",
+      "condition": "Across the sourced ranges of stiffness, mass and friction for both lead types, lengths 1 to 3 m and 8 bank bearings at 2 distances, no slack-lead placement holds the right turn within 20 deg; or every placement that does also holds the left turn under 90 deg.",
       "then": "The lead and the bank do not explain the stuck turn in this sim. The exam stays untrusted, no training is judged against it, and the next suspect (foot grip on this floor, the pack's fit) is taken to Shawn with these numbers."
      },
      "budget": {
@@ -401,10 +407,10 @@
       "max_attempts": 2
      },
      "approval": {
-      "by": "",
-      "date": "",
-      "words": "",
-      "source": ""
+      "by": "Shawn",
+      "date": "2026-11-21",
+      "words": "大部分时间，线绷住没关；大部分时间，线就耷拉在地上。但线耷拉在地上，因为线自己本身有强度，对你是要按强这个范围扫的。它有可能会提供拖拽的力，也有可能会顶住。也就是说，你转身的时候可能要对抗它的摩擦力，也可能要对抗它的支撑力。 小米官方的充电宝你应该很容易看到。线的长度也可以按1米，或者1米到3米之间来回调整。充电宝可以躺在地上。线的软硬程度，你可以查一查现有的USB充电线范围 ... 编织线和胶皮线都可以做成两种不同的模型去试：胶皮线可能硬一点、光滑一点；编织线可能稍微软一点、粗糙一点 ... 而且它是连到PAD的左下角，现在只影响右转，左转没看出有任何问题。我理解你能复现到右转转不动就OK。",
+      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, about 20:30"
      },
      "attempts": [],
      "route_reviews": [],
@@ -418,7 +424,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Not approved. Shawn asked twice on 2026-11-21 whether the sim can hold the power bank and lead and reproduce the robot (about 19:45 and 20:17); both are questions. Unknown inputs, swept: which power bank lay on the floor tonight (CURRENT-STATE power: not recorded; the Xiaomi 25000 212W, 55 x 55 x 160 mm, is the likeliest from earlier sessions, its mass is not on the maker's page), the lead's stiffness, and where the bank lay."
+     "approval_note": "Approved by the words above: he directs the model (bank lying on the floor, lead 1 to 3 m, stiffness swept, two lead types) and sets the acceptance ('能复现到右转转不动就OK', with the left turn unaffected). No launch yet: the model code is being written, and a fresh-context review of this stage comes before the first run."
     },
     {
      "id": "C2",
