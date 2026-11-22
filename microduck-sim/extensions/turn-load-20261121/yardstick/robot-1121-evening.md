@@ -72,3 +72,17 @@ command; with -0.2 it reached 102 and 115 deg, and the left turn 158 deg against
 restored the turn in these trials. Four turns with -0.2: three upright, one fall 2 to 3 s after the turn ended. Not established: the
 position change per turn with -0.2 (odometry pending), whether -0.2 is safe as a default, and why the forward walk appears.
 Name call: Shawn 19:34 "你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发"; `duck-namecall.service` disabled and stopped.
+
+## Position change per turn, from leg odometry (analysis of the trials above)
+
+Joint angles through the as-built model, run on the Mac mini; scripts and per-second output were in the session scratchpad `stall/`
+(may be cleared). The odometry read about 35 % low on straight walks in an earlier check, so the values are a lower bound in size.
+- No backward speed: every 6 s walk61 turn walks about 0.21 m forward along the trunk (A 0.229, B 0.221, E 0.214 m; the free 19:08
+  turns 0.213, 0.057, 0.075, 0.215 m).
+- `spin_vx -0.1` (D): 0.109 m forward. `spin_vx -0.2`: F -0.100 m, G -0.088 m, H (left) -0.044 m, that is 4 to 10 cm backward.
+  A straight-line fit puts zero travel at about -0.15 to -0.16; one trial at -0.1 only, and the effect is not linear.
+- During the stalled turns the policy's turn input stayed at the clamp (1.25) and the hip-yaw goal swing was as large as in the free
+  turns (25 to 50 deg against 19 to 39); hip-yaw goal error and current were like the free turns for walk61 (5 to 11 deg mean, under
+  30 mA mean). So the policy did not stop pushing and the servos followed. Foot slip could not be measured.
+- Not explained: D slowed in its first second with 0.014 m of travel. The heading return after a stop happens mostly 0.5 to 1.0 s after
+  the command ends, while the legs take one or two more steps.
