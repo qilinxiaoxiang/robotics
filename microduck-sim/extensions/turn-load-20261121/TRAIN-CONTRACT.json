@@ -72,6 +72,11 @@
      "date": "2026-11-21",
      "quote": "大部分时间，线绷住没关；大部分时间，线就耷拉在地上。但线耷拉在地上，因为线自己本身有强度，对你是要按强这个范围扫的。它有可能会提供拖拽的力，也有可能会顶住。也就是说，你转身的时候可能要对抗它的摩擦力，也可能要对抗它的支撑力。 小米官方的充电宝你应该很容易看到。线的长度也可以按1米，或者1米到3米之间来回调整。充电宝可以躺在地上。线的软硬程度，你可以查一查现有的USB充电线范围 ... 编织线和胶皮线都可以做成两种不同的模型去试：胶皮线可能硬一点、光滑一点；编织线可能稍微软一点、粗糙一点 ... 而且它是连到PAD的左下角，现在只影响右转，左转没看出有任何问题。我理解你能复现到右转转不动就OK。",
      "source": "same session, about 20:30 (dictated; '绷住没关' reads as: tautness is not the point). He watched the robot: the lead lies slack on the floor most of the time and resists the turn by its own stiffness, as drag (friction) or as a prop; only the right turn is affected. He directs the sim work: Xiaomi's own power bank lying on the floor, lead 1 to 3 m, stiffness swept over the range of real USB leads, a rubber-jacket and a braided lead as two models; reproducing the stuck right turn is enough."
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "复现不出来就是没办法测，所以一定要复现出来。另外，USB的抗弯刚度不可能没人做过，或者说普通线材不可能没人做过 ... 至少他们有检测报告吧？国际标准、国家标准有吗？实在没有的话，你能不能通过线的构造推算出来？比如里面有几根胶皮线，然后包一包，加个屏蔽层 ... 再加一个外面的胶皮。我理解是，如果复现不出来，完全转不动，就会和今天以前的其他的一滩屎一样，什么都做不出来。",
+     "source": "same session, about 20:50: reproducing the stuck right turn in the sim is the gate for everything after it; the lead's bending stiffness is to come from standards, test data or a build-up from the cable's construction, not from a guess."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -424,7 +429,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Approved by the words above: he directs the model (bank lying on the floor, lead 1 to 3 m, stiffness swept, two lead types) and sets the acceptance ('能复现到右转转不动就OK', with the left turn unaffected). No launch yet: the model code is being written, and a fresh-context review of this stage comes before the first run."
+     "approval_note": "Approved by the words above: he directs the model (bank lying on the floor, lead 1 to 3 m, stiffness swept, two lead types) and sets the acceptance ('能复现到右转转不动就OK', with the left turn unaffected). No launch yet: the model code is being written, and a fresh-context review of this stage comes before the first run. 2026-11-21 20:50, Shawn: the reproduction is the gate ('复现不出来就是没办法测，所以一定要复现出来'). Held to it this way: parameters stay inside ranges that have a source (standard, measurement, or build-up from the cable's construction); a stall reached only outside them does not count. If the sourced lead alone does not stall the turn, the stage does not end there: the next measured difference between sim and robot is added and the stage continues, starting with turning authority (with the lead attached but not hindering, the robot turned right 103 to 122 and left 140 to 167 deg in 6 s; the sim's walk61 turns 166 both ways without load)."
     },
     {
      "id": "C2",
