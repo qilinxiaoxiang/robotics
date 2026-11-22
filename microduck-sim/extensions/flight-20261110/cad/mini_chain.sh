@@ -20,5 +20,5 @@ job update_layout 1500 120 -- $PY update_layout.py | cut -c1-160
 job leg_load 1500 120 -- "sh -c 'cd .. && $PY leg_load.py'" | grep -E "v7|hip_roll" | head -4
 job contract 1500 120 -- $PY ../../../guide/print/design_contract.py . | grep -oE "PASS|FAIL.*"
 job fit_check 1500 120 -- $PY ../../../../cad-practice/fit_check.py FITS.json | grep -vE "^OK " | tail -6
-job access 3000 300 -- $PY make_access_spec.py | grep -E "blocked|^\{" | tail -6
+job access 8000 300 -- $PY make_access_spec.py | grep -E "blocked|^\{" | tail -6
 job root_rod 1500 120 -- $PY variant_root_rod.py | tail -1

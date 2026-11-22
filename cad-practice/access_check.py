@@ -248,12 +248,24 @@ def main():
     ap.add_argument("spec")
     ap.add_argument("--json")
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--jobs", type=int, default=6, help="worker processes (1 = in series)")
     a = ap.parse_args()
     spec_path = Path(a.spec).resolve()
     spec = json.loads(spec_path.read_text())
     root = Path(spec["mesh_dir"])
     root = root if root.is_absolute() else spec_path.parent / root
-    res = [check(sc, root, spec["meshes"]) for sc in spec["screws"]]
+    # screws are independent: load every cloud once, then fork workers that share the cache (2026-11-21: 36 flight-pack
+    # screws in series ran past the 10-minute runner limit on a loaded Mac mini)
+    for sc in spec["screws"]:
+        for k in sc["present"]:
+            cloud(root / spec["meshes"][k])
+    jobs = max(1, min(a.jobs, len(spec["screws"])))
+    if jobs > 1:
+        import multiprocessing as mp
+        with mp.get_context("fork").Pool(jobs) as pool:
+            res = pool.starmap(check, [(sc, root, spec["meshes"]) for sc in spec["screws"]])
+    else:
+        res = [check(sc, root, spec["meshes"]) for sc in spec["screws"]]
     for r in res:
         print(line(r))
     counts = {v: sum(r["verdict"] == v for r in res) for v in ("OK", "awkward", "blocked")}

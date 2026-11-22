@@ -36,7 +36,8 @@ def main():
     robot = [k for k in meshes if not k.startswith(("dummy_",)) and k not in CP.PARTS]
     # post screws go in with the backpack frame alone on the pack: cap, hatch, battery and the two bars (removable, the
     # battery change unscrews them today) come after
-    closed = [k for k in robot if not k.startswith(("battery_backpack_cap", "battery_hatch", "bp_battery", "battery_backpack_bars"))]
+    # M5 (bv2_*): the frame goes on empty and is screwed from inside; its contents and cap go back after (guide r-bpclose)
+    closed = [k for k in robot if not (k.startswith("bv2_") and k != "bv2_frame")]
     trays = ["tray_L", "tray_R"]
     nac = ["nacelle_inner_L", "nacelle_inner_R"] + sum(BENCH_FAN.values(), [])
     present = {
