@@ -2859,3 +2859,10 @@ scoreboard from the contract (`python3 train/overview_stages.py`).
 - `current.json` = battery-v2m5-20261121 (team repo bce9ecf6, pushed). Manifest `train/manifests/flightpack-d2-on-current-20261122.json` (sha256 17db2ba1fb3f, parts identical to last night's d2r manifest). Mac mini, 14:32:00 to 14:33:08, sim code hash 2eb45f12d5f1.
 - b2d_250, real cases: nominal stood, max tilt 14.5 deg, 0.937 m, 44 jumps; vx0.25 stood, max tilt 11.6 deg, 0.579 m, 36 jumps; vx0.2 stood, max tilt 11.6 deg, 0.001 m, 10 jumps; com+5 stood, max tilt 13.4 deg, 1.066 m, 53 jumps; imu_pitch4 stood, max tilt 7.9 deg, 0.392 m, 22 jumps. Stress: volt6.3 fell right at 1.58 s; drop8_imu35 fell forward at 1.12 s; drop8_imu35_s1 fell forward at 6.02 s; floor_mu_bare fell backward at 0.32 s; floor_mu_sole fell right at 11.38 s. Deployed set: nominal fell backward at 0.62 s; vx0.25 fell backward at 0.62 s; vx0.2 fell backward at 0.62 s; com+5 fell forward at 0.92 s; imu_pitch4 fell backward at 0.5 s.
 - Same mass as 11-21 20:40, different code: stand pose with ankles back 0.060 rad (charger-backpack tuning of 11-21), walk_brain.py and pi/battery.py changes. Real cases stand as before; stress cases went from 3 of 5 falling late (8 to 10 s) to 5 of 5, three within 1.6 s. Cause not separated.
+
+## 2026-11-22 15:25 payload gate with the retuned Fixed stand pose (ANKLE_BACK -0.045): PASSED; early stress falls gone
+
+- Team repo 979d8240 synced to the mirror; same manifest; Mac mini 15:24:07 to 15:25:15; sim code hash 71bce74b2da2; run `b2d-250-pack-current-1122-ankle`.
+- b2d_250 real cases: nominal 1.003 m, vx0.25 0.807 m, vx0.2 -0.002 m, com+5 1.073 m, imu_pitch4 0.271 m, all stood (max tilt 7.9 to 14.3 deg, 0 to 43 jumps). Deployed set fell in 5 of 5 (0.54 to 1.06 s).
+- Stress (report only): volt6.3 right 9.06 s, drop8_imu35 forward 7.48 s, drop8_imu35_s1 forward 7.42 s, floor_mu_bare right 9.0 s, floor_mu_sole forward 11.2 s. At 14:33 with ANKLE_BACK 0.060: 1.58, 1.12, 6.02, 0.32, 11.38 s.
+- Reading: the start pose caused the early stress falls. Five of five still fall late; on 11-21 20:40 three of five did.
