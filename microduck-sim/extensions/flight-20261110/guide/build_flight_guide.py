@@ -592,7 +592,7 @@ OPEN_CTX = DUCK_CTX + ['sd_a7z_pcb', 'sd_heatsink_6530b']
 step(id='r-open', still='opening the backpack: parts come off, nothing is installed', chapter='robot', title='关机，拆开电池背包，把空框架从 OpenRB 盒子上取下来',
      show=DUCK_CTX + ['bp_swap_plugs', 'sd_a7z_pcb', 'sd_heatsink_6530b', 'sd_dupont_housings', 'head_cap'],
      instructions=['A7Z 关机，等 15 秒，扶住机器人，再把后盖左上角的开关按到“关”。',
-                   '拔开背包左下后方的插头 3（XT30）和插头 4（MR30）。',
+                   '拔开背包左下后方的插头 3（XT30 公头）和插头 4（XT30 母头）。',
                    '拔开背包顶上的插头 1（电池的 XT30 和开关线之间那一对）。',
                    '拧下后盖的四颗螺丝：上面两颗 M2 × 8，两翼两颗 M2 × 6，两种分开放。后盖连同开关往后拿开，开关线挂着，不要拽。',
                    '在框架里拔开插头 2，把它拿出来。',
@@ -637,7 +637,7 @@ step(id='r-bpclose', chapter='robot', title='DFR1202、电池和插头 2 装回�
                    '插头 3（舵机 XT30）：背包比原来往后移了 6.9 mm，DFR1202 到 XT30 公头那段线只有约 14 mm，可能够不着。先比一下：能插到底、线不绷紧，就插上；够不着就在中间接一段约 20 mm 的 XT30 公母延长线，再插。'],
      checks=['后盖四边贴住框架，按一下不晃，边上没有夹到线。', '插头 3、4 插到底，拉一下不掉，插头 3 的线没有绷紧。',
              '后盖下半截的背面是平的、空着：下一步线束要贴着它横过去。'],
-     warnings=['后盖下面两个孔绝对不能用 M2 × 8：太长，会顶到里面。', '插头 3 和插头 4 如果都是同样的 XT30，看清楚再插：舵机的 7 V 插进 A7Z 的 5 V 会烧板子。插之前按线的颜色和来路认准，插错了不要开机。'])
+     warnings=['后盖下面两个孔绝对不能用 M2 × 8：太长，会顶到里面。'])
 
 for side, zh in (('L', '左'), ('R', '右')):
     step(id=f'r-tray-{side}', chapter='robot', title=f'{zh}电池托盘拧到{zh}臂正面', context=OPEN_CTX,
