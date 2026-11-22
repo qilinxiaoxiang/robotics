@@ -24,8 +24,11 @@ robot logs: forward and left travel by leg odometry in the trunk frame, steps pe
 Batches:
   smoke  two cells, seed 0
   tilt   the diagnostic grid of attempt 1, eval seeds 0 to 2
-  cells  the cells named in OUT/cells.json ([name, "charger"|"battery", com_x_mm, lead dict or null, extra args]),
-         eval seeds 0 to 4
+  cells  the cells named in OUT/cells.json ([name, "charger"|"battery", com_x_mm, lead dict or null, extra args,
+         optional list of commands from R, L, Z, W]), eval seeds 0 to 4. Without the sixth element a cell runs R, L, Z
+         as before. W is a straight walk (vx 0.25, vtheta 0, 12 s); its rows and summary entry also carry dist_x and
+         path_m from the sim's JSON line. Each summary cell records its extra args and the --models directory
+         (policy_dir, null for the brain's default walk61).
 """
 import json
 import math
@@ -40,7 +43,20 @@ OUT, CHARGER, BATTERY, BATCH = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = os.path.expanduser("~/.venvs/microduck-dyn/bin/python")
 MAN = {"charger": CHARGER, "battery": BATTERY}
-CMD = {"R": ("-0.5", 7.0), "L": ("0.5", 6.0), "Z": ("0", 6.0)}
+CMD = {"R": ("-0.5", 7.0), "L": ("0.5", 6.0), "Z": ("0", 6.0), "W": ("0", 12.0)}
+VX = {"W": "0.25"}  # every other command turns or stands in place at vx 0
+DEFAULT_CMDS = "RLZ"
+
+
+def cmds(cell):
+    """The commands a cell runs: its optional sixth element, else R, L, Z as in every batch before stage C2."""
+    if len(cell) > 5 and cell[5] is not None:
+        ks = list(cell[5])
+        bad = [k for k in ks if k not in CMD]
+        if bad:
+            raise ValueError(f"cell {cell[0]}: unknown commands {bad}")
+        return ks
+    return list(DEFAULT_CMDS)
 WALK_AT = 4.0
 
 
@@ -93,7 +109,7 @@ def cells_held():
 
 
 CELLS, SEEDS = {"smoke": cells_smoke, "tilt": cells_tilt, "cells": cells_named, "held": cells_held}[BATCH]()
-CASES = [(c, k, s) for c in CELLS for s in SEEDS for k in "RLZ"]
+CASES = [(c, k, s) for c in CELLS for s in SEEDS for k in cmds(c)]
 for sub in ("ticks", "o2"):
     os.makedirs(os.path.join(OUT, sub), exist_ok=True)
 
@@ -103,13 +119,14 @@ def pitch(g):
 
 
 def run(case):
-    (name, man, comx, ld, extra), k, s = case
+    c, k, s = case
+    name, man, comx, ld, extra = c[:5]
     vth, secs = CMD[k]
     tag = f"{name}_{k}_s{s}"
     tick = os.path.join(OUT, "ticks", tag + ".jsonl")
     cmd = [PY, "brain_sim_check.py", "--model", "asbuilt", "--manifest", MAN[man], "--historical-model",
            "stage Y3 forward walk in turns: charger pack of 2026-11-21 against the battery list", "--volt", "7.15",
-           "--drop", "0.036", "--imu-pitch", "2", "--after-walk", "2.5", "--seed", str(s), "--vx", "0", "--vtheta", vth,
+           "--drop", "0.036", "--imu-pitch", "2", "--after-walk", "2.5", "--seed", str(s), "--vx", VX.get(k, "0"), "--vtheta", vth,
            "--walk-s", str(secs), "--tick-log", tick] + list(extra)  # a flag repeated in extra wins (argparse keeps the last)
     if comx:
         cmd += ["--com-x", str(comx)]
@@ -126,6 +143,8 @@ def run(case):
         j = json.loads([x for x in r.stdout.splitlines() if x.startswith("{")][-1])
         yaw = j["yaw_walk_deg"]  # null when the robot fell before the command started: a fall row, not an error
         row.update(heading=None if yaw is None else round(yaw, 1), fell=j["fell_at"], fall_dir=j.get("fall_dir"), tilt=j["max_tilt"])
+        if k == "W":
+            row.update(dist_x=j.get("dist_x"), path_m=j.get("path_m"))
         if ld is not None:
             row.update(tension_max=j["lead"]["lead_tension_max"], bank_moved=j["lead"]["bank_moved_m"],
                        leg_contacts=j["lead"]["lead_leg_contacts"], mz_mean=j["lead"]["lead_moment_z_mean"])
@@ -191,20 +210,29 @@ def main():
             f.flush()
             status(f"ODO {len(done)}/{len(rows)} {time.time() - t0:.0f}s batch {BATCH}")
     summary = {}
-    for name, man, comx, ld, _extra in CELLS:
+    cell_cmds = {}
+    for c in CELLS:
+        name, man, comx, ld, extra = c[:5]
+        cell_cmds[name] = cmds(c)
+        ex = list(extra)
+        idx = [i for i, a in enumerate(ex[:-1]) if a == "--models"]
+        pdir = ex[idx[-1] + 1] if idx else None  # the last --models wins, as argparse keeps it
         s = dict(mass_list=man, com_x_mm=comx, lead=None if ld is None else f"bearing {ld['bank_bearing_deg']}, EI {ld['ei_nm2']:g}",
-                 errors=sum(r["cell"] == name and "err" in r for r in done))
-        for k in "RLZ":
+                 errors=sum(r["cell"] == name and "err" in r for r in done), extra=ex, policy_dir=pdir)
+        for k in cell_cmds[name]:
             ok = [r for r in done if r["cell"] == name and r["cmd"] == k and "err" not in r]
             up = [r for r in ok if r["fell"] is None]
             s[k] = dict(fwd_cm_s=med(up, "fwd_cm_s"), fwd_all=[r["fwd_cm_s"] for r in up], left_cm_s=med(up, "left_cm_s"),
                         pitch_seen=med(up, "pitch_seen"), heading=med(up, "heading"), steps_per_s=med(up, "steps_per_s"),
                         falls=len(ok) - len(up), n=len(up))
+            if k == "W":
+                s[k].update(dist_x=med(up, "dist_x"), dist_x_all=[r.get("dist_x") for r in up], path_m=med(up, "path_m"))
         summary[name] = s
     json.dump(summary, open(os.path.join(OUT, f"summary_{BATCH}.json"), "w"), indent=1)
     for name, s in summary.items():
         print(name, " | ".join(f"{k} fwd {s[k]['fwd_cm_s']} cm/s pitch {s[k]['pitch_seen']} head {s[k]['heading']} steps {s[k]['steps_per_s']} falls {s[k]['falls']}"
-                               for k in "RLZ"), f"errors {s['errors']}")
+                               + (f" dist_x {s[k]['dist_x']} m" if k == "W" else "")
+                               for k in cell_cmds[name]), f"errors {s['errors']}")
     status(f"DONE {len(done)}/{len(CASES)} {time.time() - t0:.0f}s batch {BATCH} errors={sum('err' in r for r in done)}")
 
 
