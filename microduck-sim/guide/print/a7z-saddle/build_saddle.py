@@ -94,9 +94,10 @@ PLUG = dict(len_x=17.8, len_y=21.8, h=8.0)         # D-023 CableCreation B0194WS
 # lie on 2 x 0.5 mm foam tape on it, one zip tie round the shelf's +y end holds them down. y +36 stays inside the flight wing
 # plate's arm root (37.9); x -61.5 keeps 1.5 mm to the M3 backpack's DC plug (x -63).
 # Shawn 2026-11-21 "延长板只应该照顾转接头，而不应该照顾那根USB线 ... 它们两个是不一样厚的": the shelf carries the adapter only;
-# it ends at the plug's -y face (y 12.1) and sits right under the adapter (top = adapter bottom 47.7 - 1.0 tape), so the
-# plug hangs from the adapter and the box top below keeps the room it has (it was flush with the floor underside, z 44.1).
-SHELF = dict(x0=-61.5, y=(-16.0, 12.1), t=1.9, r=2.0, top=46.7)
+# it ends at the plug's -y face (y 12.1) and its top sits right under the adapter (adapter bottom 47.7 - 1.0 tape), so the
+# plug hangs from the adapter. Its bottom stays flush with the floor underside (z 44.1), which is the bed face in the saddle's
+# print pose, so it prints as the floor's first layers with no support; it is 2.6 thick to reach the adapter.
+SHELF = dict(x0=-61.5, y=(-16.0, 12.1), t=2.6, r=2.0, top=46.7)
 USB_ADAPTER = ((-60.4, -14.2, 47.7), (-45.8, 12.1, 54.8))   # concept boxes (cut from the CAD and the listing drawing)
 USB_A_PLUG = ((-61.1, 12.1, 47.0), (-45.2, 42.0, 55.5))
 STEP = 0.5
