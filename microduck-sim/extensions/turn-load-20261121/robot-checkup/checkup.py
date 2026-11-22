@@ -1,0 +1,430 @@
+"""Robot checkup for one walking policy (stage T1, turn-load-20261121/TRAIN-CONTRACT.json). Run through checkup.sh.
+
+    checkup.py run POLICY_NAME [--bank TEXT]   at the robot: stand, walk, right, right, left, back to zero command
+    checkup.py replay LOGFILE [--min-s S]      the same numbers from a brain log already on this Mac
+
+Commands go to walk_wired.py's control file /tmp/duck_cmd.json on the A7Z (atomic rename, as t1_robot_test.py). After
+each segment only `tail -n N` of the brain log is copied off over ssh; nothing is parsed or loaded on the A7Z (2 GB
+RAM; 2026-10-30 a log read there stalled the brain and the robot fell). The numbers are computed on this Mac:
+
+- degrees: heading from the gyro about gravity, integrated over the commanded window (odo2.py's formula, so it equals
+  segmetrics.jsonl `hd`); `back` is the heading 2.3 s after the command ended, as seqtest.py prints it.
+- forward_cm / left_cm / steps: leg odometry by the unchanged yardstick/odo2.py (joint angles through the as-built
+  model, stance foot assumed not to slide, about 35 % low on straight walks), trunk-frame sums as fwd-robot/fc_metrics.py.
+  odo2.py needs numpy and mujoco: it runs in ~/.venvs/microduck-dyn (or $CHECKUP_ODO_PY); without it the line says so.
+- tilt: largest angle between body gravity and straight down; stop: the brain left walk mode (its tilt or action guard
+  writes {"mode": "stand"}); jumps: ticks where any action moved more than 0.5 rad (compare_walks.py).
+Segments are cut as fwd-robot/fc_scan.py cuts them: same command, rows less than 0.2 s apart.
+"""
+import json
+import math
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+SIM = os.path.abspath(os.path.join(HERE, "..", "..", ".."))           # microduck-sim
+ODO2 = os.path.join(HERE, "..", "yardstick", "odo2.py")
+RESULTS = os.path.join(HERE, "results.jsonl")
+A7Z = "a7z"
+CMD = "/tmp/duck_cmd.json"
+BRAIN_PY = "/home/radxa/.venvs/duck-policy/bin/python walk_wired.py"
+OVERLAY = "/home/radxa/rt/microduck-sim/hardware-design-20260912/whole-robot-20260912/runtime-overlay"
+MAC = os.path.join(SIM, "guide", "firmware", "mac")
+PRE, POST, BACK_S, JUMP = 1.5, 0.3, 2.3, 0.5
+ZERO = {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}
+# Every value here was run on the robot: vx 0.25 is the robot-tested walk speed (CURRENT-STATE walking_policy,
+# walk_speed_vx025; t1_robot_test.py walk), vtheta -0.5 / +0.5 for 6 s the 2026-11-21 turn trials (seqtest.py,
+# drive_once.py; robot-1121-evening.md trials A to H), plain (no spin_max, yaw_gain or spin_vx).
+STEPS = [
+    ("stand", "站立 5 秒，零指令", dict(ZERO), 5.0),
+    ("walk", "直走 2 秒，vx 0.25", dict(ZERO, vx=0.25, for_s=2), 2.0),
+    ("right1", "原地右转 6 秒（第 1 次）", dict(ZERO, vtheta=-0.5, for_s=6), 6.0),
+    ("right2", "原地右转 6 秒（第 2 次）", dict(ZERO, vtheta=-0.5, for_s=6), 6.0),
+    ("left", "原地左转 6 秒", dict(ZERO, vtheta=0.5, for_s=6), 6.0),
+]
+KNOWN = {"walk61": OVERLAY + "/models", "t3bt": OVERLAY + "/models-t3bt-a", "t3bt_a": OVERLAY + "/models-t3bt-a"}
+T1_KILL_RIGHT_DEG = 60.0      # TRAIN-CONTRACT.json T1 kill: under 60 deg in 6 s to the right, or a fall / tilt stop
+IN_PLACE_M = 0.05             # Shawn 2026-11-21: "转身的时候位置不应该动" (T1 approval_note: 0.05 m)
+
+
+# ---------------------------------------------------------------- log rows and metrics (stdlib)
+def tick_rows(lines):
+    out = []
+    for l in lines:
+        if not l.startswith('{"q"'):
+            continue
+        try:
+            r = json.loads(l)
+        except ValueError:
+            continue
+        if r.get("t"):
+            out.append((r, l if l.endswith("\n") else l + "\n"))
+    return out
+
+
+def fnum(x):
+    try:
+        return float(x or 0)
+    except (TypeError, ValueError):
+        return None
+
+
+def seg_key(r, min_class=False):
+    """fc_scan.py key: (class, vtheta, other command keys); straight is any forward walk without turn."""
+    if r.get("mode") != "walk" or not r.get("torque"):
+        return None
+    c = r.get("cmd") or {}
+    vx, vy, vth = fnum(c.get("vx")), fnum(c.get("vy")), fnum(c.get("vtheta"))
+    if None in (vx, vy, vth):
+        return None
+    if vx == 0 and vy == 0 and vth != 0:
+        cl = "turn"
+    elif vx == 0 and vy == 0 and vth == 0:
+        cl = "zero"
+    elif vx > 0 and vy == 0 and vth == 0:
+        cl = "straight25" if abs(vx - 0.25) < 1e-6 else "straight"
+    else:
+        return None
+    return (cl, vth, vx, json.dumps({k: c[k] for k in sorted(c) if k not in ("mode", "vx", "vy", "vtheta")}, sort_keys=True))
+
+
+def segments(rows, min_s):
+    segs, cur = [], None
+    for i, (r, _) in enumerate(rows):
+        k = seg_key(r)
+        if k is not None and cur and k == cur[0] and r["t"] - rows[i - 1][0]["t"] < 0.2:
+            cur[2] = i
+        else:
+            if cur:
+                segs.append(cur)
+            cur = [k, i, i] if k is not None else None
+    if cur:
+        segs.append(cur)
+    return [(k, i, j) for k, i, j in segs if rows[j][0]["t"] - rows[i][0]["t"] >= min_s]
+
+
+def heading_track(rows):
+    """odo2.py yaw: -gyro_body . gb/|gb| integrated over rows less than 0.1 s apart (radians)."""
+    yaw, prev, H = 0.0, None, []
+    for r, _ in rows:
+        t = r["t"]
+        gb, g = r.get("gb"), r.get("gyro_body")
+        if prev is not None and 0 < t - prev < 0.1 and gb and g:
+            n = math.sqrt(sum(x * x for x in gb)) or 1.0
+            yaw += -sum(a * b for a, b in zip(g, gb)) / n * (t - prev)
+        H.append(yaw)
+        prev = t
+    return H
+
+
+def tilt(gb):
+    if not gb:
+        return None
+    n = math.sqrt(sum(x * x for x in gb)) or 1.0
+    return math.degrees(math.acos(max(-1.0, min(1.0, -gb[2] / n))))
+
+
+def plain_metrics(rows, i, j):
+    """Numbers that need only the log rows: heading, back, tilt, stop, jumps, turn input."""
+    H = heading_track(rows)
+    t0, t1 = rows[i][0]["t"], rows[j][0]["t"]
+    after = [x for x in range(j, len(rows)) if rows[x][0]["t"] - t1 <= BACK_S]
+    k_end = after[-1]
+    win = range(i, k_end + 1)
+    tilts = [tilt(rows[x][0].get("gb")) for x in win if rows[x][0].get("gb")]
+    stop = sorted({str(rows[x][0].get("mode")) for x in win if rows[x][0].get("mode") != "walk"})
+    jumps = 0
+    for x in range(i + 1, j + 1):
+        a, b = rows[x][0].get("action"), rows[x - 1][0].get("action")
+        if a and b and max(abs(p - q) for p, q in zip(a, b)) > JUMP:
+            jumps += 1
+    turns = [rows[x][0].get("turn") for x in range(i, j + 1) if rows[x][0].get("turn") is not None]
+    T = t1 - t0
+    return dict(t0=t0, t1=t1, T=round(T, 2), degrees=round(math.degrees(H[j] - H[i]), 1),
+                back_deg=round(math.degrees(H[k_end] - H[i]), 1), back_complete=rows[k_end][0]["t"] - t1 >= BACK_S - 0.3,
+                tilt_max=round(max(tilts), 1) if tilts else None, stop=stop, jumps=jumps,
+                jumps_per_s=round(jumps / T, 2) if T > 0 else None,
+                turn_input=round(sum(turns) / len(turns), 2) if turns else None)
+
+
+def odo_python():
+    for p in (os.environ.get("CHECKUP_ODO_PY"), os.path.expanduser("~/.venvs/microduck-dyn/bin/python")):
+        if p and os.access(p, os.X_OK):
+            return p
+    return None
+
+
+def manifest():
+    cur = json.load(open(os.path.join(SIM, "microduck_rl", "cmu", "model", "current.json")))
+    return os.path.join(SIM, "microduck_rl", "cmu", cur["mass_manifest"].split("cmu/", 1)[1])
+
+
+def odometry(rows, i, j, work):
+    """odo2.py on the slice t0-1.5 .. t1+0.3 (as fc_scan.py writes it), then fc_metrics.py's trunk-frame sums."""
+    py = odo_python()
+    if py is None:
+        return dict(odo="no python with numpy and mujoco (~/.venvs/microduck-dyn or $CHECKUP_ODO_PY)")
+    t0, t1 = rows[i][0]["t"], rows[j][0]["t"]
+    sl = os.path.join(work, f"slice_{t0:.3f}.jsonl")
+    o2 = os.path.join(work, f"o2_{t0:.3f}.json")
+    with open(sl, "w") as g:
+        for r, l in rows:
+            if t0 - PRE <= r["t"] <= t1 + POST:
+                g.write(l)
+    p = subprocess.run([py, os.path.abspath(ODO2), sl, manifest(), o2], capture_output=True, text=True, timeout=180)
+    if p.returncode != 0 or not os.path.exists(o2):
+        return dict(odo="odo2.py failed: " + (p.stderr.strip().splitlines() or ["?"])[-1])
+    o = json.load(open(o2))
+    k = [x for x, r in enumerate(o) if t0 <= r["t"] <= t1]
+    if len(k) < 20:
+        return dict(odo="short")
+    a, b = k[0], k[-1]
+    bf = bl = 0.0
+    for x in range(a + 1, b + 1):
+        dx, dy = o[x]["x"] - o[x - 1]["x"], o[x]["y"] - o[x - 1]["y"]
+        yy = o[x - 1]["yaw"]
+        bf += math.cos(yy) * dx + math.sin(yy) * dy
+        bl += -math.sin(yy) * dx + math.cos(yy) * dy
+    T = o[b]["t"] - o[a]["t"]
+    steps = sum(1 for x in range(a + 1, b + 1) if o[x]["st"] != o[x - 1]["st"])
+    return dict(odo="ok", forward_cm=round(100 * bf, 1), left_cm=round(100 * bl, 1), bf=bf, bl=bl,
+                hd=math.degrees(o[b]["yaw"] - o[a]["yaw"]), steps=steps, steps_ps=round(steps / T, 2) if T > 0 else None)
+
+
+def say(name, m):
+    """One Chinese line per segment."""
+    parts = [f"{m['T']:.1f} 秒"]
+    if name != "stand" or abs(m["degrees"]) >= 5:
+        parts.append(f"转了 {m['degrees']:+.0f} 度（右负左正），停后 2.3 秒到 {m['back_deg']:+.0f} 度" +
+                     ("" if m["back_complete"] else "（停后的行不够 2.3 秒）"))
+    if m.get("odo") == "ok":
+        parts.append(f"前进 {m['forward_cm']:+.1f} cm、向左 {m['left_cm']:+.1f} cm")
+        parts.append(f"迈步 {m['steps']} 步（{m['steps_ps']} 步/秒）" if m["steps"] else "没有迈步")
+    else:
+        parts.append(f"前进距离未算：{m.get('odo')}")
+    parts.append(f"最大倾斜 {m['tilt_max']} 度" if m["tilt_max"] is not None else "无倾斜读数")
+    parts.append(f"倾倒停止：有（模式变成 {'/'.join(m['stop'])}）" if m["stop"] else "倾倒停止：无")
+    parts.append(f"动作跳变 {m['jumps_per_s']} 次/秒")
+    return "；".join(parts)
+
+
+# ---------------------------------------------------------------- A7Z (only writes the control file and tails the log)
+QUIET = ("post-quantum", "store now", "openssh.com", "upgraded")
+
+
+def ssh(cmd, stdin=None, timeout=40):
+    p = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", A7Z, cmd], input=stdin,
+                       capture_output=True, text=True, timeout=timeout)
+    if p.returncode != 0:
+        err = "\n".join(l for l in p.stderr.splitlines() if not any(q in l for q in QUIET))
+        raise SystemExit(f"ssh a7z 失败（{p.returncode}）：{err.strip()}")
+    return p.stdout
+
+
+def put(cmd):
+    ssh(f"cat > {CMD}.ck && mv {CMD}.ck {CMD}", stdin=json.dumps(cmd))
+    print(f"  {time.strftime('%H:%M:%S')} 已发送 {json.dumps(cmd)}", flush=True)
+    return time.time()
+
+
+def brain():
+    out = ssh(f"ps -eo args | grep '^{BRAIN_PY}' | grep -v grep || true")
+    for line in out.splitlines():
+        a = line.split()
+        if "--log" in a:
+            return a[a.index("--log") + 1], (a[a.index("--models") + 1] if "--models" in a else None)
+    return None, None
+
+
+def frame(tag, policy):
+    """The head camera's current frame, as seqtest.py saves it, when a7z_cam.py is publishing one; else one line."""
+    p = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", A7Z, "cat /dev/shm/a7z_cam.bgr 2>/dev/null"],
+                       capture_output=True, timeout=30)
+    raw = p.stdout
+    if len(raw) != 16 + 640 * 360 * 3:
+        print(f"  （没有头部相机画面：a7z_cam.py 没在发布 /dev/shm/a7z_cam.bgr；位置靠你现场看）")
+        return None
+    pix = raw[16:]
+    rgb = bytearray(len(pix))
+    rgb[0::3], rgb[1::3], rgb[2::3] = pix[2::3], pix[1::3], pix[0::3]
+    d = os.path.join(HERE, "frames")
+    os.makedirs(d, exist_ok=True)
+    base = os.path.join(d, f"{time.strftime('%m%d-%H%M%S')}_{policy}_{tag}")
+    with open(base + ".ppm", "wb") as f:
+        f.write(b"P6\n640 360\n255\n" + bytes(rgb))
+    subprocess.run(["sips", "-s", "format", "png", base + ".ppm", "--out", base + ".png"], capture_output=True)
+    print(f"  头部相机画面：{base}.png")
+    return base + ".png"
+
+
+def countdown(text):
+    print(f"\n>> {text}", flush=True)
+    for s in (3, 2, 1):
+        print(f"   {s} ...", flush=True)
+        time.sleep(1)
+
+
+def switch_hint(policy):
+    t1 = os.path.join(MAC, "t1_robot_test.py")
+    if policy == "walk61":
+        return f"python3 {t1} back"
+    if policy in ("t3bt", "t3bt_a"):
+        return f"python3 {t1} restart t3bt"
+    return (f"cd {os.path.join(SIM, 'microduck_rl')} && uv run --no-sync python cmu/deploy/deploy_policy.py deploy "
+            f"<{policy} 的 walk.onnx 路径> --name {policy}\n  然后：ssh a7z '~/duck-run.sh ck{time.strftime('%m%d-%H%M%S')}'")
+
+
+def models_match(policy, models, duck_policy):
+    if policy == "walk61":
+        return (models or "").rstrip("/") == KNOWN["walk61"] or (models is None and not duck_policy)
+    if policy in KNOWN:
+        return (models or "").rstrip("/") == KNOWN[policy]
+    base = os.path.basename((models or duck_policy or "").rstrip("/"))
+    return base in (policy, "models-" + policy)
+
+
+def pick(rows, name, t_send, secs):
+    """Row range (i, j) of the segment a step's command produced: the longest segment of the step's class that ends
+    after the command was sent, starting no earlier than the send; the stand window is cut to its secs."""
+    want_cl = {"stand": "zero", "walk": "straight25"}.get(name, "turn")
+    cand = [(k, i, j) for k, i, j in segments(rows, 0.5) if k[0] == want_cl and rows[j][0]["t"] >= t_send]
+    if not cand:
+        return None
+    k, i, j = max(cand, key=lambda c: rows[c[2]][0]["t"] - rows[c[1]][0]["t"])
+    while i < j and rows[i][0]["t"] < t_send - 0.05:
+        i += 1
+    if name == "stand":
+        while j > i and rows[j][0]["t"] > t_send + secs:
+            j -= 1
+    return i, j
+
+
+def run(policy, bank):
+    log, models = brain()
+    if log is None:
+        raise SystemExit("A7Z 上没有在跑的大脑（walk_wired.py）。先启动对应策略：\n  " + switch_hint(policy))
+    duck_policy = ssh("cat ~/duck-policy 2>/dev/null || true").strip()
+    if not models_match(policy, models, duck_policy):
+        raise SystemExit(f"大脑现在跑的是 {models or '默认 walk61（--models 未给）'}（~/duck-policy: {duck_policy or '无'}），"
+                         f"不是 {policy}。切换策略要单独执行（扭矩保持）：\n  {switch_hint(policy)}\n切换后再运行本检查。")
+    boost = ssh("ls ~/duck-spin-boost.json ~/duck-pitch-trim.json 2>/dev/null || true").strip()
+    if boost:
+        print(f"注意：A7Z 上有调节文件，会改变转身：{boost}")
+    print(f"策略 {policy}；大脑日志 {log}；模型 {models or '默认'}")
+    print(f"充电宝位置记录为：{bank}")
+    input("鸭子四脚着地站好、前方 1 米内没有东西、充电线按说明放好后，按回车开始（Ctrl-C 随时停）：")
+    work = tempfile.mkdtemp(prefix="checkup_")
+    results = []
+    frame("before", policy)
+    try:
+        for name, text, cmd, secs in STEPS:
+            countdown(text)
+            t_send = put(cmd)
+            if name == "stand":
+                time.sleep(secs + 1.5)               # the brain log is buffered about 1 s
+            else:
+                time.sleep(secs + BACK_S + 1.2)   # the brain log is buffered about 1 s
+            n = int((time.time() - t_send + PRE + 3) * 60)
+            rows = tick_rows(ssh(f"tail -n {n} {log}", timeout=60).splitlines(True))
+            rows = [x for x in rows if x[0]["t"] >= t_send - PRE - 0.5]
+            with open(os.path.join(work, f"{name}.jsonl"), "w") as g:
+                g.writelines(l for _, l in rows)
+            got = pick(rows, name, t_send, secs)
+            if got is None:
+                modes = sorted({str(r.get("mode")) for r, _ in rows if r["t"] >= t_send})
+                print(f"  没找到这段的日志行（发送后模式 {modes}）。停止检查，发零指令。")
+                put(dict(ZERO))
+                break
+            i, j = got
+            m = plain_metrics(rows, i, j)
+            m.update(odometry(rows, i, j, work))
+            print(f"  【{text}】" + say(name, m), flush=True)
+            rec = dict(policy=policy, segment=name, command=cmd, seconds=m["T"], degrees=m["degrees"],
+                       forward_cm=m.get("forward_cm"), left_cm=m.get("left_cm"), steps=m.get("steps"),
+                       back_deg=m["back_deg"], tilt_max=m["tilt_max"], stop=m["stop"], jumps_per_s=m["jumps_per_s"],
+                       turn_input=m["turn_input"], odo=m.get("odo"), bank=bank, log=log, models=models,
+                       time=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(m["t0"])))
+            with open(RESULTS, "a") as f:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            results.append(rec)
+            if m["stop"]:
+                print("  大脑离开了行走模式（倾倒或动作保护）。检查到此为止，不再发指令。")
+                break
+    except KeyboardInterrupt:
+        print("\n中断：发零指令")
+        put(dict(ZERO))
+        raise SystemExit(1)
+    if not results or not results[-1]["stop"]:
+        countdown("回到零指令站立")
+        put(dict(ZERO))
+    frame("after", policy)
+    summary(policy, results)
+    print(f"\n逐段数据已追加到 {RESULTS}；日志切片在 {work}")
+    print("扭矩保持开着，等你说松。")
+
+
+def summary(policy, res):
+    by = {r["segment"]: r for r in res}
+    print(f"\n========== {policy} 体检结果 ==========")
+    for name, text, _, _ in STEPS:
+        r = by.get(name)
+        if r is None:
+            print(f"{text}：没做")
+            continue
+        fwd = "未算" if r["forward_cm"] is None else f"{r['forward_cm']:+.1f} cm"
+        print(f"{text}：{r['degrees']:+.0f} 度，前进 {fwd}，最大倾斜 {r['tilt_max']} 度，"
+              f"跳变 {r['jumps_per_s']} 次/秒{'，倾倒停止' if r['stop'] else ''}")
+    stops = [r["segment"] for r in res if r["stop"]]
+    rights = [-r["degrees"] for r in res if r["segment"].startswith("right")]
+    turns = [r for r in res if r["segment"] in ("right1", "right2", "left")]
+    moved = [abs(r["forward_cm"]) for r in turns if r["forward_cm"] is not None]
+    print(f"倾倒停止：{'、'.join(stops) if stops else '无'}")
+    if rights:
+        low = min(rights)
+        print(f"右转最少 {low:.0f} 度 / 6 秒：{'低于' if low < T1_KILL_RIGHT_DEG else '不低于'} T1 淘汰线 60 度")
+    if moved:
+        print(f"转身时前后位移最多 {max(moved):.1f} cm（Shawn 的要求：不超过 {100 * IN_PLACE_M:.0f} cm）")
+    if stops or (rights and min(rights) < T1_KILL_RIGHT_DEG):
+        print("判定：淘汰（T1 kill 条件）。换回 walk61：" + switch_hint("walk61"))
+    else:
+        print("判定：没触发淘汰条件；通过线（左右各 120 度 / 6 秒、5 次转身 3 次直走）见 TRAIN-CONTRACT.json T1。")
+
+
+# ---------------------------------------------------------------- replay
+def replay(path, min_s):
+    with open(path, errors="ignore") as fh:
+        rows = tick_rows(fh)
+    work = tempfile.mkdtemp(prefix="checkup_replay_")
+    out = []
+    names = {"zero": "零指令", "turn": "原地转身", "straight25": "直走 vx 0.25", "straight": "直走"}
+    for k, i, j in segments(rows, min_s):
+        m = plain_metrics(rows, i, j)
+        m.update(odometry(rows, i, j, work))
+        cl = k[0]
+        label = names[cl] + (f" vtheta {k[1]:+.2f}" if cl == "turn" else "")
+        when = time.strftime("%m-%d %H:%M:%S", time.localtime(m["t0"]))
+        print(f"{when} 【{label}】" + say("turn" if cl == "turn" else "stand" if cl == "zero" else "walk", m))
+        m.update(cl=cl, vth=k[1], vx=k[2], extra=k[3], when=when)
+        out.append(m)
+    return out
+
+
+def main():
+    a = sys.argv[1:]
+    if len(a) >= 2 and a[0] == "run":
+        bank = "标准位置（见 README.zh.md）"
+        if "--bank" in a:
+            bank = a[a.index("--bank") + 1]
+        return run(a[1], bank)
+    if len(a) >= 2 and a[0] == "replay":
+        ms = float(a[a.index("--min-s") + 1]) if "--min-s" in a else 1.5
+        replay(a[1], ms)
+        return
+    raise SystemExit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
