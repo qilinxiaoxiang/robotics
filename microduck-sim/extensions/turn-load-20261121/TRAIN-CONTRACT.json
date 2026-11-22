@@ -121,7 +121,7 @@
      "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 02:10, after C2 was killed before training. Agent's reading: Objection: the eval sim is not adequate as an exam for the held turn; he asks what it models and what it lacks."
     }
    ],
-   "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
+   "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 2 s at 0.25 m/s (about 0.5 m: the robot is tied to a 1 m lead), and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
    "not_in_scope": [
     "finding the physical cause of the charger-pack turn stall",
     "head-following walks (t3b's neck rows failed on 2026-10-30 and this line inherits that)",
@@ -864,53 +864,58 @@
      "id": "C3",
      "kind": "change",
      "status": "proposed",
-     "question": "Does paying the turn actually delivered on turn-in-place envs (turn pay), with the anchor released there, make the fine-tune deliver more of the commanded in-place turn against the training load than the control arm does, on both training seeds, while it still stands, walks and turns freely in the eval sim? Whether such a policy turns through the real charging lead is not decided here; the robot trial T1 decides it.",
+     "question": "Does paying the turn actually delivered on turn-in-place envs, counted only while the robot stays in place, with the anchor released there, make the fine-tune deliver more of the commanded in-place turn against the training load than the control arm does, without more forward walking, on both training seeds, while it still stands, walks and turns freely in the eval sim? Whether such a policy turns through the real charging lead is not decided here; only the robot trial T1 judges turning on the robot.",
      "changes_vs_previous": [
-      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(A * sign(cmd) / |cmd|, 0, 1) where A is the 0.5 s average of the yaw rate (average first, then clip), so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv. Code: microduck_rl-t3tether commit 03ea4ad5 (delta t3bpay). The control arm t3btwist-a/b and walk61 are measured with the same tools before the run."
+      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay in place', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(A * sign(cmd) / |cmd|, 0, 1) * exp(-(V / 0.05)^2), where A is the 0.5 s average of the yaw rate (average first, then clip) and V is the size of the 0.5 s average of the trunk's planar velocity in m/s (average the vector first, so step sway cancels): half the commanded turn in place earns half, standing earns nothing, and a turn that moves off at 5 cm/s keeps about a third of its pay, at 20 cm/s nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Shawn's two sentences in one term: '转得多就加分，转得少就扣分' and '转身的时候位置不应该动'. Also logged, not a training change: delivered turn fraction, in-place factor, forward and planar speed on turn-in-place envs. Code: microduck_rl-t3tether commit 7c3244d7 (delta t3bpay). The control arm t3btwist-a/b and walk61 are measured with the same tools before the run."
      ],
      "depends_on": [
       "Y1",
-      "B0"
+      "B0",
+      "Y4"
      ],
      "reproduces": null,
      "pass": {
-      "metric": "LAST save of each training seed. (s1) In the training sim, by the worker's eval (Kaggle T4, 2048 envs x 750 steps, charger-20261121.json, delta t3bpay's env): the delivered turn fraction (yaw rate along the command over the commanded rate, 0.5 s average, clipped to 0..1, mean over env-steps) on turn-in-place envs that carry the lead load; walk61 and the control arm t3btwist-a/b are measured the same way first. (s2 to s5) In the eval sim by yardstick/fwd_repro.py read by yardstick/c2_read.py: charger-20261121.json, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, --stand-s 0.2, 7.15 V, 3.6 % read drops, NO centre-of-mass offset (the control arm walks 1.29 to 1.30 m there, walk61 is scored in the same batch), no lead: right turn 7 s, left turn 6 s, zero command 6 s, walk 12 s; eval seeds 0 to 4. Reported, not deciding: the same policies under Y4's fitted offset with and without the lead cells.",
-      "threshold": "Both seeds: (s1) delivered turn fraction with the lead at least 0.15 above the better control seed's; (s2) no fall in any eval-sim run; (s3) the right turn at least 175 deg in 7 s and the left turn at least 150 deg in 6 s; (s4) the 12 s walk at 0.25 m/s at least 0.9 times walk61's distance; (s5) forward travel in each free turn at most walk61's plus 0.03 m and zero command under 0.65 cm/s. A pass makes the better seed the candidate for the robot trial T1; it does not claim the robot turns.",
-      "measured_by": "cmu/finetune/modal/finetune_worker.py eval through kaggle_job.py (s1); yardstick/fwd_repro.py read by yardstick/c2_read.py on the Mac mini (s2 to s5)",
+      "metric": "LAST save of each training seed. (s1) In the training sim, by the worker's eval (Kaggle T4, 2048 envs x 750 steps, charger-20261121.json, delta t3bpay's env), on turn-in-place envs that carry the lead load (group 'lead'): the delivered turn fraction (delivered_clipped_avg: yaw rate along the command over the commanded rate, 0.5 s average, clipped to 0..1, mean over env-steps) and the mean forward speed along the trunk (forward_speed); walk61 and the control arm t3btwist-a/b are measured the same way first, in the audit run. (s2, s3, s5) In the eval sim by yardstick/fwd_repro.py read by yardstick/c2_read.py --c3, under Y4's condition without the lead (charger-20261121.json, --com-x 6, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, --stand-s 0.2, 7.15 V, 3.6 % read drops, eval seeds 0 to 4): right turn 7 s, left turn 6 s, zero command 6 s; walk61 there: -203.1 deg / +166.7 deg, forward 0.121 m and 0.144 m (yardstick/c2-run1/summary_ctl.json). (s4) The 12 s walk at 0.25 m/s in the same eval sim WITHOUT the centre-of-mass offset (--com-x 0, other flags as above), walk61 scored in the same batch first (yardstick/c3/cells_pre.json). Price of that choice: under the fitted offset together with --imu-pitch 2 every fine-tuned policy scored so far stands still on a walk command (0.001 to 0.143 m) while walk61 walks 1.583 m; without the offset t3btwist-b walks 1.291 m (t3btwist-a not yet scored there); no robot record confirms or refutes the refusal, so the first robot step of T1 is a short walk. Reported, not deciding: the walk under Y4's offset; the lead cells.",
+      "threshold": "Both seeds: (s1) delivered turn fraction with the lead at least 0.15 above the better control seed's, and forward speed on those envs at most the better control seed's plus 0.5 cm/s; (s2) no fall in any eval-sim run; (s3) the right turn at least 175 deg in 7 s and the left turn at least 150 deg in 6 s; (s4) the 12 s walk at 0.25 m/s at least 0.9 times walk61's distance; (s5) forward travel in each free turn at most walk61's plus 0.03 m and zero command under 0.65 cm/s. A pass makes the better seed a candidate Shawn may send to the robot trial T1; it does not claim the robot turns, and nothing goes to the robot without his word.",
+      "measured_by": "cmu/finetune/modal/finetune_worker.py eval through kaggle_job.py (s1); yardstick/fwd_repro.py read by yardstick/c2_read.py --c3 on the Mac mini (s2 to s5)",
       "anchors": [
        {
-        "number": "0.15",
-        "measure": "delivered turn fraction: yaw rate along the command over the yaw input the policy receives",
+        "number": "0.03 m",
+        "measure": "forward travel of the trunk during one commanded turn in place, eval sim under Y4's condition",
         "robot_good": {
-         "policy": "walk61 on the charger pack, lead not hindering, 2026-11-21 19:08",
-         "value": "about 0.3 (103 to 122 deg in 6 s at a policy input of 1.0 to 1.15)",
+         "policy": "walk61 on the charger pack, 2026-11-21 evening turns of 6 s",
+         "value": "0.21 to 0.23 m per 6 s turn (3.5 to 3.8 cm/s)",
          "source": "yardstick/robot-1121-evening.md"
         },
         "robot_bad": {
-         "policy": "walk61 on the charger pack with the lead holding the turn, 2026-11-21 20:12",
-         "value": "about 0.0 (-9 and +1 deg in 7.1 and 7.7 s)",
-         "source": "yardstick/robot-1121-2012-stuck-right.md"
+         "policy": "t3bt_a on the charger pack, 2026-11-21 19:29, one right turn of 6 s",
+         "value": "0.27 m (4.5 cm/s), and it turned less than walk61 (-27.3 against -36.0 deg)",
+         "source": "yardstick/fwd-robot/segmetrics.jsonl"
         },
-        "yardstick_stage": "Y1",
-        "note": "walk61's fraction in the training sim without load is 0.35 (0.248 of 0.709 rad/s, FINETUNE-DELTA.md), beside the robot's about 0.3; the 0.15 step itself is set by the agent as half of the gap between a held and a free walk61 turn."
+        "yardstick_stage": "Y4",
+        "note": "Y4 reproduced walk61's forward travel in turns at about half to two thirds of the robot's speed. Under the same condition the eval sim orders the two policies as the robot did: free right turn walk61 0.121 m, t3bt_a 0.289 m, control arm 0.228 and 0.280 m (yardstick/c2-run1/summary_ctl.json), so this line rejects t3bt_a and both control seeds. Limits: one robot turn for t3bt_a, with the lead present and its layout unrecorded; the sim gap (0.17 m) is wider than the robot's (0.04 to 0.06 m)."
        }
       ],
       "not_anchored": [
        {
+        "number": "0.15",
+        "reason": "A sim-internal effect size, not a robot value: the training load never reproduced the robot's held turn (walk61 drops from 0.35 free to 0.25 with the load in the training sim, from about 0.30 to about 0.0 on the robot), and no yardstick stage validated the delivered fraction under that load. Set by the agent as half the robot's gap between a free and a held walk61 turn. Only T1 judges turning. Eval noise on this reading is about 0.01 to 0.02 (reviewer's estimate); seed-to-seed spread is unknown."
+       },
+       {
+        "number": "0.5 cm/s",
+        "reason": "Set by the agent: about half the robot's gap between walk61 (3.5 cm/s) and t3bt_a (4.5 cm/s) in a turn; guards that the pay was not bought with forward walking under load."
+       },
+       {
         "number": "175 deg",
-        "reason": "No-lead right line: 150 deg per 6 s carried to 7 s (walk61 203 with the offset). Guards the sim's free turn, not a robot value."
+        "reason": "No-lead right line: 150 deg per 6 s carried to 7 s (walk61 203.1 under the same condition). Guards the sim's free turn, not a robot value."
        },
        {
         "number": "150 deg",
-        "reason": "No-lead left line from walk61's own sim value less about 15 deg, as in C1."
+        "reason": "No-lead left line from walk61's own sim value (166.7) less about 15 deg, as in C1."
        },
        {
         "number": "0.9 times",
-        "reason": "Set by the agent: a walk no shorter than walk61's within the spread between eval seeds."
-       },
-       {
-        "number": "0.03 m",
-        "reason": "Set by the agent: no more forward travel in a turn than walk61 in the same cell, with 0.03 m for spread. Shawn's absolute 0.05 m stays the next change and a condition for T1."
+        "reason": "Set by the agent: a walk no shorter than walk61's within the spread between eval seeds; walk61 is scored on this cell first."
        },
        {
         "number": "0.65 cm/s",
@@ -919,8 +924,8 @@
       ]
      },
      "kill": {
-      "condition": "Before training: (k1) the reward audit of t3bpay fails (stand/walk over 0.83; fresh walk61 falls outside 0.406 to 0.586 per env-minute; walk61's turn pay under 1.0 per second, stand61's over 0.2, gap under 1.0, or pay and measured fraction apart by more than 0.1 on lead-free turn-in-place envs); (k2) the better control seed already delivers 0.8 or more of the commanded turn with the lead (no room to show the change). After training: (k3) both seeds stay within 0.05 of the better control seed on (s1); (k4) a seed is rejected on (s2) or (s4); (k5) a seed is rejected on (s3) or (s5) alone; (k6) any other outcome that is not a pass.",
-      "then": "k1: repair the reward or the code and re-audit; no training on a failed audit. k2: the stage is pointless as written; back to Shawn. k3: turn pay does not raise the delivered turn under this load in 1000 iterations; route review (longer run, or the training load). k4: unstable recipe or the released anchor; route review with earlier saves. k5: the pay was bought with forward walking or the free turn was lost; the drift term comes first. k6: failed attempt, route review. No third recipe on reward alone."
+      "condition": "Before training: (k1) the reward audit of t3bpay fails (stand/walk over 0.83; fresh walk61 falls outside 0.406 to 0.586 per env-minute; walk61's turn pay under 0.6 per second, stand61's over 0.2, gap under 0.6, or pay over weight apart from the measured in-place fraction by more than 0.1 on lead-free turn-in-place envs); (k2) the better control seed already delivers 0.8 or more of the commanded turn with the lead (no room to show the change). After training: (k3) both seeds stay within 0.05 of the better control seed on the delivered fraction of (s1); (k4) a seed is rejected on (s2) or (s4); (k5) a seed is rejected on (s3), on (s5) or on the forward-speed part of (s1) alone; (k6) any other outcome that is not a pass.",
+      "then": "k1: repair the reward or the code and re-audit; no training on a failed audit. k2: the stage is pointless as written; back to Shawn. k3: the pay does not raise the delivered turn under this load in 1000 iterations; route review (longer run, or the training load). k4: unstable recipe or the released anchor; route review with earlier saves. k5: the in-place gate at 5 cm/s did not hold the turn in place, or the free turn was lost; route review. k6: failed attempt, route review. No third recipe on reward alone."
      },
      "budget": {
       "usd": 0,
@@ -942,7 +947,28 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Drafted 2026-11-22 02:02 after C2 was killed on k1 before training. Not approved: the sheet differs from what Shawn approved for C2 in its exam (no sim lead cells on the pass line; the robot decides turning through the lead), so it needs his word. A fresh-context review comes before its first launch."
+     "approval_note": "Repaired 2026-11-22 03:10. Not approved. Shawn was asked at 02:50 for his word on C3 with the sheet in plain words (the gated pay, seeds 1 and 2, 1000 iterations, Kaggle free quota, 0 USD, about 2.8 of 4 GPU h, what the sim judges and does not judge). A re-check by the reviewer comes before the first launch.",
+     "design_constants": [
+      {
+       "number": "4.0",
+       "reason": "Weight of turn_delivery, twice the existing yaw term. Hand totals on a turn-in-place env at a 0.7 rad/s command: yaw term + linear term + pay: standing 0.75 + 2.00 + 0 = 2.75 per second; walk61 as measured (0.248 rad/s, 2.5 cm/s planar assumed) 1.31 + 2.00 + 1.10 = 4.41; half rate in place 5.57; full rate in place 8.00; full rate drifting 3 cm/s 6.75 (pay 2.79); full rate at 5 cm/s pay 1.47; full rate walking off at 20 cm/s 2.90 (pay about 0); twice the commanded rate in place 6.75. Any in-place turn at half rate or more now out-earns a full-rate turn that walks off at 20 cm/s."
+      },
+      {
+       "number": "0.05 m/s",
+       "reason": "still_speed of the in-place gate, set by the agent: Shawn's 0.05 m per 6 s turn is 0.8 cm/s (factor 0.97); walk61's 3.5 cm/s on the robot keeps 0.61; 5 cm/s keeps 0.37; 20 cm/s nothing."
+      },
+      {
+       "number": "0.6, 0.2, 0.6 per second and 0.1",
+       "reason": "Audit lines set by the agent before the audit runs: walk61 is expected near 0.35 x 0.7 to 0.9 x 4.0 = 1.0 to 1.25 per second, standing 0."
+      },
+      {
+       "number": "0.8 and 0.05",
+       "reason": "k2 and k3, set by the agent: no room above 0.8 for a 0.15 step; 0.05 is about three times the eval noise."
+      }
+     ],
+     "sheet_history": [
+      "2026-11-22 03:10, after the fresh-context review of the first C3 draft (BLOCK for the audit push and the training push, five blockers, each checked at its source) and Shawn's words of 02:10. (1) The control arm's ONNX files were not shipped to Kaggle: now shipped, loader checked on CPU (commit 00c7889b). (2) (s1) would have credited the failure the robot showed (turning by walking forward): forward speed on loaded turn-in-place envs is now recorded (71959624) and is part of (s1); and the reward itself is gated by staying in place, so the flaw is removed at the source, not only screened. (3) The 0.15 step named Y1 as its yardstick although Y1 validated another measure: it is now not_anchored as a sim-internal effect size; the anchored number is the forward-travel line 0.03 m under Y4's condition. (4) Reader and cells: c2_read.py --c3, yardstick/c3/cells_pre.json and cells_new.json (1defff11). (5) Wording: the '1.29 to 1.30 m' was t3btwist-b and t3bt_a, not the control arm; t3btwist-a is scored without the offset in the pre-training batch. Turn cells are back under Y4's condition (they work there for every policy); only the walk cell drops the offset, with its price stated. The reviewer also held that Shawn's '可以开训' for C2 cannot approve C3 (the checker refuses it as well): C3 waits for his own words."
+     ]
     },
     {
      "id": "T1",
@@ -993,7 +1019,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3."
+     "approval_note": "Shawn 2026-11-21 17:40, asked whether he can power the duck on for the right-turn test when the model is trained: '能，到时开机' (session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726). Robot unreachable over ssh at 17:33. 2026-11-22 01:24: C1 was killed; this stage now follows C2. Its sheet is a first draft from 2026-11-21 and is rewritten before it goes to Shawn: the 120 deg in 6 s line predates the charger-day robot readings (free turns about 112 deg per 6 s), and his requirement '转身的时候位置不应该动' (0.05 m) is a condition for this trial. 2026-11-22 02:02: C2 was killed before training; this stage now follows C3. 2026-11-22 03:10: stale in two places, to be rewritten before it goes to Shawn: every walk fits the 1 m lead (2 s walks, the first robot step of a candidate is one such walk, because the eval sim's walk refusal under the fitted offset is unconfirmed); the routine is the fixed checkup in robot-checkup/ run on walk61 and each candidate alike, numbers printed on the spot."
     }
    ]
   }
