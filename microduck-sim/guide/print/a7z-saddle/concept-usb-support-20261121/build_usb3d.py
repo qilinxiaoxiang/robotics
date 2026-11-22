@@ -142,10 +142,10 @@ for name, m, colour, op, views, note in items:
 
 three_js, orbit_js = load_three(DEFAULT_THREE)
 VIEWS = {
-    'a': dict(title='A 方案 + Charger Pack', text=f'延长板（橙色）本身离 Charger Pack 顶面还有 1.1 mm，不碰外框。但 Charger Pack 的两对电源线（紫色：7 V 舵机线、A7Z 5 V 线）是横过它的顶面、从前边缺口钻进身体的，正好走在延长板下面。红色那段（约 {hit_len:.0f} mm）会被延长板压住。线必须进那个缺口，缺口就在延长板根部下面，所以改延长板形状也让不开。'),
-    'b': dict(title='A 方案 + 电池背包', text='同一个 saddle 装在 M3 电池背包上：延长板在背包顶面上方 1.1 mm，下面没有线也没有插头，没有冲突。所以 A 方案只在装电池背包时成立。'),
-    'c': dict(title='新提议 + Charger Pack', text='saddle 底下不加延长板，改成在插头上方从后墙上沿伸出一根挂臂（深橙色），两根筋把它和后墙连成三角。插头顶面贴 1 mm 泡沫胶顶住挂臂，再用一根 2.5 mm 宽的扎带在 saddle 左后圆角外侧把插头和挂臂绑在一起。挂臂和扎带都不超出 y 37.5，离飞行背包机翼根部还有 0.4 mm。线往上、往后的拉力走挂臂，不再撬 USB 口。下面的电源线（紫色）完全碰不到。'),
-    'd': dict(title='新提议 + 电池背包', text='同一个 saddle 装在电池背包上也一样：挂臂只在插头上方，和背包、插头、线都不碰。换背包时插头和扎带都不用动。'),
+    'a': dict(title='A 方案 + Charger Pack', text=f'延长板（橙色）离 Charger Pack 顶面 1.1 mm，不碰外框。紫色和红色的线是拼装指南 10 月 14 日画的老走线：7 V 和 5 V 两对线横过盒子顶面钻进身体。你机器人上的 Charger Pack 是从左侧的 XT30 插头接进身体的，顶面上没有线，所以实际不冲突。这些老走线要在指南里改掉。'),
+    'b': dict(title='A 方案 + 电池背包', text='同一个 saddle 装在 M3 电池背包上：延长板在背包顶面上方 1.1 mm，下面没有线也没有插头，没有冲突。'),
+    'c': dict(title='（已撤回）挂臂 + Charger Pack', text='这个挂臂方案是按指南里错误的老走线想出来的，已撤回，仍按 A 方案做。'),
+    'd': dict(title='（已撤回）挂臂 + 电池背包', text='已撤回，仍按 A 方案做。'),
 }
 data = json.dumps(dict(parts=parts, views=VIEWS), ensure_ascii=False)
 
