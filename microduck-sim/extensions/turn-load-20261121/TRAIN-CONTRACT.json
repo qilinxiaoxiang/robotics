@@ -462,9 +462,10 @@
      "id": "C2",
      "kind": "change",
      "status": "proposed",
-     "question": "With the turn in place paid in proportion to the turn actually delivered, and the pull toward walk61's own turning released on those states, does the fine-tune learn to push through the twist load that stalls walk61 (fitted load: 0.014 N m/rad plus 0.004 N m), on both training seeds, without losing the free turn, the walk or the stand?",
+     "question": "With the turn in place paid in proportion to the turn actually delivered, and the pull toward walk61's own turning released on those states, does the fine-tune learn to turn right against the slack stiff lead that holds walk61 in stage Y2's cells, on both training seeds, without losing the left turn, the free turn, the walk or the stand?",
      "changes_vs_previous": [
-      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv."
+      "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv.",
+      "2026-11-21 21:50, after Y2: the exam is Y2's lead cells (a physical lead and bank in the CPU sim), no longer the fitted yaw torque. The training side is unchanged from the first draft: one change against C1's arm t3btwist (turn pay), the training load stays t3btwist's twist spring because the GPU sim cannot carry the lead chain. Whether a policy trained on that formula load copes with the physical lead is part of what this stage measures; if it does not, the next stage changes the training load to what Y2 measured (a steady push toward one side of 0.02 to 0.04 N m on the pack), as its own single change."
      ],
      "depends_on": [
       "Y2",
@@ -476,34 +477,38 @@
       "evidence": ""
      },
      "pass": {
-      "metric": "The LAST save of each of the two training seeds, in brain_sim_check.py through yardstick/turn_accept.py on the Mac mini (mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4), beside walk61 and tonight's t3btwist-a/b as the control arm.",
-      "threshold": "Both seeds: (a) fitted load, right AND left turn: median at least 100 deg in 6 s (walk61 46.8 and 68.9; tonight's best saves 77 to 78 right); (b) no fall in any turn or walk case; (c) no load: at least 150 deg each way; (d) walking 12 s at 0.25 m/s no shorter than walk61, with and without the load; (e) reported with every turn, deciding as reject: travel during the 6 s turn at most 0.05 m (Shawn 19:10: '转身的时候位置不应该动'; the sim does not show the robot's 0.21 m forward walk, so (e) can reject but cannot prove the robot holds position).",
-      "measured_by": "yardstick/turn_accept.py on the Mac mini; rows carry yaw_walk_deg, fell_at, dist_x, path_m",
+      "metric": "The LAST save of each of the two training seeds in brain_sim_check.py with the lead of stage Y2 (yardstick/lead_repro.py, batch cells) on the Mac mini: mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4, right turn 7 s and left turn 6 s at vtheta -0.5 / +0.5. Lead cells: 1 m rubber lead, plain bow, bank 0.45 m at bearing 135, EI 2e-3, 3e-3 and 4e-3 (walk61 there: right 80.9 / 37.9 / -4.0 deg, left 126.8 / 110.1 / 98.3), and EI 4e-3 at bearings 120 and 160; plus no lead. Beside walk61 and tonight's t3btwist-a/b (the control arm, scored on the same cells first). Walk cells from yardstick/turn_accept.py as in C1.",
+      "threshold": "Both seeds: (a) in the EI 3e-3 and EI 4e-3 cells at bearing 135 the right turn reaches at least 100 deg in 7 s (median over eval seeds) and the left turn at least 90 deg in 6 s; (b) no fall in any turn or walk case; (c) no lead: at least 150 deg each way in 6 s; (d) walking 12 s at 0.25 m/s no shorter than walk61; (e) reported with every turn, deciding as reject: world travel during the turn at most 0.05 m (Shawn 19:10: '转身的时候位置不应该动'; the sim does not show the robot's forward walk during turns, 0.044 m against 0.27 to 0.31 m, so (e) can reject but cannot prove the robot holds position). Reported, not deciding: the EI 2e-3 cell and bearings 120 and 160. The cells are a stand-in (Y2 robot_agreement): a pass here sends the policy to the robot (stage T1); the robot decides.",
+      "measured_by": "yardstick/lead_repro.py (batch cells) and yardstick/turn_accept.py on the Mac mini",
       "anchors": [
        {
-        "number": "100 deg in 6 s",
-        "measure": "in-place turn at vtheta +-0.5: heading change over the 6 s commanded window",
+        "number": "100 deg in 7 s",
+        "measure": "in-place right turn at vtheta -0.5 with the charger lead attached: heading change over the commanded window",
         "robot_good": {
-         "policy": "walk61 on the charger pack, lead slack, 2026-11-21 19:08",
-         "value": "right 103 to 122 deg, left 140 to 167 deg",
+         "policy": "walk61 on the charger pack, lead not hindering, 2026-11-21 19:08",
+         "value": "right 103 to 122 deg in 6 s",
          "source": "yardstick/robot-1121-evening.md"
         },
         "robot_bad": {
-         "policy": "walk61 on the charger pack with the lead resisting, 2026-11-21 evening trials A and D",
-         "value": "right 32 to 55 deg",
-         "source": "yardstick/robot-1121-evening.md"
+         "policy": "walk61 on the charger pack with the lead holding the turn, 2026-11-21 20:12",
+         "value": "right -9 and +1 deg in 7.1 and 7.7 s",
+         "source": "yardstick/robot-1121-2012-stuck-right.md"
         },
-        "yardstick_stage": "Y1"
+        "yardstick_stage": "Y2"
        }
       ],
       "not_anchored": [
        {
+        "number": "90 deg",
+        "reason": "Left line as in Y2: tonight's left turns with the lead reached +97 and +99 deg; walk61 in the cells reaches 98 to 110."
+       },
+       {
         "number": "150 deg",
-        "reason": "No-load line from walk61's own sim value (164 and 167 deg) less 15 deg, as in C1."
+        "reason": "No-lead line from walk61's own sim value (166.8 deg in 6 s) less 15 deg, as in C1."
        },
        {
         "number": "0.05 m",
-        "reason": "Shawn's requirement as a reject line; the sim has no robot-matched value for travel during a turn (robot 0.21 m, sim walk61 near 0)."
+        "reason": "Shawn's requirement as a reject line; the sim has no robot-matched value for travel during a turn."
        },
        {
         "number": "4.0",
@@ -512,8 +517,8 @@
       ]
      },
      "kill": {
-      "condition": "Before the run: the reward audit of the new delta fails finetune.py's lines (standing collects more than 0.83 of walking's reward, or walk61 falls more than 0.5 times per env-minute), or on turn-in-place envs standing does not earn at least 3.0 per second less than walk61's free turn. After the run: fitted-load right turn under 80 deg on both seeds (no better than tonight's best 77 to 78), or either seed is rejected on (b) to (d).",
-      "then": "No third recipe on reward alone. The finding would be that pay is not what limits the turn in this sim; the next question is then physical (foot grip against the load: one foot reacts about 0.04 N m, the fitted load reaches 0.033 N m at 120 deg) and goes back to Shawn."
+      "condition": "Before the run: the reward audit of the new delta fails finetune.py's lines (standing collects more than 0.83 of walking's reward, or walk61 falls more than 0.5 times per env-minute), or on turn-in-place envs standing does not earn at least 3.0 per second less than walk61's free turn. After the run: in the EI 3e-3 cell the right turn stays under 60 deg on both seeds (walk61 37.9; the control arm's value is scored first and replaces 60 if it is higher), or either seed is rejected on (b) to (d).",
+      "then": "No third recipe on reward alone. The finding would be that pay under the twist-spring training load does not carry over to the physical lead; the next stage then changes the training load to the steady push Y2 measured, and that sheet goes to Shawn."
      },
      "budget": {
       "usd": 0,
@@ -539,7 +544,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars). 2026-11-21 20:20: after Shawn's 20:12 stuck turns (heading -9 and +1 deg while walk61 under this stage's exam load still turns 46.8 deg) the fitted-load exam of this stage no longer stands for the robot; C2 waits for Y2 and takes its exam from it."
+     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars). 2026-11-21 21:50: Y2 passed with limits; this sheet now takes its exam from Y2's lead cells. A fresh-context review of this sheet comes before its first launch."
     },
     {
      "id": "T1",
