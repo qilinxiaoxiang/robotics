@@ -62,6 +62,11 @@
      "date": "2026-11-21",
      "quote": "而且真的要做到这个程度吗？无非就是右转的时候用力一点，我们要的就是这么简单的东西 ... 你别管它什么原因，我就是要右转的时候用力 ... 无非就是髋关节多转一点，奖励函数就奖励它右转的时候；发现转不动，就给髋关节加一点 ... 我们能不能设置一些奖励函数，就奖励它在转不动的时候更加右转：转得多就加分，转得少就扣分。你别管是左脚踏不动，还是因为线的问题，还是我们现在仿真不准确。",
      "source": "same session, a few minutes later: he does not want the lead modelled first; the ask is a reward that pays for turning more and charges for turning less when the turn falls short, whatever resists it. A proposal, not yet an approval of a training stage."
+    },
+    {
+     "date": "2026-11-21",
+     "quote": "我刚才又走了一段，虽然不是地毯路面，但右转完全转不动。这段数据能通过充电宝加上USB线在地上的缠绕以及拖拽，在仿真里面复现出来吗？",
+     "source": "same session, about 20:17, after driving the robot himself at 20:12 (two right turns of 7 s, heading -9 and +1 deg; yardstick/robot-1121-2012-stuck-right.md). A question whether the sim can reproduce it, not an approval of a stage."
     }
    ],
    "acceptance_on_robot": "On the robot with the charger pack and its lead as on 2026-11-21, on carpet: a right turn in place and a left turn in place at vtheta 0.5 each cover at least 120 deg in 6 s (20 deg/s) without stalling, no fall or tilt stop in 5 turns each way and 3 straight walks of 6 s at 0.25 m/s, and the walk looks as calm as walk61 (action jumps per s no higher than walk61's on the same day).",
@@ -356,6 +361,66 @@
      }
     },
     {
+     "id": "Y2",
+     "kind": "yardstick",
+     "status": "proposed",
+     "question": "With the 1 m USB lead as a physical chain from the charger pack's lower left port to a power bank lying on the floor (lead and bank with their own mass, floor friction and contact with the legs), does the evaluation sim show walk61 doing what the robot did tonight: a right turn in place that does not turn while the legs keep stepping forward, the swing back to the left when the command ends, and a normal turn when the lead is slack?",
+     "changes_vs_previous": [
+      "Against Y1: the load is no longer a yaw torque fitted to one robot curve (--yaw-spring 0.014 --yaw-torque 0.004 on the trunk, no force, no point of attack). It is a body chain attached at the port position from the pack's CAD (trunk_base frame, mm: plug mouth about -53, +15, -24; plug 25 mm long, pointing left) and a free box for the bank. CPU evaluation sim only (brain_sim_check.py); training is not touched in this stage."
+     ],
+     "depends_on": [],
+     "reproduces": {
+      "what": "Shawn's two stuck right turns of 2026-11-21 20:12 and the free turns of 19:08, walk61, charger pack, hard floor",
+      "reference_number": "stuck: heading -9 and +1 deg in 7.1 and 7.7 s, leg odometry 0.31 and 0.27 m forward, +21 and +13 deg back to the left in the 2.5 s after the command; free: right 103 to 122 deg, left 140 to 167 deg in 6 s",
+      "evidence": "yardstick/robot-1121-2012-stuck-right.md, yardstick/robot-1121-evening.md"
+     },
+     "pass": {
+      "metric": "walk61 in brain_sim_check.py with the lead and bank, mass list charger-20261121, 7.15 V, 3.6 % read drops, eval seeds 0 to 4, the same measures as on the robot: gyro heading over the commanded window, leg odometry by odo2.py on the sim's joint log, heading change in the 2.5 s after the command.",
+      "threshold": "Tuned on the 20:12 stuck turns and the 19:08 free turns only, within sourced ranges (lead 1.0 m; bank 0.3 to 0.7 kg; floor friction of bank and lead 0.2 to 0.6; bank position swept over 8 bearings): (a) one layout gives, in the median over seeds, a 7 s right turn with |heading| at most 20 deg AND leg-odometry forward travel of 0.15 to 0.45 m AND 8 to 30 deg back to the left after the command; (b) with the lead slack the same model turns right at least 100 deg and left at least 130 deg in 6 s. Then checked once, without retuning, on trials the tuning did not see: the evening trials A (right, plain: peak -55, end -32 deg) and F, G (right with backward speed -0.2: -102 and -115 deg) with the bank placed as their saved frames show; each within 25 deg.",
+      "measured_by": "a new yardstick script lead_repro.py on the Mac mini (to be listed in launch_patterns when the stage is approved)",
+      "anchors": [],
+      "not_anchored": [
+       {
+        "number": "20 deg, 0.15 to 0.45 m, 8 to 30 deg",
+        "reason": "Bands around tonight's robot readings (-9 and +1 deg; 0.31 and 0.27 m; +21 and +13 deg), widened by the 15 deg and 35 % the earlier comparisons showed between sim and robot."
+       },
+       {
+        "number": "25 deg",
+        "reason": "Held-out tolerance: Y1's 15 deg line plus the 10 deg run-to-run spread of tonight's robot turns."
+       }
+      ]
+     },
+     "kill": {
+      "condition": "Across the sourced ranges and all 8 bank bearings no layout gives a right turn held within 20 deg together with forward stepping of at least 0.15 m; or the model that fits the stuck turns misses two of the three held-out trials by more than 25 deg.",
+      "then": "The lead and the bank do not explain the stuck turn in this sim. The exam stays untrusted, no training is judged against it, and the next suspect (foot grip on this floor, the pack's fit) is taken to Shawn with these numbers."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "",
+      "date": "",
+      "words": "",
+      "source": ""
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "approval_note": "Not approved. Shawn asked twice on 2026-11-21 whether the sim can hold the power bank and lead and reproduce the robot (about 19:45 and 20:17); both are questions. Unknown inputs, swept: which power bank lay on the floor tonight (CURRENT-STATE power: not recorded; the Xiaomi 25000 212W, 55 x 55 x 160 mm, is the likeliest from earlier sessions, its mass is not on the maker's page), the lead's stiffness, and where the bank lay."
+    },
+    {
      "id": "C2",
      "kind": "change",
      "status": "proposed",
@@ -364,7 +429,7 @@
       "Against C1's changed arm (delta t3btwist, same load, same mass list charger-20261121.json, same seeds 1 and 2, 1000 iterations): one package, 'turn pay', active only on turn-in-place envs (zero linear command, |yaw command| 0.4 to 1.0 rad/s, 15 % of envs): (a) new reward turn_delivery, weight 4.0: clip(yaw_rate * sign(cmd) / |cmd|, 0, 1) on a 0.5 s average, so half the commanded turn earns half and standing earns nothing; (b) the behaviour-cloning anchor no longer covers those states (it still covers standing and walking). Declared as two code edits serving one change: (a) cannot act while (b) pulls the turn back to walk61's. Also logged, not a training change: delivered turn fraction on turn-in-place envs in progress.csv."
      ],
      "depends_on": [
-      "Y1",
+      "Y2",
       "B0"
      ],
      "reproduces": {
@@ -436,7 +501,7 @@
       "min_effect": "",
       "robot_agreement": ""
      },
-     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars)."
+     "approval_note": "Not approved. Shawn's words of 2026-11-21 about 19:50 propose the reward ('我们能不能设置一些奖励函数 ... 转得多就加分，转得少就扣分'); they are a question, so the stage waits for his go. Venue: Kaggle, one paired kernel for both seeds (25.9 GPU hours left on 2026-11-21 19:57, no dollars). 2026-11-21 20:20: after Shawn's 20:12 stuck turns (heading -9 and +1 deg while walk61 under this stage's exam load still turns 46.8 deg) the fitted-load exam of this stage no longer stands for the robot; C2 waits for Y2 and takes its exam from it."
     },
     {
      "id": "T1",
