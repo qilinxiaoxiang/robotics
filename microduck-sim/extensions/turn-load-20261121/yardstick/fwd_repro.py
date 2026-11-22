@@ -119,7 +119,8 @@ def run(case):
     row["rc"] = r.returncode
     try:
         j = json.loads([x for x in r.stdout.splitlines() if x.startswith("{")][-1])
-        row.update(heading=round(j["yaw_walk_deg"], 1), fell=j["fell_at"], tilt=j["max_tilt"])
+        yaw = j["yaw_walk_deg"]  # null when the robot fell before the command started: a fall row, not an error
+        row.update(heading=None if yaw is None else round(yaw, 1), fell=j["fell_at"], fall_dir=j.get("fall_dir"), tilt=j["max_tilt"])
         if ld is not None:
             row.update(tension_max=j["lead"]["lead_tension_max"], bank_moved=j["lead"]["bank_moved_m"],
                        leg_contacts=j["lead"]["lead_leg_contacts"], mz_mean=j["lead"]["lead_moment_z_mean"])
