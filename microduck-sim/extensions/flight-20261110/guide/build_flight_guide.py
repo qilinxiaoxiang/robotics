@@ -130,18 +130,23 @@ DUCK = [
     ('rear_pack', 'OpenRB 盒子（躯干后面的黑盒）'), ('shell_left', '左侧壳'), ('shell_right', '右侧壳'),
     ('saddle_body', 'A7Z 座（躯干顶上）'), ('sd_a7z_pcb', 'A7Z 板'), ('sd_heatsink_6530b', 'A7Z 散热器'),
     ('sd_dupont_housings', 'A7Z 排针上的杜邦头'),
-    ('battery_backpack_frame', '电池背包外框'), ('battery_backpack_cap', '电池背包后盖'),
-    ('battery_backpack_bars', '背包里压电池的两根横条'), ('battery_hatch', '背包顶上的舱盖'), ('bp_battery', '鸭子自己的 2S 电池'),
-    ('bp_dfr1202', '背包里的 DFR1202 板'), ('bp_switch', '背包底下的开关'), ('bp_plugs', '背包顶上的插头 1'),
-    ('bp_plug2', '背包里的插头 2'), ('bp_swap_plugs', '插头 3、4（OpenRB 盒子线槽里）'),
+    ('bv2_frame', '电池背包框架'), ('bv2_cap', '电池背包后盖'), ('bv2_switch', '后盖上的开关'),
+    ('bv2_battery', '鸭子自己的 2S 电池'), ('bv2_foam', '电池背面的泡沫垫'), ('bv2_dfr1202', '背包里的 DFR1202 板'),
+    ('bv2_dfr_leads', 'DFR1202 的三根线'), ('bv2_dfr_tape', 'DFR1202 背面的双面胶'), ('bv2_plug1', '背包顶上的插头 1'),
+    ('bv2_plug2', '背包里的插头 2'), ('bv2_balance', '背包顶上的平衡插头'), ('bv2_dc5', '背包顶上的 DC5.5 圆头'),
+    ('bp_swap_plugs', '插头 3、4'),
     ('head_bottom', '头的下壳'), ('head_cap', '头盖'),
 ]
-BACKPACK_BODY = ['battery_backpack_cap', 'battery_backpack_bars', 'battery_hatch', 'bp_battery', 'bp_plugs']
+# backpack V2 M5 (guide V1.45): the frame is screwed on from inside, so it goes on empty and everything else after it
+BP_FRAME = ['bv2_frame']
+BP_INSIDE = ['bv2_dfr_tape', 'bv2_dfr1202', 'bv2_dfr_leads', 'bv2_foam', 'bv2_battery', 'bv2_plug2']
+BP_CLOSE = ['bv2_cap', 'bv2_switch', 'bv2_plug1', 'bv2_balance', 'bv2_dc5']
+BACKPACK_BODY = BP_INSIDE + BP_CLOSE
 for key, name in DUCK:
     m = stl(WORLD / f'{key}.stl')
-    if (key + '.').startswith(CP.BACKPACK):      # the backpack group sits CP.BACKPACK_SHIFT forward of its Dual Lock world pose
+    if key.startswith(CP.BACKPACK):      # the backpack sits CP.BACKPACK_SHIFT (-6.9) from its world pose, behind the wing centre
         m.apply_translation([CP.BACKPACK_SHIFT, 0, 0])
-    add_part(key, name, '#c9ced6' if not key.startswith(('bp_', 'battery_')) else '#9fb3c8', 'duck', 'assembled', m)
+    add_part(key, name, '#c9ced6' if not key.startswith(('bp_', 'bv2_')) else '#9fb3c8', 'duck', 'assembled', m)
 
 DUCK_ALL = [k for k, _ in DUCK]
 
@@ -372,6 +377,7 @@ TOOLS = [
     f'Zuorery M2 螺丝盒里的 M2 × 12 内六角螺丝 {N_POST} 颗和 M2 垫片 {N_EAR} 个',
     'Mac 和一根 USB-C 数据线（转向检查时连飞控）',
     '一条细纸条（转向检查时看风往哪边吹）',
+    '备用：一段约 20 mm 的 XT30 公母延长线（插头 3 够不着时接长用，没有就用一对 XT30 和一小段 14 AWG 线现焊）',
 ]
 
 
@@ -583,15 +589,17 @@ for side, zh, front, rear in (('L', '左', 'fan_FL', 'fan_RL'), ('R', '右', 'fa
 
 # ---- chapter 2: on the robot
 OPEN_CTX = DUCK_CTX + ['sd_a7z_pcb', 'sd_heatsink_6530b']
-step(id='r-open', still='opening the backpack: parts come off, nothing is installed', chapter='robot', title='关机，打开电池背包，把背包从 OpenRB 盒子上拿下来',
+step(id='r-open', still='opening the backpack: parts come off, nothing is installed', chapter='robot', title='关机，拆开电池背包，把空框架从 OpenRB 盒子上取下来',
      show=DUCK_CTX + ['bp_swap_plugs', 'sd_a7z_pcb', 'sd_heatsink_6530b', 'sd_dupont_housings', 'head_cap'],
-     instructions=['A7Z 关机，再按背包底下的开关把背包关掉。',
-                   '拔开背包顶上的插头 1。',
-                   '取下背包顶上的舱盖（和换电池时一样）。',
-                   '拧下背包后盖上的三颗 M2 × 8，把后盖连同里面的电池和两根横条一起往后拿下来，螺丝留着。',
-                   '在背包里面，前板上有四颗螺丝把背包固定在 OpenRB 盒子的柱子上：拧下这四颗，以后不再用。',
-                   '把背包外框往后拉开，从 OpenRB 盒子背面的线槽里拔开插头 3（XT30）和插头 4（MR30），外框拿下来放在旁边。'],
-     checks=['OpenRB 盒子背面露出四个螺丝孔，线槽里插头 3、4 的机器人这一侧还留在原处。'])
+     instructions=['A7Z 关机，等 15 秒，扶住机器人，再把后盖左上角的开关按到“关”。',
+                   '拔开背包左下后方的插头 3（XT30）和插头 4（MR30）。',
+                   '拔开背包顶上的插头 1（电池的 XT30 和开关线之间那一对）。',
+                   '拧下后盖的四颗螺丝：上面两颗 M2 × 8，两翼两颗 M2 × 6，两种分开放。后盖连同开关往后拿开，开关线挂着，不要拽。',
+                   '在框架里拔开插头 2，把它拿出来。',
+                   '电池连同背面的泡沫垫，从电池柱里往后抽出来。',
+                   'DFR1202 从电池柱左边的肋上轻轻撕下来（双面胶留在板上），连同三根线从框架后面抽出来。',
+                   '框架现在是空的：从框架里面拧下前墙上的四颗 M2 × 6，框架往后取下。这四颗不再用。'],
+     checks=['OpenRB 盒子背面四个螺丝孔都空着。', '开关、DFR1202、电池和所有插头线都完好，一根没剪。'])
 
 step(id='r-wing', chapter='robot', title='翼板组件贴到 OpenRB 盒子背面', context=OPEN_CTX,
      show=['bp_swap_plugs'], add=FLIGHT_FRAME,
@@ -604,30 +612,36 @@ step(id='r-wing', chapter='robot', title='翼板组件贴到 OpenRB 盒子背面
      checks=['四个孔对齐，翼板没有压到两边侧壳的后沿。', '摄像头 USB 插头和拐弯的线都在左臂根部的开口里，没有被夹住，插头没有被顶松。'],
      warnings=['这一步翼板只是贴着，还没有螺丝，松手会掉。'])
 
-step(id='r-backpack', chapter='robot', title='背包外框贴到翼板背面，四颗 M2 × 12 一起拧进 OpenRB 盒子', context=OPEN_CTX,
-     show=FLIGHT_FRAME + ['bp_swap_plugs'], add=['battery_backpack_frame', 'bp_dfr1202', 'bp_switch', 'bp_plug2'],
-     group={'label': '背包外框（连着里面的 DFR1202 和开关）', 'approach': [-40, 0, 0]},
+step(id='r-backpack', chapter='robot', title='空框架贴到翼板背面，四颗 M2 × 12 从框架里面拧进 OpenRB 盒子', context=OPEN_CTX,
+     show=FLIGHT_FRAME + ['bp_swap_plugs'], add=BP_FRAME,
      screws=screws_for('wing plate and backpack on the pack', 'r-backpack'),
      prepare=[dict(item='M2 × 12 内六角（Zuorery 盒）', qty=4, kind='fastener'),
-              dict(item='1.5 mm 内六角起子', qty=1, kind='tool')],
-     instructions=['插头 3（XT30）和插头 4（MR30）背包这一侧的头，插头朝前，从后面穿过翼板中间的扁窗，和线槽里的机器人一侧插回去（XT30 对 XT30，MR30 对 MR30）。',
-                   '背包外框前板贴住翼板背面，前板的四个孔对准翼板的四个孔。',
-                   '从背包里面，4 颗 M2 × 12 穿过背包前板和翼板，拧进 OpenRB 盒子的柱子。',
-                   '四颗先都拧到刚吃上，再轮流拧到背包和翼板都贴紧、不晃。'],
-     checks=['四颗都是 M2 × 12，不是 × 10。', '翼板和背包一起不晃。'],
-     warnings=['这里只能用 M2 × 12：M2 × 10 咬不住柱子，翼板会掉。'])
+              dict(item='1.5 mm 内六角起子（细杆）', qty=1, kind='tool')],
+     instructions=['框架开口朝后、宽的一层在上，前墙贴住翼板背面，前墙上四个孔对准翼板的四个孔。',
+                   '上面两颗：起子从框架开口后面伸进去，M2 × 12 穿过前墙和翼板，直着拧进 OpenRB 盒子的柱子。',
+                   '下面两颗：起子从框架下层的空腔伸进去，同样拧进去。',
+                   '四颗先都拧到刚吃上，再轮流拧到框架和翼板一起贴紧、不晃。'],
+     checks=['四颗都是 M2 × 12，不是 × 10，也不是拆下来的 × 6。', '翼板和框架一起不晃。'],
+     warnings=['这里只能用 M2 × 12：短的咬不住柱子，翼板会掉。', '框架一定要空着拧：电池和板子装进去以后起子就够不到了。'])
 
-step(id='r-bpclose', chapter='robot', title='背包后盖装回去，舱盖盖好', context=OPEN_CTX,
-     show=FLIGHT_FRAME + ['battery_backpack_frame', 'bp_dfr1202', 'bp_switch', 'bp_plug2', 'bp_swap_plugs'],
-     add=BACKPACK_BODY, group={'label': '背包后盖（连着鸭子的 2S 电池和两根横条）', 'approach': [-40, 0, 0]},
-     instructions=['后盖带着电池对准外框，直着往前推到边缘贴住外框一圈。',
-                   '原来的三颗 M2 × 8 从后盖背面拧回去，拧到后盖贴紧。',
-                   '舱盖照原样盖上。插头 1 先不插（鸭子保持关机）。'],
-     checks=['后盖下半截的背面是平的、空着：下一步线束要贴着它横过去。'])
+step(id='r-bpclose', chapter='robot', title='DFR1202、电池和插头 2 装回框架，盖上后盖，接回插头 3、4', context=OPEN_CTX,
+     show=FLIGHT_FRAME + BP_FRAME + ['bp_swap_plugs'],
+     add=BACKPACK_BODY, group={'label': '背包里面的东西和后盖', 'approach': [-40, 0, 0]},
+     instructions=['DFR1202 按原来的位置贴回电池柱左边的肋上：元件朝外，焊着三根线的短边朝下，三根线从框架左下后角的窗口出去。',
+                   '电池（背面贴着泡沫垫）竖着推进电池柱，三根线朝上。',
+                   '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞回 DFR1202 外侧、贴着框架左墙，下端的线落进台阶底板的槽里。',
+                   '开关线的另一头和电池的三根线，从框架顶上那条长槽伸出去。',
+                   '后盖平推上去贴住框架后沿：上面两颗 M2 × 8，两翼两颗 M2 × 6。',
+                   '插头 1、白色平衡插头和 DC5.5 圆头放在背包顶上靠后。插头 1 先不插（鸭子保持关机）。',
+                   '插头 4（5 V，到 A7Z）按背包原来的接法插回机器人一侧，插到底；线不要夹在翼板和框架之间。',
+                   '插头 3（舵机 XT30）：背包比原来往后移了 6.9 mm，DFR1202 到 XT30 公头那段线只有约 14 mm，可能够不着。先比一下：能插到底、线不绷紧，就插上；够不着就在中间接一段约 20 mm 的 XT30 公母延长线，再插。'],
+     checks=['后盖四边贴住框架，按一下不晃，边上没有夹到线。', '插头 3、4 插到底，拉一下不掉，插头 3 的线没有绷紧。',
+             '后盖下半截的背面是平的、空着：下一步线束要贴着它横过去。'],
+     warnings=['后盖下面两个孔绝对不能用 M2 × 8：太长，会顶到里面。', '插头 3 和插头 4 如果都是同样的 XT30，看清楚再插：舵机的 7 V 插进 A7Z 的 5 V 会烧板子。插之前按线的颜色和来路认准，插错了不要开机。'])
 
 for side, zh in (('L', '左'), ('R', '右')):
     step(id=f'r-tray-{side}', chapter='robot', title=f'{zh}电池托盘拧到{zh}臂正面', context=OPEN_CTX,
-         show=FLIGHT_FRAME + ['battery_backpack_frame'], add=[f'tray_{side}'],
+         show=FLIGHT_FRAME + BP_FRAME, add=[f'tray_{side}'],
          approach={f'tray_{side}': [40, 0, 0]}, screws=screws_for(f'tray {side} on wing', f'r-tray-{side}'),
          prepare=[dict(item=f'{zh}电池托盘（橙色平板）', qty=1, kind='printed')],
          instructions=[f'{zh}托盘平放，带竖边的那头朝后，竖边贴住{zh}臂正面，竖边上的三个小孔对准臂上的三个孔。']
@@ -638,7 +652,7 @@ for side, zh in (('L', '左'), ('R', '右')):
 for side, zh, front, rear in (('L', '左', 'fan_FL', 'fan_RL'), ('R', '右', 'fan_FR', 'fan_RR')):
     up = [0, 60 if side == 'L' else -60, 40]
     step(id=f'r-nac-{side}', chapter='robot', title=f'{zh}机舱拧到{zh}臂外端', context=OPEN_CTX,
-         show=FLIGHT_FRAME + ['battery_backpack_frame', 'tray_L', 'tray_R'] + (['nacelle_inner_L', 'fan_FL', 'fan_RL'] if side == 'R' else []),
+         show=FLIGHT_FRAME + BP_FRAME + ['tray_L', 'tray_R'] + (['nacelle_inner_L', 'fan_FL', 'fan_RL'] if side == 'R' else []),
          add=[f'nacelle_inner_{side}', front, rear],
          group={'label': f'{zh}机舱（两个风扇已经用耳朵螺丝拧在里面）', 'approach': up},
          screws=screws_for(f'nacelle {side} on wing', f'r-nac-{side}'),
@@ -647,7 +661,7 @@ for side, zh, front, rear in (('L', '左', 'fan_FL', 'fan_RL'), ('R', '右', 'fa
          checks=['机舱比托盘高，进风口上面什么都没有。'])
 
 step(id='r-left-wires', still='routing flexible leads (drawn as cables)', chapter='robot', title='左边的线束：从电调绕到背包后面，再沿背包左侧进左臂',
-     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith('battery')] + ['battery_backpack_frame'] + BACKPACK_BODY,
+     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith(('battery', 'bv2_'))] + BP_FRAME + BACKPACK_BODY,
      cables=['c-batL', 'c-FL', 'c-RL'],
      prepare=[dict(item='小扎带', qty=1, kind='other')],
      instructions=['“左电池”尾线、“左后”和“左前”风扇线，三束一起从电调背后往下，到背包后盖背面的最下面，贴着后盖横到左边，再沿背包左侧壁外面往前到左臂背后。',
@@ -660,7 +674,7 @@ step(id='r-left-wires', still='routing flexible leads (drawn as cables)', chapte
      checks=['背包后面的线束整齐贴着后盖，没有绕到腿能踢到的地方。', '三束线都在两个开口槽里。', '扎带没有套住光流，也没有压在飞控上。'])
 
 step(id='r-right-wires', still='routing flexible leads (drawn as cables)', chapter='robot', title='右边的线：右前、右后风扇线绕过支架外侧进右臂',
-     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith('battery')] + ['battery_backpack_frame'] + BACKPACK_BODY,
+     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith(('battery', 'bv2_'))] + BP_FRAME + BACKPACK_BODY,
      cables=['c-batR', 'c-FR', 'c-RR'],
      instructions=['“右后”三根风扇线从电调右边，绕过支架外侧的边（不要从支架和飞控前面过），进右臂最外面的格子。',
                    '“右前”三根风扇线同样绕过支架外侧进最外面的格子，再绕过右臂的外端到正面，沿右托盘外侧的边往前到右前风扇。不要放在托盘上面。',
@@ -668,7 +682,7 @@ step(id='r-right-wires', still='routing flexible leads (drawn as cables)', chapt
      checks=['支架外侧的线没有压在飞控上。'])
 
 step(id='r-bullets', still='plugging bullet connectors on flexible leads (drawn as cables)', chapter='robot', title='12 个子弹头插上，多出来的风扇线扎好',
-     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith('battery')] + ['battery_backpack_frame'],
+     context=OPEN_CTX, show=[k for k in ALL_FLIGHT if not k.startswith(('battery', 'bv2_'))] + BP_FRAME,
      cables=['c-FL', 'c-RL', 'c-FR', 'c-RR'],
      prepare=[dict(item='小扎带', qty=4, kind='other')],
      instructions=['每个风扇自带的三根线（公子弹头）插进写着它名字的那三个母头里，三根之间的顺序随便。',
@@ -676,7 +690,7 @@ step(id='r-bullets', still='plugging bullet connectors on flexible leads (drawn 
      checks=['12 个子弹头都插到底，露出的金属部分都在热缩管里。', '没有线垂在机舱进风口上方。'])
 
 step(id='r-batt', chapter='robot', title='两块 4S 电池放到托盘上绑好，XT60 先不插', context=OPEN_CTX,
-     show=[k for k in ALL_FLIGHT if not k.startswith('battery')] + ['battery_backpack_frame'],
+     show=[k for k in ALL_FLIGHT if not k.startswith(('battery', 'bv2_'))] + BP_FRAME,
      add=['battery_L', 'battery_R'], approach={'battery_L': [0, 0, 40], 'battery_R': [0, 0, 40]},
      prepare=[dict(item='CNHL 4S 1300 电池', qty=2, kind='electronic'), dict(item='16 × 250 mm 绑带', qty=2, kind='other')],
      instructions=['每个托盘上穿两根绑带：从托盘下面穿过一对绑带槽。',
@@ -688,7 +702,7 @@ step(id='r-batt', chapter='robot', title='两块 4S 电池放到托盘上绑好�
      checks=['电池推不动、也不往外滑。', '摄像头 USB 线在左电池绑带的里侧，没有被压住。'])
 
 step(id='r-spin', still='powered direction check, nothing installed', chapter='robot', title='转向检查：一次转一个风扇，看风向和转向',
-     context=OPEN_CTX, show=[k for k in ALL_FLIGHT] + ['battery_backpack_frame'],
+     context=OPEN_CTX, show=[k for k in ALL_FLIGHT] + BP_FRAME,
      instructions=['前提：飞控已经刷好固件、设好参数（参数表见 wiring/wiring.html 第八节），不做完不要开始这一步。',
                    '搬鸭子只抓身体，不要抓风扇、机舱或翼板的臂。',
                    '鸭子放稳在桌上，四个风扇上方和下方 30 cm 内没有东西，手不要伸到风扇附近。',
@@ -703,7 +717,7 @@ step(id='r-spin', still='powered direction check, nothing installed', chapter='r
                '转向检查是这一章唯一一次通电。首次正式上电和起飞见飞行设置文档（不在本章）。'])
 
 step(id='r-a7z', still='plugging a flexible lead (drawn as a cable and a wiring drawing)', chapter='robot', title='A7Z ↔ 飞控线：一头插飞控 UART1，三根杜邦头插 A7Z 的 14、16、18 号针',
-     context=OPEN_CTX + ['sd_dupont_housings'], show=FLIGHT_FRAME + ['battery_backpack_frame'], cables=['c-a7z'],
+     context=OPEN_CTX + ['sd_dupont_housings'], show=FLIGHT_FRAME + BP_FRAME, cables=['c-a7z'],
      wiring=only(BENCH_SIGNAL, groups={'mav'}, title='飞控 UART1 → A7Z 排针',
                  caption='A7Z 从上往下看。SH 插头第 2 位（5 V）空着。'),
      prepare=[dict(item='第 1 章自己做的 A7Z ↔ 飞控线', qty=1, kind='cable')],
@@ -719,7 +733,7 @@ step(id='r-a7z', still='plugging a flexible lead (drawn as a cable and a wiring 
      warnings=['先开鸭子、后开飞行电池；关的时候先拔飞行电池。'])
 
 step(id='r-final', still='final inspection, nothing installed', chapter='robot', title='最后检查：腿、头、进风口',
-     context=['rear_pack', 'shell_left', 'shell_right', 'saddle_body'], show=ALL_FLIGHT + ['battery_backpack_frame'] + BACKPACK_BODY + ['head_bottom', 'head_cap'],
+     context=['rear_pack', 'shell_left', 'shell_right', 'saddle_body'], show=ALL_FLIGHT + BP_FRAME + BACKPACK_BODY + ['head_bottom', 'head_cap'],
      cables=['c-batL', 'c-batR', 'c-FL', 'c-RL', 'c-FR', 'c-RR', 'c-a7z'],
      instructions=['鸭子断电、扶住，用手把左腿慢慢往后摆到头：腿碰到的只能是塑料（背包、翼板），不能碰到任何线。',
                    '右腿同样做一遍。',
@@ -776,9 +790,8 @@ def standalone() -> dict:
 # backpack in its flight pose under fp_ keys (the backpack moves 1.8 mm forward from the guide's Dual Lock pose: no back plate,
 # CAD P-BACKPACK rev 2), duck parts by their guide keys. The first robot step takes the guide's backpack and Dual Lock plate off.
 BOUGHT = list(FANS) + ['esc', 'fc', 'mtf01', 'capacitor', 'cap_tape', 'battery_L', 'battery_R']
-REMOUNT = BACKPACK_BODY + ['battery_backpack_frame', 'bp_dfr1202', 'bp_switch', 'bp_plug2']
-GUIDE_BACKPACK = ['battery_backpack_frame', 'battery_backpack_cap', 'battery_hatch', 'battery_backpack_bars', 'bp_switch', 'bp_battery',
-                  'bp_dfr1202', 'bp_plug2', 'bp_plugs', 'duallock_plate', 'duallock_strips']
+REMOUNT = BP_FRAME + BACKPACK_BODY
+GUIDE_BACKPACK = REMOUNT + ['duallock_plate', 'duallock_strips']
 NOT_IN_GUIDE = {'bp_swap_plugs'}
 
 

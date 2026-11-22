@@ -28,11 +28,12 @@ sys.path.insert(0, str(H))
 import flight_params as Pm  # noqa: E402
 
 T0 = time.time()
-# world files hold the Dual Lock pose (-8.7); with the wing plate the pack sits the wing-centre thickness (6.9) behind today's
-BACKPACK_SHIFT = round(8.7 - (Pm.WING["x_front"] - Pm.WING["x_centre_back"]), 3)
-BACKPACK = ("battery_backpack_frame.", "battery_backpack_cap.", "battery_backpack_bars.", "battery_hatch.", "bp_battery.",
-            "bp_plugs.", "bp_plug2.", "bp_switch.", "bp_dfr1202.",
-            "bv2_")   # battery backpack V2 (MicroDuck V1.43, 2026-11-21): same four post screws, moves back on the wing centre too
+# The robot's backpack is V2 M5 (guide V1.45, world bv2_*): its world pose has the frame's front wall on the OpenRB pack
+# posts (front face x -45), so with the wing plate it sits the wing-centre thickness (6.9) further back. (The retired
+# V1.40 files held the Dual Lock pose 8.7 back and moved +1.8; applying that to bv2 put M5 6.9 mm into the wing root,
+# the "V2 collides" note of 2026-11-21, which was the wrong shift, not a clash.)
+BACKPACK_SHIFT = round(-(Pm.WING["x_front"] - Pm.WING["x_centre_back"]), 3)
+BACKPACK = ("bv2_",)
 SKIP = {   # world files that are not on the robot as built, with the reason
     "rear_pack_cover": "replaced by the backpack front plate (no back plate fitted)",
     "duallock_plate": "not fitted (Shawn 2026-11-10)", "duallock_strips": "not fitted",
@@ -40,12 +41,12 @@ SKIP = {   # world files that are not on the robot as built, with the reason
     "xl4015_left": "retired V1.2x backpack", "xl4015_right": "retired V1.2x backpack",
     "openrb-board": "retired flat OpenRB pose", "openrb_tray": "retired flat OpenRB pose",
     "saddle_lid": "not fitted (CURRENT-STATE parts_a7z_extensions: V1.35 saddle, '盖没有盖')",
-    # 2026-11-21: V1.43 backpack V2 is released but not printed; the V1.40/V1.41 backpack is on the robot (CURRENT-STATE
-    # battery_backpack_design). Moved back with the wing centre, V2 still overlaps the wing plate root (battery 9447 mm3,
-    # frame 2570, DFR1202 1382, XIAO 315): an open conflict for the day V2 is fitted, not a fit of the robot as built.
-    "bv2_": "V1.43 backpack V2 not printed or fitted; it collides with the wing plate root (open, before V2 is fitted)",
+    # V1.40 / V1.41 battery backpack, retired by backpack V2 M5 (guide V1.45, 2026-11-21)
+    "battery_backpack_": "retired V1.40 backpack (V2 M5 is bv2_*)", "battery_hatch": "retired V1.40 backpack",
+    "bp_battery": "retired V1.40 backpack", "bp_plugs": "retired V1.40 backpack", "bp_plug2": "retired V1.40 backpack",
+    "bp_switch": "retired V1.40 backpack", "bp_dfr1202": "retired V1.40 backpack",
 }
-PROTECT = {"saddle_body": 1.5, "saddle_lid": 1.5, "battery_hatch": 1.0, "bp_plugs": 2.0, "bp_plug2": 2.0, "bp_switch": 2.0,
+PROTECT = {"saddle_body": 1.5, "saddle_lid": 1.5, "bv2_plug1": 2.0, "bv2_plug2": 2.0, "bv2_switch": 2.0, "bv2_balance": 2.0, "bv2_dc5": 2.0,
            "bp_swap_plugs": 2.0, "sd_usb_c_plug": 2.0, "camera_cable_stub": 2.0}
 SADDLE_WINDOW = dict(x=(-47.0, -44.0), y=(-30.0, 30.0), z=(47.8, 58.0))   # rear window of the saddle (keep clear behind it)
 
@@ -53,7 +54,7 @@ PARTS = ["wing_plate", "tray_L", "tray_R", "nacelle_inner_L", "nacelle_inner_R",
 DUMMIES = sorted(p.name[6:-10] for p in B.glob("dummy_*-world.stl"))
 DESIGNED = {   # contacts by design (face contact or a bought part seated in its printed seat)
     ("wing_plate", "rear_pack"): "centre plate on the pack posts (face contact x -45)",
-    ("wing_plate", "battery_backpack_frame"): "backpack front plate on the centre plate (face contact x -48.5)",
+    ("wing_plate", "bv2_frame"): "backpack front wall on the centre plate (face contact x -51.9)",
     ("tray_L", "wing_plate"): "flange on the arm web (face contact)", ("tray_R", "wing_plate"): "flange on the arm web",
     ("nacelle_inner_L", "wing_plate"): "lug on the arm web", ("nacelle_inner_R", "wing_plate"): "lug on the arm web",
     # each fan's two fin ears lie bolted on the nacelle's ear pads (the fin dummy is 1.8 + 2 x 0.3 thick, centred on the
