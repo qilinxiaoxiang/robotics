@@ -7,6 +7,11 @@ mm). Read-only inputs: cad/build/build.json (printed-part volumes and centroids)
 (fan positions and cant), the CAD dummy boxes, procurement.json (bought-part masses).
 
   microduck_rl/.venv/bin/python sim/manifest.py      -> sim/out/pack_parts.json, sim/out/manifest_*.json, sim/out/mass_report.json
+
+--base-variant NAME builds the pack on another dated robot variant, cmu/model/manifests/NAME.json (default
+battery-20261104, whose output is unchanged). The build strings then start with "NAME + flight pack", the backpack-shift
+pair carries that variant's backpack (add-bp-* or add-bv2-* parts on trunk_base), and the duck totals are computed on
+cmu/model's scene.xml with NAME's parts applied (the default keeps scenes/scene_battery-20261104.xml).
 """
 import json
 import math
@@ -20,8 +25,11 @@ H = Path(__file__).resolve().parent
 FL = H.parent
 CMU = FL.parents[1] / "microduck_rl" / "cmu"
 OUT = H / "out"
+DEFAULT_BASE = "battery-20261104"
+BASE_VARIANT = DEFAULT_BASE   # --base-variant
 BASE_MANIFEST = CMU / "model" / "manifests" / "battery-20261104.json"
 SCENE = CMU / "model" / "scenes" / "scene_battery-20261104.xml"
+BACKPACK_PREFIXES = ("add-bp", "add-bv2")   # battery backpack parts: today's (add-bp-*) and backpack V2 (add-bv2-*)
 
 sys.path.insert(0, str(FL / "cad"))
 import flight_params as FP  # noqa: E402  (read only; imports cad-practice/print_fit)
@@ -144,10 +152,11 @@ def pack_parts():
     # the battery backpack moves back by the wing-plate centre thickness (cad/flight_params.WING x_front - x_centre_back)
     shift = FP.WING["x_front"] - FP.WING["x_centre_back"]
     base = json.loads(BASE_MANIFEST.read_text())["parts"]
-    bp = [p for p in base if p["body"] == "trunk_base" and p["id"].startswith("add-bp")]
+    bp = [p for p in base if p["body"] == "trunk_base" and p["id"].startswith(BACKPACK_PREFIXES)]
+    assert bp, f"{BASE_MANIFEST.name}: no battery backpack parts ({BACKPACK_PREFIXES}) on trunk_base"
     bpg = sum(p["mass_kg"] for p in bp) * 1000
     bpc = sum(np.array(p["position_m"]) * p["mass_kg"] for p in bp) / max(1e-9, sum(p["mass_kg"] for p in bp)) * 1000
-    parts.append(part("backpack-shift-minus", -bpg, bpc, f"battery backpack parts of battery-20261104 ({bpg:.1f} g) removed at their COM ...",
+    parts.append(part("backpack-shift-minus", -bpg, bpc, f"battery backpack parts of {BASE_VARIANT} ({bpg:.1f} g) removed at their COM ...",
                       basis="geometry", size_mm=[1, 1, 1], group="shift"))
     parts.append(part("backpack-shift-plus", bpg, bpc + np.array([-shift, 0, 0]),
                       f"... and put back {shift:.1f} mm behind (wing plate centre, cad/flight_params.WING x_front - x_centre_back)",
@@ -177,8 +186,12 @@ def robot_totals(parts):
     """Mass, COM (trunk frame, stand keyframe) and inertia about the COM of the whole robot with the given extra parts."""
     import mujoco
     sys.path.insert(0, str(CMU / "model"))
-    from apply_masses import apply_parts_to_spec
-    spec = mujoco.MjSpec.from_file(str(SCENE))
+    from apply_masses import apply_parts_to_spec, battery_removal_part, load_manifest, SCENE_XML
+    if BASE_VARIANT == DEFAULT_BASE:
+        spec = mujoco.MjSpec.from_file(str(SCENE))
+    else:  # no stored scene for this variant: the official scene with its parts (plus the loader's 90 g battery removal)
+        spec = mujoco.MjSpec.from_file(str(SCENE_XML))
+        apply_parts_to_spec(spec, [dict(p) for p in load_manifest(BASE_MANIFEST)["parts"]] + [battery_removal_part()])
     if parts:
         apply_parts_to_spec(spec, [dict(p) for p in parts])
     m = spec.compile(); d = mujoco.MjData(m)
@@ -196,10 +209,16 @@ def robot_totals(parts):
 
 
 def main():
-    global OUT
+    global OUT, BASE_VARIANT, BASE_MANIFEST
     # optional: --out-dir DIR writes every output there instead of sim/out (default unchanged)
     if "--out-dir" in sys.argv:
         OUT = Path(sys.argv[sys.argv.index("--out-dir") + 1]).resolve()
+    # optional: --base-variant NAME builds on cmu/model/manifests/NAME.json instead of battery-20261104 (default unchanged)
+    if "--base-variant" in sys.argv:
+        BASE_VARIANT = sys.argv[sys.argv.index("--base-variant") + 1]
+        BASE_MANIFEST = CMU / "model" / "manifests" / f"{BASE_VARIANT}.json"
+        if not BASE_MANIFEST.is_file():
+            sys.exit(f"manifest.py: --base-variant {BASE_VARIANT}: {BASE_MANIFEST} not found")
     OUT.mkdir(parents=True, exist_ok=True)
     parts, proc = pack_parts()
     pack = [p for p in parts if p["group"] == "pack"]
@@ -212,11 +231,19 @@ def main():
     base = json.loads(BASE_MANIFEST.read_text())
     duck = robot_totals([])
     full = robot_totals(parts)
+    if BASE_VARIANT == DEFAULT_BASE:
+        duck_model = "cmu/model/scenes/scene_battery-20261104.xml (battery-20261104 manifest, 960.45 g component estimate, never weighed)"
+        duck_note = ("the duck itself (960.45 g) is the battery-20261104 component estimate, never weighed; its backpack, saddle, "
+                     "A7Z and camera lead are estimates in that manifest")
+    else:
+        duck_model = (f"cmu/model/scene.xml with cmu/model/manifests/{BASE_VARIANT}.json applied ({duck['mass_g']} g component "
+                      "estimate, never weighed; a PLANNED robot, not the robot as it is now)")
+        duck_note = (f"the duck itself ({duck['mass_g']} g) is the {BASE_VARIANT} component estimate, never weighed and not "
+                     "fitted (planned robot); its backpack, saddle, A7Z and camera lead are estimates in that manifest")
     report = dict(
         date="2026-11-10",
         frame="trunk_base = CAD guide frame, mm, x forward y left z up, stand keyframe (stand-world z = guide z + 120)",
-        duck_without_pack=dict(duck, model="cmu/model/scenes/scene_battery-20261104.xml (battery-20261104 manifest, 960.45 g "
-                               "component estimate, never weighed)"),
+        duck_without_pack=dict(duck, model=duck_model),
         pack=dict(mass_g=round(pack_g, 1), com_trunk_mm=pack_com.round(1).tolist(), by_group_g={k: round(v, 1) for k, v in groups.items()},
                   backpack_shift=f"battery backpack moved {BACKPACK_SHIFT_MM[0]:.1f} mm back (two signed parts, net 0 g)"),
         duck_with_pack=full,
@@ -232,8 +259,7 @@ def main():
             "nothing in the pack is in hand or weighed",
         ],
         missing_or_assumed_vs_robot_now=[
-            "the duck itself (960.45 g) is the battery-20261104 component estimate, never weighed; its backpack, saddle, A7Z and camera "
-            "lead are estimates in that manifest",
+            duck_note,
             "the pack is not built; the CAD is still being edited (cad/ is read at run time)",
             "no tray-to-wing screws listed in cad/build/screws.json yet (about 4 x M2, 1.3 g, not counted)",
             "MTF-01 and FC-to-A7Z cable lengths not known",
@@ -263,8 +289,10 @@ def main():
             variants[f"com{ax}{dmm:+d}"] = variant(parts, shift_mm=sh, m_total_kg=Mt, m_pack_kg=Mp)
     report["variants"] = {}
     for name, vp in variants.items():
-        man = dict(schema=base.get("schema"), build=f"battery-20261104 + flight pack ({name}) from extensions/flight-20261110/sim/manifest.py; "
-                   "generated, do not edit", frame=base.get("frame"), parts=base["parts"] + vp)
+        man = dict(schema=base.get("schema"), build=f"{BASE_VARIANT} + flight pack ({name}) from extensions/flight-20261110/sim/manifest.py; "
+                   "generated, do not edit" + ("" if BASE_VARIANT == DEFAULT_BASE else
+                                               f" (--base-variant {BASE_VARIANT}: a PLANNED robot, not the robot as it is now)"),
+                   frame=base.get("frame"), parts=base["parts"] + vp)
         (OUT / f"manifest_pack_{name}.json").write_text(json.dumps(man))
         if name not in ("nominal", "none"):
             report["variants"][name] = robot_totals(vp)

@@ -1,0 +1,320 @@
+{
+ "date": "2026-11-10",
+ "frame": "trunk_base = CAD guide frame, mm, x forward y left z up, stand keyframe (stand-world z = guide z + 120)",
+ "duck_without_pack": {
+  "mass_g": 1034.8,
+  "com_trunk_mm": [
+   -11.2,
+   -0.0,
+   22.8
+  ],
+  "inertia_about_com_kgm2": {
+   "xx": 0.00585,
+   "yy": 0.00618,
+   "zz": 0.00197,
+   "xy": -1.4e-05,
+   "xz": -0.00073,
+   "yz": -2.9e-05
+  },
+  "model": "cmu/model/scene.xml with cmu/model/manifests/battery-v2m5-20261121.json applied (1034.8 g component estimate, never weighed; a PLANNED robot, not the robot as it is now)"
+ },
+ "pack": {
+  "mass_g": 938.1,
+  "com_trunk_mm": [
+   -17.6,
+   -3.8,
+   34.4
+  ],
+  "by_group_g": {
+   "fan": 308.0,
+   "battery": 302.0,
+   "print": 167.1,
+   "fc": 30.0,
+   "mtf01": 4.5,
+   "capacitor": 5.0,
+   "wire": 60.7,
+   "xt60": 6.0,
+   "bullet": 12.0,
+   "signal": 3.0,
+   "solder": 6.0,
+   "strap": 8.0,
+   "screw": 25.9
+  },
+  "backpack_shift": "battery backpack moved 6.9 mm back (two signed parts, net 0 g)"
+ },
+ "duck_with_pack": {
+  "mass_g": 1972.9,
+  "com_trunk_mm": [
+   -14.9,
+   -1.8,
+   28.3
+  ],
+  "inertia_about_com_kgm2": {
+   "xx": 0.0124,
+   "yy": 0.00791,
+   "zz": 0.00954,
+   "xy": -0.000259,
+   "xz": -0.000784,
+   "yz": 2.2e-05
+  }
+ },
+ "vs_old_mass_budget": {
+  "old_pack_g": 730,
+  "note": "mass_budget.json (pre-procurement): batteries 2 x 100 g, printed 120 g, wiring 45 g; now 2 x 151 g batteries, printed parts from CAD volumes, wiring from routed lengths"
+ },
+ "assumptions": [
+  "printed parts: H2S slicer grams of the v6 CAD (cad/slices/grams.json, Generic PLA 0.20 mm); PETG (1.27) would add 2 %",
+  "fan 77.0 g (cad/flight_params FAN_ID ARESWEI_HDS001); fan113 variant scales the fan parts to 113 g",
+  "printed parts use H2S slicer grams only when cad/slices/grams.json is newer than cad/build/build.json; otherwise CAD volume x 1.24 g/cm3 x 0.851 print fraction (solid volume would be 1/0.851 heavier)",
+  "wire lengths are routing estimates; connector, solder and strap masses are estimates",
+  "nothing in the pack is in hand or weighed"
+ ],
+ "missing_or_assumed_vs_robot_now": [
+  "the duck itself (1034.8 g) is the battery-v2m5-20261121 component estimate, never weighed and not fitted (planned robot); its backpack, saddle, A7Z and camera lead are estimates in that manifest",
+  "the pack is not built; the CAD is still being edited (cad/ is read at run time)",
+  "no tray-to-wing screws listed in cad/build/screws.json yet (about 4 x M2, 1.3 g, not counted)",
+  "MTF-01 and FC-to-A7Z cable lengths not known"
+ ],
+ "variants": {
+  "mass+5": {
+   "mass_g": 2019.8,
+   "com_trunk_mm": [
+    -14.9,
+    -1.8,
+    28.5
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01273,
+    "yy": 0.00799,
+    "zz": 0.00991,
+    "xy": -0.000271,
+    "xz": -0.000786,
+    "yz": 2.4e-05
+   }
+  },
+  "mass+10": {
+   "mass_g": 2066.7,
+   "com_trunk_mm": [
+    -15.0,
+    -1.9,
+    28.6
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01305,
+    "yy": 0.00806,
+    "zz": 0.01028,
+    "xy": -0.000283,
+    "xz": -0.000788,
+    "yz": 2.6e-05
+   }
+  },
+  "fan113": {
+   "mass_g": 2116.9,
+   "com_trunk_mm": [
+    -14.7,
+    -1.7,
+    28.2
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01423,
+    "yy": 0.00819,
+    "zz": 0.01151,
+    "xy": -0.00026,
+    "xz": -0.000783,
+    "yz": 2.3e-05
+   }
+  },
+  "batt_fwd20": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -11.7,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00823,
+    "zz": 0.00986,
+    "xy": -0.00027,
+    "xz": -0.000866,
+    "yz": 2.2e-05
+   }
+  },
+  "batt_fwd40": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -8.6,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00877,
+    "zz": 0.0104,
+    "xy": -0.000282,
+    "xz": -0.000947,
+    "yz": 2.2e-05
+   }
+  },
+  "batt_down20": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -14.9,
+    -1.8,
+    25.2
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01234,
+    "yy": 0.00785,
+    "zz": 0.00954,
+    "xy": -0.000259,
+    "xz": -0.000673,
+    "yz": 3.3e-05
+   }
+  },
+  "batt_fwd40_down20": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -8.6,
+    -1.8,
+    25.2
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01234,
+    "yy": 0.00871,
+    "zz": 0.0104,
+    "xy": -0.000282,
+    "xz": -0.000628,
+    "yz": 3.3e-05
+   }
+  },
+  "comx-10": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -24.9,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00823,
+    "zz": 0.00986,
+    "xy": -0.000298,
+    "xz": -0.000663,
+    "yz": 2.2e-05
+   }
+  },
+  "comx-5": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -19.9,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00802,
+    "zz": 0.00964,
+    "xy": -0.000279,
+    "xz": -0.000724,
+    "yz": 2.2e-05
+   }
+  },
+  "comx+5": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -9.9,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00791,
+    "zz": 0.00954,
+    "xy": -0.00024,
+    "xz": -0.000844,
+    "yz": 2.2e-05
+   }
+  },
+  "comx+10": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -4.9,
+    -1.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0124,
+    "yy": 0.00802,
+    "zz": 0.00964,
+    "xy": -0.000221,
+    "xz": -0.000904,
+    "yz": 2.2e-05
+   }
+  },
+  "comy-10": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -14.9,
+    -11.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.0127,
+    "yy": 0.00791,
+    "zz": 0.00983,
+    "xy": -0.000314,
+    "xz": -0.000784,
+    "yz": 0.000143
+   }
+  },
+  "comy-5": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -14.9,
+    -6.8,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01249,
+    "yy": 0.00791,
+    "zz": 0.00963,
+    "xy": -0.000286,
+    "xz": -0.000784,
+    "yz": 8.3e-05
+   }
+  },
+  "comy+5": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -14.9,
+    3.2,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01242,
+    "yy": 0.00791,
+    "zz": 0.00955,
+    "xy": -0.000232,
+    "xz": -0.000784,
+    "yz": -3.8e-05
+   }
+  },
+  "comy+10": {
+   "mass_g": 1972.9,
+   "com_trunk_mm": [
+    -14.9,
+    8.2,
+    28.3
+   ],
+   "inertia_about_com_kgm2": {
+    "xx": 0.01254,
+    "yy": 0.00791,
+    "zz": 0.00968,
+    "xy": -0.000205,
+    "xz": -0.000784,
+    "yz": -9.8e-05
+   }
+  }
+ }
+}
