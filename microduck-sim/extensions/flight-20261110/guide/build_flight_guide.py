@@ -358,8 +358,8 @@ LUG_ZH = LUG_SPECS[0].replace(' x ', ' × ')                       # 'M3 × 12' 
 N_LUG = sum(s['id'].startswith('lug-') for s in SCREWS)
 N_POST = sum(s['spec'].startswith('M2 x 12 (existing') for s in SCREWS)
 N_EAR = sum(s['spec'].startswith('M2 x 6 (with M2 washer)') for s in SCREWS)   # one per fan ear, 2026-11-21
-N_M2 = {n: sum(re.fullmatch(f'M2 x {n}', s['spec']) is not None for s in SCREWS) for n in (4, 8, 10)}
-assert N_POST == 4 and N_EAR == 8 and all(N_M2.values()), (N_POST, N_EAR, N_M2)
+N_M2 = {n: sum(re.fullmatch(f'M2 x {n}', s['spec']) is not None for s in SCREWS) for n in (4, 6, 8, 10)}
+assert N_POST == 4 and N_EAR == 8 and N_M2[4] and N_M2[10], (N_POST, N_EAR, N_M2)
 TOOLS = [
     '烙铁（焊 12 AWG 和 XT60 要用大烙铁头、温度调高）、焊锡、助焊剂、夹线的第三只手',
     '剥线钳（12 AWG、16 AWG）、斜口钳',
@@ -402,7 +402,7 @@ step(id='overview', still='inventory page: everything shown, nothing installed y
                   ['三、去俱乐部拿：'] + ['· ' + r for r in club_rows()] +
                   ['四、工具和自备的东西：'] + ['· ' + r for r in TOOLS] +
                   [f'M2 × 12 内六角 {N_POST} 颗，从 Zuorery 盒里拿，只用来把翼板和背包拧到 OpenRB 盒子上。',
-                   f'其它 M2 是自攻螺丝：M2 × 10 {N_M2[10]} 颗、M2 × 8 {N_M2[8]} 颗、M2 × 6 {N_EAR} 颗（每只风扇耳朵一颗，各配一个 M2 垫片）、M2 × 4 {N_M2[4]} 颗。',
+                   f'其它 M2 是自攻螺丝：' + '、'.join(f'M2 × {n} {N_M2[n]} 颗' for n in (10, 8, 6) if N_M2[n]) + f'、风扇耳朵用的 M2 × 6 {N_EAR} 颗（每只耳朵一颗，各配一个 M2 垫片）、M2 × 4 {N_M2[4]} 颗。',
                    f'{LUG_ZH} {N_LUG} 颗，只用在两个机舱耳朵上（每边 3 颗）。'],
      warnings=['全部焊接都在第 1 章桌上做完，XT60 头也在桌上焊好。焊好的线带着 XT60 从后面放进翼板的开口槽、穿过支架的方窗，不用拆线。',
                '首次上电（除了第 2 章的转向检查）和第一次飞行不在这一章。'])
@@ -513,7 +513,7 @@ step(id='b-bracket', chapter='bench', bench=True, title='支架拧到翼板右�
      prepare=[dict(item='翼板（橙色）', qty=1, kind='printed')],
      instructions=['翼板正面（平的那面）朝下放在桌上，右臂在你右手边。',
                    '支架的平面贴住右臂背后的四个小凸台，小平台和光流在下（靠翼板底边）。',
-                   '四颗 M2 × 8 从支架背面穿过，拧进四个凸台，拧到支架贴平就停。'],
+                   '四颗 M2 × 6 从支架背面穿过，拧进四个凸台，拧到支架贴平就停。'],
      checks=['支架四角都贴着凸台，不晃。'])
 
 step(id='b-standoffs', chapter='bench', bench=True, title='四个 M3 × 6 金属柱拧进支架的四个圆凸台', show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'capacitor'],

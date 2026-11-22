@@ -44,13 +44,13 @@ def screw(sid, size, joins, seat, axis, through, step):
 
 
 # ------------------------------------------------------------------ bracket positions (shared by plate and brackets)
-FCB_T = 3.0
+FCB_T = 2.0      # 2026-11-21 (Shawn: the bracket carries little load): FEA SF > 100 at 3 mm; 2 mm with M2 x 6 (bite 4)
 FCB_X = (WING["arm_x_rear"] - FCB_T, WING["arm_x_rear"])            # FC plate x -67..-64, behind the right arm
 # (y, z): flange-edge bosses, clear of M3 bosses; the upper pair sits 0.5 further from the M3 bosses at z 55.25 so the
 # driver corridor is 4.25 mm radius (access_check: 3.77 at y -48/-64, 2026-11-10)
 FCB_SCREWS = [(-48.0, 21.75), (-64.0, 21.75), (-48.5, 55.75), (-63.5, 55.75)]
 FC_CENTRE = (-56.0, 40.0)                                            # 30.5 pattern centre (y, z)
-FC_BOSS = 4.0                                                        # M3 standoff bosses behind the plate
+FC_BOSS = 5.0                                                        # M3 standoff bosses behind the plate
 # 2.5 mm above the lower plate screws' holes; 17.5 high (11 wide) so the right pigtail, soldered to the ESC on the bench,
 # passes with its XT60 upright (Pm.XT60_ENV 15.8 x 8.2)
 FCB_WINDOW_Z = (25.5, 43.0)
@@ -103,7 +103,7 @@ def prism_z(xy, z0, z1):
 # lead window the pack's XT60 passes at every battery change (2026-11-18, found when the guide drew the tie).
 CAP_TAPE = dict(t=1.0, x=(-63.5, -51.5), w=6.0)
 MTF_C = (-86.0, -59.0)                                             # MTF-01 centre (x, y): behind the leg sweep at x > -70
-SHELF_Z = (13.5, 17.5)
+SHELF_Z = (13.5, 16.0)   # 2.5 thick (was 4): the M2 x 4 through the 1.6 module flange bites 2.4
 # MTF-01 SH1.0-4P socket (maker drawing, micoair.com MTF-01 manual): on the back face (the face against the shelf), at the
 # middle of a long edge, about 6 wide x 4.25 deep x 3.2 proud of the PCB; the plug enters from that edge. The socket edge
 # faces robot right (-y, outboard), toward the FC's UART4 on the stack's outboard edge. 2026-11-21: D1 drew the module as a
@@ -199,7 +199,7 @@ def wing_plate():
     cuts.append(L.box((xcb - 1, sw["y"][0], sw["z"][0]), (xf + 1, sw["y"][1], sw["z"][1])))
     for j, (yb, zb_) in enumerate(FCB_SCREWS):
         cuts.append(L.cyl(PIL_V / 2, (W["arm_x_rear"] - 1, yb, zb_), X_AX, 9.01))
-        fit_pilot(f"wing-fcb-{j}", "wing_plate", X_AX, PIL_V, None, FCB_T, "through", 8 - FCB_T)
+        fit_pilot(f"wing-fcb-{j}", "wing_plate", X_AX, PIL_V, None, FCB_T, "through", 6 - FCB_T)
     for (ya, yb_) in CAP_SLOTS:       # zip-tie slots around the ESC input capacitor lying on the right top flange
         cuts.append(L.box((CAP_SLOT_X[0], ya, zt - W["flange_t"] - 1), (CAP_SLOT_X[1], yb_, zt + 1)))
     w = w - L.union(cuts)
@@ -461,7 +461,7 @@ def fc_bracket():
     for j, (y, z) in enumerate(FCB_SCREWS):
         cuts.append(L.cyl(CLR_V / 2, (x0 - 1, y, z), X_AX, FCB_T + 2))
         fit_clear(f"fcb-clear-{j}", "fc_bracket", X_AX, CLR_V)
-        screw(f"fcb-{j}", "M2 x 8", "FC bracket plate to the right arm flange boss", (x0, y, z), (1, 0, 0), FCB_T, "FC bracket on wing (before the stack)")
+        screw(f"fcb-{j}", "M2 x 6", "FC bracket plate to the right arm flange boss", (x0, y, z), (1, 0, 0), FCB_T, "FC bracket on wing (before the stack)")
     for j, (y, z) in enumerate(m3h):
         cuts.append(L.cyl(M3_PIL_V / 2, (x0 - FC_BOSS - 0.5, y, z), X_AX, FC_BOSS + FCB_T + 1))
         FITS.append(dict(id=f"fcb-m3-{j}", type="pilot", part="fc_bracket", screw="M3", kind="any", d=M3_PIL_V, axis=[1, 0, 0],
