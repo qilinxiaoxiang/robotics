@@ -356,7 +356,7 @@ def build(ctx):
     # ------------------------------------------------------------------ 1. Before you begin
     everything = LEGS + TORSO + controller + IMU + box + NECK_LOWER + PITCH_GROUP + ROLL_GROUP + SHELLS + saddle_all + JAW \
         + ['head_bottom'] + speaker + FACE + CAMERA + ['head_cap'] + audio + touch + mics + clips
-    all_cables = ['dxl-r5', 'dxl-l10', 'dxl-n12', 'pw-15v', 'pw-15v-link', 'pw-7v', 'pi-lead', 'imu',
+    all_cables = ['dxl-r5', 'dxl-l10', 'dxl-n12', 'pw-15v', 'pw-15v-link', 'cp-7v', 'cp-5v', 'pw-7v', 'pi-lead', 'imu',
                   'uart', 'dxl-12-11', 'dxl-11-13', 'dxl-13-14', 'dxl-14-15'] + LEG_CABLES + AUDIO_CABLES + SPK_CABLES \
         + TOUCH_PAD_CABLES + TOUCH_PIN_CABLES + MIC_CAP_CABLES + MIC_DOWN_CABLES + MIC_BACK_CABLES + FAN_CABLES + CAM_CABLES
     step('overview', 'start', 'What you are building',
@@ -1106,16 +1106,18 @@ def build(ctx):
                  'The 7 V pair and the head 5 V lead slide a little in the notch and the cavity in front of the boards: nothing is pinched.'],
          warnings=['With OUT on the right, the 15 V wires would go to the OUT block and back-feed the converter. Check the printing before you drive the screws.'])
 
-    step('box-out', 'torso', 'Lead the 7 V pair and the head 5 V lead to their converters\' OUT blocks', cables=['pw-7v', 'pi-lead'], camera=box_cam,
+    step('box-out', 'torso', 'Lead the 7 V pair and the head 5 V lead to their converters\' OUT blocks', cables=['cp-7v', 'cp-5v'], camera=box_cam,
          prepare=[{'item': 'Electrical tape', 'qty': 1, 'kind': 'other'},
                   {'item': '4 mm drill bit or screwdriver shank, to bend the wire loops round', 'qty': 1, 'kind': 'tool'}],
          instructions=[
-             'Done: the 7 V pair runs from the top-wall notch over the box top, down the outside of the left-hand wall and in through the top window to the OUT block of the top converter (#1); the head 5 V lead the same way into the middle window to the OUT block of the middle converter (#2). Their bare ends are taped and lie at the OUT block, not under any screw until chapter 10.',
-             '7 V pair: from the notch at the front edge of the box top lead it back across the top of the box (it lies on the top wall, about 1 mm above it) to the left-hand (+Y) edge, over that edge and straight down the outside of the left-hand wall, red and black side by side, to the top window; in through the window to the OUT block. The pair runs in the rear half of the wall, behind the window\'s front edge.',
-             'Head 5 V lead: from the notch, outboard of the 7 V pair, back across the box top, over the left-hand edge and down the outside of the wall in front of the 7 V pair, past the top window, to the middle window; in through it to the OUT block of the middle converter. Keep the two pairs side by side and not crossing; nothing goes inside the box over the components.',
+             'Done: each converter\'s OUT block has its own short red + black lead that comes out through its +Y window and ends in an XT30 pair hanging on the box\'s left-hand side: the upper pair from the top converter (#1, 7 V, servos), the lower pair from the middle converter (#2, 5 V, A7Z). The robot\'s own swap leads plug into them, the same plugs the battery backpack uses. Nothing crosses the box top. The bare ends at the OUT blocks are taped and go under the screws only in chapter 10.',
+             '7 V lead: in through the top +Y window to the OUT block of the top converter (#1); outside, back along the left-hand wall about 2 mm off it to its XT30, which hangs beside the upper back corner of the box.',
+             '5 V lead: in through the middle +Y window to the OUT block of the middle converter (#2); outside, along the left-hand wall below the 7 V lead to its XT30, which hangs lower on the box side.',
+             'Plug the robot\'s servo swap lead into the upper XT30 and the A7Z swap lead into the lower one. The robot side of each lead comes out of the gap between the box and the body at the box\'s upper left corner.',
              'Leave each bare end pointing at its OUT screw with the red end beside OUT+ and the black beside OUT−, and tape the two ends of each pair apart from each other. They go under the OUT screws only in chapter 10, after each converter\'s voltage is read back.',
          ],
-         checks=['Four wires lie side by side in the notch, none crossing; each pair runs outside the box on its top and left-hand wall and enters only at its OUT window; nothing lies inside the box over the components.',
+         checks=['Each lead enters the box only at its OUT window; nothing lies on the box top or inside the box over the components.',
+                 'The upper XT30 (7 V) goes to the servo swap lead and the lower XT30 (5 V) to the A7Z swap lead: follow each robot lead to its end before you plug in.',
                  'No bare copper touches a screw, a terminal or the other pair.'],
          warnings=['Never put the head 5 V lead on #1: #1 is the 7.4 V servo rail and the A7Z takes 5 V only. #1 is the top converter.'])
 
@@ -1811,7 +1813,7 @@ def build(ctx):
     # factory 53, 52 clears bit 0 Input Voltage Error), Hardware Error Status (70), Present Input Voltage (144), e-Manual
     # https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/ (checked 2026-10-14). Shawn's robot holds 52 on 15/15 since
     # 2026-10-15 (current_build.servo_shutdown_52_20261015).
-    step('first-power', 'power-up', 'First power: converter readback, bus scan, Shutdown 52 and voltage-limit check', show=[k for k in full if k not in BOX_LID], cables=['pw-15v', 'pw-15v-link', 'pw-7v', 'pi-lead'],
+    step('first-power', 'power-up', 'First power: converter readback, bus scan, Shutdown 52 and voltage-limit check', show=[k for k in full if k not in BOX_LID], cables=['pw-15v', 'pw-15v-link', 'cp-7v', 'cp-5v', 'pw-7v', 'pi-lead'],
          camera=ctx.cam(LEGS + ['head_cap'], direction=REAR, margin=1.0),
          prepare=[{'item': 'Multimeter and small flat screwdriver', 'qty': 1, 'kind': 'tool'}],
          instructions=[

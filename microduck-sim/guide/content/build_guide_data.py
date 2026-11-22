@@ -130,7 +130,8 @@ SD_PARTS = {
     'sd_thermal_pad_6530b': ('16 x 16 x 1.5 mm thermal pad from the 6530B kit between the A733 and the heatsink', '#9e9e9e'),
     'sd_dupont_housings': ('Straight Dupont housings on the A7Z header (one envelope for every plugged wire), standing in the open header strip', '#1b1b1b'),
     'sd_antenna': ('AC019 Wi-Fi antenna strip on the saddle front wall (inner face), feed end at the left (+Y), IPEX plug on the board', '#c9a227'),
-    'sd_usb_c_plug': ('Right-angle USB-C plug of the camera pigtail, in USB-C ② from behind the robot through the rear window, body lying along the rear wall towards +Y', '#4a4a4a'),
+    'sd_usb_adapter': ('rgzhihuifz side-bend USB-A female to USB-C male adapter (B097FY9CB9), USB-C tongue in A7Z USB-C ② through the rear window, USB-A opening towards +Y, on foam tape on the saddle rear shelf', '#4a4a4a'),
+    'sd_usb_a_plug': ('The U20CAM camera cable\'s own USB-A plug in the adapter, on foam tape on the saddle rear shelf, tied to the shelf end', '#2b2b2b'),
 }
 # Every XL330 is simplified straight to 36,000 triangles (0.02 mm from its source). A 9,000 start let ID12 and ID14
 # pass the surface test at about 23,000 triangles while moving the surface 2.6 mm into their neighbours.
@@ -637,11 +638,16 @@ def build_cables(routes: dict) -> tuple[list, dict]:
     add('pw-15v-link', '15 V link (22 AWG solid, red + black, XL4015 #2 IN → #1 IN)', 'power-15v', '#ef6c00', R['pw-15v-link'],
         'XL4015 #2 IN (+ / −), under the same screws as the feed', 'XL4015 #1 IN (+ / −), top board', radius=1.0,
         note='Out through the middle −Y window, up the outside of the right (−Y) wall, window to window, in through the top −Y window and into #1 IN.')['lengthMM'] = pw['pw-15v-link']
-    add('pw-7v', '7 V servo pair (22 AWG solid, red + black, XL4015 #1 OUT → OpenRB J4)', 'power-7v', '#d32f2f', R['pw-7v'],
-        'XL4015 #1 OUT (+ / −), +Y end of the top board in the rear box', 'OpenRB terminal block J4 (+ / −)', radius=1.0,
-        note='Out through the top +Y window, up the outside of the left (+Y) wall, across the box top, down through the notch at the '
-             'front edge of the box top and under the shell lip through the notch in the cover-plate top edge into the pack, then along '
-             'the cover lip and up to J4. One wire per J4 screw.')['lengthMM'] = pw['pw-7v']
+    # 2026-11-21 (photo IMG_7407, CURRENT-STATE power): the box's OUT leads end in two XT30 pairs on the box's left (+y) side, the
+    # same swap plugs the battery backpack uses; nothing crosses the box top. cp-7v / cp-5v are the box side; pw-7v / pi-lead the
+    # robot side, drawn from the pack's cover lip inward (the stretch from the XT30 up the box's left side into the body is not drawn).
+    add('cp-7v', '7 V lead of the rear box (XL4015 #1 OUT → XT30 swap plug)', 'power-7v', '#d32f2f', R['cp-7v'],
+        'XL4015 #1 OUT (+ / −), +Y end of the top board in the rear box', 'XT30 pair on the box\'s left side (servo swap plug)', radius=1.0,
+        note='Out through the top +Y window and back along the outside of the left (+Y) wall to the XT30 pair that hangs on the box\'s left side.')
+    add('pw-7v', 'Servo swap lead (robot side: XT30 → OpenRB J4)', 'power-7v', '#d32f2f', R['pw-7v'],
+        'XT30 swap plug on the box\'s left side (lead up the box side into the body, not drawn)', 'OpenRB terminal block J4 (+ / −)', radius=1.0,
+        note='From the XT30 pair on the box\'s left side the lead goes up the side of the box into the body (not drawn); inside the pack '
+             'it runs along the cover lip and up to J4. One wire per J4 screw.')['lengthMM'] = pw['pw-7v']
 
     # Bundle: up the pack, over the plate through its top notch, up behind the neck, through the cap notch to the GPIO
     # header. Slack 60 = 39 for the worst neck and head pose (print/ext-v19/checks/route-v19-motion.json: 38.8 mm over the full
@@ -664,8 +670,11 @@ def build_cables(routes: dict) -> tuple[list, dict]:
     # pins 2 and 6 in the saddle. Route pi-lead: out through the middle +Y window, up the outside of the +y wall in front of the
     # 7 V pair, across the box top and down the same notch (lanes y 8.6 and 10.7), under the shell lip onto the cover lip, then
     # up through the saddle floor passage to the header.
-    add('pi-lead', 'A7Z 5 V lead (two jumper chains, red + black)', 'power-5v', '#ad1457', R['pi-lead'],
-        'XL4015 #2 OUT (+ / −), +Y end of the middle board in the rear box', 'A7Z header pins 2 (5 V) and 6 (GND) in the roof saddle')['lengthMM'] = pw['pi-lead']
+    add('cp-5v', '5 V lead of the rear box (XL4015 #2 OUT → A7Z swap plug)', 'power-5v', '#ad1457', R['cp-5v'],
+        'XL4015 #2 OUT (+ / −), +Y end of the middle board in the rear box', 'XT30 pair on the box\'s left side (A7Z swap plug)', radius=0.9,
+        note='Out through the middle +Y window and along the outside of the left (+Y) wall to the lower XT30 pair on the box\'s left side.')
+    add('pi-lead', 'A7Z 5 V lead (robot side: swap plug → A7Z pins 2 and 6)', 'power-5v', '#ad1457', R['pi-lead'],
+        'A7Z swap plug on the box\'s left side (lead up the box side into the body, not drawn)', 'A7Z header pins 2 (5 V) and 6 (GND) in the roof saddle')['lengthMM'] = pw['pi-lead']
     add('imu', 'IMU lead (4397 cable, extended)', 'i2c', '#1e88e5', R['imu'], 'BNO085 STEMMA QT socket (plug from above)',
         'A7Z header pins 1, 3, 5, 9 in the roof saddle', slack=60, radius=0.8)
     add('uart', 'UART link (two jumper wires)', 'uart', '#00897b', R['uart'], 'OpenRB J12 pad 3 (RX) and pad 4 (TX)',
@@ -737,15 +746,15 @@ def build_cables(routes: dict) -> tuple[list, dict]:
     # Saddle leads (routes.json, other owner). D-028 (saddle V2): the fan lead is the 6530B blower's own 3-pin lead to the A7Z
     # fan socket J6 at the pin-1 (+y) end. D-023 (revised 2026-10-23) and D-028: the camera's own dia 4 cable from the end of
     # camera_cable_stub over the jaw motor, through the left-rear exit and down the neck with the head wires, then down the
-    # robot's left (+y) side outside the saddle to the rear, to the splice with the right-angle USB-C pigtail whose plug goes
-    # into USB-C ② from behind through the rear window (r 2.0). Its free span from the head floor to the splice is sized by
+    # robot's left (+y) side outside the saddle to the rear shelf (saddle V5), into its own USB-A plug in the side-bend adapter whose
+    # USB-C tongue is in USB-C ② through the rear window (r 2.0); uncut (CURRENT-STATE parts_a7z_extensions usb_a_to_c_adapter). Its free span from the head floor to the splice is sized by
     # print/neck-exit-20261023/cable_sweep.py (sized for the V1.29 splice point at the saddle front; see steps.py).
     if 'fan_lead' in R:
         add('fan-lead', 'Fan lead (3-pin, from the 6530B blower)', 'fan', '#455a64', R['fan_lead'], 'Blower fan on the 6530B heatsink (pin-1, +Y end)',
             'A7Z fan socket J6 (pin-1 (+Y) end, towards the rear corner)', radius=0.7)
     if 'cam_usb' in R:
-        add('cam-usb', "Camera cable (the camera's own, whole from the board, cut to length and soldered behind the saddle)", 'usb', '#00838f', R['cam_usb'],
-            'Over the jaw motor (the camera cable inside the head)', 'Splice to the right-angle USB-C pigtail behind the saddle rear wall; the plug is in A7Z USB-C ② through the rear window, plugged from behind the robot',
+        add('cam-usb', "Camera cable (the camera's own 1 m cable, whole and uncut)", 'usb', '#00838f', R['cam_usb'],
+            'Over the jaw motor (the camera cable inside the head)', 'Its own USB-A plug in the side-bend adapter on the saddle rear shelf; the adapter is in A7Z USB-C ② through the rear window',
             slack=75, radius=2.0)
     if 'antenna_coax' in R:
         add('antenna-coax', 'Antenna pigtail (AC019 strip to the A7Z IPEX socket, 40-50 mm)', 'antenna', '#7e57c2', R['antenna_coax'],
@@ -756,7 +765,7 @@ def build_cables(routes: dict) -> tuple[list, dict]:
 ALTERNATES = [
     {'id': 'bench-box', 'label': 'Rear converter box (USB-C bench supply, D-007)',
      'parts': ['rear_frame', 'rear_lid', 'xl4015_top', 'xl4015_mid', 'pd5991'],
-     'cables': ['pw-15v', 'pw-15v-link', 'pw-7v', 'pi-lead']},
+     'cables': ['pw-15v', 'pw-15v-link', 'cp-7v', 'cp-5v']},
     {'id': 'battery-backpack', 'label': 'Battery backpack V2 rev M (2S 3000 mAh, the old rocker switch in the cap, balance plug out for B3 charging)',
      'parts': ['bv2_frame', 'bv2_cap', 'bv2_battery', 'bv2_foam', 'bv2_dfr1202', 'bv2_dfr_tape', 'bv2_dfr_leads', 'bv2_switch', 'bv2_plug1', 'bv2_plug2', 'bv2_balance', 'bv2_dc5'],
      'cables': []},
@@ -803,7 +812,7 @@ def main() -> None:
         'schemaVersion': 1,
         'title': 'MicroDuck build guide: torso, neck, head and wiring',
         'subtitle': 'USB-C powered build: 15 V from an Adafruit 5991, 7.4 V (the 7 V rail) for the servos and 5.0 V for the A7Z from two XL4015 converters stacked in a rear converter box, the OpenRB-150 in a printed rear pack behind the hip motors, BNO085 on its front rib, the Radxa Cubie A7Z with the Radxa Heatsink 6530B on the floor bosses of a printed roof saddle taped to the torso roof, its sockets through the rear wall and its header at the front (D-028), speaker, amplifier, microphones and touch pads in the head, the U20CAM USB camera on the face (D-023), head wires free down the left side of the neck; chapter 12 swaps in the battery backpack V2 rev M (2S 3000 mAh, the old rocker switch, charging through the battery balance plug on the HTRC B3)',
-        'revision': 'guide-20261121-battery-m3-v144',
+        'revision': 'guide-20261121-battery-m5-saddle-v5-v145',
         'units': 'mm',
         'frame': 'x forward, y left, z up',
         'parts': out_parts,
