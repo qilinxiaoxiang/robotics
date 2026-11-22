@@ -596,44 +596,45 @@
     {
      "id": "Y4",
      "kind": "yardstick",
-     "status": "approved",
-     "question": "With one forward centre-of-mass offset fitted on the pitch the policy sees in the robot's turns of 2026-11-21, does the evaluation sim reproduce the robot readings the offset was not fitted on: the forward walk in both turn directions, the still zero command, the step rate, and the right turn held by the lead while the robot walks forward?",
+     "status": "running",
+     "question": "With one forward centre-of-mass offset fitted on the pitch the policy sees in the robot's hard-floor turns of 2026-11-21 evening, does the evaluation sim show the right turn held by the lead while the robot walks forward in it, as the robot did at 20:12? The forward walk without lead, the still zero command and the step rate at such an offset are already known from Y3's cells and are confirmed here, not decided.",
      "changes_vs_previous": [
       "Against Y3: one thing, the rule for the centre of mass. Y3 demanded a sourced cause and counted --com-x cells as diagnostic only. Y4 fits --com-x on one robot reading and judges on other readings and on eval seeds the fit never saw (route review of 2026-11-21 23:51, approved by Shawn 2026-11-22). Everything else as Y3's cells batch: walk61, charger-20261121.json, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, 7.15 V, 3.6 % read drops, --stand-s 0.2 (the open-loop fixed stand falls with the centre of mass forward; the robot stands in walk mode before its turns).",
       "Unit: --com-x X sizes its 50 g pair for a 0.76 kg robot; on the 926 g charger model the whole-robot shift is 0.82 X mm. Values below are --com-x arguments, with the real shift in brackets.",
-      "Y3 is killed and is not a dependency; its two attempts are the evidence this stage starts from (yardstick/y3-run1, yardstick/y3-run2)."
+      "Y3 is killed and is not a dependency; its two attempts are the evidence this stage starts from (yardstick/y3-run1, yardstick/y3-run2).",
+      "2026-11-22 00:41, after the fresh-context review (BLOCK). (1) The 27 turns mixed two set-ups: 8 afternoon turns on carpet with the bank behind the robot (pitch seen +2.12 right / +1.55 left) and 19 evening turns on a hard floor on the 1 m USB-C lead (+0.17 / +0.17); the zero-command pitch is the same on both (3.82 and 3.53), so the pitch in turns follows the floor. The reference is now the 19 evening turns only, the set-up the sim's floor, the lead and the 20:12 stuck turns belong to; fit target +0.17 deg, weights 12 right to 7 left, grid --com-x 5.5, 6, 6.5, 7 (4.5, 4.9, 5.3, 5.7 mm real). (2) Lines (a) to (c) were already met in Y3's cells at --com-x 6, 8 and 10 on eval seeds 0 to 4, so they cannot fail here; line (d) decides and the kill line is rewritten around it. (3) Eval seeds change only the pattern of the 3.6 % read drops (forward speed spreads about 0.07 cm/s across seeds); a second seed set repeats the read and holds nothing out. Independence comes only from judging on readings other than the fitted one. (4) Zero-command step line: the robot's 60 stretches read 0.05 steps/s at the median (upper quartile 0.59), not zero. (5) y4_read.py judges the fitted cell and its lead cells by name. Lead cells: bearing 135, 150 and 160 at each grid value, listed before the run; (d) holds if at least one of the three at the fitted value meets it."
      ],
      "depends_on": [
       "Y2"
      ],
      "reproduces": {
-      "what": "walk61 on the robot on 2026-11-21: charger pack, hip-roll zero shifts +5.5 / -3.5, trim 4.0, plain turn gains (27 turns; 60 zero-command stretches)",
-      "reference_number": "Fitted on: pitch seen in turns +0.63 deg (27 turns, 17 right and 10 left; quartiles -0.40 and +1.38). Checked on: forward travel 3.33 cm/s in right turns (17) and 2.79 in left turns (10), all 27: quartiles 1.61 and 3.59, left lower quartile 1.54; zero command 0.04 cm/s with nine in ten stretches under 0.65 in size; 3.34 steps/s; two stuck right turns at 20:12 with heading -9 and +1 deg in about 6 s at 3.5 and 3.3 cm/s forward, left turns of 97 to 167 deg the same evening.",
-      "evidence": "yardstick/robot-turn-forward-1104-1121.md"
+      "what": "walk61 on the robot on 2026-11-21 from 19:07: charger pack fed through the 1 m USB-C lead from the power bank on the floor, hard floor, hip-roll zero shifts +5.5 / -3.5, trim 4.0, plain turn gains: 19 turns in place (12 right, 7 left) and 32 zero-command stretches",
+      "reference_number": "Fitted on: pitch seen in turns +0.17 deg right and +0.17 left. Line (d): the two held right turns of 20:12, heading -9 and +1 deg in 7.1 and 7.7 s at 3.5 and 3.3 cm/s forward; the 11 right turns of the day under 80 deg per 6 s walked 3.33 cm/s; evening left turns 97 deg per 6 s (7 turns). Confirmed lines: forward 2.91 cm/s in right turns (12) and 1.73 in left turns (7); 3.36 and 3.34 steps/s; zero command 0.01 cm/s at 0.03 steps/s (32 stretches). Known not reproduced, reported: the robot walks faster forward in right turns than in left turns (2.91 against 1.73) and the sim the other way round (Y3: 1.73 against 2.40 at --com-x 6); free robot turns reach about 112 deg per 6 s on this day (161 and 153 on the battery days) where the sim without lead reaches 165 to 200 in 6 to 7 s; rest pitch +3.53 against the sim's about -0.7.",
+      "evidence": "yardstick/robot-turn-forward-1104-1121.md; per-turn rows yardstick/fwd-robot/segmetrics.jsonl split at 15:00 and 18:00 (review script scratchpad y4review/split.py)"
      },
      "pass": {
-      "metric": "walk61 (md5 2b68446b8d9a2d70a709cbd06d8b3a09) in brain_sim_check.py by yardstick/fwd_repro.py, conditions as above; right turn vtheta -0.5 for 7 s, left +0.5 for 6 s, zero command 6 s, after 4 s of standing; forward speed and steps by odo2.py over the commanded window, pitch seen = atan2(gb_x, -gb_z). FIT (batch cells, eval seeds 0 to 4): --com-x 7, 7.5, 8, 8.5 (5.7, 6.2, 6.6, 7.0 mm real), each without lead and with Y2's lead (EI 4e-3, 1 m, bank 0.45 m) at bearing 135 and 150. Fitted value = the grid value whose pitch seen in turns without lead, weighted 17 right to 10 left as the robot's turns, is closest to +0.63 deg. Lead cell = of bearing 135 and 150 at the fitted value, the one with the smaller heading in the right turn among those whose left turn reaches 90 deg. Nothing else is chosen. VERDICT (batch held, eval seeds 5 to 9, read once): the fitted cell without lead and the chosen lead cell.",
-      "threshold": "All of (a) to (d) on eval seeds 5 to 9, medians, no fall in any run. (a) Without lead: forward 1.7 to 4.5 cm/s in BOTH turn directions. (b) Without lead at zero command: forward under 0.65 cm/s in size and under 0.2 steps/s. (c) Without lead: 2.84 to 3.84 steps/s in both turn directions (robot 3.34). (d) With the chosen lead: right turn within 20 deg in 7 s, left turn at least 90 deg in 6 s, and at least 1.7 cm/s forward in the held right turn. Reported with it, not deciding: the fitted pitch against +0.63 on both seed sets; the right-turn speed against the robot's 3.33 (Y3's cells gave 1.7 to 1.9, known low); the pitch at zero command against the robot's +3.56 (Y3: about -0.3 to -0.7, known not reproduced); the battery list without offset (robot 0.40 cm/s; Y3: left turn 1.6 to 2.6 backward, known not reproduced).",
+      "metric": "walk61 (md5 2b68446b8d9a2d70a709cbd06d8b3a09) in brain_sim_check.py by yardstick/fwd_repro.py: charger-20261121.json, hip-roll zero shifts +5.5 / -3.5, --imu-pitch 2, 7.15 V, 3.6 % read drops, floor friction 1.0, --stand-s 0.2; right turn vtheta -0.5 for 7 s, left +0.5 for 6 s, zero command 6 s, after 4 s of standing; forward speed and steps by odo2.py over the commanded window, pitch seen = atan2(gb_x, -gb_z); medians over eval seeds 0 to 4. FIT: --com-x 5.5, 6, 6.5, 7; fitted value = the grid value whose pitch seen in turns without lead, weighted 12 right to 7 left, is closest to +0.17 deg. Lead cells at each grid value: Y2's lead (rubber, EI 4e-3, 1 m, bank 0.45 m, memory 0.5) at bearing 135, 150 and 160. Read by yardstick/y4_read.py. A repeat of the fitted cell and its lead cells on eval seeds 5 to 9 is reported.",
+      "threshold": "(d) decides: at the fitted value at least one of the three lead cells shows, with no fall, the right turn within 20 deg in 7 s, the left turn at least 90 deg in 6 s, and at least 1.7 cm/s forward in the held right turn (robot 3.5 and 3.3). Confirmed with it on the fitted cell without lead, known from Y3 and required to hold again: (a) forward 1.7 to 4.5 cm/s in both turn directions, (b) zero command under 0.65 cm/s in size and under 0.2 steps/s, (c) 2.84 to 3.84 steps/s in both directions. Reported, not deciding, each beside the robot's number: the forward speed in right against left turns (robot 2.91 / 1.73), the heading of the turns without lead (robot's free turns about 112 deg per 6 s), the rest pitch (robot +3.53), every cell of the grid.",
       "measured_by": "yardstick/fwd_repro.py (with yardstick/odo2.py) on the Mac mini; batch cells for the fit, batch held for the verdict",
       "anchors": [],
       "not_anchored": [
        {
         "number": "1.7 to 4.5 cm/s, 0.65 cm/s, 20 deg, 90 deg",
-        "reason": "Y3's and Y2's lines, unchanged (set by the agent around the robot's quartiles of 2026-11-21)."
+        "reason": "Y3's and Y2's lines, unchanged (set by the agent around the robot's turns of 2026-11-21; the robot's evening left turns read 1.73 cm/s at the median, at the band's lower edge)."
        },
        {
         "number": "0.2 steps/s",
-        "reason": "Set by the agent: the robot's zero-command stretches show no stepping; one step in 6 s is 0.17."
+        "reason": "Set by the agent: the robot's 60 zero-command stretches read 0.05 steps/s at the median (32 evening stretches 0.03); 21 of 60 are above 0.2, so the line holds for the median stretch only."
        },
        {
         "number": "2.84 to 3.84 steps/s",
-        "reason": "Set by the agent: the robot's 3.34 steps/s plus or minus 0.5; the sim's cells so far spread 2.8 to 3.7."
+        "reason": "Set by the agent: the robot's 3.34 steps/s plus or minus 0.5."
        }
       ]
      },
      "kill": {
-      "condition": "On eval seeds 5 to 9 the fitted cell without lead fails (a), (b) or (c).",
-      "then": "A fitted centre of mass is rejected as the exam condition; stage closed as killed and the choice goes back to Shawn (a robot balance measurement, or an exam without the forward walk). If (a) to (c) hold and only (d) fails, the stage is recorded failed with that finding: the forward walk is reproduced but not together with the held right turn, and a second attempt may widen the lead cell choice inside Y2's exam family (EI 2e-3 to 4e-3, bearing 120 to 160, bank 0.35 to 0.6 m) on eval seeds 0 to 4 before one more held-out read on seeds 10 to 14. C2 stays unapproved meanwhile."
+      "condition": "At the fitted value none of the three lead cells meets (d), or the fitted cell without lead fails (a), (b) or (c).",
+      "then": "Recorded failed with the finding named: which part of (d) is missing (the hold, the left turn, or the forward speed while held) and by how much. One second attempt may search Y2's exam family for the lead (EI 2e-3 to 4e-3, bearing 120 to 160, bank 0.35 to 0.6 m) at the same fitted value, cells listed before the run. If that fails too, the fitted route does not give an exam with both effects in one cell and the choice goes back to Shawn (exam the two effects in separate cells, or a robot balance measurement). C2 stays unapproved meanwhile."
      },
      "budget": {
       "usd": 0,
@@ -647,8 +648,20 @@
       "words": "可以，按拟合定",
       "source": "session 7ea5e2b6-f9b2-4e35-b546-8a43d2af0726, 2026-11-22 about 00:30"
      },
-     "approval_note": "His words approve the route (fit the centre of mass on the pitch seen in turns and build the exam on it). The fit rule, the check lines and their numbers are the agent's and are reported with the result. What this stage does not do: it does not explain why the real robot's centre of mass sits forward or why it leans 4.6 deg at rest, it does not reproduce the battery-backpack days, and it trains nothing. CPU sim on the Mac mini only.",
-     "attempts": [],
+     "approval_note": "His words approve the route (fit the centre of mass on the pitch seen in turns and build the exam on it). The fit rule, the check lines and their numbers are the agent's and are reported with the result. What this stage does not do: it does not explain why the real robot's centre of mass sits forward or why it leans 4.6 deg at rest, it does not reproduce the battery-backpack days, and it trains nothing. CPU sim on the Mac mini only. 2026-11-22 00:41: sheet corrected after the fresh-context review. Not part of what Shawn approved and to be told to him with the result: the fit target moved from +0.63 to +0.17 deg (evening hard-floor turns only), which lowers the fitted offset and the sim's forward speed; the sim walks faster in left than in right turns where the robot does the opposite; the sim's free turns go about 1.5 times as far as the robot's on the charger day.",
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-22 00:41",
+       "hypothesis": "A centre of mass 4.5 to 5.7 mm (real) forward of the charger mass list, fitted on the pitch seen in the evening turns, gives a sim in which Y2's lead holds the right turn while walk61 walks forward in it.",
+       "prediction": "Written before the run, from Y3's cells (--com-x 6: pitch +0.23 / -0.06, forward 1.73 / 2.40; with the lead at 135: right heading +11.8 deg, forward 1.35 in it, left 120 deg; --com-x 8: pitch +0.92 / +0.40; --com-x 10 with lead: +22.9 deg, 2.43). Fitted value 6 or 6.5. Lines (a) to (c) hold (right forward about 1.75, close to the 1.7 floor). Line (d) at bearing 135: right turn held within 15 deg, left about 120 deg, forward in the held turn 1.35 to 1.6, so I expect it to MISS the 1.7 floor by 0.1 to 0.35. Bearing 150 and 160: the lead pushes more from behind, so more forward (Y3 without offset: 1.13 at 160) but the right turn is freer (Y3: -42 deg at 160); I expect 160 to exceed 20 deg and do not know which side 150 falls on. Overall I expect (d) to fail narrowly unless bearing 150 holds the turn.",
+       "command": "On the Mac mini, detached, from guide/firmware/mac: python /tmp/turnfit1121/fwd_repro.py /tmp/turnfit1121/y4fit /tmp/turnfit1121/y3/charger-20261121.json /tmp/turnfit1121/y3/battery-20261104.json cells, with yardstick/y4-run1/cells_fit.json as /tmp/turnfit1121/y4fit/cells.json (16 cells x 3 commands x eval seeds 0 to 4 = 240 runs); then, for the fitted cell and its lead cells, the same with batch held in /tmp/turnfit1121/y4held (eval seeds 5 to 9).",
+       "launch_match": [
+        "fwd_repro\\.py\\b"
+       ],
+       "verdict": "running"
+      }
+     ],
      "route_reviews": [],
      "result": {
       "number": "",
