@@ -5,22 +5,21 @@ brain app1121-1938, no backward speed (`spin_vx` 0, `spin_max` 1.25). His words:
 Where the power bank and the lead lay is not recorded (the camera looks forward; no frame was saved while he drove).
 
 Source: tail of `duck_wired_log_app1121-1938.jsonl` (19:59:35 to 20:14:46), copied off the A7Z; leg odometry with the unchanged `odo2.py`
-on the Mac mini (`/tmp/oldturns1121/o2/now2012.json`, per-second table from `fwd.py`).
+on the Mac mini (`/tmp/oldturns1121/o2/now2012.json`, per-second values from `fwd.py`).
 
-| | turn 1 | turn 2 |
-|---|---|---|
-| start, length | 20:12:21, 7.1 s | 20:12:32, 7.7 s |
-| command | vtheta -0.5, vx 0 | vtheta -0.5, vx 0 |
-| heading change (gyro) | -9 deg | +1 deg |
-| heading in 2 s steps | -15, +7, -3, +13 | -8, +10, -9, +9 |
-| heading 2.5 s after the command ended | +21 deg (to the left) | +13 deg (to the left) |
-| policy turn input (mean) | -1.13 | -1.13 (bins -1.17 to -1.20) |
-| hip-yaw action swing, left / right | 34 / 35 deg | 37 / 35 deg |
-| summed servo current (mean) | 561 mA | 581 mA |
-| trunk pitch (mean) | -1.0 deg | -0.8 deg |
-| leg odometry, forward | 0.31 m (3 to 5.6 cm every second) | 0.27 m |
-| leg odometry, to the left | about 0.09 m | about 0.10 m |
-| steps | 3 to 4 per second | 3 to 4 per second |
+Turn 1 (20:12:21, 7.1 s, vtheta -0.5, vx 0):
+
+- heading change by the gyro: -9 deg; in 2 s steps -15, +7, -3, +13
+- 2.5 s after the command ended: +21 deg, to the left
+- policy turn input (mean) -1.13; hip-yaw action swing left 34, right 35 deg; summed servo current 561 mA; trunk pitch -1.0 deg
+- leg odometry: 0.31 m forward (3 to 5.6 cm every second), about 0.09 m to the left; 3 to 4 steps per second
+
+Turn 2 (20:12:32, 7.7 s, vtheta -0.5, vx 0):
+
+- heading change by the gyro: +1 deg; in 2 s steps -8, +10, -9, +9
+- 2.5 s after the command ended: +13 deg, to the left
+- policy turn input -1.13 (bins -1.17 to -1.20); hip-yaw action swing left 37, right 35 deg; summed servo current 581 mA; trunk pitch -0.8 deg
+- leg odometry: 0.27 m forward, about 0.10 m to the left; 3 to 4 steps per second
 
 What the numbers say:
 
