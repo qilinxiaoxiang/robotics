@@ -752,7 +752,7 @@
           "claim": "On the charger pack fed through a USB-A-to-C cable and an adapter, the source (power bank port, adapter or cable) shuts its output when the robot's draw peaks. A USB-A plug has no CC wire, so the 5991 (HUSB238, D-007: 15 V 3 A over USB-C PD) cannot negotiate with the bank through this cable; what the bank then delivers is not recorded (the servo rail still reads 7.1 to 7.2 V, so more than 5 V arrives).",
           "for": "both 11-21 evening cuts came 130 to 250 ms after a summed servo current peak of about 1.4 A, with no slow sag; the whole robot went down and the A7Z rebooted by itself about 80 s later; Shawn: '动作一大就掉电'",
           "against": "peaks of the same size passed twice in the same log; the input voltage and current are not logged anywhere, so a loose plug in the adapter fits the same rows",
-          "status": "open"
+          "status": "supported by T5 (2026-11-21): with the C-to-C cable the robot ran 132 rows above the 1.4 A level that cut it twice on the USB-A path, peak 3.6 A, no cut. Not separated: the adapter, the A cable or the bank's limit on that path."
         }
       ],
       "tests": [
@@ -780,8 +780,9 @@
         {
           "id": "T5-c-to-c-cable",
           "what": "Same robot, same table, the bank's USB-C port straight into the pack with a USB-C-to-C cable (the designed supply, no adapter): ten seqtest trials (left 2.5 s, right 6 s) and three 3 s walks. No cut in all of them supports H4 for the charger pack; a cut with the C-to-C cable rejects the cable and adapter as the cause.",
-          "status": "queued",
-          "blocker": "Shawn swaps the cable (asked 2026-11-21 19:02); runs the moment he says it is swapped"
+          "status": "run",
+          "blocker": "-",
+          "result": "2026-11-21 19:08 to 19:10, USB-C-to-C cable of about 1 m straight into the bank's USB-C port (Shawn: '换好了 找到一根，就是不太长，只有个1米左右吧'), hard floor, brain app1121-190700: five trials of a 6 s left and a 6 s right turn (60 s of turning; trials 3 to 5 pressed against a bean bag). Standing rail 7.1 to 7.3 V at 168 mA. Over the 98 s: rail minimum 6.4 V, mean 7.15 V; summed servo current mean 569 mA, peak 3629 mA, 132 rows above 1400 mA. No cut; the A7Z stayed up. On the USB-A path both cuts came at about 1.4 A. Partial against the plan: 5 of 10 trials, no walks."
         }
       ],
       "mitigations": [

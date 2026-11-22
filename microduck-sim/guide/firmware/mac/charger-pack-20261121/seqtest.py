@@ -17,6 +17,22 @@ args = sys.argv[1:]; LEFT_S, RIGHT_S = 2.5, 8.0
 if "--left" in args: i = args.index("--left"); LEFT_S = float(args[i + 1]); del args[i:i + 2]
 if "--right" in args: i = args.index("--right"); RIGHT_S = float(args[i + 1]); del args[i:i + 2]
 zero = {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}
+# One trial per call, with the robot's own view saved before and after: the caller looks at both frames before the next
+# trial. 2026-11-21: five trials in one call pushed the robot into a bean bag after trial 2 and nobody looked (the same
+# day it had walked into a corner the same way); trials 3 to 5 measured the bean bag.
+if len(args) != 1:
+    sys.exit("seqtest: one trial per call. Look at the frame it saves (where is the robot, what is in front of it) before the next one.")
+def frame(tag):
+    import struct
+    d = os.environ.get("DUCK_FRAMES", "/tmp/duck-frames"); os.makedirs(d, exist_ok=True)
+    raw = subprocess.run(["ssh", "-o", "ConnectTimeout=8", "a7z", "cat /dev/shm/a7z_cam.bgr"], capture_output=True, timeout=30).stdout
+    if len(raw) != 16 + 640 * 360 * 3: print(f"frame {tag}: NO FRAME ({len(raw)} bytes): do not drive blind"); return None
+    pix = raw[16:]; rgb = bytearray(len(pix)); rgb[0::3], rgb[1::3], rgb[2::3] = pix[2::3], pix[1::3], pix[0::3]
+    base = os.path.join(d, time.strftime("%H%M%S") + "_" + tag)
+    open(base + ".ppm", "wb").write(b"P6\n640 360\n255\n" + bytes(rgb))
+    subprocess.run(["sips", "-s", "format", "png", base + ".ppm", "--out", base + ".png"], capture_output=True)
+    print(f"LOOK AT frame {tag}: {base}.png", flush=True); return base + ".png"
+if frame("before") is None: sys.exit(1)
 send(zero); time.sleep(1.5); t_run = time.time()
 for spec in args:
     smax, gain, svx = (list(float(x) for x in spec.split(":")) + [0.0])[:3]
@@ -26,6 +42,7 @@ for spec in args:
     m, f = mode_now(); print(f"trial {spec}: mode {m}", flush=True)
     if m != "walk": print("left walk mode: stopping"); break
 send(zero)
+frame("after")
 m, f = mode_now()
 n = int((time.time() - t_run + 5) * 52)
 rows = [json.loads(l) for l in sh(f"ssh a7z 'tail -n {n} {f}'").splitlines() if l.startswith("{") and l.rstrip().endswith("}")]
