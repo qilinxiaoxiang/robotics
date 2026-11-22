@@ -32,3 +32,43 @@ and mean roll (free at least +0.7 deg, blocked at most 0.0). All 23 afternoon ri
 turns 18.7 deg/s. In the afternoon the right turn gained 12 to 22 deg in the first second and faded to zero by seconds 3 to 4; a blocked
 turn gains almost nothing from the first second. So the afternoon right-turn stall was not the robot pressed against something.
 What differs between the afternoon and tonight's free turns: carpet against hard floor or table, and where the power bank and its lead were.
+
+## 19:12 to 19:36, same floor, C-to-C cable: brain stop, right-first trials, hold-back speed, one fall
+
+**19:12:50 the brain stopped by itself.** The A7Z card was full (0 MB free of 14 GB; `~/duck-logs` 7.0 GB), the tick log could not be
+written and `walk_wired.py` (app1121-190700) exited; the servos kept their last goals. The hourly offload
+(`guide/firmware/mac/a7z_offload.py`, launchd `com.xiangzheng.a7z-offload`) had crashed on every run since 2026-11-05 (347 runs):
+its destination `~/Backups/a7z-duck-logs` had become a link to an unplugged external drive and `os.makedirs` raised before anything
+was recorded or announced. Fixed the same evening: destination is `~/Backups/a7z-duck-logs-local`, a crash outside the recorded part
+raises a notification. A partial run moved the life recordings off and freed 1.5 GB; the rest moves on the next hourly run.
+A right-turn command sent at 19:14:50 was therefore never executed (frames before and after identical).
+
+**Trials, one command each, frames looked at in between.** Heading from the gyro about gravity; "back to" is the heading 2.3 s after
+the command ended. Policy input for a 0.5 rad/s command is about 1.0 to 1.15.
+- A 19:22, walk61, right 6 s, plain: each second +4 +2 -20 -34 -55 -54, end -32, back to -7. The robot ended 5 to 10 cm from a chair leg
+  that had been 30 to 40 cm ahead.
+- 19:24, step back `vx -0.4` for 1.2 s (`drive_once.py`): about 10 cm back by the frame, heading +4.
+- B 19:24, walk61, left 6 s, plain: +0 -2 +39 +64 +79 +80, end +99, back to +85. The frame before this turn was taken while the
+  name-call program had the head scanning 80 deg aside (journal 19:24:46: call MOCHI, quack, scan); the body had not moved
+  (tilt 5.1 deg and gyro 0.00 for the 30 s before). I told Shawn the robot looked as if it was being carried; that was wrong.
+- C 19:29, candidate t3bt_a (brain restarted through `t1_robot_test.py restart t3bt`, which now passes `--supply` like duck-run.sh),
+  right 6 s, plain: 0 -25 -40 -43 -44 -48, end -28, back to -10. Written prediction 70 to 100 deg: wrong. No better than walk61.
+- D 19:32, walk61 again, right 6 s with `spin_vx -0.1` (a backward speed given to the policy during the turn):
+  0 -23 -33 -39 -52 -53, end -52, back to -44.
+- E 19:33, left 6 s, plain (seqtest did not yet pass spin_vx to the left turn): +0 +2 +47 +70 +85 +95, end +97, back to +102.
+- F 19:33, right 6 s, `spin_vx -0.2`: +0 -18 -44 -62 -85 -98, end -102, back to -71.
+- G 19:34, right 6 s, `spin_vx -0.2`: +0 -14 -38 -51 -77 -90, end -115, back to -121.
+- H 19:35, left 6 s, `spin_vx -0.2`: +2 +32 +59 +85 +111 +134, end +158, back to +179; mean policy input +0.64.
+- I 19:35:51, `~/duck-spin-boost.json` = spin_vx -0.2 on both sides installed, brain restarted (app1121-1937), plain right 6 s through
+  `drive_once.py`: 90 deg, tilt 9 to 11 deg during the turn. The command ended at about 19:35:57; at 19:35:59 summed current reached
+  2410 mA, from 19:35:59.2 the policy's largest action grew 1.24 to 2.91 rad and the side tilt 5 to 26 deg, and at 19:36:00 the robot rolled onto its side (the fourth occurrence of FAULTS.json yaw-oscillation-after-yaw-disturbance: an oscillation that grows after a turn stops; brain: "STOP -> stand: policy action over 3.0 rad in 3 of the last 10
+  ticks"). The frame before this turn shows the power bank about 30 cm ahead and its lead running past the right foot; I sent the
+  turn anyway. Whether the foot caught the lead is not established. The installed file was removed and the brain restarted in
+  monitor mode (app1121-1938).
+
+**What the numbers say.** Without the backward speed the right turn reached 48 to 59 deg and was carried back 18 to 48 deg after the
+command; with -0.2 it reached 102 and 115 deg, and the left turn 158 deg against 97 to 99. Shawn, watching: "你转了半天，一直在往前走啊，
+线都绷直了" and "你不仅不转，而且还在往前走啊，这跟线有屁关系啊". The turn in place walks forward, and cancelling that forward walk is what
+restored the turn in these trials. Four turns with -0.2: three upright, one fall 2 to 3 s after the turn ended. Not established: the
+position change per turn with -0.2 (odometry pending), whether -0.2 is safe as a default, and why the forward walk appears.
+Name call: Shawn 19:34 "你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发"; `duck-namecall.service` disabled and stopped.

@@ -1,6 +1,6 @@
 {
   "about": "Shawn's requirements for the duck answering to its name (namecall.py). One entry per requirement with his words (local time, America/New_York), the acceptance that decides it, the sim tests that guard it and the live evidence. Add a requirement here in the same turn he states or changes one; report progress and the next task from this file (requirements_check.py prints the gaps). status: met (sim tests and a live readback agree), built (code and sim tests pass, no live readback yet), partial (some live evidence, a known failing case), gap (fails live or not built).",
-  "updated": "2026-11-03 13:19",
+  "updated": "2026-11-21 19:34",
   "requirements": [
     {
       "id": "R1",
@@ -44,7 +44,8 @@
         "eightdir_20261030.json: E3 scores 0.95 on a call slice played backwards and 0.8-0.9 on each single microphone: it is a voice detector for Shawn's voice, not a word model (the mechanism of the false answers)",
         "eightdir_20261030.json: v2 (openWakeWord round 2, models/oww/mochi_v2.onnx) gives 0 peaks >= 0.3 on either ear in the 8.7 min of Shawn moving and talking before the eight calls (20:09-20:17), where E3's live rule would have fired 3 times plus 4 repeat pairs; 0 false on 11.7 min held-out life talk, 28 min synthetic speech, 489 web negatives (results/mochi_v2*.json)",
         "21:00-21:08 live run (namecall_20261030-210005.jsonl, v2 per ear 0.5/0.3, ILD side rule): 8 answers; the life recording holds 17 calls by Whisper-small transcript (results/events_2100_20261030.json): 9 scored >= 0.5 (one fell inside the previous answer), 8 scored 0.00-0.20 and went unanswered; the 3 non-call voice events (talk) scored 0.00: no false answer -> R1 holds on this run: 0 false answers in 8 min with Shawn talking in between",
-        "2026-11-04 current local namecall.py and v4 model installed via install_namecall.sh --enable-boot; live stationary response confirmed by Shawn. See boot-acceptance-20261104.json; seated and extreme-angle acceptance not claimed."
+        "2026-11-04 current local namecall.py and v4 model installed via install_namecall.sh --enable-boot; live stationary response confirmed by Shawn. See boot-acceptance-20261104.json; seated and extreme-angle acceptance not claimed.",
+        "2026-11-21 19:24:46 false answer: A7Z journal call {\"keyword\": \"MOCHI\"}, quack, scan {\"around_deg\": -80.2} with nobody calling; the head scan turned the camera away during a turn test. Shawn 19:34: \"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\" Service disabled (R16 suspended)."
       ],
       "status": "partial",
       "gap": "E3's false answers are history: v2 and v3 ran live with 0 false answers (10/30 21:00 v2, 8 min; 10/31 17:43 v3, 3 calls 3 answers; 10/31 20:19 v3, 4 calls 4 answers). The live time is short; no long stretch with the duck left on has been counted, v4 is now on the A7Z (2026-11-04)."
@@ -381,8 +382,15 @@
       "id": "R16",
       "title": "Name response starts automatically at power-on without automatic standing",
       "shawn": [
-        "2026-11-04: 现在microduck有部署叫名字有反馈并且开机启动吗 如果没有 那就做一下"
+        "2026-11-04: 现在microduck有部署叫名字有反馈并且开机启动吗 如果没有 那就做一下",
+        "2026-11-21 19:34: 你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。"
       ],
+      "suspended": {
+        "since": "2026-11-21 19:34",
+        "by": "Shawn",
+        "words": "你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。",
+        "note": "Start at power-on is suspended by Shawn: duck-namecall.service disabled and stopped on the A7Z (`sudo systemctl disable --now duck-namecall.service`, turn-load session). Re-enable only on his word, after the false triggers (R1) are fixed."
+      },
       "acceptance": "Boot service enabled and active; after audio selfcheck, no-brain boot listens for Mochi and quacks without motor writes. Fresh zero-command standing or fully seated brain enables guarded head response. Mode changes leave one microphone owner. Live call produces call/quack; cold power-on verification is recorded separately.",
       "tests": [
         "test_boot_audio_only_answers_without_brain_or_motor_writes",
@@ -392,10 +400,11 @@
         "2026-11-04 live inspection: duck-namecall.service disabled/inactive; old wrapper waited for walk-zero and excluded seated/no-brain.",
         "2026-11-04 boot-acceptance-20261104.json: enabled/active; 77 regression tests pass; live Mochi call/quack/head feedback, user confirmed ok了.",
         "2026-11-06 Shawn: 我们的microduck开机没有启动听名字的进程. Cause reproduced in a VM: the 11/04 unit forms a boot ordering cycle with duck-selfcheck and multi-user.target, systemd deletes its start job (FAULTS.json namecall-not-started-at-boot). Unit fixed (After=multi-user.target), installer now verifies default.target, test_namecall_boot.py has the cycle tests.",
-        "2026-11-06 on the A7Z: after power-on 15:45 the unit was inactive and verify default.target showed the cycle; fixed unit deployed, sudo systemctl reboot 15:47, listener started by itself at 15:48:53 after selfcheck, boot_check.sh PASS."
+        "2026-11-06 on the A7Z: after power-on 15:45 the unit was inactive and verify default.target showed the cycle; fixed unit deployed, sudo systemctl reboot 15:47, listener started by itself at 15:48:53 after selfcheck, boot_check.sh PASS.",
+        "2026-11-21 19:34 SUSPENDED by Shawn (see suspended): service disabled and stopped after the 19:24:46 false MOCHI call."
       ],
       "status": "partial",
-      "gap": "A Mochi call answered in a boot started by the fixed unit is not yet recorded; a separate power-off/on not run (reboot runs the same boot transaction)."
+      "gap": "SUSPENDED since 2026-11-21 19:34 on Shawn's word (service disabled, not started at boot; intended state until he re-enables it). Before the suspension: a Mochi call answered in a boot started by the fixed unit is not yet recorded; a separate power-off/on not run (reboot runs the same boot transaction)."
     }
   ]
 }

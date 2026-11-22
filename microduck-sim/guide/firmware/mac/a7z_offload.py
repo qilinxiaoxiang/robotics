@@ -26,7 +26,11 @@ import time
 HOST = os.environ.get("A7Z_HOST", "a7z")
 HERE = os.path.dirname(os.path.abspath(__file__))
 LIFE_DST = os.path.join(HERE, "namecall-20261029", "recordings", "life")
-BACKUP = os.path.expanduser("~/Backups/a7z-duck-logs")
+# A real folder on the MacBook's own disk. Until 2026-11-21 this was ~/Backups/a7z-duck-logs, which became a link to an
+# external drive on 11-05; with the drive unplugged every hourly run crashed in makedirs before it could record or
+# announce anything (347 runs), the A7Z card filled and the brain stopped mid-session on 11-21 19:12. Files moved before
+# 11-05 are still under ~/Backups/a7z-duck-logs on that drive.
+BACKUP = os.environ.get("A7Z_BACKUP") or os.path.expanduser("~/Backups/a7z-duck-logs-local")
 RUNS = os.path.join(BACKUP, "offload-runs.jsonl")
 STATUS = os.path.join(BACKUP, "offload-status.json")
 AGE_MIN = 360            # files untouched this long are finished (a brain run writes every 20 ms; segments close in s)
@@ -150,4 +154,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    try:
+        sys.exit(main())
+    except Exception as e:           # noqa: BLE001 - a crash outside the recorded part must still reach Shawn's screen
+        notify(f"crashed before recording: {repr(e)[:150]}".replace('"', "'"))
+        raise

@@ -93,8 +93,13 @@
    ]
   },
   "a7z_background_processes": {
-   "value": "Besides the brain (walk_wired.py, started by the app's duck-run.sh or t1_robot_test.py), the A7Z runs from boot: duck-camera.service (a7z_cam.py, the only process that opens the U20CAM; frames to /dev/shm/a7z_cam.bgr, about 20 % CPU), duck-blackbox.service (blackbox.py as root, nice -5: kernel log + 5 Hz system snapshot, fsynced to the SD card every 0.1 s, about 30 % CPU, plus the SD journal and irq/467-mmc0 work it causes, 20-50 % of one core), duck-thermal-log.service (1 Hz), and the one-shot duck-bootinfo and duck-selfcheck. On demand: the app's camera window runs a7z_cam.py --mjpeg (nice 10), which reads the shared frame and does not open the camera; while the app's live page is open, two ssh sessions run microduck-simulator/desktop/duck-telemetry.py from stdin (`python3 -u - duck-telemetry` for health, and `... fast touch bus` for pose and touch, which also reads the head XIAO on TWI0 /dev/i2c-0 at 10 Hz even while the brain reads it, and backs off to one try every 5 s after 10 failed reads since 8439ab6, 2026-10-31); duck-namecall.service enabled and starting at boot (fixed and reboot-verified 2026-11-06, a7z_namecall_start): boot audio-only listening after selfcheck, guarded head response when brain is fresh and stationary or fully seated. See a7z_namecall_start for current deployment; earlier CPU observations below remain historical. Its cost with the touch jam fixed, face detector on and person detector off (10/31 20:20-20:33, boot b0056): whole-system busy 41-42 % of 8 cores against 19-24 % before it, about 1.6 cores, brain 46.8 Hz with 0-0.5 % of ticks missing a read. The 10/31 16:34 starved brain (38.8 Hz, 17 % stale) came from the touch bus jam's kernel error flood, not from namecall's CPU.",
+   "value": "Besides the brain (walk_wired.py, started by the app's duck-run.sh or t1_robot_test.py), the A7Z runs from boot: duck-camera.service (a7z_cam.py, the only process that opens the U20CAM; frames to /dev/shm/a7z_cam.bgr, about 20 % CPU), duck-blackbox.service (blackbox.py as root, nice -5: kernel log + 5 Hz system snapshot, fsynced to the SD card every 0.1 s, about 30 % CPU, plus the SD journal and irq/467-mmc0 work it causes, 20-50 % of one core), duck-thermal-log.service (1 Hz), and the one-shot duck-bootinfo and duck-selfcheck. On demand: the app's camera window runs a7z_cam.py --mjpeg (nice 10), which reads the shared frame and does not open the camera; while the app's live page is open, two ssh sessions run microduck-simulator/desktop/duck-telemetry.py from stdin (`python3 -u - duck-telemetry` for health, and `... fast touch bus` for pose and touch, which also reads the head XIAO on TWI0 /dev/i2c-0 at 10 Hz even while the brain reads it, and backs off to one try every 5 s after 10 failed reads since 8439ab6, 2026-10-31); duck-namecall.service is disabled and stopped since 2026-11-21 19:34 EST on Shawn's instruction (\"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\"; `sudo systemctl disable --now duck-namecall.service`): namecall.py does not start at boot and is not running; it is started again only on his word. See a7z_namecall_start. Historical namecall.py cost, when it ran with the touch jam fixed, face detector on and person detector off (10/31 20:20-20:33, boot b0056): whole-system busy 41-42 % of 8 cores against 19-24 % before it, about 1.6 cores, brain 46.8 Hz with 0-0.5 % of ticks missing a read. The 10/31 16:34 starved brain (38.8 Hz, 17 % stale) came from the touch bus jam's kernel error flood, not from namecall's CPU.",
    "superseded": [
+    {
+     "value": "duck-namecall.service enabled and starting at boot (fixed and reboot-verified 2026-11-06, a7z_namecall_start): boot audio-only listening after selfcheck, guarded head response when brain is fresh and stationary or fully seated.",
+     "until": "2026-11-21 19:34",
+     "why": "Shawn: \"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\" (19:24:46 false MOCHI call, quack and -80 deg head scan during a turn test); service disabled with `sudo systemctl disable --now duck-namecall.service`"
+    },
     {
      "value": "namecall.py (the name-call session, face and person detectors, about 220 % CPU) when that test runs",
      "until": "2026-11-02",
@@ -106,8 +111,8 @@
      "why": "Installed/enabled namecall boot service and confirmed live response."
     }
    ],
-   "verified_at": "2026-11-04",
-   "source": "2026-10-31 16:35-16:39 EDT on the A7Z (boot b0052): ps with cgroups (duck-camera.service pid 931, duck-blackbox.service pid 322, app ssh session pid 997 --mjpeg, namecall pid 1365 until 16:35:04), systemctl list-unit-files 'duck*', blackbox sys.jsonl CPU rows; a7z_cam.py docstring (one process owns the camera); commits d771dc14 (camera on from boot, 2026-10-26) and f24e6549 (flight recorder). Telemetry readers: 2026-10-31 17:20 ps on the A7Z (pids 764 and 1798, the second restarted with the back-off) and the app's a7z-bridge.mjs. | 2026-11-04 systemctl and boot-acceptance-20261104.json; only namecall startup reverified this turn.",
+   "verified_at": "2026-11-21T19:34:00-05:00",
+   "source": "namecall part: Shawn in the turn-load session 2026-11-21 19:34 EST (\"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\") and `sudo systemctl disable --now duck-namecall.service` run on the A7Z by that session. | 2026-10-31 16:35-16:39 EDT on the A7Z (boot b0052): ps with cgroups (duck-camera.service pid 931, duck-blackbox.service pid 322, app ssh session pid 997 --mjpeg, namecall pid 1365 until 16:35:04), systemctl list-unit-files 'duck*', blackbox sys.jsonl CPU rows; a7z_cam.py docstring (one process owns the camera); commits d771dc14 (camera on from boot, 2026-10-26) and f24e6549 (flight recorder). Telemetry readers: 2026-10-31 17:20 ps on the A7Z (pids 764 and 1798, the second restarted with the back-off) and the app's a7z-bridge.mjs. | 2026-11-04 systemctl and boot-acceptance-20261104.json; only namecall startup reverified this turn.",
    "max_age_days": 14,
    "measure": "ssh a7z 'systemctl list-units --no-pager \"duck*\"; ps -eo pid,ni,pcpu,etime,args --sort=-pcpu | head -8'"
   },
@@ -175,11 +180,13 @@
    "superseded": [
     {
      "value": "Charger backpack on the robot since 2026-11-21 about 13:50 EST (Shawn: \"现在鸭子换回charger pack了\"). 2026-11-21 evening (from about 18:45): the robot stands on a table (head-camera frames 18:52), fed from a power bank through an adapter in the bank's USB-C port and a USB-A-to-C cable (Shawn 19:00: \"今天我不是用的C to C的线，而是一根USB A to C的线，然后用了一个转接头插在充电宝的C口上\"); the designed supply is USB-C PD 15 V into the Adafruit 5991 (D-007), which a USB-A cable cannot negotiate. On this path the robot lost power twice at motion peaks, 18:48:33 and 18:53:24 (FAULTS.json a7z-power-loss, H4, test T5 queued). ~/duck-supply reads bench, so duck-run.sh starts walk_wired.py with --supply bench and the low-battery guard off. Servo-reported supply 7.1 to 7.2 V standing, 6.4 to 7.1 V minimum per second while turning (brain log app1121-185057). The charger box is not on its Dual Lock back plate. Which power bank, and what voltage it delivers through this cable, are not recorded. In the afternoon (13:50 to about 15:00) the robot stood on carpet with the bank on the floor behind it and the lead trailing.",
-     "until": "2026-11-21 19:07"
+     "until": "2026-11-21 19:07",
+     "why": "Shawn replaced the USB-A-to-C cable and adapter with a USB-C-to-C cable of about 1 m (\"换好了 找到一根\") and the robot moved from the table to a hard floor"
     },
     {
      "value": "Charger backpack on the robot since 2026-11-21 about 13:50 EST (Shawn: \"现在鸭子换回charger pack了\"), fed from a power bank that lies on the floor behind the robot with the lead trailing (Shawn 2026-11-21: \"后面是充电宝 拖着充电线\"). ~/duck-supply reads bench, so duck-run.sh starts walk_wired.py with --supply bench and the low-battery guard off. Servo-reported supply 7.1 to 7.2 V standing and turning. The charger box is not on its Dual Lock back plate. Which power bank and its PD profile are not recorded.",
-     "until": "2026-11-21 18:45"
+     "until": "2026-11-21 18:45",
+     "why": "tonight's session added the USB-A-to-C cable and adapter as the feed (Shawn's words) and the table surface seen in the 18:52 head-camera frame"
     },
     {
      "value": "Battery backpack fitted, user-reported 2026-11-03: \"我们现在换了电池背包 之后我再做新的3D扫描给你\". Exact fitted geometry, mass, mounting compliance, live supply-file/guard setting and loaded voltage have not been remeasured in this planning session. See battery_backpack_design for the last documented design; do not infer that its dimensions or the old charger-pack scan describe the changed assembly.",
@@ -1275,17 +1282,17 @@
   },
   "a7z_namecall_start": {
    "value": {
-    "enabled": true,
-    "starts_at_power_on": true,
-    "boot_mode": "audio-only until fresh stationary/seated brain",
-    "starts_motor_brain": false,
-    "spotter": "mochi_v4.onnx",
-    "cold_boot_verified": "reboot 2026-11-06 15:47 with the fixed unit: active 15:48:53 after selfcheck, boot_check.sh PASS; a separate power-cycle not run",
-    "live_response_user_confirmed": true
+    "enabled": false,
+    "active": false,
+    "starts_at_power_on": false,
+    "since": "2026-11-21 19:34 EST",
+    "reason": "Shawn: \"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\" (false MOCHI call at 19:24:46: quack plus a -80.2 deg head scan with nobody calling, turning the camera away during a turn test)",
+    "restart_rule": "started or re-enabled only on Shawn's word",
+    "spotter": "mochi_v4.onnx (installed, unused while disabled)"
    },
-   "meaning": "Mochi response is an enabled system service that starts by itself after the boot selfcheck, audio-only without motor control; guarded head response requires a fresh stationary or seated brain.",
-   "verified_at": "2026-11-06",
-   "source": "FAULTS.json namecall-not-started-at-boot T2-a7z-boot-check (boot_check.sh before and after deploy); guide/firmware/mac/namecall-20261029/boot-acceptance-20261104.json; user: ok了",
+   "meaning": "Whether the Mochi name-call program (namecall.py, systemd unit duck-namecall.service) runs on the A7Z and starts at boot.",
+   "verified_at": "2026-11-21T19:34:00-05:00",
+   "source": "Shawn in the turn-load session 2026-11-21 19:34 EST (quoted in reason); `sudo systemctl disable --now duck-namecall.service` run on the A7Z by that session; false-trigger evidence: A7Z journal 19:24:46 call {\"keyword\": \"MOCHI\"}, quack, scan {\"around_deg\": -80.2}",
    "measure": "guide/firmware/mac/namecall-20261029/boot_check.sh (read-only; PASS/FAIL)",
    "max_age_days": 14,
    "consumers": [
@@ -1293,6 +1300,19 @@
     "guide/firmware/pi/systemd/duck-namecall.service"
    ],
    "superseded": [
+    {
+     "value": {
+      "enabled": true,
+      "starts_at_power_on": true,
+      "boot_mode": "audio-only until fresh stationary/seated brain",
+      "starts_motor_brain": false,
+      "spotter": "mochi_v4.onnx",
+      "cold_boot_verified": "reboot 2026-11-06 15:47 with the fixed unit: active 15:48:53 after selfcheck, boot_check.sh PASS; a separate power-cycle not run",
+      "live_response_user_confirmed": true
+     },
+     "until": "2026-11-21 19:34",
+     "why": "Shawn: \"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\"; service disabled and stopped with `sudo systemctl disable --now duck-namecall.service`"
+    },
     {
      "value": "starts_at_power_on false: the 11/04 unit was dropped at boot by an ordering cycle (A7Z boot 15:45:43 inactive)",
      "until": "2026-11-06",

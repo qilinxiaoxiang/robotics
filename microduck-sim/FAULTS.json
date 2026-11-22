@@ -327,6 +327,9 @@
         }
       ],
       "mitigations": [],
+      "notes": [
+        "2026-11-21 19:34 EST: duck-namecall.service disabled and stopped on Shawn's instruction (\"你还是把Call Name停了吧，好吧？不要开机启动了，它老是误触发。\"; `sudo systemctl disable --now duck-namecall.service`, turn-load session) after a false MOCHI call at 19:24:46. Since then \"not started at boot\" is the intended state, not an occurrence of this fault, until he turns it back on; boot_check.sh FAIL is expected meanwhile."
+      ],
       "recovery": {
         "self_recovers": true,
         "verified_by_induced_fault": true,
@@ -355,6 +358,11 @@
           "when": "2026-11-11, +337.5 to +339.8 s after the same t0",
           "what": "standing still (gyro 0.00) at zero command; namecall turned head yaw to -0.355 rad (settled by +338.1); at +339.0 the policy's head-yaw action began a growing oscillation to +-3 rad, body yaw rate 8 rad/s, legs 6 A, guard to stand at +339.76, fell",
           "running": "namecall.py look-at-owner; guide/firmware/mac/robot-runs-20261111-seepick/run2-namecall-headyaw-oscillation-fall.jsonl.gz"
+        },
+        {
+          "when": "2026-11-21 19:35:58 to 19:36:00 EST (brain app1121-1937)",
+          "what": "charger pack, hard floor, walk61. A 6 s right turn in place (vtheta -0.5, 90 deg, tilt 9 to 11 deg) ended at 19:35:57.9 and the turn input reached zero at 19:35:58.6. From 19:35:59.2 the policy's largest action grew 1.24, 0.97, 1.23, 1.71, 2.91 rad, side tilt 5, 11, 14, 20, 26 deg, summed current to 2.3 A; guard to stand at 19:36:00.6 ('policy action over 3.0 rad in 3 of the last 10 ticks'), the robot rolled onto its side. During the turn the policy was given a backward speed of -0.2 (~/duck-spin-boost.json, installed minutes before and removed after the fall), which ended with the turn. The frame before the turn shows the power bank 30 cm ahead and its lead running past the right foot; contact with the lead is not established.",
+          "running": "walk_wired.py only besides camera and blackbox (namecall stopped at 19:34); extensions/turn-load-20261121/yardstick/robot-1121-evening.md trial I"
         }
       ],
       "hypotheses": [
@@ -796,6 +804,43 @@
       "cause": {
         "status": "hypothesis",
         "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3: contact jolted by a fall (H2), not yet separated by T1/T2."
+      }
+    },
+    "a7z-card-full-brain-stops": {
+      "symptom": "The brain (walk_wired.py) exits by itself in the middle of a session; its tick log ends at an exact multiple of the write buffer (36 MiB) and its .out file at 100 KiB cut mid-line; the servos keep their last goals and later commands are ignored. `df` on the A7Z shows 0 MB free.",
+      "occurrences": [
+        {
+          "when": "2026-11-21 19:12:50 EST (brain app1121-190700)",
+          "what": "card 14247 MB, 0 free; ~/duck-logs 7062 MB (622 files: life recordings 2566 MB, brain logs since 11-02, blackbox 281 MB). The brain stopped between two turn trials; a right-turn command at 19:14:50 was never executed. duck_sense.py, the standby reader, started 6 s later because no brain was running.",
+          "running": "turn trials on the charger pack; namecall capture, camera, blackbox"
+        }
+      ],
+      "hypotheses": [
+        {
+          "id": "H1-offload-dead-since-1105",
+          "claim": "The hourly offload on the MacBook (guide/firmware/mac/a7z_offload.py, launchd com.xiangzheng.a7z-offload) has not moved a file since 2026-11-05: its destination ~/Backups/a7z-duck-logs became a link to an external drive that is not plugged in, os.makedirs raised FileExistsError before the run record and the notification code, so 347 hourly runs crashed with nothing on screen.",
+          "for": "~/Library/Logs/a7z-offload/launchd.err.log: 347 FileExistsError tracebacks; last recorded run 2026-11-16 'offline'; the link dated 11-05 12:44",
+          "against": "-",
+          "status": "confirmed"
+        }
+      ],
+      "tests": [
+        {
+          "id": "T1-offload-after-fix",
+          "what": "run a7z_offload.py with the destination on the MacBook's own disk; free space on the card must rise and the brain must run again",
+          "status": "run",
+          "result": "2026-11-21 19:20 to 19:22: dry run listed 904 life files and 625 others (6721 MB); the real run freed 1514 MB before it was stopped by hand to keep the A7Z unloaded for the turn trials; the brain restarted at 19:25 and ran. The remaining files move on the next hourly run."
+        }
+      ],
+      "mitigations": [],
+      "recovery": {
+        "self_recovers": false,
+        "verified_by_induced_fault": false,
+        "note": "after a full card the brain must be started again by the app or duck-run.sh; nothing restarts it"
+      },
+      "cause": {
+        "status": "confirmed",
+        "summary": "the log offload was dead for 16 days because its destination was a dangling link, and its crash happened before its own failure reporting. Fixed 2026-11-21: destination ~/Backups/a7z-duck-logs-local, and a crash outside the recorded part raises a notification. Not built: a free-space refusal in duck-run.sh and a free-space line on the phone remote."
       }
     }
   }

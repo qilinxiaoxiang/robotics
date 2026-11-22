@@ -8,6 +8,8 @@ new log rows to this Mac (tail -n over ssh; nothing is parsed on the A7Z) and pr
     python3 t1_robot_test.py walk           # 0.25 m/s for 3 s, no head command (compare with walk61)
     python3 t1_robot_test.py walk_neck      # 0.25 m/s for 3 s with the neck at -0.4
     python3 t1_robot_test.py neck_hold      # 0.25 m/s for 2 s with the neck at -0.8, then stop and hold the neck 10 s
+    python3 t1_robot_test.py turn [0.3]     # turn in place 3 s at +0.3 (left) or -0.3 (right) rad/s, default head
+    python3 t1_robot_test.py walk_turn      # 0.25 m/s with vtheta 0.3 for 3 s
     python3 t1_robot_test.py walk_at 0.10 -0.4   # 4 s at the given speed (0.05..0.25) and neck target, then stop
     python3 t1_robot_test.py home           # walk mode, zero command, head back to the default
     python3 t1_robot_test.py back           # brain restarted with the deployed models (walk61), monitor, torque kept
@@ -87,10 +89,14 @@ def restart(which):
     log = f"/home/radxa/duck-logs/duck_wired_log_{suf}.jsonl"
     models = MODELS[which]
     # the same line as ~/duck-run.sh plus --models; the brain starts in monitor mode and keeps torque and the last goals
+    # --supply as duck-run.sh sets it (2026-11-21: this line had no --supply, so on the charger pack the brain would run
+    # as "auto" with the guard unarmed below 7.5 V and drop every servo packet that carries the Alert bit)
     ssh(f"pkill -f '^/home/radxa/.venvs/duck-policy/bin/python walk_wired.py' && sleep 1; "
         f"echo '{{\"mode\": \"monitor\"}}' > {CMD}; cd {MAC_DIR} || exit 1; "   # not 'cd && cmd &': that backgrounds a
         # subshell which keeps ssh's output pipe open, and ssh never returns
+        f"supply=$(cat ~/duck-supply 2>/dev/null); case $supply in bench|battery) ;; *) supply=auto;; esac; "
         f"setsid nohup /home/radxa/.venvs/duck-policy/bin/python walk_wired.py --port /dev/ttyAS2 --baud 500000 --imu-bus 7 "
+        f"--supply $supply --supply-file /home/radxa/duck-supply "
         f"--models {models} --log {log} > /home/radxa/duck-logs/duck_wired_{suf}.out 2>&1 < /dev/null &")
     STATE.write_text(json.dumps(dict(log=log, models=models, started=time.strftime("%Y-%m-%dT%H:%M:%S"))))
     t0 = time.time()
@@ -99,8 +105,15 @@ def restart(which):
         n = ssh(f"test -f {log} && wc -l < {log} || echo 0").strip()
         if int(n or 0) > 10:
             head = ssh(f"head -n 12 /home/radxa/duck-logs/duck_wired_{suf}.out")
-            print(head.strip())
-            print(f"brain up: {models}\nlog {log} ({n} rows after {time.time() - t0:.0f} s), mode monitor (torque and last goals kept)")
+            # the brain's own monitor lines before its first IMU sample carry a placeholder gravity ([0, -1, 0], a robot
+            # on its side) and "torque False" means only that no goal was sent yet: print the startup lines without
+            # them and read the pose from log rows with a valid IMU sample instead (2026-10-30 misread)
+            print("\n".join(l for l in head.strip().splitlines() if not l.startswith("monitor")))
+            time.sleep(2)
+            rows = [r for r in rows_since(t0, 3)[0] if r.get("imu_valid") and r.get("gb")]
+            pose = f"tilt {tilt_deg(rows[-1]['gb']):.1f} deg from the IMU" if rows else "no valid IMU row yet"
+            print(f"brain up: {models}\nlog {log} ({n} rows after {time.time() - t0:.0f} s), mode monitor (servo torque kept, "
+                  f"no goals sent yet); {pose}")
             return
     print(ssh(f"tail -n 20 /home/radxa/duck-logs/duck_wired_{suf}.out"))
     raise SystemExit("the brain wrote no log rows in 25 s")
@@ -188,6 +201,16 @@ def main():
     elif step == "neck_hold":
         t = put({"mode": "walk", "vx": 0.25, "vy": 0.0, "vtheta": 0.0, "for_s": 2, "head": {"neck_pitch": -0.8}})
         wait = 13
+    elif step == "turn":
+        # turn in place at the robot-tested yaw rate (+0.3 left, -0.3 right) for 3 s, default head, then stop
+        vt = float(sys.argv[2]) if len(sys.argv) > 2 else 0.3
+        if abs(vt) > 0.3:
+            raise SystemExit("turn rate must be within +-0.3 rad/s (the robot-tested range)")
+        t = put({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": vt, "for_s": 3})
+        wait = 7
+    elif step == "walk_turn":
+        t = put({"mode": "walk", "vx": 0.25, "vy": 0.0, "vtheta": 0.3, "for_s": 3})
+        wait = 7
     elif step == "walk_at":
         # a slow walk at a chosen speed (0.05..0.25 m/s) and absolute neck target, 4 s, then stop with the neck held
         vx = float(sys.argv[2]) if len(sys.argv) > 2 else 0.10

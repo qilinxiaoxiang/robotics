@@ -16,6 +16,8 @@ def mode_now():
 args = sys.argv[1:]; LEFT_S, RIGHT_S = 2.5, 8.0
 if "--left" in args: i = args.index("--left"); LEFT_S = float(args[i + 1]); del args[i:i + 2]
 if "--right" in args: i = args.index("--right"); RIGHT_S = float(args[i + 1]); del args[i:i + 2]
+RIGHT_FIRST = "--right-first" in args
+if RIGHT_FIRST: args.remove("--right-first")
 zero = {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}
 # One trial per call, with the robot's own view saved before and after: the caller looks at both frames before the next
 # trial. 2026-11-21: five trials in one call pushed the robot into a bean bag after trial 2 and nobody looked (the same
@@ -32,13 +34,20 @@ def frame(tag):
     open(base + ".ppm", "wb").write(b"P6\n640 360\n255\n" + bytes(rgb))
     subprocess.run(["sips", "-s", "format", "png", base + ".ppm", "--out", base + ".png"], capture_output=True)
     print(f"LOOK AT frame {tag}: {base}.png", flush=True); return base + ".png"
+# Zero command first, then the frame: a command without "head" brings the head home, so the frame shows what is in front
+# of the body. 2026-11-21 19:24 the name-call program had the head scanning 80 deg to the side when the frame was taken.
+send(zero); time.sleep(3.0)
 if frame("before") is None: sys.exit(1)
-send(zero); time.sleep(1.5); t_run = time.time()
+t_run = time.time()
 for spec in args:
     smax, gain, svx = (list(float(x) for x in spec.split(":")) + [0.0])[:3]
-    if LEFT_S > 0:
-        send(dict(zero, vtheta=0.5, for_s=LEFT_S)); time.sleep(LEFT_S + 1.5)
-    send(dict(zero, vtheta=-0.5, for_s=RIGHT_S, spin_max=smax, yaw_gain=gain, spin_vx=svx)); time.sleep(RIGHT_S + 2.5)
+    # --right-first: right turn, then left (the lead is on the robot's left: a left turn first winds it). A side with 0 s is skipped.
+    for side in (("R", "L") if RIGHT_FIRST else ("L", "R")):
+        if side == "L" and LEFT_S > 0:
+            # the hold-back speed (third value of the trial) applies to the left turn too; clamp and gain stay plain
+            send(dict(zero, vtheta=0.5, for_s=LEFT_S, spin_vx=svx)); time.sleep(LEFT_S + 2.5)
+        if side == "R" and RIGHT_S > 0:
+            send(dict(zero, vtheta=-0.5, for_s=RIGHT_S, spin_max=smax, yaw_gain=gain, spin_vx=svx)); time.sleep(RIGHT_S + 2.5)
     m, f = mode_now(); print(f"trial {spec}: mode {m}", flush=True)
     if m != "walk": print("left walk mode: stopping"); break
 send(zero)
