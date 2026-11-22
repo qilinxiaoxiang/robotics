@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>电池与充电器速查</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='10' y='14' width='40' height='40' rx='6' fill='%23f4b400'/%3E%3Crect x='22' y='6' width='16' height='10' rx='2' fill='%23333'/%3E%3Cpath d='M34 22 22 38h9l-3 12 12-17h-9z' fill='%23333'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f7f7f4;--card:#fff;--ink:#1d1d1b;--muted:#5d5d58;--line:#e2e1da;--accent:#c2410c;--ok:#15803d;--warn:#b91c1c;--chip:#fff4e6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;padding:0 max(16px,env(safe-area-inset-left)) 48px max(16px,env(safe-area-inset-right))}
+main{max-width:920px;margin:0 auto}
+header{padding:28px 0 8px}
+h1{font-size:26px;margin:0 0 6px}
+h2{font-size:21px;margin:40px 0 12px;padding-top:8px;border-top:2px solid var(--line)}
+h3{font-size:17px;margin:0 0 6px}
+p{margin:8px 0}
+.lead{color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+nav a{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--ink);text-decoration:none;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;overflow-wrap:anywhere}
+.card.key{border-left:5px solid var(--accent)}
+.set{font-family:ui-monospace,Menlo,monospace;background:var(--chip);border-radius:6px;padding:1px 6px;white-space:nowrap}
+.k{font-weight:600}
+.muted{color:var(--muted);font-size:14px}
+.warn{color:var(--warn);font-weight:600}
+.ok{color:var(--ok);font-weight:600}
+figure{margin:0}
+figure img{width:100%;height:auto;border-radius:10px;display:block;background:#eee}
+.wideimg img{max-height:520px;object-fit:contain;background:#fff}
+figcaption{font-size:14px;color:var(--muted);margin-top:6px}
+.photo{position:relative}
+.mk{position:absolute;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;font:700 14px/26px sans-serif;text-align:center;box-shadow:0 0 0 2px #fff}
+ol.steps{padding-left:0;list-style:none;counter-reset:s}
+ol.steps>li{counter-increment:s;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px 12px 52px;margin:10px 0;position:relative}
+ol.steps>li::before{content:counter(s);position:absolute;left:14px;top:12px;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;text-align:center;font:700 14px/26px sans-serif}
+.goal{display:block;color:var(--ok);font-size:14px;margin-top:4px}
+ul{padding-left:20px;margin:6px 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:640px){.two{grid-template-columns:1fr}h1{font-size:23px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>电池与充电器速查</h1>
+<p class="lead">MicroDuck 用到的三种电池、四种充电器，各自叫什么、怎么接、菜单里选什么。设置都按 1C 写（下文解释）；数据来自购买记录、商品页和你在 RoboClub 拍的照片，更新于 2026-11-22。</p>
+<nav>
+<a href="#quick">一页速查</a><a href="#batteries">电池</a><a href="#chargers">充电器</a><a href="#b6">B6 操作步骤</a><a href="#terms">名词</a><a href="#rules">电压电流怎么选</a><a href="#safety">中断、存储与安全</a>
+</nav>
+</header>
+
+<section id="quick">
+<h2>一页速查</h2>
+<div class="grid">
+<div class="card key">
+<h3>飞行背包电池（4S 1300 mAh，两块）</h3>
+<p>充电器：俱乐部的 iMAX B6 / B6AC V2 / UP120AC Duo</p>
+<p>模式 <span class="set">LiPo BALANCE</span><br>电压 <span class="set">14.8V(4S)</span><br>电流 <span class="set">1.3A</span></p>
+<p>接线：XT60 主线 + 5 针平衡头，两根都插</p>
+<p class="muted">一块从空到满约 70–80 分钟；B6 一次只充一块，两块约 2.5 小时；UP120AC Duo 两通道同时充约 1.2 小时。</p>
+</div>
+<div class="card key">
+<h3>机器人主电池（2S 3000 mAh）</h3>
+<p><span class="k">用你自己的 HTRC B3：</span>只插 3 针平衡头，没有设置，0.8 A，约 4 小时。</p>
+<p><span class="k">用俱乐部 B6 类：</span><br>模式 <span class="set">LiPo BALANCE</span><br>电压 <span class="set">7.4V(2S)</span><br>电流 <span class="set">3.0A</span></p>
+<p>接线：XT30 主线 + 3 针平衡头；DC5.5 圆头不用来充</p>
+<p class="muted">B6 类约 70–80 分钟。装在背包里时把 XT30 从开关上拔下来接充电器，开关保持关闭。</p>
+</div>
+<div class="card">
+<h3>开充前每次看一眼</h3>
+<ul>
+<li>屏幕确认画面 <span class="set">R:4SER S:4SER</span>（或 2SER），两边一样才开始。</li>
+<li>任何一节低于 <span class="warn">3.0 V</span> 或电池鼓包：不充，送回收。</li>
+<li>两节/四节之间差超过 0.1 V：电流先降到 1 A 慢慢充。</li>
+</ul>
+</div>
+<div class="card">
+<h3>还缺的线</h3>
+<ul>
+<li>香蕉头转 XT60（4S 电池用）</li>
+<li>香蕉头转 XT30，或香蕉头转 XT60 再接 XT60 转 XT30（3000 mAh 用 B6 类时）</li>
+<li>普通 iMAX B6 还要一个 12 V、5 A 以上的直流电源</li>
+</ul>
+<p class="muted">截至 11-12 的记录里还没在俱乐部见到这几根线；用 B3 充 3000 mAh 不需要它们。</p>
+</div>
+</div>
+</section>
+
+<section id="batteries">
+<h2>电池：三种，各叫什么</h2>
+<div class="two">
+<div class="card">
+<figure><img src="{{img:cnhl_4s}}" alt="两块 CNHL Black Series V2 电池"><figcaption>你 11-19 在 RoboClub 拍的两块飞行电池</figcaption></figure>
+<h3 style="margin-top:10px">飞行背包电池：CNHL Black Series V2.0 1300mAh 4S 130C</h3>
+<ul>
+<li>品牌 CNHL，Pyrodrone 买的，两块，11-19 到手。</li>
+<li><span class="k">4S</span>：4 节电芯串联。名义 14.8 V，充满 16.8 V。</li>
+<li><span class="k">1300 mAh</span>：容量。1C 充电电流就是 1.3 A。</li>
+<li><span class="k">130C</span>：最大持续放电倍率，管放电，不管充电。</li>
+<li>接头：XT60 主线（大电流）+ 5 针 JST-XH 平衡头。</li>
+<li>给四个涵道风扇供电，151 g 左右一块。</li>
+</ul>
+</div>
+<div class="card">
+<figure><img src="{{img:alien_3000_leads}}" alt="ALIENMODEL 2S 3000mAh 电池和三个接头"><figcaption>商品页图片：三个接头分别是 XH2.54-3P 平衡头、XT30 主线、DC5.5 圆头</figcaption></figure>
+<h3 style="margin-top:10px">机器人主电池：ALIENMODEL 2S 3000mAh 5C</h3>
+<ul>
+<li>电池上印的牌子是 <span class="k">ALIENMODEL</span>，亚马逊商品名是 Crazepony（B08LZ8L4YD），11-22 到手，装进新电池背包。</li>
+<li><span class="k">2S</span>：2 节串联。名义 7.4 V，充满 8.4 V，22.2 Wh。</li>
+<li><span class="k">5C</span>：持续放电倍率（约 15 A）。</li>
+<li>接头：XT30 主线 + 3 针 JST-XH 平衡头 + DC5.5 圆头（给遥控器用的，不用来充）。</li>
+<li>110 g，约 74 × 34 × 19 mm。</li>
+</ul>
+</div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>旧电池：Tattu 2S 650 mAh（三块，已退役）</h3>
+<p>之前机器人用的小电池，XT30 + 3 针平衡头。11-19 有一块第 2 节充不满，11-21 另外两块也充不满；日志里多次放到每节约 2.3 V，判定三块都被过放了，不再使用。</p>
+</div>
+</section>
+
+<section id="chargers">
+<h2>充电器：四种，各在哪</h2>
+<p>你问的“iMAX86”就是 <span class="k">iMAX B6</span>，B6 是型号。B3 和 B6 是两种不同的充电器：B3 是只插平衡头的小充电器，B6 是能调模式和电流、要接主线的通用充电器。</p>
+
+<div class="two">
+<div class="card">
+<figure><img src="{{img:htrc_b3}}" alt="HTRC B3 Pro 充电器"><figcaption>B3 Pro 在充旧 Tattu：CELL1/CELL2 绿灯是满了，红灯是在充</figcaption></figure>
+<h3 style="margin-top:10px">HTRC B3 Pro Compact（你自己的，两台）</h3>
+<ul>
+<li>插墙上的交流电即可，20 W。</li>
+<li>只有一个 3 针口（2S）和一个 4 针口（3S），<span class="k">只插平衡头就能充</span>，主线不用接。</li>
+<li>电流固定 0.8 A，没有任何设置。</li>
+<li>一台一次只充一块。3000 mAh 从空到满约 4 小时。</li>
+<li>每节一个灯：红色在充，绿色充满。某个灯一直红，说明那一节坏了。</li>
+<li>不能充 4S 飞行电池。</li>
+</ul>
+</div>
+<div class="card">
+<div class="photo">
+<figure><img src="{{img:imax_b6}}" alt="两台 iMAX B6 充电器"><figcaption>俱乐部的两台 iMAX B6（面板写 LiPro Balance Charger），11-19 拍。标号见下</figcaption></figure>
+<span class="mk" style="left:35%;top:43.5%">1</span>
+<span class="mk" style="left:43%;top:43.5%">2</span>
+<span class="mk" style="left:51%;top:43.5%">3</span>
+<span class="mk" style="left:59%;top:43.5%">4</span>
+<span class="mk" style="left:83%;top:41%">5</span>
+<span class="mk" style="left:79%;top:23%">6</span>
+</div>
+<h3 style="margin-top:10px">iMAX B6（俱乐部，两台，普通款）</h3>
+<ul>
+<li>① Batt.Type / Stop：选电池类型，充电时按它停止</li>
+<li>② Dec ◀：往前翻 / 减小数值</li>
+<li>③ Inc ▶：往后翻 / 加大数值</li>
+<li>④ Start / Enter：确认；长按约 3 秒开始充</li>
+<li>⑤ OUTPUT 红黑香蕉孔：接电池主线（XT60 或 XT30，经转接线）</li>
+<li>⑥ 平衡口（侧面一排，面板标 2/3/4/5/6 cells）：插平衡头</li>
+<li><span class="warn">不能插墙。</span>左侧 11–18 V DC 口要接 12 V、5 A 以上的直流电源。</li>
+<li>充电电流 0.1–5 A，两台可以各充一块。</li>
+</ul>
+</div>
+</div>
+
+<div class="card" style="margin-top:14px">
+<figure class="wideimg"><img src="{{img:club_bin}}" alt="RoboClub 充电器箱"><figcaption>RoboClub 充电器箱（11-12 拍）：后面黑色是 Ultra Power UP120AC Duo，前面蓝色写着 Roboclub 的是 SkyRC iMAX B6AC V2</figcaption></figure>
+<div class="two" style="margin-top:10px">
+<div>
+<h3>SkyRC iMAX B6AC V2（蓝色，写 Roboclub）</h3>
+<ul>
+<li>B6 的正版升级款，<span class="ok">内置交流电源，直接插墙</span>。</li>
+<li>50 W，0.1–6 A，一个通道。</li>
+<li>按键和菜单与普通 B6 相同（BATT/PROG Stop、DEC、INC、ENTER Start）。</li>
+<li>输出也是香蕉孔，平衡口在侧面。</li>
+</ul>
+</div>
+<div>
+<h3>Ultra Power UP120AC Duo（黑色）</h3>
+<ul>
+<li>内置交流电源，直接插墙。</li>
+<li>两个通道，每个 120 W、0.1–12 A，<span class="ok">两块电池可同时充</span>。</li>
+<li>每个通道各有一组 BATT TYPE、DEC、INC、START 键，流程和 B6 一样，每个通道单独设置。</li>
+<li>充两块飞行电池最快的一台。</li>
+</ul>
+</div>
+</div>
+</div>
+</section>
+
+<section id="b6">
+<h2>B6 类充电器操作步骤</h2>
+<p>普通 iMAX B6、B6AC V2 和 UP120AC Duo 的每个通道都按这个流程走。括号里是 4S 飞行电池 / 2S 3000 mAh 的值。</p>
+<ol class="steps">
+<li>普通 B6：先把 12 V 直流电源接到左侧 DC 口。B6AC V2 和 UP120AC 直接插墙。<span class="goal">做完：响一声，屏幕亮。</span></li>
+<li>转接线的香蕉头插进 OUTPUT，红插红、黑插黑。先插充电器这头，再接电池，免得两个香蕉头悬空碰在一起短路。</li>
+<li>电池主线接到转接线（4S：XT60；2S：XT30）。平衡头插侧面对应节数的口（4S：5 针口；2S：3 针口）。<span class="goal">做完：主线和平衡头都插上。只插平衡头会报连接错误。</span></li>
+<li>反复按 Batt.Type，直到屏幕显示 <span class="set">LiPo BATT</span>，按 Start/Enter 进入。</li>
+<li>按 Inc / Dec 翻到 <span class="set">LiPo BALANCE</span>。不要选 CHARGE、FAST CHARGE 或 DISCHARGE。</li>
+<li>按 Start/Enter，电流开始闪，调到 <span class="set">1.3A</span>（4S）或 <span class="set">3.0A</span>（2S 3000）。</li>
+<li>再按 Start/Enter，电压开始闪，调到 <span class="set">14.8V(4S)</span> 或 <span class="set">7.4V(2S)</span>。再按一下确认。</li>
+<li>长按 Start/Enter 约 3 秒。屏幕显示 <span class="set">R:4SER S:4SER</span>：R 是充电器从平衡头数出来的节数，S 是你设的节数。<span class="goal">两边一致：再按一下 Start 开始充。不一致：按 Stop，检查平衡头插对了口没有。</span></li>
+<li>充电中按 Inc 可以翻到每节电压的画面。<span class="goal">充满：响铃，屏幕显示 FULL，每节约 4.20 V。按 Stop，先拔电池，再拔线。</span></li>
+</ol>
+</section>
+
+<section id="terms">
+<h2>名词</h2>
+<div class="grid">
+<div class="card"><h3>LiPo（锂聚合物电池）</h3><p>三种电池都是。轻、放电猛，但怕过充、过放和扎破，所以充电要用专门模式。</p></div>
+<div class="card"><h3>S（节数，Series）</h3><p>几节电芯串联。4S 就是 4 节，2S 就是 2 节。每节名义 3.7 V，满电 4.20 V。</p></div>
+<div class="card"><h3>mAh（毫安时，容量）</h3><p>能存多少电。3000 mAh 用 3 A 放电，大约放 1 小时。</p></div>
+<div class="card"><h3>C（倍率）</h3><p>电流和容量的比值。1C 的电流数值等于容量：1300 mAh 的 1C 是 1.3 A，3000 mAh 的 1C 是 3.0 A。电池上的 130C、5C 说的是放电能力。</p></div>
+<div class="card"><h3>平衡头（JST-XH）</h3><p>白色小插头，每节电芯一根线加一根地线：2S 是 3 针，4S 是 5 针。充电器靠它测每节电压，并把偏高的那节放掉一点电。</p></div>
+<div class="card"><h3>XT60 / XT30</h3><p>黄色主线插头，走大电流。XT60 大（飞行电池），XT30 小（3000 mAh 和旧 Tattu）。</p></div>
+<div class="card"><h3>香蕉头</h3><p>B6 类充电器输出口用的 4 mm 圆柱插头。要用一根转接线把它转成 XT60 或 XT30。</p></div>
+<div class="card"><h3>BALANCE / CHARGE / STORAGE</h3><p><span class="k">BALANCE</span>：每节都看着充，每次都选它。<span class="k">CHARGE</span>：只看总电压，不平衡，单节电池才用。<span class="k">STORAGE</span>：充或放到每节 3.85 V，存放用。</p></div>
+</div>
+</section>
+
+<section id="rules">
+<h2>电压和电流怎么选</h2>
+<div class="two">
+<div class="card">
+<h3>电压：选名义电压，充电器自己充到满</h3>
+<p>菜单里的 14.8V、7.4V 是标签上的名义电压，每节 3.7 V × 节数。它只是告诉充电器“这块有几节”。真正充到多少，充电器按每节 4.20 V 算：</p>
+<ul>
+<li>4S：选 14.8V，充到 4 × 4.2 = <span class="k">16.8 V</span></li>
+<li>2S：选 7.4V，充到 2 × 4.2 = <span class="k">8.4 V</span></li>
+</ul>
+<p>所以只要记节数。选错节数最危险：把 2S 当 3S 充，每节会被推到 6.3 V，必然起火。确认画面的 R/S 就是防这个的。</p>
+</div>
+<div class="card">
+<h3>电流：默认 1C，再看三条上限</h3>
+<ul>
+<li><span class="k">电池允许的最大充电倍率。</span>查不到就按 1C（CNHL 4S 的充电倍率这次没读到官方页面，所以用 1.3 A）。</li>
+<li><span class="k">充电器功率。</span>功率 = 满电电压 × 电流。B6AC V2 是 50 W：4S 最多约 3 A，2S 最多约 6 A。</li>
+<li><span class="k">电池状态。</span>想多用几年就用 0.5–1C；某节偏低或不平时用 1 A 左右慢充。</li>
+</ul>
+<p>充电分两段：先恒流（按你设的电流充），每节到 4.20 V 后转恒压（电压不变，电流越来越小）。所以 1C 从空到满不是 60 分钟，而是 70–80 分钟。</p>
+</div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>为什么用 BALANCE 不用 CHARGE</h3>
+<p>CHARGE 只看总电压，4S 到 16.8 V 就停。可是 4 节可能是 4.30 / 4.20 / 4.20 / 4.10 V：总数对，第 1 节已经过充，第 4 节没充满，飞的时候它最先掉到 3.0 V 以下。每充一次差别更大。BALANCE 同样从主线送电，但通过平衡头看每一节，先到 4.20 V 的那节放掉一点电，最后每节都停在 4.20 V 左右。只慢几分钟。</p>
+</div>
+</section>
+
+<section id="safety">
+<h2>中断、存储与安全</h2>
+<div class="grid">
+<div class="card"><h3>可以随时中断、换充电器</h3><p>LiPo 没有记忆效应。充一半拔下来、换另一台充电器接着充都没事：充电器每次先测电压，从当前状态接着充。注意先断开旧的再接新的，别同时接两台。B6 显示的 mAh 只是它这次充进去的量。</p></div>
+<div class="card"><h3>两三天不用就存储</h3><p>选 <span class="set">LiPo STORAGE</span>，电流和节数同上，电池会停在每节约 3.85 V。满电放着会加快老化。新电池出厂一般就在存储电压，所以第一次充只要一半时间。</p></div>
+<div class="card"><h3>别放空</h3><p>每节低于 3.0 V 就会受伤，旧 Tattu 就是这样坏的。飞完、走完及时拔电，不要连着机器人放一夜。</p></div>
+<div class="card"><h3>充的时候</h3><p>人留在旁边；电池放在防火袋里或不可燃台面上；摸起来烫手、鼓包或有味道就按 Stop、拔掉，挪到安全的地方。</p></div>
+</div>
+</section>
+</main>
+</body>
+</html>
