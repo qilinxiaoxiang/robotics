@@ -870,6 +870,22 @@ INCREMENTAL_NOTES_BY_VERSION['V1.45'] = dict(
     saddle_body=('Prints standing on its flat floor, the USB adapter shelf flat on the bed too; tree support only under the rear '
                  'port window top and the front wall slot. The floor underside is the taped face: keep it clean.'))
 
+# V1.46 (2026-11-21): Shawn dropped the saddle before printing ("那个saddle要不还是别装了吧？别打印了，现在这个版本也凑合能用"):
+# V1.45 without the saddle V5 body and the roof plate. The V1.35 saddle body and lid stay on the robot, so they are not retired.
+RETIRED_INCREMENTAL['V1.46'] = [(n, c, HERE / 'release-V1.46' / 'retired' / p.name, why, repl)
+                                for n, c, p, why, repl in RETIRED_INCREMENTAL['V1.45'] if not n.startswith('A7Z saddle')]
+INTRO_BY_VERSION['V1.46'] = ('V1.46 is one orange plate for the H2S only: the battery backpack V2 M5 (frame with a slot for plug 2 in its '
+                             'left step, and the cap with the opening for the Swann 39 rocker switch, whose joints are re-soldered) and '
+                             'the small pilot coupon that checks the H2S screw holes. Print it in Bambu PLA Silk+ at 100 % infill. It '
+                             'replaces the V1.45 files, which were never printed. The saddle is not reprinted: the V1.35 saddle body and '
+                             'lid stay on the robot.')
+RETIRED_HEADING_BY_VERSION['V1.46'] = RETIRED_HEADING_BY_VERSION['V1.45']
+RETIRED_LEAD_BY_VERSION['V1.46'] = ('Keep them until the new backpack is on the robot. From the old backpack the switch lead, the DFR1202 '
+                                    'and its leads and the four M2 x 6 move over (guide chapter 12). The V1.35 saddle stays as it is.')
+PRINT_LEAD_BY_VERSION['V1.46'] = PRINT_LEAD_BY_VERSION['V1.45']
+INCREMENTAL_NAMES_BY_VERSION['V1.46'] = {k: v for k, v in INCREMENTAL_NAMES_BY_VERSION['V1.45'].items() if k not in ('saddle_body', 'roof_plate')}
+INCREMENTAL_NOTES_BY_VERSION['V1.46'] = {k: v for k, v in INCREMENTAL_NOTES_BY_VERSION['V1.45'].items() if k not in ('saddle_body', 'roof_plate')}
+
 def page_html(version: str, body: list[str]) -> str:
     css = CSS
     return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'

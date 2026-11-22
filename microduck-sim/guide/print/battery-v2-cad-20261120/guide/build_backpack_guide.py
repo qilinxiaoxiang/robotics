@@ -9,8 +9,9 @@ Shawn 2026-11-20: "新电池包的3D打印件和拼装指南也单独出一份�
 (guide/content/steps.py), read here from the built guide/data/guide-data.json (same meshes, same screws, same guide frame,
 audited by the MicroDuck print gate). This page takes the chapter's steps as they are, the backpack parts and screws, and
 the rest of the robot as grey context (the same body set as the flight-pack page), and puts a first page in front of them
-with what to print (time and grams from guide/print/release-V1.44: one plate with everything unprinted, H2S only, Bambu PLA Silk+),
-what to buy and what moves over from the old backpack. Shawn 2026-11-21 "改做 M3": M4 (Pololu + XIAO cutoff) was dropped.
+with what to print (time and grams from guide/print/release-V1.46: backpack V2 M5 frame and cap plus the pilot coupon, H2S only,
+Bambu PLA Silk+), what to buy and what moves over from the old backpack. Shawn 2026-11-21: "R 重焊" (M5, switch joints
+re-soldered) and "那个saddle要不还是别装了吧？别打印了" (no saddle on this plate; the V1.35 saddle stays).
 The bench converter box is not drawn: the robot carries the old battery backpack today, which the guide does not model.
 """
 from __future__ import annotations
@@ -24,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 CAD = HERE.parent
 SIM = CAD.parents[2]
 SRC = SIM / 'guide' / 'data' / 'guide-data.json'
-REL = SIM / 'guide' / 'print' / 'release-V1.44'   # the one plate with everything unprinted (backpack M3 + saddle V4), H2S only
+REL = SIM / 'guide' / 'print' / 'release-V1.46'   # the one plate to print: backpack M5 + pilot coupon, H2S only
 OUT = HERE / 'guide-data.json'
 
 BODY_ZH = {'left-leg': '左腿（鸭子原有）', 'right-leg': '右腿（鸭子原有）', 'neck': '脖子（鸭子原有）',
@@ -34,7 +35,7 @@ BODY_KEYS = {'rear_pack': 'OpenRB 盒子（躯干后面，背包拧在它的四�
              'shell_right': '右侧壳（鸭子原有）', 'saddle_body': 'A7Z 座（躯干顶上）', 'sd_a7z_pcb': 'A7Z 板',
              'sd_heatsink_6530b': 'A7Z 散热器', 'head_bottom': '头的下壳（鸭子原有）', 'head_cap': '头盖（鸭子原有）'}
 GREY = '#c9ced6'
-PRINTERS = (('H2S', 'Bambu H2S（纹理 PEI 板）'),)   # V1.44 pilots are sized for the H2S only (PRINT-FIT 2026-11-21)
+PRINTERS = (('H2S', 'Bambu H2S（纹理 PEI 板）'),)   # V1.46 pilots are sized for the H2S only (PRINT-FIT 2026-11-21)
 CHAPTERS = [
     {'id': 'start', 'title': '0. 开始之前', 'intro': False,
      'summary': '要打印的一盘、要买的一块电池、从旧背包上拆下来再用的东西和工具。'},
@@ -92,13 +93,13 @@ def main():
         'show': list(body) + list(bv2), 'add': [], 'context': [],
         'instructions': [
             '图里是装好新背包的鸭子：灰色是鸭子原有的部分，彩色是这份指南要装的东西。',
-            '这次只换大电池、重做背包：开关、DFR1202 和全部插头线从旧背包上拆下来照原样再用，不剪线、不焊接。充电不用开盖：关开关，把放在背包顶上的电池白色 3 针插头直接插到 HTRC B3 上。',
-            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.44/ 这一盘，只用 H2S 打，耗材用 Bambu PLA Silk+（文件里已经设好 Silk+ 和 100 % 填充）。Orange-plate.png 是这一盘的样子。一盘 4 件加一条小测试条：背包框架、背包后盖、A7Z 座 V4 的座体和顶板（第 7 章用），还有一条 M2 螺丝孔测试条。',
+            '这次只换大电池、重做背包：开关、DFR1202 和全部插头线从旧背包上拆下来照原样再用，不剪线；只有开关背面的焊点要在桌上重焊一次，让线从焊片侧面出（第 2 章）。充电不用开盖：关开关，把放在背包顶上的电池白色 3 针插头直接插到 HTRC B3 上。',
+            '一、要打印：只打 ~/Downloads/zhengxia_MicroDuck_V1.46/ 这一盘，只用 H2S 打，耗材用 Bambu PLA Silk+（文件里已经设好 Silk+ 和 100 % 填充）。Orange-plate.png 是这一盘的样子。一盘 2 件加一条小测试条：背包框架、背包后盖，还有一条 M2 螺丝孔测试条。A7Z 座这次不打，机器人上现在的座照旧用。',
             *times,
             '· 只用 H2S：螺丝孔是按 H2S 的尺寸做的，X1C 和 Elegoo 打出来孔偏大，螺丝会掉。',
-            '· 打印好不用修、不用钻、不用锉；A7Z 座体底下有少量树状支撑，掰掉就行。',
-            '· 测试条上一排孔标着 15 到 22（1.5 到 2.2 mm）：拿一颗 M2 螺丝从小到大试，告诉我它最小能拧进哪个孔，我记进打印配合表。',
-            '· 以前的 V1.43（M4）、V1.42 和 BatteryV2 文件都不要再打。',
+            '· 打印好不用修、不用钻、不用锉，没有支撑要掰。',
+            '· 测试条左边一排竖孔标着 15 到 22（1.5 到 2.2 mm），右边一排横孔 17 到 23：拿一颗 M2 × 8 螺丝在每排从小到大试，告诉我它最小能拧进哪个孔，我记进打印配合表。',
+            '· 以前的 V1.45、V1.44、V1.43（M4）、V1.42 和 BatteryV2 文件都不要再打。',
             '二、要买（只有这一样）：',
             '· Crazepony 2S 3000 mAh 锂电池（Amazon B08LZ8L4YD），一块。带 XT30 主插头、白色 3 针平衡插头和一根不用的 DC5.5 线。',
             '三、从旧背包上拆下来再用（第 1 章拆）：',
@@ -109,15 +110,15 @@ def main():
             '· M2 自攻螺丝：M2 × 8 两颗、M2 × 6 两颗（后盖用）。',
             '· 3M 1 mm 泡沫双面胶（贴 DFR1202 和电池背面）、异丙醇和布、一小段胶布（包 DC5.5 圆头）。',
             '· HTRC B3 平衡充电器（充电用）。',
-            '五、工具：细杆螺丝刀（杆径不超过 4 mm）、万用表（量新电池电压）、剪刀。',
+            '五、工具：细杆螺丝刀（杆径不超过 4 mm）、万用表（量新电池电压）、剪刀；重焊开关用的烙铁、焊锡、小刀、热风枪或打火机，和套得进开关线的热缩管（每个焊点一段，长约 12 mm）。',
         ],
         'warnings': ['锂电池压坏或短路会起火：装的时候不要硬塞，不要压引线；充电时人不要走开。'],
     }
     screws = [s for s in g['screws'] if s['step'] in CHAPTER_OF]
     assert {s['step'] for s in screws} == {'bv2-frame', 'bv2-cap'}, {s['step'] for s in screws}
-    data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M3 组装',
+    data = dict(schemaVersion=1, lang='zh', title='MicroDuck 电池背包 V2 M5 组装',
                 subtitle='2S 3000 mAh 电池竖装，旧开关卡在后盖上，充电只插白色 3 针头',
-                revision='BatteryV2-M3 (print V1.44)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
+                revision='BatteryV2-M5 (print V1.46)', units='mm', frame='x 向前，y 向左，z 向上（MicroDuck 指南坐标）',
                 parts=list(body.values()) + list(bv2.values()), chapters=CHAPTERS, steps=[overview] + steps,
                 cables=[], screws=screws, legend=[])
     OUT.write_text(json.dumps(data, ensure_ascii=False))
