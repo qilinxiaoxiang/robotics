@@ -62,9 +62,11 @@ SHELLS = ['shell_left', 'shell_right']
 JAW = ['jaw_support', 'mouth_sliding_ring', 'jaw_frame', 'motor15']
 FACE = ['face_panel', 'eye_trim']
 # D-023 (2026-10-22, revised 2026-10-23): the Innomaker U20CAM-720P USB camera on the four face bosses (print/face-u20/). Its
-# own cable runs whole through the left-rear head exit slot (print/neck-exit-20261023/) with the eleven head wires and is
-# cut to length and soldered to the right-angle USB-C pigtail behind the saddle (D-028: the plug goes into USB-C ② through the
-# rear window from behind the robot).
+# own cable runs whole through the left-rear head exit slot (print/neck-exit-20261023/) with the eleven head wires and
+# (as fitted, CURRENT-STATE parts_a7z_extensions usb_a_to_c_adapter) ends in its own USB-A plug, uncut, in a rigid side-bend
+# USB-A to USB-C adapter (rgzhihuifz B097FY9CB9) whose USB-C tongue is in USB-C ② through the rear window. Saddle V5 (B13,
+# Shawn 2026-11-21 "按 A 做") carries the adapter and the plug on a shelf behind the rear wall: two layers of 0.5 mm foam tape
+# and one cable tie round the shelf end and the plug (FAULTS head-camera-usb-drop: the unsupported plug worked loose).
 CAMERA = ['camera_u20cam', 'camera_cable_stub']
 
 # Radxa Cubie A7Z header, now in the roof saddle (D-022; D-028: header at the FRONT edge, pin 1 at the robot's left, +y). The pin
@@ -90,7 +92,7 @@ SD_BOARD = ['sd_a7z_pcb', 'sd_soc_a733', 'sd_ram', 'sd_pmic_area', 'sd_wifi_modu
 SD_HEATSINK = ['sd_thermal_pad_6530b', 'sd_heatsink_6530b']   # the 6530B kit: pad on the SoC, then the heatsink with its blower
 SD_HOUSINGS = ['sd_dupont_housings']
 SD_ANTENNA = ['sd_antenna']
-SD_CAM_PLUG = ['sd_usb_c_plug']
+SD_CAM_PLUG = ['sd_usb_adapter', 'sd_usb_a_plug']
 
 
 def a7z(anchor: str, label: str, note: str = '', page: str = 'A7Z-PINS.html') -> dict:
@@ -255,7 +257,7 @@ def build(ctx):
         {'id': 'head-elec', 'title': '9. Head electronics',
          'summary': 'Five copper touch pads and the XIAO touch board at the middle of the roof, and the two INMP441 microphones in the ears of the cap, their wires joined into the amplifier and XIAO wires at the left rear corner. The cap carries no computer, no speaker and no amplifier any more.'},
         {'id': 'bundle', 'title': '10. Neck bundle, cap and cable dressing',
-         'summary': f'Run the {hw} head wires (five amplifier, four XIAO, two microphone, plus the back microphone SD if fitted) and the camera cable through the exit slot at the left rear of the head, tie them once inside the head above the exit (D-029), run them down the left side of the neck to the saddle, plug the {head_wires} onto the A7Z, cut the camera cable to length and solder it to the right-angle USB-C pigtail, close the cap, screw the head shut and check every joint for snags.'},
+         'summary': f'Run the {hw} head wires (five amplifier, four XIAO, two microphone, plus the back microphone SD if fitted) and the camera cable through the exit slot at the left rear of the head, tie them once inside the head above the exit (D-029), run them down the left side of the neck to the saddle, plug the {head_wires} onto the A7Z, plug the camera into its adapter on the rear shelf and tie it there, close the cap, screw the head shut and check every joint for snags.'},
         {'id': 'power-up', 'title': '11. First power-up and saddle lid',
          'summary': 'Unpowered checks, A7Z configuration, a readback of both converter voltages before the OpenRB and the A7Z are connected to them, 15/15 servo scan and the servo voltage-limit check, sensors and the heatsink blower, then the saddle lid over the heatsink (the header strip stays open), current, and weigh the robot.'},
         {'id': 'backpack', 'title': '12. Battery backpack',
@@ -366,7 +368,7 @@ def build(ctx):
              'Inside, a printed rear pack hangs on the four hip-yaw case screws behind the hip motors, where the battery and the power support used to be. It holds the OpenRB-150 standing upright; the 7 V pair and the head 5 V lead come into the pack from the rear converter box through the notch at the front edge of the box top and the top edge of its front plate, where the shell top meets the box, and lie on the frame\'s lip; no wire passes through the front plate, which closes the back of the pack. Nothing hangs under the crotch.',
              'The OpenRB-150 passes the 7 V to the three servo chains through its own ports, as on the original MicroDuck. Two jumper wires from converter #2 carry 5 V to the A7Z. There are no fuses. The BNO085 IMU is screwed to a rib on the front of the pack plate, between the hip motors.',
              'The head computer, a Radxa Cubie A7Z, sits in a printed saddle on the torso roof, over the rear pack, behind the neck (D-022, 2026-10-22: inside the closed head it reached 85 °C in five minutes). Since D-028 (2026-10-25) the board lies on four bosses that rise from the saddle floor, with its three sockets (USB-C ①, USB-C ② and micro HDMI) at the rear, reached through one window in the saddle\'s rear wall from behind the robot, and its 40-pin header at the front edge, pin 1 at the robot\'s left. The Radxa Heatsink 6530B, a 65 × 30 × 11.5 mm aluminium block with its own blower fan, sits on the processor on a 16 × 16 × 1.5 mm thermal pad and is screwed from below through the board; four M2 × 6 from under the saddle floor make saddle, board and heatsink one unit, and that unit is taped to the shell roofs with 3M 0.5 mm foam tape, no screw. The saddle lid is a cover over the heatsink end only, with an intake grille over the blower, touching nothing; the header strip at the front stays open, so every plug is reachable from above. The Wi-Fi antenna is stuck to the inside of the saddle\'s front wall. The head keeps the jaw, the face with its eye trim and the U20CAM USB camera on four bosses (D-023), a small speaker lying in a pocket in the floor of the head (it sounds out through twelve small holes in the floor above the lower jaw, so the duck speaks when its beak opens), the speaker\'s MAX98357A amplifier beside it on the floor, two INMP441 microphones as ears in the cap side walls just behind the face (D-025), and five copper touch pads read by a XIAO board.',
-             'The A7Z talks to the OpenRB over two UART wires. The eight torso wires (5 V lead, four IMU wires, UART pair) leave the pack over the top of its plate and go straight up through the cut in the saddle floor into the housings on the header\'s front edge. Eleven head wires (five from the amplifier, four from the XIAO, two from the microphones) and the camera cable leave the head at its left rear through the opening in the floor of the lower shell, beside the neck, and run free DOWN the left (+Y) side of the neck, beside the ID11 to ID13 servo cable; the head wires pass under the saddle front wall into the same floor cut and up onto the header, and the camera cable goes on down the robot\'s left side outside the saddle to the rear, where it is soldered to the right-angle USB-C pigtail whose plug sits in USB-C ② through the rear window. No wire clips: the four V1.9 clips were never fitted (D-023). The cap has no notch. The only plugs inside the head are the two speaker-lead junctions (a male-female Dupont pair on each lead), which let the cap come off while the speaker stays in the lower head.',
+             'The A7Z talks to the OpenRB over two UART wires. The eight torso wires (5 V lead, four IMU wires, UART pair) leave the pack over the top of its plate and go straight up through the cut in the saddle floor into the housings on the header\'s front edge. Eleven head wires (five from the amplifier, four from the XIAO, two from the microphones) and the camera cable leave the head at its left rear through the opening in the floor of the lower shell, beside the neck, and run free DOWN the left (+Y) side of the neck, beside the ID11 to ID13 servo cable; the head wires pass under the saddle front wall into the same floor cut and up onto the header, and the camera cable goes on down the robot\'s left side outside the saddle to the rear shelf, its own USB-A plug in the side-bend adapter that sits in USB-C ② through the rear window. No wire clips: the four V1.9 clips were never fitted (D-023). The cap has no notch. The only plugs inside the head are the two speaker-lead junctions (a male-female Dupont pair on each lead), which let the cap come off while the speaker stays in the lower head.',
              'Drawn cables are shown in colour. Use the cable list under each step for the exact ends and lengths.',
          ],
          warnings=['Chapters 1 to 11 run the robot from the USB-C desk supply. The only battery is the 2S LiPo in the chapter 12 backpack, and it reaches the robot only through the backpack\'s plugs 3 and 4. Never connect a battery any other way.',
@@ -386,10 +388,10 @@ def build(ctx):
               'note': 'Each leg uses three 180 mm cables (hip yaw to hip roll, inside the thigh, knee to ankle) and one 100 mm cable (hip roll to hip pitch). You need only the ones chapter 4 finds missing.'},
              {'item': 'USB-A to USB-C cable (OMX-AI kit)', 'qty': 1, 'kind': 'cable', 'note': 'Laptop to OpenRB: flashing, and the wired control link from the Mac.'},
              {'item': 'Innomaker U20CAM-720P USB camera (UVC, 32 × 32 mm board, M12 lens, 120 deg diagonal, 720p30, 1 m cable), Amazon B0CLRJZG8D', 'qty': 1, 'kind': 'electronic',
-              'note': 'D-023 (2026-10-22). Screws to the four face bosses with M2 × 6, connector edge UP (turned from the left (+Y) edge on 2026-10-26). Its own 1 m cable runs whole from the board through the head exit, down the neck and down the robot\'s left side outside the saddle, and is cut to length behind the saddle. Its dimensions come from the ROBOTIS OMX-F CAD, which carries the same camera (print/face-u20/robotis-cad/): the lens front stands 22.0 mm in front of the board and its ring is dia 14.0.'},
-             {'item': 'CableCreation right-angle USB-C male to USB-A female OTG pigtail, 15 cm, Amazon B0194WSKOM', 'qty': 1, 'kind': 'cable',
-              'note': 'D-023, D-028. Only its USB-C plug end is used: the USB-A socket is cut off about 60 mm from the plug and the camera cable is soldered to its four wires. The plug goes into A7Z USB-C ② from behind the robot through the window in the saddle rear wall, its body lying along the rear wall towards +Y so that USB-C ① stays free (the plug is reversible).'},
-             {'item': 'Heat-shrink tubing, dia 1.5, dia 2 and dia 6 (or electrical tape)', 'qty': '4 + 3 + 1 pieces', 'kind': 'other', 'note': 'D-023: one dia 1.5 sleeve per camera conductor and one dia 6 sleeve over the camera splice behind the saddle. D-025: one dia 2 sleeve over each of the three microphone splices in the head.'},
+              'note': 'D-023 (2026-10-22). Screws to the four face bosses with M2 × 6, connector edge UP (turned from the left (+Y) edge on 2026-10-26). Its own 1 m cable runs whole from the board through the head exit, down the neck and down the robot\'s left side outside the saddle to the rear shelf, uncut: its own USB-A plug goes into the side-bend adapter behind the saddle. Its dimensions come from the ROBOTIS OMX-F CAD, which carries the same camera (print/face-u20/robotis-cad/): the lens front stands 22.0 mm in front of the board and its ring is dia 14.0.'},
+             {'item': 'rgzhihuifz side-bend USB-A female to USB-C male adapter (rigid, Amazon B097FY9CB9)', 'qty': 1, 'kind': 'electronic',
+              'note': 'The one fitted on the robot now. Its USB-C tongue goes into A7Z USB-C ② from behind the robot through the window in the saddle rear wall; its body lies behind the rear wall with the USB-A opening towards the robot\'s left (+Y), so USB-C ① stays free. It and the camera\'s USB-A plug rest on the saddle\'s rear shelf (V5), held by foam tape and one cable tie.'},
+             {'item': 'Heat-shrink tubing, dia 2 (or electrical tape)', 'qty': '3 pieces', 'kind': 'other', 'note': 'D-025: one dia 2 sleeve over each of the three microphone splices in the head.'},
              {'item': 'Adafruit 5991 USB-C PD board (HUSB238, six DIP switches and a 2-pin screw terminal)', 'qty': 1, 'kind': 'electronic',
               'note': 'DigiKey 1528-5991-ND. Set to 15 V; it sits in the narrow bottom tier of the rear converter box on two M2 × 6 in its lower holes; two lid screws go through its upper holes.'},
              {'item': 'ROBOTIS XL4015 DC converter (the OMX-AI kit "DC converter" module, 61.7 × 26.2 mm, two blue trimmers, IN and OUT screw terminals)', 'qty': 2, 'kind': 'electronic',
@@ -549,8 +551,8 @@ def build(ctx):
                 'note': 'Soldered to the back INMP441 pads. SCK, WS, VDD and GND are joined into the microphone joints at the gather point over the exit; SD (flag 10) runs down the neck with the head wires and its plug stays OFF the header, taped beside it.'}] if MIC_BACK_CABLES else []),
              *([{'item': f'Fan lead: the fan\'s own 3-pin lead, about {L["fan-lead"]} mm from the fan to the A7Z fan socket J6', 'qty': 1, 'kind': 'cable',
                 'note': 'Comes with the fan; no soldering. Shorten only if it will not lie flat under the lid.'}] if FAN_CABLES else []),
-             *([{'item': f'Camera cable: the U20CAM\'s own cable, USB-A plug cut off, cut to length at the saddle; from the head floor exit to the pigtail splice leave {CAM_SPAN} mm', 'qty': 1, 'kind': 'cable',
-                'note': f'D-023 (revised 2026-10-23). It runs whole from the camera board over the jaw motor, through the left-rear exit slot (the bundle tied once inside the head above it, D-029) and down the left side of the neck with the eleven head wires, and is cut and soldered to the right-angle USB-C pigtail at the saddle front (the pigtail cut 60 mm from its plug). {CAM_SPAN} mm from the head floor to the splice keeps it slack over every joint pose: the head sweep (print/neck-exit-20261023/cable_sweep.json) needs {CAM_SWEEP["full"]} mm at the far ends of the joint ranges and {CAM_SWEEP["trained"]} mm over the trained head range; at rest it bows about {CAM_SPAN - CAM_SWEEP["home"]} mm. USB colour code: red VBUS, white D−, green D+, black GND; keep the white and green pair twisted up to the joint.'}] if CAM_CABLES else []),
+             *([{'item': f'Camera cable: the U20CAM\'s own 1 m cable, uncut, its USB-A plug in the adapter behind the saddle; from the head floor exit to the torso roof leave {CAM_SPAN} mm free', 'qty': 1, 'kind': 'cable',
+                'note': f'D-023 (revised 2026-10-23). It runs whole from the camera board over the jaw motor, through the left-rear exit slot (the bundle tied once inside the head above it, D-029) and down the left side of the neck with the eleven head wires, then down the robot\'s left side outside the saddle to the rear shelf, where its own USB-A plug goes into the side-bend adapter; nothing is cut or soldered. {CAM_SPAN} mm from the head floor to the torso roof keeps it slack over every joint pose: the head sweep (print/neck-exit-20261023/cable_sweep.json) needs {CAM_SWEEP["full"]} mm at the far ends of the joint ranges and {CAM_SWEEP["trained"]} mm over the trained head range; at rest it bows about {CAM_SPAN - CAM_SWEEP["home"]} mm. The rest of the 1 m lies in a loose loop along the robot\'s left side behind the saddle, tied once to the shelf with the plug.'}] if CAM_CABLES else []),
          ],
          instructions=[
              'Cut each wire to the length on this page before you strip it.',
@@ -1343,7 +1345,7 @@ def build(ctx):
          warnings=['Do not force the card: if it stops early it is upside down or above the socket.'])
 
     step('saddle-plugs', 'saddle', 'Plug the torso wires onto the A7Z', add=sd_housings + sd_cam_plug,
-         approach={'sd_dupont_housings': [0, 0, 12], 'sd_usb_c_plug': [[-9, 0, 0], [0, 0, 0]]}, cables=['pi-lead', 'imu', 'uart'],
+         approach={'sd_dupont_housings': [0, 0, 12], 'sd_usb_adapter': [[-9, 0, 0], [0, 0, 0]], 'sd_usb_a_plug': [[0, 15, 0], [0, 0, 0]]}, cables=['pi-lead', 'imu', 'uart'],
          camera=ctx.cam(sd_housings + ctx.keys('sd_a7z_pcb'), direction=(1.0, 0.8, 0.8), margin=1.3) if sd_housings else saddle_cam,
          prepare=[{'item': 'Masking tape and a fine marker', 'qty': 1, 'kind': 'other', 'note': 'For a pin-number flag on each wire.'},
                   {'item': 'Electrical tape', 'qty': 1, 'kind': 'other', 'note': 'For the joint of each 5 V lead jumper chain, if it is not taped yet.'}],
@@ -1358,7 +1360,7 @@ def build(ctx):
              'Push each plug straight down onto its pin from above: the header strip has no lid, so you work from the open top. The plugs stand upright on the header (about 14.5 mm tall, to z 64.1); the heatsink beside them ends at z 61.2. Lead each wire down the front of the housings into the floor cut; nothing lies over the heatsink grille area.',
              'Pins 8 and 10 stay empty (the A7Z debug console). Pins 4, 12, 35, 39, 40 (amplifier), 17, 25, 29, 31 (XIAO) and 34, 38 (microphones) are plugged in chapter 10, when the head wires come down the neck and over the front wall.',
              'The saddle lid is not fitted in this chapter. It goes on in chapter 11 (step "Close the heatsink end of the saddle with its lid"), after the head wires are plugged in chapter 10 and the blower has been seen running: the lid comes in from behind under the head, so the head must be on first, and it covers only the heatsink end, never the header strip.',
-             'The window in the saddle rear wall, over USB-C ②, takes the right-angle USB-C plug of the camera pigtail (drawn in place, its body lying along the outside of the rear wall towards the left, +Y, leaving USB-C ① free). It is plugged from behind the robot in chapter 10, after the four camera leads are soldered to it: leave the window empty now.',
+             'Camera adapter on the rear shelf: the saddle floor runs on behind the rear wall as a thin shelf (V5) under the window over USB-C ②. Stick two layers of 0.5 mm foam tape on the shelf top over its +Y half (from below the window to the shelf\'s left end). From behind the robot push the side-bend adapter\'s USB-C tongue forward through the window into USB-C ②, the middle socket of the three, with the adapter\'s USB-A opening facing the robot\'s left (+Y); press the adapter down onto the tape. USB-C ① to its right stays free. The camera\'s USB-A plug (drawn in place) goes into the adapter in chapter 10.',
          ],
          checks=['Eight plugs, eight flags: 1, 2, 3, 5, 6, 7, 9, 11. Count again from the antenna-socket (left, +Y) end: none is one pin off or in the wrong row.',
                  'Tug each IMU joint and each PI chain joint: it holds, and no copper shows.',
@@ -1702,11 +1704,10 @@ def build(ctx):
          camera=ctx.cam(SHELLS + NECK_LOWER + ['motor13', 'motor14', 'motor15'] + saddle_body, direction=(0.9, 1.2, 0.45), margin=1.15),
          # D-029 (2026-10-25): the V1.30 loose clamp halves are retired (neither snapped in on the print); a cable tie inside the head
          # holds the bundle at the exit. The fixed half stays on the jaw support as the passage liner.
-         prepare=[{'item': 'Narrow cable ties, 2.5 mm wide or less', 'qty': 2, 'kind': 'other', 'note': 'One round the bundle inside the head above the exit (D-029), one through the front-wall exhaust slot at the saddle.'}, {'item': 'Spiral wrap, 8 mm or smaller outside diameter', 'qty': '250 mm', 'kind': 'other', 'note': f'The camera cable (about 4 mm) and the {head_wires} thin wires make a bundle about 7 mm across; the head exit slot is 11 mm wide and 17 mm long.'},
-                  {'item': 'CableCreation right-angle USB-C pigtail (Amazon B0194WSKOM), USB-A end cut off 60 mm from the plug', 'qty': 1, 'kind': 'cable'},
-                  {'item': 'Heat-shrink dia 1.5 (four pieces, 15 mm) and dia 6 (one piece, 25 mm)', 'qty': '4 + 1', 'kind': 'other'}],
+         prepare=[{'item': 'Narrow cable ties, 2.5 mm wide or less', 'qty': 3, 'kind': 'other', 'note': 'One round the bundle inside the head above the exit (D-029), one through the front-wall exhaust slot at the saddle, one round the rear shelf end and the camera\'s USB-A plug.'}, {'item': 'Spiral wrap, 8 mm or smaller outside diameter', 'qty': '250 mm', 'kind': 'other', 'note': f'The camera cable (about 4 mm) and the {head_wires} thin wires make a bundle about 7 mm across; the head exit slot is 11 mm wide and 17 mm long.'},
+                  ],
          instructions=[
-             f'Done: the five amplifier wires, the four XIAO wires, the two microphone wires and the camera cable leave the head together through the exit slot at its left rear, held there by one cable tie round the bundle inside the head, run down the left (+Y) side of the neck without clips, and end at the saddle: the {head_wires} flagged plugs hang over the saddle front wall into the open header strip, and the camera cable goes on down the robot\'s left side outside the saddle to the rear, where it is soldered to the USB-C pigtail whose plug lies behind the rear window. Nothing is plugged yet.',
+             f'Done: the five amplifier wires, the four XIAO wires, the two microphone wires and the camera cable leave the head together through the exit slot at its left rear, held there by one cable tie round the bundle inside the head, run down the left (+Y) side of the neck without clips, and end at the saddle: the {head_wires} flagged plugs hang over the saddle front wall into the open header strip, and the camera cable goes on down the robot\'s left side outside the saddle to the rear shelf, its USB-A plug in the adapter and tied to the shelf. The header plugs are not plugged yet.',
              f'Hold the populated cap beside the head, upside down, with its {hw} wires (flags 4, 12, 35, 39, 40 from the amplifier; 17, 25, 29, 31 from the XIAO; 38 and 34 from the microphones) hanging out. The camera cable already leaves the head through the exit (chapter 8), and the five amplifier wires come up from the amplifier on the head floor.',
              'Inside the head the wires gather over the left rear corner of the jaw support, where the exit slot goes straight down through the jaw support and the floor of the lower head shell, between the jaw motor ID15 and the corner wall. The amplifier wires come up from the head floor and back over the jaw support; the XIAO wires come back along the roof from the middle of the cap; the two microphone wires come back along the left side of the cap, and the three microphone joints lie at this point, above the exit; the camera cable comes back over the jaw motor.',
              f'Drop the {hw} wires down the exit beside the camera cable, beside the neck. The three microphone joints stay above the exit.',
@@ -1714,19 +1715,19 @@ def build(ctx):
              'Pull the bundle gently down from under the head: the tie head stops on the jaw support and nothing moves above it. If the tie head slips into the passage, add a second tie right above the first with its head on the opposite side of the bundle.',
              'Wrap the bundle in spiral wrap from the head floor down to the saddle.',
              'Run the group down the left side of the neck, beside the ID11 to ID13 servo cable, past ID11 and ID12 to the torso roof. Leave it slightly slack between the head opening and the neck, about 5 mm of bow: the bracket pitches with the head.',
-             f'At the top of the torso the camera cable parts from the group: it does not enter the saddle. Lead it down the robot\'s left (+Y) side along the outside of the saddle\'s left wall to the rear, round the rear corner to the window in the rear wall, where the right-angle plug will lie with its body along the outside of the rear wall. Keep {CAM_SPAN} mm of free cable from the head floor to the torso roof beside the saddle: that is what every head pose needs ({CAM_SWEEP["full"]} mm at the far ends of the joint ranges, {CAM_SWEEP["trained"]} mm over the trained head range; at rest the extra bows beside the neck). Then lay the rest along the route to the plug position with the head at rest and cut it where it meets the pigtail wires, which end 60 mm from the plug.',
+             f'At the top of the torso the camera cable parts from the group: it does not enter the saddle. Lead it down the robot\'s left (+Y) side along the outside of the saddle\'s left wall to the rear, round the rear corner to the window in the rear wall, where the right-angle plug will lie with its body along the outside of the rear wall. Keep {CAM_SPAN} mm of free cable from the head floor to the torso roof beside the saddle: that is what every head pose needs ({CAM_SWEEP["full"]} mm at the far ends of the joint ranges, {CAM_SWEEP["trained"]} mm over the trained head range; at rest the extra bows beside the neck). Coil any extra length loosely beside the saddle\'s left wall; do not cut the cable.',
              f'Lead the {hw} head wires from the neck straight forward over the top of the saddle front wall into the open header strip: the wall top is lowered to z 63 over the middle 56 mm, 1 mm below the Dupont housing tops, so the wires lie over it and drop straight onto the header. Nothing goes under the saddle or through the floor cut (that is for the three torso wires only). Leave the plugs lying in the open header strip for now.',
-             'Solder the camera cable to the pigtail: slide the dia 6 sleeve over the camera cable, strip its jacket back 15 mm and the four conductors and the four pigtail wires 3 mm, a dia 1.5 sleeve on each, red to red (VBUS), white to white (D−), green to green (D+), black to black (GND), shrink, then the dia 6 sleeve over the joint. From behind the robot, push the plug forward through the rear window into USB-C ②, the middle socket of the three (USB-C ① is to its right as you look from behind, the micro HDMI to its left); its body lies along the outside of the rear wall towards the robot\'s left (+Y), over the micro HDMI, and leaves USB-C ① free. The plug body sits 5.85 mm above the top of the rear converter box.',
+             'Push the camera\'s USB-A plug into the adapter on the rear shelf from the robot\'s left (+Y), contacts the way the adapter takes them, until it stops; the plug lies on the foam tape with its cable leaving towards +Y. Put the third cable tie round the shelf\'s left (+Y) end and the plug body and pull it snug, so the plug and the adapter cannot lift or slide off the shelf; cut the tail flush.',
              f'From the head floor opening to the saddle front wall top the group is about {L["bundle_neck"] + 15} mm; each wire then runs on to its pin inside the strip.',
              'Tie the group once with the narrow cable tie through the front-wall exhaust slot nearest the middle (y −22 to −19, z 50 to 60) so a pull from outside loads the saddle, not the plugs. Do not tie it to any neck link.',
          ],
          checks=['Pitch, yaw and roll the head by hand through the trained range (yaw about ±80°), with the cap held in place: the group slides in the head opening, bows beside the neck and never goes tight, rubs a horn or lifts the servo cable out of its path.',
                  'The jaw opens 30° by hand without touching the group or the camera cable.',
                  'Pull the bundle gently from below the head: the tie head sits on the jaw support plate beside the exit, no wire slides inside the tie, and nothing moves inside the head.',
-                 'The USB-C plug is home in USB-C ② (it clicks), its body lies along the outside of the rear wall towards the left and USB-C ① beside it is still free; the pigtail joint lies behind the saddle, clear of the rear converter box lid and the battery backpack position.',
+                 'The adapter is home in USB-C ② (it clicks) and USB-C ① beside it is still free; the adapter and the camera plug lie on the foam tape on the rear shelf, the tie round the shelf end and the plug is snug, and pressing the plug down or sideways does not move the adapter in its socket.',
                  'The camera cable runs outside the saddle\'s left wall and does not cross the header or the neck servo cable.',
                  'No head wire goes under the saddle: all eleven come over the lowered front wall top into the strip.'],
-         warnings=['Solder colour to colour and keep the white and green pair twisted up to the joint: a swapped data pair means no camera, and a swapped power pair can kill it.'])
+         warnings=['Do not let the camera plug or the adapter hang off the shelf: unsupported, the plug levers the adapter in USB-C ② and the camera drops out (2026-11 fault head-camera-usb-drop).'])
 
     step('saddle-head-plugs', 'bundle', f'Plug the {head_wires} head wires onto the A7Z', cables=HEAD_DOWN_CABLES,
          camera=ctx.cam(sd_housings + ctx.keys('sd_a7z_pcb'), direction=(-1.0, -0.8, 0.8), margin=1.3) if sd_housings else saddle_cam,
@@ -1741,7 +1742,7 @@ def build(ctx):
              *(['Optional back microphone: its SD plug (flag 10) stays OFF the header. Tape it beside the header, not on pin 10. Pin 10 is the A7Z UART0 receive pin until the I2S0 DIN3 overlay has been tested; with the two-microphone recording running, the back microphone would send its data into the serial console.'] if MIC_BACK_CABLES else []),
          ],
          checks=['Wires on 4, 12, 34, 35, 38, 39, 40, 17, 25, 29 and 31 only, and the torso plugs still on 1, 2, 3, 5, 6, 7, 9 and 11: nineteen plugs. Pins 8 and 10 are empty. Count again from the antenna-socket end.',
-                 'The camera plug sits in USB-C ② through the rear window; its pigtail runs forward along the outside of the saddle\'s left wall to the group at the torso roof.',
+                 'The camera adapter sits in USB-C ② through the rear window with the camera plug in it, both tied on the rear shelf; the camera cable runs forward along the outside of the saddle\'s left wall to the group at the torso roof.',
                  'Pin 17 is 3.3 V: one pin off puts 3.3 V on the wrong line.'],
          warnings=['Pins 2 and 4 are 5 V: the Vin plug on the wrong pin can kill the A7Z, and the XIAO 3V3 wire on pin 2 or 4 kills the XIAO.'],
          links=[a7z('audio', 'A7Z wiring page: the five amplifier wires'),
@@ -1936,7 +1937,7 @@ def build(ctx):
                         '要留下的东西：船型开关（连着它的开关线，两头各一个 XT30）、DFR1202（连着它的输入线和插头 3、插头 4 两根线）和固定框架的四颗 M2 × 6。旧框架、旧后盖、两根压条和舱盖不再装回；Tattu 650 电池留作备用。'),
                       driver],
              instructions=[
-                 '完成后：机器人背后只剩 OpenRB 盒子，四根柱子上的螺孔空着；工作台上放着开关（带开关线）和 DFR1202（带输入线、插头 3 线和插头 4 线），一根线都没有剪、没有焊。',
+                 '完成后：机器人背后只剩 OpenRB 盒子，四根柱子上的螺孔空着；工作台上放着开关（带开关线）和 DFR1202（带输入线、插头 3 线和插头 4 线），一根线都没有剪。开关的焊点下一步在桌上重焊。',
                  '先让 A7Z 关机（手机页面或 ssh 运行 sudo shutdown -h now），等 15 秒，扶住机器人，再按旧背包底下的船型开关关电。',
                  '拔下背包左下后方伸出来的插头 3（XT30）和插头 4（MR30）。',
                  '拧下旧后盖背面的三颗 M2 × 8，把后盖连同电池和压条一起向后拉下来。',
@@ -1953,7 +1954,7 @@ def build(ctx):
 
         step('bv2-frame', 'backpack', '用四颗 M2 × 6 把新框架拧到 OpenRB 盒子的柱子上',
              add=ctx.keys('bv2_frame'), approach={'bv2_frame': [-30, 0, 0]}, camera=frame_cam,
-             prepare=[{'item': '电池背包框架（V1.44 打印件）', 'qty': 1, 'kind': 'printed'},
+             prepare=[{'item': '电池背包框架（V1.45 打印件，M5）', 'qty': 1, 'kind': 'printed'},
                       tap(4, 'M2 × 6'), driver],
              screwNotes={'M2 × 6 TAP': '从空框架里面向前拧：穿过前墙 2.5 mm 的孔，拧进 OpenRB 盒子柱子的 1.6 mm 导孔。用旧背包拆下来的四颗。'},
              instructions=[
@@ -2001,28 +2002,43 @@ def build(ctx):
              checks=['电池站在底上，顶上没有压到线。'],
              warnings=['锂电池压坏或短路会起火：不要硬塞，不要压引线和平衡插头。'])
 
-        step('bv2-switch', 'backpack', '在桌上把开关从外面按进新后盖左上角的方孔',
+        step('bv2-switch', 'backpack', '在桌上重焊开关背面的焊点，让线从焊片侧面出；再把开关从外面按进新后盖左上角的方孔',
              # bench: the switch goes in from the back face of the cap, its two XT30 ends first (checks.py "switch-into-cap")
+             # M5 (Shawn 2026-11-21 "R 重焊"): in the box the lugs have 3.0 and 6.0 mm in front of them, so a lead that
+             # leaves a lug tip straight cannot bend; leads leaving the lug's side fit (concept-harness-fit-20261121)
              add=bv2_capset, approach={'bv2_switch': [-35, 0, 0]}, show=[], context=[], bench=True,
              camera=ctx.cam(bv2_capset, direction=(-1.0, 0.6, 0.5), margin=1.4),
-             prepare=[{'item': '电池背包后盖（V1.44 打印件，M3 后盖：左上方开关方孔）', 'qty': 1, 'kind': 'printed'},
-                      e('船型开关（Swann 39，旧背包上拆下来的，连着开关线）', 1)],
+             prepare=[{'item': '电池背包后盖（V1.45 打印件，M5 后盖：左上方开关方孔）', 'qty': 1, 'kind': 'printed'},
+                      e('船型开关（Swann 39，旧背包上拆下来的，连着开关线）', 1),
+                      t('烙铁、焊锡、小刀或剪刀、热风枪或打火机'),
+                      o('热缩管，套得进开关线的粗细', 3, '每个焊点一段，长约 12 mm。')],
              instructions=[
-                 '完成后：开关从后盖外面卡在左上角的长方孔里，按键露在外面，开关线的两个 XT30 从后盖里面伸出来。',
+                 '完成后：开关背面每个焊点都重焊过，线贴着焊片侧面出来，再沿开关的长边方向（朝开关的两头）走，没有一根线从焊片尖上直着往后伸；每个焊点套着热缩管。开关从后盖外面卡在左上角的长方孔里，按键露在外面，开关线的两个 XT30 从后盖里面伸出来。',
+                 '为什么要重焊：新背包里开关焊片前面只剩 3 到 6 mm，线从焊片尖上直着出来就弯不过去，装不进去。',
+                 '用小刀把每个焊点上的旧热缩管纵向划开，剥掉。',
+                 '一次只拆一根线：烙铁贴住焊点，焊锡化了就把线拉下来。别的线先不动，这样不会接错焊片。',
+                 '新热缩管先套到这根线上，推远一点，别被烙铁烫缩。',
+                 '把线头贴在焊片的平面上，线朝开关长边的方向（朝开关离它近的那一头）放，不要朝焊片尖的方向。',
+                 '烙铁加锡焊上，3 秒内离开。焊片烫太久会在开关里松动。',
+                 '等焊点凉下来，热缩管推上去盖住焊点和焊片，用热风枪吹缩。',
+                 '下一根线照同样做，直到开关背面每个焊点都重焊完。',
                  '后盖外面朝上放在桌上（外面是平的，里面有几条筋）。左上角那个长方孔（机器人左边、靠上）是开关孔；顶上右边开口的长槽是电池线伸出去用的。',
                  '开关线的两头（两个 XT30）从外面穿进长方孔，从后盖里面拉出来。',
                  '开关按键朝外、长边沿着长方孔的长边，把开关推进孔里，推到两侧弹片“咔”一下卡住，按键边框贴住后盖外面。',
              ],
-             checks=['开关在孔里推不回去，也拔不出来。', '按键能按到两边。'])
+             checks=['每个焊点拉一下不动，焊片在开关里不晃；晃了就换一个 Swann 39（RoboClub 有备件）。',
+                     '每根线都从焊片侧面出来，没有一根从焊片尖上直着往后伸。',
+                     '开关在孔里推不回去，也拔不出来。', '按键能按到两边。'],
+             warnings=['焊之前先拔开插头 1，开关线上不能连着电池。'])
 
         step('bv2-plugs-inside', 'backpack', '后盖托在背包后面，在框架里接插头 2；开关线的另一头从顶上的长槽伸出去',
              add=ctx.keys('bv2_plug2'), approach={'bv2_plug2': [-25, 0, 0]},
              camera=ctx.cam(ctx.keys('bv2_frame', 'bv2_plug2', 'bv2_dfr1202'), direction=(-1.0, 0.45, 0.45), margin=1.35),
              instructions=[
-                 '完成后：插头 2（开关线的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 外侧、贴着框架左墙；开关线另一头的 XT30 公头和电池的三根线一起从顶上右边那条长槽伸到背包外面。开关这时还在“关”。',
+                 '完成后：插头 2（开关线的 XT30 母头插 DFR1202 输入线的 XT30 公头）竖着站在 DFR1202 外侧、贴着框架左墙，靠前、离前墙约 2 mm，下端的线从台阶底板加宽的那段槽里往下走；开关线另一头的 XT30 公头和电池的三根线一起从顶上右边那条长槽伸到背包外面。开关这时还在“关”。',
                  '先确认开关按在“关”的一侧（和你平时关机时按的同一侧）。',
                  '后盖托在框架后面，里面朝框架，开关在左上。开关线挂着，不要让后盖吊在线上：放在机器人背后的桌面上托住。',
-                 '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞进 DFR1202 外侧、框架左墙里面的空位。',
+                 '插头 2：开关线的 XT30 母头插到 DFR1202 输入线的 XT30 公头上，插到底，竖着塞进 DFR1202 外侧、框架左墙里面的空位，一直推到前面，下端的线落进台阶底板上加宽的槽里。',
                  '开关线的另一头（XT30 公头）从框架里面往上，顺着电池顶，从顶上那条长槽伸出去。',
              ],
              checks=['插头 2 插到底，拉一下不掉。', '电池的三根线和开关线都从顶上长槽伸出去，没有一根压在电池顶上或夹在框架后沿。'],
