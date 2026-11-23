@@ -32,6 +32,22 @@ Read first: `TRAIN-CONTRACT.json` (this folder, goal sheet and stages), `/Users/
    - It also exports actuator-network training data (goal minus q, dq, cur_ma, battery history, next q) to an npz.
    - If no commit appears, redo it from this description.
 2. **Gap ranking.** Replays Shawn's exact command sequence per attempt for both C2 seeds in sim. It ranks the per-attempt mismatches (fall time and direction, yaw per press, leg speed, foot slip, trunk pitch and roll) and runs the two cheapest confirming tests.
+   **Result in (robotics 7d9b2b23, `gap-c2-20261122/SUMMARY.txt`).**
+   - 20 C2 walk attempts were replayed in the fitted cell, 6 seeds each. The robot fell in 19 of 20; the sim fell in 11 of 120.
+   - **Largest mismatch, agitation:** the robot's legs move much more, and it jumps between actions far more often. Turns: leg rms 2.2 vs 0.6-0.9 rad/s, jumps 18-19 vs 1-4 per s.
+   - **Falls after letting go:** 8 of 11 robot straight falls came after the press ended; the sim did this in 1 of 72 runs.
+   - **Pause freeze:** after a zero-command pause the sim never steps; the robot steps and falls.
+   - **Turns:** the robot's hip yaw moves about 2.5x more per degree turned (slip proxy).
+   - **Straight yaw drift:** -5 vs -0.2 deg/s.
+   - **Test 1, one extra 20 ms action delay:** turns match the robot (leg rms 2.46/2.04 vs 2.21/2.17), but straight walks overshoot (46/48 falls). So the robot's extra latency is likely 0-20 ms.
+   - **Test 2, joint-velocity noise:** ruled out as the main gap.
+   - **Next, from the agent:**
+     - sub-tick delay sweep at 5/10/15 ms;
+     - `--stiction-scale 0.5` on the paused attempts;
+     - `--floor-mu 0.3` and `--sole-torsion` on the turns, on top of the delay;
+     - a `--yaw-torque` sweep for the drift.
+
+   Fold these into the replay fit as delay and friction parameters.
 3. Both may still be running in the old session; their notifications go there, not here. Look for new commits in `/Users/xiangzheng/code/robotics` touching this folder after 98c9e698.
 
 ## Next steps
