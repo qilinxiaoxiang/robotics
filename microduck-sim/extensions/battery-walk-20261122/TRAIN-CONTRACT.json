@@ -1165,6 +1165,22 @@
         "sim_with_the_stop_on": "schedule walk 8 s, zero 6 s, walk 6 s, no noise, 7.2 V, --wired-guards (cases U V W X; one distinct run per case): bw-s1-cur-s1 stops about 0.5 s after the zero command and falls forward; bw-s1-cur-s2 no stop, largest action 1.04 rad; walk61 no stop, 0.77; bw-s1-stock-s1 no stop, 0.88. Every earlier sim run had the stop off, which is why the sim said S1 stands.",
         "result": "bw-s1-cur-s1 does not pass the robot line. bw-s1-cur-s2 has not been on the robot.",
         "evidence": "robot-logs-20261123/s1_trial_summary.txt, s1_trial_rows.jsonl, s1_zero_cmd_cause.txt; s1-sim-screen-20261123/guard_rows.txt"
+       },
+       "robot_trial_override_seed2": {
+        "by": "Shawn",
+        "date": "2026-11-23",
+        "words": "可以的 开机了 部署上去吧 2号种子测过了没有1号种子的问题是吧",
+        "source": "session ef0cfd60",
+        "what": "bw-s1-cur-s2 copied to the robot with deploy_policy.py deploy --deploy-despite-gate (the gate rejects it: 10 of 18 falls at 7.2 V with gyro 0.35)"
+       },
+       "robot_prediction_seed2_20261123": {
+        "written": "2026-11-23 15:17 (clock read by the script), before the first robot run of bw-s1-cur-s2",
+        "basis": "guarded sim, walk 8 s / zero 6 s / walk 6 s, no noise: no 3 rad stop, largest action 1.04 rad (one distinct run; not run with noise); case M (measured noise): 1 of 6 falls in 20 s, 6.6 jumps per s; seed 1 on the robot read 10.3 jumps per s where its sim read 6.7",
+        "zero_command": "no 3 rad action stop on a hip yaw joint after release; at least 2 of 3 zero-command stands of 15 s hold",
+        "jumps": "8 to 12 action jumps per s in the first 3 s of a press (agitated like seed 1)",
+        "straight_walks": "at least 1 of 3 straight walks at vx 0.25 falls before 20 s",
+        "turns": "at least 1 fall in 6 turns",
+        "what_each_outcome_means": "stands hold and walks are agitated or fall: the zero-command habit was seed 1's own and the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2. Stands also fail without an action stop: a second zero-command failure exists that the guarded sim does not show. Passes the line: line W is done with seed 2."
        }
       }
      ],
