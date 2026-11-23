@@ -47,3 +47,10 @@
 #   zero --walk-s 15 --vx 0 --vtheta-seq 0 0.002 --vtheta-seq 0.04 0; all --model asbuilt --manifest current --stand-s 6
 #   --walk-at 6 --after-walk 0 --seed 0 --volt V
 [macbook] rsync -a mac-mini:.../s1-sim-screen-20261123/{v8_out,v8_ticks,v8_run.log,v78_run.log} here; cat v8_out/rows.jsonl >> results.jsonl (25 rows)
+
+# Gate-case noise ablation, 2026-11-23: DENIED by train-launch-guard, nothing ran.
+[macbook] scp run_gate_ablation.sh mac-mini:.../s1-sim-screen-20261123/ && ssh mac-mini 'cd $S && nohup zsh run_gate_ablation.sh > ga_run.log 2>&1 < /dev/null &'
+
+# Gate-case noise ablation, 2026-11-23 06:45-06:48, Mac mini (after the contract update). Exact commands of all 33 runs: ga_out/commands_ga.txt
+[macbook] scp run_gate_ablation.sh mac-mini:.../s1-sim-screen-20261123/ && ssh mac-mini 'cd $S && nohup zsh run_gate_ablation.sh > ga_run.log 2>&1 < /dev/null &'
+[macbook] rsync -a mac-mini:.../{ga_out,ga_ticks,ga_run.log} here; .../microduck_rl/.venv/bin/python ga_summary.py > ga_out/rows_final.jsonl 2> ga_out/summary_ga.txt; cat ga_out/rows_final.jsonl >> results.jsonl (33 rows)

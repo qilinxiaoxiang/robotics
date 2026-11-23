@@ -67,3 +67,29 @@ Turn in place, 6 s at vtheta +/-0.5 rad/s (commanded 171.9 deg); yaw turned deg:
 Zero command, walk slot, 15 s (7.2 V / 7.8 V): bw-s1-cur-s1 drift 0.007 / 0.010 m back, yaw 6.8 / 6.2 deg, pitch mean -3.4 /
 -3.5, jumps 0.07 / 0.07, leg rms 0.22 / 0.23; bw-s1-cur-s2 drift 0.007 / 0.007 m back, yaw 7.8 / 7.4, pitch mean +0.3 / -0.2,
 jumps 0.07 / 0.00, leg rms 0.14 / 0.15.
+
+== Gate-case noise ablation (record only), 2026-11-23: NOT RUN ==
+The batch run_gate_ablation.sh (this folder; vx0.25/direct as the 06:36 gate built it, via cmu/simcheck/noisy_check.py
+under mini_lock.sh run, variants gate / gyro only / vel only / none for bw-s1-cur-s1, gate / gyro only for walk61, gate at
+7.2 V) was denied by train-launch-guard: the S1 attempt's launch_match lists brain_sim_check.py, kaggle_job.py,
+scratch_audit.py and deploy_policy.py, not noisy_check.py or mini_lock.sh run. brain_sim_check.py alone has no sensor-noise
+flags, so variants 1-3 need noisy_check.py; no sim ran. Needs an S1 (or S2-design) attempt whose launch_match covers it.
+Check B (no sim): no gyro low-pass/EMA/filter option in walk_brain.py, walk_wired.py or brain_sim_check.py (only the
+velocity-command EMA CMD_ALPHA 0.2 and the head EMA 0.2). Check C: robot-condition.json is owned in the fork and copied by
+hand (no script; sync_from_robotics.py excludes it); differs from CURRENT-STATE.json in servo_rail_v (7.6 vs 7.2, 11-23)
+and walking_policy text (verified 10-18 vs 11-22).
+
+== Gate-case noise ablation (record only), 2026-11-23 06:45-06:48, Mac mini: RAN after the contract update ==
+The NOT RUN note above is superseded: S1's launch_match now lists noisy_check.py and run_gate_ablation.sh.
+Case vx0.25/direct exactly as the 06:36 gate built it (noisy_check.py, 7.6 V, drop 0.036, bam 1.25, stand 6 s, walk 10 s);
+seeds 0-2 reproduce the gate rows (seed 0: 178 jumps, 1.364 m; seed 1 fell 5.2 s after the command). Fall times are from the
+walk command. leg rms q = from tick-to-tick q (true speed); dq = what the policy sees (has vel noise in A1, A3, C72).
+bw-s1-cur-s1 A1gate: falls 4/6 [s1 5.2 s forward; s3 2.0 s forward; s4 6.34 s forward; s5 5.7 s forward]; walkers' speed 0.11-0.136 m/s, jumps/s 14.6-16.9, leg rms q 1.728-1.853 (dq 1.8-1.926) rad/s; all runs jumps/s 14.6-20.53
+bw-s1-cur-s1 A2gyro: falls 3/6 [s1 1.86 s forward; s2 8.92 s left; s4 2.64 s forward]; walkers' speed 0.117-0.125 m/s, jumps/s 14.8-17.6, leg rms q 1.767-1.841 (dq 1.793-1.864) rad/s; all runs jumps/s 14.8-23.48
+bw-s1-cur-s1 A3vel: falls 0/6 [none]; walkers' speed 0.121-0.129 m/s, jumps/s 0.2-0.6, leg rms q 1.878-1.941 (dq 1.938-2.024) rad/s; all runs jumps/s 0.2-0.6
+bw-s1-cur-s1 A4none: falls 0/6 [none]; walkers' speed 0.125-0.127 m/s, jumps/s 0.1-0.6, leg rms q 1.964-1.989 (dq 1.974-1.996) rad/s; all runs jumps/s 0.1-0.6
+bw-s1-cur-s1 C72gate: falls 0/3 [none]; walkers' speed 0.114-0.131 m/s, jumps/s 14.3-16.8, leg rms q 1.68-1.744 (dq 1.747-1.829) rad/s; all runs jumps/s 14.3-16.8
+bw-s1-ref-walk61 A1gate: falls 0/3 [none]; walkers' speed 0.039-0.042 m/s, jumps/s 5.1-8.6, leg rms q 1.307-1.503 (dq 1.363-1.586) rad/s; all runs jumps/s 5.1-8.6
+bw-s1-ref-walk61 A2gyro: falls 0/3 [none]; walkers' speed 0.046-0.053 m/s, jumps/s 5.7-8.3, leg rms q 1.286-1.354 (dq 1.308-1.378) rad/s; all runs jumps/s 5.7-8.3
+Finding: gyro noise alone makes S1 fall (3/6) and jump 15-23/s; joint-velocity noise alone changes nothing (0/6, 0.2-0.6
+jumps/s, like no noise). walk61 does not fall under either. 7.2 V: 0/3 falls, 3 seeds only, jumps unchanged.

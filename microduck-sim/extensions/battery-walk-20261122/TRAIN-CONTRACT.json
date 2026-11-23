@@ -649,7 +649,9 @@
         "kaggle_job\\.py\\b.*--run-name bw-s1-",
         "brain_sim_check\\.py\\b.*bw-s1-",
         "scratch_audit\\.py\\b",
-        "deploy_policy\\.py\\b.*--name bw-s1-"
+        "deploy_policy\\.py\\b.*--name bw-s1-",
+        "noisy_check\\.py\\b.*bw-s1-",
+        "run_gate_ablation\\.sh\\b"
        ],
        "verdict": "running",
        "result": "training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
@@ -1028,9 +1030,69 @@
          "zero_command_15s_walk_slot": "both seeds: no fall, drift 0.007-0.010 m back, yaw 6.2-7.8 deg, leg rms 0.14-0.23 rad/s",
          "reading": "the screen result does not depend on the supply between 6.8 and 7.8 V: every straight-walk number within 0.006 m/s and 0.4 deg of the 7.15 V batch. S1 also turns both ways and holds a zero command in the nominal sim. Still one deterministic run per case, and still reject-only.",
          "evidence": "s1-sim-screen-20261123/results.jsonl (kinds walk_v72/v78/v68, turn_left_*, turn_right_*, zero_*), summary.txt, supply_1122.txt"
+        },
+        "deploy_gate_20261123": {
+         "what": "deploy_policy.py check (contract + cmu/simcheck/sim_suite.py against walk61 on the current model), Mac mini 06:36-06:40, team repo f113a934. Since 2026-11-22 the suite puts sensor noise on every case (gyro 0.35 x and joint velocity 0.26 x rms leg speed, floors 0.02) on top of the robot condition in cmu/robot-condition.json. That file is a 2026-11-10 copy with servo_rail_v 7.6; the state file says 7.2.",
+         "verdict": "REJECTED, both seeds: 'candidate is worse than the reference on at least one real case'. Contract check passed (obs [1,61], actions [1,14]).",
+         "bw-s1-cur-s1": {
+          "nominal": "fell at 6.87 s, 2 of 3 runs",
+          "nominal/direct": "fell at 9.3 s, 3 of 3",
+          "vx0.25": "fell at 9.26 s, 2 of 3",
+          "action_jumps_vs_walk61": {
+           "vx0.25/direct": [
+            157.5,
+            71.0
+           ],
+           "vx0.2": [
+            135.0,
+            66.0
+           ],
+           "vx0.2/direct": [
+            151.0,
+            55.0
+           ]
+          }
+         },
+         "bw-s1-cur-s2": {
+          "nominal": "fell at 9.81 s, 2 of 3",
+          "nominal/direct": "fell at 12.02 s, 2 of 3",
+          "vx0.25": "fell at 7.48 s, 2 of 3",
+          "vx0.25/direct": "fell at 12.05 s, 2 of 3",
+          "vx0.2/direct": "fell at 11.34 s, 3 of 3",
+          "imu_pitch4": "fell at 8.66 s, 2 of 3 (walk61 fell too)",
+          "action_jumps_vs_walk61": {
+           "vx0.2": [
+            178.0,
+            66.0
+           ]
+          }
+         },
+         "walk61_reference": "no fall in those cases",
+         "stand_row": "identical for both seeds and marked worse: only the walk slot was replaced, so the stand case runs stand61; it judges neither policy",
+         "meaning": "a second sim tool with the measured sensor noise agrees with the 5.1 cell: S1 jitters and falls where walk61 does not. The gate does not predict the robot (walk61 passes it by construction and fell in 9 of 10 attempts on this backpack; C2 passed and fell 19 of 20). Consequence: S1 can be copied to the robot only with Shawn's words (--deploy-despite-gate).",
+         "this_screen_was_missing_from_the_sheet": "S1's sheet named only the clean nominal screen; the deploy gate is the standing step before any robot copy and belongs in every stage's screen list.",
+         "evidence": "Mac mini ~/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/deploy/runs/bw-s1-cur-s1 and bw-s1-cur-s2; /tmp/gate_bw-s1-cur-s{1,2}.log"
+        },
+        "gate_case_noise_ablation_20261123": {
+         "what": "the gate's case vx0.25/direct (noisy_check.py, 7.6 V, drop 0.036, friction x1.25, 10 s walk) rerun with each sensor noise on and off; record only",
+         "bw-s1-cur-s1_6_seeds": {
+          "gate noise (gyro 0.35 + joint velocity 0.26)": "4 of 6 fell (2.0-6.3 s after the command), 14.6-16.9 jumps/s",
+          "gyro noise only": "3 of 6 fell (1.9, 2.6, 8.9 s), 14.8-17.6 jumps/s",
+          "joint-velocity noise only": "0 of 6, 0.2-0.6 jumps/s",
+          "no noise": "0 of 6, 0.1-0.6 jumps/s"
+         },
+         "walk61_3_seeds": {
+          "gate noise": "0 of 3, 5.1-8.6 jumps/s, 0.039-0.042 m/s",
+          "gyro noise only": "0 of 3, 5.7-8.3 jumps/s"
+         },
+         "at_7.2_V_gate_noise_3_seeds": "0 of 3, 14.3-16.8 jumps/s (three seeds cannot tell 0 of 3 from 4 of 6; the jump rate is unchanged)",
+         "reading": "in the gate's own case the gyro noise alone makes S1 jitter and fall; the joint-velocity noise does nothing. Same finding as the 5.1-cell ablation, from a second tool.",
+         "no_deploy_side_filter": "walk_brain.py, walk_wired.py and brain_sim_check.py have no gyro low-pass or smoothing option; a deploy-time filter would be new robot code",
+         "gate_condition_file": "cmu/robot-condition.json was a 2026-11-10 copy at 7.6 V; updated to 7.2 V from CURRENT-STATE.json (team repo 369f8114). Gate runs from here use 7.2 V.",
+         "evidence": "s1-sim-screen-20261123/results.jsonl (kind gate_ablation_record_only, 33 rows), ga_out/, summary.txt"
         }
        },
-       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves)."
+       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training."
       }
      ],
      "ranges_decision": {
@@ -1265,7 +1327,7 @@
      "kind": "change",
      "status": "proposed",
      "question": "Does the same from-scratch recipe on the current robot model, trained with the robot's measured gyro vibration noise, give a policy that stands, walks straight and turns in place on the robot?",
-     "why_now": "S1 walks in training and in the nominal sim. In the SIM-TO-REAL-GAPS 5.1 cell (record only) both seeds fall in 10 of 10 runs, 9 and 8 of them within 2 s, with 30 and 35 action jumps per s; the ablation on seed 1 names the gyro noise that grows with leg speed as the dominant condition (10 falls become 1 without it; noise alone on the nominal model gives 5 late falls). That noise is a robot measurement: spread of tick-to-tick gyro differences over rms leg speed 0.32-0.49 in the walking logs of 11-02..11-22 on both backpacks (gyro_spread_logs.txt), which implies a per-sample sd of about 0.23-0.35 x leg speed; training uses 0.3, the cell 0.35. The official recipe trains with +-0.03 rad/s only. What speaks against this stage: C2 (a fine-tune of walk61) already trained with this same noise and five more robot conditions, passed the same cell (11 falls of 120) and fell in 19 of 20 walks on the robot. So the cell has predicted the robot wrongly once, and training with the noise has not yet produced a robot walker. S1's robot trial is the only evidence that can say whether the cell is right about S1.",
+     "why_now": "S1 walks in training and in the clean sim, and the deploy gate rejects it. The gate (deploy_policy.py check, the standing step before any robot copy) has carried the robot's measured sensor noise since 2026-11-22; in it both S1 seeds fall in 2 of 3 runs of the real walking cases where walk61 does not fall, with 2 to 2.7 times walk61's action jumps. Rerunning one gate case with each noise on and off (6 seeds): gyro noise alone 3 of 6 falls and 15-18 jumps per s; joint-velocity noise alone 0 of 6 and under 1 jump per s; walk61 with the gyro noise 0 of 3. The 5.1 cell (record only) says the same: 10 of 10 falls for both seeds, 1 of 10 without the gyro noise. That noise is a robot measurement (spread of tick-to-tick gyro differences over rms leg speed 0.32-0.49 in the walking logs of 11-02..11-22, both backpacks; per-sample sd about 0.23-0.35 x leg speed; training would use 0.3, the gate 0.35). The official recipe trains with +-0.03 rad/s only. What speaks against this stage: C2 (a fine-tune of walk61) trained with this noise and five more robot conditions, passed the sim checks and fell in 19 of 20 walks on the robot. Passing the gate has not yet meant walking on the robot.",
      "changes_vs_previous": [
       "one change against S1: scratch_worker.py --conditions gyro adds the measured gyro noise (Gaussian per axis per tick, sd 0.3 x rms leg joint speed, on top of the stock +-0.03) to the actor's angular-velocity observation. The config test shows only that term differs from S1's config; the critic and the rewards read the true rate. Two seeds, from scratch, 4096 envs, 4000 iterations, one paired Kaggle session."
      ],
@@ -1357,8 +1419,8 @@
      },
      "pass": {
       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
-      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5). Before the robot, a nominal sim screen that only rejects: current model at the supply voltage in CURRENT-STATE.json, direct start, one run each (the cell is deterministic): a 15 s walk at vx 0.25, a 6 s left turn and a 6 s right turn at vtheta 0.5, and a 15 s zero-command stand on the walk slot. Rejected on any fall, or on a walk speed under 0.03 m/s (a stander). No speed line above that: walk61 itself reads 0.069 m/s here.",
-      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1, then attempts() in c1_robot_vs_sim.py on the brain log; the stability scorecard is recorded beside it. Sim screen: cmu/mac brain_sim_check.py --model asbuilt --manifest current. The SIM-TO-REAL-GAPS 5.1 cell is run and recorded only: it is a stand-in condition that mis-ranked C2 against the robot, and ten runs cannot separate 7 of 10 from 10 of 10 reliably; it neither accepts nor rejects.",
+      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5). Before the robot, two sim screens that only reject: (1) the deploy gate, deploy_policy.py check at the current robot condition (7.2 V): a save the gate rejects is not copied without Shawn's words; (2) the clean nominal screen, one run each: 15 s walk at vx 0.25, 6 s turns left and right at vtheta 0.5, 15 s zero-command stand on the walk slot; rejected on any fall or a walk speed under 0.03 m/s.",
+      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1, then attempts() in c1_robot_vs_sim.py on the brain log; the stability scorecard beside it. Sim: cmu/deploy/deploy_policy.py check (sim_suite.py against walk61 with the measured sensor noise) and cmu/mac brain_sim_check.py --model asbuilt --manifest current. The SIM-TO-REAL-GAPS 5.1 cell is run and recorded only. The gate does not predict the robot (walk61 is its reference and fell 9 of 10 on this backpack; C2 passed and fell 19 of 20): passing it allows the robot trial and nothing more.",
       "anchors": [
        {
         "number": "3 of 3 zero-command stands",
@@ -1438,6 +1500,10 @@
        {
         "date": "2026-11-23 05:58",
         "note": "S2 keeps S1's robot numbers (Shawn's line of 2026-11-22). Differences in how they are taken, after the 2026-11-23 review: the stand items run the walk slot so they test the new policy; the sim screen drops the 0.10 m/s line (walk61 reads 0.069 there), adds turns, and runs at the measured battery voltage; the 5.1 cell stays record only."
+       },
+       {
+        "date": "2026-11-23 06:50",
+        "note": "the deploy gate added to the screens before the robot: it is the standing rule for any robot copy and was missing from S1's sheet and from the first S2 draft."
        }
       ],
       "official_acceptance": {
@@ -1476,7 +1542,7 @@
       "Why walk61 tolerates this noise and S1 does not is not known. S1 steps faster (leg rms 2.0 against 1.3 rad/s), so it sees about 1.5 x the noise; walk61 was never run with the noise alone. Pollen's config history mentions a gyro noise of 0.2 that the current recipe no longer has.",
       "The ablation was run on seed 1 only, and the noise is the dominant condition, not the only one (1 of 10 still falls without it).",
       "The 5.1 cell is not a validated yardstick (C2: 11 of 120 in the cell, 19 of 20 on the robot).",
-      "Simpler route not yet tried: a low-pass on the gyro at deploy time on the S1 policy (no training). It adds lag to an observation the policy reads fresh; it is the first thing to try if S2 fails, or beside S2 if a sim check shows it helps."
+      "Simpler route not available today: a low-pass on the gyro at deploy time would be new code in the robot's brain and in the sim tool (neither has one), and it adds lag to an observation the policy reads fresh. It is the first thing to build if S2 fails."
      ],
      "proposed": "2026-11-23 05:47",
      "not_run": [
@@ -1486,15 +1552,12 @@
       }
      ],
      "launch_condition": {
-      "first": "S1's robot trial (checkup.sh POLICY --profile s1, about 10 minutes at the next power-on). S2 is not launched before it.",
-      "launch_if": "S1 fails the walk or turn items AND its action jumps in the walks are 8 per s or more (the robot's bad policies read 8.2-16.9 per s, walk61 on the 650 mAh backpack 4.4; stability-scorecard-20261122). That is the failure the cell predicts.",
-      "do_not_launch_if": [
-       "S1 passes the robot line: line W is done with S1 and S2 is dropped.",
-       "S1 fails with a low jump rate (a slow lean or drift, not jitter): the noise is not the cause; first retest S1 with the zero shift off, then a route review (body model, 3D scan). No S2."
-      ],
-      "review_finding": "2026-11-23 fresh-context review, blocking finding 5: run the 10-minute robot check that could fail before a 5-hour run."
+      "revised": "2026-11-23 06:50",
+      "now": "on Shawn's approval. The check that could fail in minutes has run and failed: the deploy gate rejected S1 (3 minutes, 2026-11-23 06:36), and the ablation names the one noise this stage adds to training. S2 has a pre-robot target S1 does not meet: pass the deploy gate.",
+      "s1_robot_trial": "no longer a precondition. S1 can be copied to the robot only with Shawn's words (deploy-despite-gate). If he gives them, the 10-minute checkup tests whether the sim's noise prediction is right for a from-scratch policy: predicted, jitter (8 or more jumps per s) and falls. If S1 passes the robot line instead, line W is done with S1, the gate's noise model is wrong for this robot, and a running S2 is stopped.",
+      "history": "2026-11-23 05:58 version waited for S1's robot trial (review finding 5); superseded when the gate result arrived at 06:40."
      },
-     "prediction_draft": "to be fixed in the attempt before launch, after the audit: both seeds walk in training (speed along the command at least 0.08 m/s, episodes at least 15 s, no early stop), with a lower leg speed than S1's 2.0 rad/s; on the robot the jump rate in walks is under 8 per s. Honest odds of passing the robot line: unknown; C2 is the one precedent and it failed.",
+     "prediction_draft": "to be fixed in the attempt before launch: both seeds walk in training (speed along the command at least 0.08 m/s, episodes at least 15 s, no early stop); in the gate case vx0.25/direct with gyro noise only, at most 1 fall in 6 seeds and under 10 jumps per s (S1: 3 of 6, 15-18); the deploy gate passes for at least one seed. Robot: unknown; C2 is the one precedent and it failed.",
      "review": {
       "date": "2026-11-23 05:58",
       "by": "fresh-context reviewer (opus), read-only",
@@ -1503,7 +1566,7 @@
        "2 nominal screen ran at 7.15 V (charger pack): done 2026-11-23, walking supply on the battery measured 7.2 V median (6.8-7.8), S1 screen rerun at 6.8, 7.2 and 7.8 V with no change",
        "3 the 5.1 cell may not reject: record only",
        "4 fixed-speed early stop of 0.068 would kill a slower valid gait: stander-only stop at 0.02; the 0.10 m/s screen line dropped",
-       "5 C2 trained with this noise and failed on the robot, and S1's robot trial is the 10-minute check: stated in why_now; S2 launches only after it",
+       "5 C2 trained with this noise and failed on the robot: stated in why_now. The 'robot check first' part is superseded: the deploy gate, a 3-minute check that could fail, rejected S1 on 2026-11-23, so S2 no longer waits for S1's robot trial (which now needs Shawn's override)",
        "6 numbers corrected: 0.32-0.49 and its meaning, 9 and 8 of 10 within 2 s, one run per case",
        "8 'necessary condition' reworded to dominant; alternatives listed under known_unknowns",
        "9 turns added to the sim screen",
@@ -1516,7 +1579,7 @@
        "24.5 h quota before S1 has no file source (read on the Kaggle page on 2026-11-22); re-read before launch"
       ]
      },
-     "revised": "2026-11-23 05:58"
+     "revised": "2026-11-23 06:50"
     }
    ],
    "unavailable_routes": [
