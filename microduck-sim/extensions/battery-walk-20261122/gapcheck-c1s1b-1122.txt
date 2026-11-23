@@ -1,0 +1,32 @@
+robot log /home/radxa/duck-logs/duck_wired_log_c1s1b-1122.jsonl: +0.0 MB in 0.0s
+gap small enough: NO | 29 failing: stand61: pitch_mean pitch_sd roll_sd g_ratio drop leg_rms; walk: pitch_mean pitch_sd roll_mean roll_sd yaw2s dqfd_sd; turnL: t_fall pitch_mean pitch_sd roll_sd jumps_s yaw_rate; turnR: t_fall pitch_mean pitch_sd roll_sd jumps_s; standmode: falls t_fall pitch_mean pitch_sd; conditions: supply yaw_trim
+stand steady: robot NO (3/5 segments steady, need 80%) | sim NO (2/10 segments steady, need 80%) [steady segment: jumps <= 1.0/s, leg rms <= 0.3 rad/s, still >= 75%, settle <= 2.0 s; set: >= 80% of segments; falls not counted]
+set bw-c1-s1b  walk61 1e259683 stand61 1e259683 | robot duck_wired_log_c1s1b-1122.slice.jsonl stand61 5 walk 2 turnL 3 turnR 3 standmode 14 | sim gc-w1e259683-s1e259683-f96538fd6a hit (10/10/3/3/3 seeds)
+metric (robot|sim) stand61 0cmd         walk 0.25            turnL 0.5            turnR 0.5            standmode            
+falls              1/5|0.0 ok           1/2|1.0 ok           1/3|0.0 ok           1/3|0.0 ok           1/14|14.0 X          
+t_fall             8.1|-                1.8|1.4 ok           1.3|7.2 X            1.7|5.7 X            2.1|0.9 X            
+pitch_mean         +5.0|-0.9 X          +2.5|-0.3 X          +2.2|-0.9 X          +3.2|-1.2 X          +3.2|-9.1 X          
+pitch_sd           0.5|1.3 X            2.7|4.2 X            3.0|1.9 X            4.5|1.5 X            0.1|6.6 X            
+roll_mean          +1.7|+1.0 ok         +2.6|+1.0 X          +1.7|+0.9 ok         -0.4|+1.1 ok         +2.2|+1.6 ok         
+roll_sd            0.2|1.1 X            3.7|2.6 X            3.0|1.5 X            3.3|1.8 X            0.1|0.1 ok           
+jumps_s            0.0|0.6 ok           18.5|20.8 ok         14.9|11.2 X          20.2|3.4 X                                
+yaw2s                                   +16.1|-13.0 X                                                                       
+yaw_rate                                                     +37.9|+27.8 X        -28.4|-27.2 ok                            
+g_ratio            0.71|0.53 X          0.40|0.54 ok                                                                        
+dqfd_sd            0.06|0.08 ok         0.72|0.40 X                                                                         
+drop               1%|3% X              4%|3% ok                                                                            
+leg_rms            0.17|0.33 X                                                                                              
+still_frac         78%|88% ok                                                                                               
+settle_s           1.1|0.8 ok                                                                                               
+sim window = robot median segment length: stand61 7.8s, walk 1.9s, turnL 1.9s, turnR 2.6s, standmode 5.5s
+stand segments, robot (p2p in rad, worse leg):
+  robot #1     6.0s jumps/s  0.0 leg rms 0.17 p2p hp/hr/ank/knee 0.028/0.000/0.017/0.002 pitch/roll sd 0.5/0.2 sway 1.5Hz settle 1.1s still  78% FALL 8.08s | steady
+  robot #2     7.8s jumps/s  0.0 leg rms 0.05 p2p hp/hr/ank/knee 0.002/0.000/0.000/0.001 pitch/roll sd 0.5/0.1 sway 0.5Hz settle 0.2s still  97% | steady
+  robot #3     3.8s jumps/s 10.8 leg rms 1.32 p2p hp/hr/ank/knee 0.472/0.122/0.470/0.478 pitch/roll sd 2.3/1.6 sway 0.5Hz settle never still   0% | STRUGGLE: jumps 10.8, leg rms 1.3, still 0%, never settles
+  robot #4    12.1s jumps/s  2.9 leg rms 0.66 p2p hp/hr/ank/knee 0.326/0.080/0.285/0.185 pitch/roll sd 1.5/0.8 sway 0.3Hz settle 3.4s still  69% | STRUGGLE: jumps 2.9, leg rms 0.7, still 69%, settle 3.4
+  robot #5    13.2s jumps/s  0.0 leg rms 0.04 p2p hp/hr/ank/knee 0.002/0.002/0.000/0.002 pitch/roll sd 0.2/0.1 sway 0.3Hz settle 0.2s still  98% | steady
+  sim median   7.8s jumps/s  0.6 leg rms 0.33 p2p hp/hr/ank/knee 0.013/0.006/0.014/0.006 pitch/roll sd 1.3/1.1 sway 0.8Hz settle 0.8s still  88% | STRUGGLE: leg rms 0.3 (of 10 seeds)
+conditions: supply 7.50 V (min 6.6) vs cell 7.9 X | yaw trim at walk start +0.40 rad/s vs sim 0 X | zero offsets match ok
+known gap, not scored: the cell starts walk mode from the stand pose (--stand-s 0); the robot's stand-mode lead-in is the stand mode column
+note: Mac mini mirror differs from this Mac in 2 file(s): microduck-sim/guide/firmware/mac/walk_wired.py, microduck-sim/guide/firmware/pi/battery.py
+timing: find set 0.8s, copy log 0.3s, robot segments 1.8s, sim condition hash 1.7s, sim cache hit 0.0s, sim tick logs 0.4s, score 0.2s; total 5.2s

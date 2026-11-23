@@ -14,11 +14,15 @@
 # "--drop 0.05"; sensitivity variants only).
 # --models: directory holding walk61.onnx and stand61.onnx (default: brain_sim_check's runtime-overlay/models, the
 # deployed set). Output repro_cand_fit/<tag>/{stand,walk}_s<seed>.{out,jsonl}, heartbeat.txt, summary.txt.
-# Tag defaults to "deployed", or the basename of --models. At most 4 sims at once.
+# Tag defaults to "deployed", or the basename of --models. At most 4 sims at once (a pool: the next run starts as one ends).
+# --kinds "stand walk turnl turnr standmode" (default "stand walk"; gapcheck.py passes all five): turnl / turnr turn in
+# place at vtheta +-TURN_VT (--turn-vt, default 0.5 rad/s, the phone app's turn on 2026-11-22) for 10 s from 1 s;
+# standmode holds stand mode (the robot's start: open-loop stand pose) for 6 s before stand61. Both run --short-seeds
+# (default "0 1 2"). --walk-s: seconds of walking in the walk kind (default 25; gapcheck.py uses 15).
 MAC=$HOME/code/robotics/microduck-sim/guide/firmware/mac
 PY=$HOME/.venvs/flight-sim/bin/python
 W=$HOME/code/robotics/microduck-sim/extensions/battery-walk-20261122
-MODELS=""; TAG=""; SEEDS="0 1 2 3 4 5 6 7 8 9"; MANIFEST=current; SHIFT=1; GDQ=0.35; BAM=1.25; EXTRA=""
+MODELS=""; TAG=""; SEEDS="0 1 2 3 4 5 6 7 8 9"; KINDS="stand walk"; SHORT_SEEDS="0 1 2"; TURN_VT=0.5; WALK_S=25; MANIFEST=current; SHIFT=1; GDQ=0.35; BAM=1.25; EXTRA=""
 while (( $# )); do
   case $1 in
     --models) MODELS=$2; shift 2;;
@@ -29,6 +33,10 @@ while (( $# )); do
     --gyro-dq) GDQ=$2; shift 2;;
     --bam) BAM=$2; shift 2;;
     --extra) EXTRA=$2; shift 2;;
+    --kinds) KINDS=$2; shift 2;;
+    --short-seeds) SHORT_SEEDS=$2; shift 2;;
+    --turn-vt) TURN_VT=$2; shift 2;;
+    --walk-s) WALK_S=$2; shift 2;;
     *) echo "unknown argument $1" >&2; exit 2;;
   esac
 done
@@ -38,7 +46,8 @@ fi
 O=$W/repro_cand_fit/$TAG
 mkdir -p $O; HB=$O/heartbeat.txt
 stamp() { echo "$(date +%Y-%m-%dT%H:%M:%S) $*" >> $HB; }
-stamp "START tag=$TAG models=${MODELS:-default} seeds=$SEEDS manifest=$MANIFEST shift=$SHIFT gyro_dq=$GDQ bam=$BAM extra=$EXTRA"
+zmodload zsh/parameter
+stamp "START tag=$TAG models=${MODELS:-default} kinds=$KINDS seeds=$SEEDS short_seeds=$SHORT_SEEDS turn_vt=$TURN_VT walk_s=$WALK_S manifest=$MANIFEST shift=$SHIFT gyro_dq=$GDQ bam=$BAM extra=$EXTRA"
 cd $MAC || { stamp "FAILED no $MAC"; exit 2; }
 M=()
 if [[ -n $MODELS ]]; then
@@ -57,19 +66,22 @@ R=(--model asbuilt --manifest $MANIFEST)
 R+=(--volt 7.9 --drop 0.036 --stand-s 0 --floor-mu 0.4 --imu-pitch -2 --imu-roll -1 --bam-friction-scale $BAM)
 [[ -n $EXTRA ]] && R+=(${=EXTRA})
 J=(--gyro-noise-dq $GDQ)
-n=0
-for kind in stand walk; do
-  if [[ $kind == stand ]]; then
-    CMD=(jitter-20261018/jitter_sim.py $J --cmd-s 15 --tail 3); X=(--vx 0 --walk-s 15)
-  else
-    CMD=(jitter-20261018/jitter_sim.py $J --cmd-s 25 --tail 3); X=(--vx 0.25 --walk-s 25 --walk-at 1)
-  fi
-  for s in ${=SEEDS}; do
+for kind in ${=KINDS}; do
+  SS=$SEEDS
+  case $kind in
+    stand) CMD=(jitter-20261018/jitter_sim.py $J --cmd-s 15 --tail 3); X=(--vx 0 --walk-s 15);;
+    walk) CMD=(jitter-20261018/jitter_sim.py $J --cmd-s $WALK_S --tail 3); X=(--vx 0.25 --walk-s $WALK_S --walk-at 1);;
+    turnl|turnr)
+      VT=$TURN_VT; [[ $kind == turnr ]] && VT=-$TURN_VT
+      CMD=(jitter-20261018/jitter_sim.py $J --cmd-s 10 --tail 3); X=(--vx 0 --vtheta $VT --walk-s 10 --walk-at 1); SS=$SHORT_SEEDS;;
+    standmode) CMD=(jitter-20261018/jitter_sim.py $J --cmd-s 1 --tail 3); X=(--vx 0 --stand-s 6 --walk-at 6 --walk-s 1); SS=$SHORT_SEEDS;;
+    *) stamp "FAILED unknown kind $kind"; exit 2;;
+  esac
+  for s in ${=SS}; do
+    while (( ${#jobstates} >= 4 )); do sleep 0.2; done
     $PY $CMD $R $M $X --seed $s --tick-log $O/${kind}_s$s.jsonl > $O/${kind}_s$s.out 2>&1 &
-    n=$((n+1)); (( n % 4 == 0 )) && wait
   done
-  wait
-  stamp "$kind done"
+  stamp "$kind queued"
 done
 wait
 if $PY $W/repro_cand_sum.py $O > $O/summary.txt 2>&1; then

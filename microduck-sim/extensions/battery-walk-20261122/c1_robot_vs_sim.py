@@ -167,6 +167,8 @@ def cls(r):
         return "stand"
     if vx > 0 and not vy and not vt:
         return "walk"
+    if not vx and not vy and vt:
+        return "turn"           # turn in place (gapcheck.py); by_class and counts here leave it out
     return None
 
 
