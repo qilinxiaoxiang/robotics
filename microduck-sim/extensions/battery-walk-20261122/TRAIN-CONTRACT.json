@@ -111,9 +111,9 @@
        "started": "2026-11-22T19:05:00-05:00",
        "hypothesis": "The robot's falls to the left come from the hip-roll zero shift (left +5.5, right -3.5, head roll -3.5, head yaw -5), set on the charger pack, not from the IMU: the IMU trims are those of the 650 mAh days (pitch 4.0, roll 0; walk_brain.py on the A7Z equals the repository, sha 85d14500). In the sim the shift makes walk61 worse on the current robot (vx 0.25: 15 action jumps against 4, peak tilt 9.4 against 6.8 deg; zero command 28 against 17 jumps) without a fall, and the hip part alone tips the sim's Fixed stand backward at 0.96 s, which the robot does not do.",
        "prediction": "walk61 on the robot with ~/duck-zero-offset.json moved aside (brain restarted, yaw trim 0.173): the checkup's 9 items with 0 falls and at most 1 tilt stop, against 2 falls in 2 walk-mode stretches with the shift. If it still falls to its left within the first 3 items, the shift is ruled out and the next suspect is the model (masses not weighed).",
-       "command": "Shawn at the robot: restart the brain from the phone remote, stand, then on the Mac extensions/turn-load-20261121/robot-checkup/checkup.sh walk61-noshift",
+       "command": "brain restarted without the shift as app1122-noshift (2026-11-22 19:07, torque kept); Shawn at the robot: Fixed stand, then on the Mac extensions/turn-load-20261121/robot-checkup/checkup.sh walk61 --no-pause --bank \"no lead, 3000 mAh battery backpack, no zero shift\" (the checkup's policy name must match the running set, the default walk61)",
        "launch_match": [
-        "checkup\\.(sh|py)\\b.*walk61-noshift\\b"
+        "checkup\\.(sh|py)\\b.*walk61\\b.*no zero shift"
        ],
        "verdict": "running"
       }
