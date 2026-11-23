@@ -1,0 +1,30 @@
+w918 anchors, 2026-11-23: three sim readings on the current body (battery-v2m5-w918-20261123, 918.00 g, manifest sha256
+be3d2984a649..., read from the mirror's cmu/model/current.json) for the S2 stage sheet. Mac mini, record only, no robot,
+no training, no Kaggle. Script run_anchors.sh (Readings 1 and 2), ../s2-audit-20261123d/run_audit.sh (Reading 3).
+
+Reading 1: walk61 in case M (run_gate_ablation.sh case O form: noisy_check.py, 7.2 V, gyro 0.20/0.02, drop 0.036,
+friction 1.25, vel noise 0.26/0.02, stand 6 s, walk at 6 s, walk 20 s, vx 0.25, seeds 0-5; jumps_first3s.py)
+  falls 0/6
+  jumps/s first 3 s : 1.33 1.67 3.33 2.33 1.0 2.0   median 1.835  (old body 1.17)
+  jumps/s whole walk: 1.4 0.95 2.0 1.6 1.05 1.7     median 1.50   (old body 1.80)
+  S1 seed 2 same case, same body (w918-screen-20261123): 0/6, medians 5.67 and 6.83, so about 3.1x and 4.6x walk61.
+
+Reading 2: deploy_policy.py check model_3999.onnx (bw-s1-cur-s2) --name bw-s1-cur-s2-w918 (check only)
+  walk61 baseline (rebuilt, cmu/deploy/runs/_walk61-f4cdc1bce3af): 3 falls in 18 walking runs (nominal/direct 1,
+      vx0.25/direct 2); vx0.25/direct median action jumps 70 (one standing seed)
+  S1 seed 2 (cmu/deploy/runs/bw-s1-cur-s2-w918): 2 falls in 18 (nominal 1, nominal/direct 1); vx0.25/direct median
+      action jumps 158 (158 152 167)
+  gate jump limit on vx0.25/direct: max(70 + 2, 1.5 x 70) = 105. vx0.25/direct is not listed as worse because the
+      reference's median outcome there is a fall.
+  walk_zero_walk_guard: walk61 no brain stop, no fall (largest action 1.51 rad); S1 seed 2 no brain stop, no fall
+      (largest action 1.02 rad), passes
+  verdict: worse than the reference: nominal, nominal/direct, vx0.25 (tilt and jumps), vx0.2, vx0.2/direct (jumps),
+      imu_pitch4 (falls, reference falls too), stand (struggles, reference too). Gate FAILS.
+
+Reading 3: scratch_audit.py --conditions robot --device cpu --envs 16 --steps 500 --walker bw-s1-cur-s2 model_3999
+(model current = battery-v2m5-w918-20261123, 284.7 s), ../s2-audit-20261123d/bw-s2-audit-robot.json
+  walker      reward/s 6.501  speed along cmd 0.116  falls 1 (0.375/env-min)    action rate 0.521
+  stand61     reward/s 4.041  speed along cmd -0.044 falls 37 (13.9/env-min)    action rate 0.440
+  zero_action reward/s 3.713  speed along cmd -0.031 falls 213 (79.9/env-min)   action rate 0
+  ratio stand61 / walker 0.622 (line 0.9): PASS. (Old body, seed 1 walker, s2-audit-20261123c: 0.755.)
+  The first try under the flight-sim venv failed (no torch, status.txt EXIT 1); rerun with the mirror .venv python.
