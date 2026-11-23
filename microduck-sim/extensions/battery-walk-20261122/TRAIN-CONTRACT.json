@@ -28,6 +28,11 @@
      "date": "2026-11-22",
      "quote": "但是行走不行 你看下呢 这回我们可以吸收之前做强化学习的经验了",
      "source": "session 803fcd02-eb95-40f6-be2d-6127cf7c4ad1, after the Fixed stand passed on the robot"
+    },
+    {
+     "date": "2026-11-23",
+     "quote": "现在看来明显是不达标，因为它走得不稳定 ... 往前走的话，经常会出现很剧烈的转向，或者不稳当的情况，比之前的状况要差很多 ... 不要以摔或不摔来判断这个模型好或不好，而是看走得稳不稳定 ... 我们要的是怎么样在下一轮微调之中给出更好的数据，而不是在这看这个种子能不能用。我可以明确告诉你，这个肯定不能用。",
+     "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, after he walked bw-s1-cur-s2 with the hip zero shifts off and the new left thigh plate"
     }
    ],
    "acceptance_on_robot": "With the 3000 mAh battery backpack fitted, the robot checkup (turn-load-20261121/robot-checkup/checkup.sh, 3 straight walks of 2 s, 3 right and 3 left turns of 6 s in place) runs through with no tilt stop and no fall, and the robot stands at zero command without walking off.",
@@ -513,7 +518,7 @@
     {
      "id": "S1",
      "kind": "change",
-     "status": "running",
+     "status": "killed",
      "question": "Does Pollen's unchanged walking recipe, trained from scratch by our code with the current robot (3000 mAh backpack, 1034.8 g) as its nominal model, stand at zero command, walk straight and turn in place on the robot?",
      "changes_vs_previous": [
       "the robot model the recipe trains on: battery-v2m5-20261121 masses and the as-built ankle range (1.36 rad heel stop) in place of Pollen's 737.2 g stock model, built as make_cmu_velocity_env_cfg('current', robot_conditions=False). robot_conditions=False matters: the -CMU-Current task id turns the fitted C2 conditions on by default, and S1 does not use that id. Everything else is the upstream recipe as it stands in our tree (microduck_velocity_env_cfg.py identical to upstream/main): from scratch, 4096 envs, 4000 iterations, official curricula, randomization, noise, rewards and commands; no warm start, no fitted sensor or friction conditions."
@@ -653,9 +658,9 @@
         "noisy_check\\.py\\b.*bw-s1-",
         "run_gate_ablation\\.sh\\b"
        ],
-       "verdict": "running",
-       "result": "training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
-       "evidence": "",
+       "verdict": "fail",
+       "result": "FAIL on the robot, decided by Shawn 2026-11-23 evening (\"这个肯定不能用\"): both current-model seeds failed the morning trials (seed 1: 5 attempts 5 falls; seed 2: 5 walking segments, 3 falls); seed 2 with the hip zero shifts off and the new left thigh plate fell once in 13 short presses but walks unsteadily: action jumps 10.6 per s on straight presses against walk61's 2.33, 3 of 5 straight presses veered left 27 to 50 deg (robot-logs-20261123/seed2-nohip/summary.txt). The fixed routine was not run in the evening condition and will not be: Shawn judges by how steadily it walks, not by falls. Training itself finished 2026-11-23 05:21 (all four runs at 4000 iterations, both current-model seeds walk in training). EARLIER TEXT: training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
+       "evidence": "; extensions/battery-walk-20261122/robot-logs-20261123/seed2-nohip/summary.txt",
        "launched": {
         "smoke": "bw-s1-smoke-a/b (64 envs, 6 iterations) COMPLETE 2026-11-22 23:03, rc 0 both, checkpoints, ONNX and metrics written; current arm used manifest battery-v2m5-20261121 (sha 534b6135)",
         "kernels": {
@@ -1431,7 +1436,8 @@
        "actuator-network data (only if S1 fails on the robot)"
       ],
       "source": "action-replay-20261122/summary.txt (lines 5-33 self-test, 57-60 and 85-88 cell, 129-132 and 157-160 feet-flat IMU, 179-203 sweeps); gap-c2-20261122/SUMMARY.txt"
-     }
+     },
+     "killed_note": "2026-11-23 evening, Shawn's decision at the stage end: the from-scratch policy is not usable as it is; redirect to a fine-tune of seed 2 (S2). The checkpoint stays the starting point of S2."
     },
     {
      "id": "S2",
@@ -1950,6 +1956,12 @@
       "basis": "evening short presses: straight 5 presses 0 falls over 16 s of walking in all, 1 fall in 5 right presses 0.35 s after release, jumps 10.6 per s on straight presses (walk61 2.33); morning: 8 of 11 falls came after release.",
       "if_it_passes": "S1 seed 2 meets the S1 robot line on the robot as it is now; S1 is judged passed on the robot and the S2 fine-tune is no longer needed to reach the line (it would only be about margin).",
       "if_it_fails": "S1 attempt is judged failed on the robot under both hardware conditions; S2 proceeds once its review block is lifted."
+     },
+     "stability_requirement_20261123": {
+      "owner_words": "现在看来明显是不达标，因为它走得不稳定 ... 往前走的话，经常会出现很剧烈的转向，或者不稳当的情况，比之前的状况要差很多 ... 不要以摔或不摔来判断这个模型好或不好，而是看走得稳不稳定 ... 我们要的是怎么样在下一轮微调之中给出更好的数据，而不是在这看这个种子能不能用。我可以明确告诉你，这个肯定不能用。",
+      "earlier": "2026-11-22 night (session ef0cfd60) he already asked that policies not be judged by falling alone; the agent then kept falls as the pass line with stability as a side report. That is what he rejects now.",
+      "consequence": "S2's pass and kill lines are to be rewritten so that the deciding numbers measure steadiness (action jumps, yaw rate and turn input on straight walks, trunk sway), each with robot anchors (walk61 on the old backpack good; walk61 on the new backpack, S1 seeds bad); falls stay only as a necessary condition. Source for the anchors: straight-stability-20261123 (being computed from existing logs). No further robot test of bw-s1-cur-s2 is asked of him.",
+      "routine_ask": "the fixed-routine ask of 2026-11-23 17:12 (robot_routine_prediction_20261123_evening) is withdrawn; its prediction stays on file unscored."
      }
     }
    ],
