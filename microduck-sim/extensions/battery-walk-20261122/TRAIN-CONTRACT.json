@@ -866,6 +866,26 @@
         "ended_before_15s_without_fall": 22
        }
       }
+     },
+     "peer_findings": {
+      "received": "2026-11-22 23:31",
+      "from": "session local_f162825f (wrote HANDOVER-20261122-night.md), on Shawn's word to pass them on",
+      "effect_on_training": "none: S1 keeps running as launched",
+      "action_replay_walking_pitch": "Open-loop replay of robot servo goals: sim trunk pitches backward against the robot by 22.8 deg (C2, 47 windows) and 24.3 deg (walk61 on the 650 mAh backpack, 80 windows, manifest battery-20261104) at 0.3 s, and is on its back by 0.6 s. Not a reason to stop S1: (1) it is the same for walk61-650, a policy trained in this sim that walked on the robot, so it does not separate good from bad; (2) closed loop, walk61 walks in the same sim (SIM-TO-REAL-GAPS 5.1), which a model error of that size in real walking dynamics would not allow; (3) the method's own check is weak in walking: the self-test's walk windows read pitch 1.7 but roll 8.6 deg at 0.3 s and 8 of 10 pass 5 deg tilt (median 0.24 s); (4) of everything swept, only the initial trunk pitch moves it (IMU offset -2 to the feet-flat value: -22.8 to -47.9 for C2, -24.3 to -41.5 for 650; delay, servo friction, mass x1.2 and floor friction leave the walk loss at 84-90), which points at the replay's initial state rather than the mass layout. Model error and initialisation error are not separated. The test that separates them: on the walk61-650 walk windows, sweep the initial trunk forward velocity and pitch; one common value that removes the bias at 0.1 s and 0.3 s means initialisation. Not part of S1; run only if S1 fails on the robot or on Shawn's word.",
+      "adopted_record_only": [
+       "robot trial scorecard: the 3 s after the walk command is released are scored as their own window (8 of 11 C2 straight falls came after release)",
+       "sim screen: a zero-command stand readout in the replay-fitted stand cell (action-replay-20261122/results/fit_best.json), printed beside the nominal cell; it never accepts or rejects"
+      ],
+      "already_on_the_sheet": [
+       "gate direct start (the S1 sim screen uses it)",
+       "IMU stall guard and lead test at the next power-on",
+       "IMU pitch offset against ankle zero waits for the 3D scan",
+       "action jumps and leg speed are in the stability scorecard"
+      ],
+      "not_used_by_s1": [
+       "actuator-network data (only if S1 fails on the robot)"
+      ],
+      "source": "action-replay-20261122/summary.txt (lines 5-33 self-test, 57-60 and 85-88 cell, 129-132 and 157-160 feet-flat IMU, 179-203 sweeps); gap-c2-20261122/SUMMARY.txt"
      }
     }
    ],
