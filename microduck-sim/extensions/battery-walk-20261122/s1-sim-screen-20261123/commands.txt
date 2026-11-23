@@ -1,0 +1,38 @@
+# S1 sim screen, 2026-11-23 05:20-05:30 America/New_York. Host per line. MacBook HEAD cbc054d3 (cmu/mac, cmu/model last
+# changed in 1c98f835). The Mac mini checkout ~/code/robotics/microduck-sim/microduck_rl is an rsync mirror (no .git);
+# its cmu/mac/brain_sim_check.py, walk_brain.py, walk_wired.py and src/.../cmu_asbuilt.py were older committed blobs
+# (3b1d79ff, f02f26e1, 991c8800), so the mirror was brought to MacBook HEAD by rsync, then checked identical by rsync -c dry run.
+
+[macbook] cd /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl && for d in cmu/mac cmu/model src cmu/simcheck; do rsync -rc --exclude __pycache__ --exclude '*.pyc' --exclude runs-20261112 $d/ mac-mini:code/robotics/microduck-sim/microduck_rl/$d/; done
+[macbook] rsync -c cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/bw-s1-cur-s1.onnx mac-mini:code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/models/bw-s1-cur-s1/walk61.onnx
+[macbook] rsync -c cmu/whole/runtime-overlay/models/stand61.onnx mac-mini:.../models/bw-s1-cur-s1/stand61.onnx
+[macbook] rsync -c cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/bw-s1-cur-s2.onnx mac-mini:.../models/bw-s1-cur-s2/walk61.onnx
+[macbook] rsync -c cmu/whole/runtime-overlay/models/stand61.onnx mac-mini:.../models/bw-s1-cur-s2/stand61.onnx
+[macbook] rsync -c cmu/whole/runtime-overlay/models/walk61.onnx cmu/whole/runtime-overlay/models/stand61.onnx mac-mini:.../models/bw-s1-ref-walk61/
+# sha1: S1 s1 5637ad03, S1 s2 5bd67fe1, walk61 78432a8a, stand61 9e5ffa29 (same on both hosts)
+
+[mac-mini] smoke: cd ~/code/robotics/microduck-sim/microduck_rl && ~/.venvs/flight-sim/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest current --models $S/models/bw-s1-cur-s1 --stand-s 6 --walk-at 6 --walk-s 15 --vx 0.25 --seed 0 --tick-log $S/ticks/smoke.jsonl   (S=~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123; not in results)
+
+[mac-mini] cd ~/code/robotics/microduck-sim/microduck_rl && S=~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123; for P in bw-s1-cur-s1 bw-s1-cur-s2 bw-s1-ref-walk61; do for k in 0 1 2 3 4 5 6 7 8 9; do ~/.venvs/flight-sim/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest current --models $S/models/$P --stand-s 6 --walk-at 6 --walk-s 15 --after-walk 0 --vx 0.25 --seed $k --tick-log $S/ticks/${P}_walk_s$k.jsonl > $S/out/${P}_walk_s$k.out 2> $S/out/${P}_walk_s$k.err & done; wait; done; for P in bw-s1-cur-s1 bw-s1-cur-s2; do for k in 0 1 2; do ~/.venvs/flight-sim/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest current --models $S/models/$P --stand-s 6 --walk-at 6 --walk-s 15 --after-walk 0 --vx 0 --vtheta-seq 0 0.002 --vtheta-seq 0.04 0 --seed $k --tick-log $S/ticks/${P}_zero_s$k.jsonl > $S/out/${P}_zero_s$k.out 2> $S/out/${P}_zero_s$k.err & done; done; wait
+
+[mac-mini] cd $S && ~/.venvs/flight-sim/bin/python metrics.py out ticks > results.jsonl
+[macbook] rsync -a mac-mini:.../s1-sim-screen-20261123/{out,ticks,results.jsonl} back here (tick logs about 1 MB each)
+
+# Fitted CPU cell (SIM-TO-REAL-GAPS 5.1), record only, 2026-11-23 05:29-05:35. brain_sim_check.py has no gyro-noise flag,
+# so the doc's jitter_sim.py was used; the launch guard did not deny it. Voltage: seed k gets 7.2 + k x 0.122 V (7.200..8.298).
+# A) direct start as in batch 1 (--stand-s 6 --walk-at 6): every run of all three policies fell in open-loop stand mode at
+#    0.94-0.96 s (backward), before any policy tick. Outputs fit_out/ (no tick-level rows in results.jsonl).
+[mac-mini] cd ~/code/robotics/microduck-sim/microduck_rl/cmu/mac && S=~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123 && mkdir -p $S/fit_out $S/fit_ticks && for P in bw-s1-cur-s1 bw-s1-cur-s2 bw-s1-ref-walk61; do for k in 0 1 2 3 4 5 6 7 8 9; do V=$(printf "%.3f" $((7.2 + k * 0.122))); ~/.venvs/flight-sim/bin/python jitter-20261018/jitter_sim.py --gyro-noise-dq 0.35 --cmd-s 25 --tail 3 --volt $V --model asbuilt --manifest current --zero left_hip_roll 5.5 --zero right_hip_roll -3.5 --zero head_roll -3.5 --zero head_yaw -5 --drop 0.036 --stand-s 6 --floor-mu 0.4 --imu-pitch -2 --imu-roll -1 --bam-friction-scale 1.25 --vx 0.25 --walk-s 25 --walk-at 6 --models $S/models/$P --seed $k --tick-log $S/fit_ticks/${P}_fit_s$k.jsonl > $S/fit_out/${P}_fit_s$k.out 2> $S/fit_out/${P}_fit_s$k.err & done; wait; done
+# B) the doc's own start (--stand-s 0 --walk-at 1: policy from 0 s, stand61 to 1 s, then the command), 25 s walk:
+[mac-mini] (same as A with fit2_out/fit2_ticks, --stand-s 0 and --walk-at 1)
+[mac-mini] cd $S && ~/.venvs/flight-sim/bin/python metrics.py fit2_out fit2_ticks 1 25 fitted_cell_record_only > fit_rows.jsonl   (appended to results.jsonl; batch-1 rows re-scored identical with the edited metrics.py)
+
+# Fitted-cell ablation, record only, 2026-11-23 05:37-05:45, Mac mini. Script run_ablation.sh (this folder; the exact
+# command of every run is in ab_out/<policy>_ab<SET>_s<k>.cmd). Doc start, 25 s at vx 0.25, seed k at 7.2 + 0.122 k V.
+# A-F: full 5.1 cell minus one condition (A no --gyro-noise-dq, i.e. jitter_sim default 0; B --drop omitted = 0; C no --zero;
+# D no --imu-pitch/--imu-roll = 0; E no --bam-friction-scale = 1.0; F no --floor-mu = brain_sim_check default 1.0).
+# G nominal; H nominal + --gyro-noise-dq 0.35; I nominal + the four --zero offsets.
+[macbook] rsync -a run_ablation.sh mac-mini:code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/
+[mac-mini] zsh ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/run_ablation.sh bw-s1-cur-s1 G H I A B C D E F < /dev/null
+[mac-mini] zsh ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/run_ablation.sh bw-s1-ref-walk61 A < /dev/null
+[mac-mini] cd $S && ~/.venvs/flight-sim/bin/python metrics.py ab_out ab_ticks 1 25 > ab_raw.jsonl && ~/.venvs/flight-sim/bin/python ab_summary.py ab_raw.jsonl ab_rows.jsonl   (appended to results.jsonl)

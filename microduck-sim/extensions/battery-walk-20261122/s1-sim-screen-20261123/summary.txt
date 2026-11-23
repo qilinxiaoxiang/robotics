@@ -1,0 +1,53 @@
+S1 sim screen (reject-only), 2026-11-23, Mac mini. Tool: cmu/mac/brain_sim_check.py at microduck_rl cbc054d3, flags
+--model asbuilt --manifest current (battery-v2m5-20261121) --stand-s 6 --walk-at 6 --walk-s 15 --after-walk 0 --vx 0.25,
+seeds 0-9. Tool defaults only: volt 7.15 V (read by the tool from CURRENT-STATE.json servo_rail_v), drop 0, no IMU offset,
+friction scale 1.0, no extra noise. stand61 is the deployed one in every directory.
+
+Determinism: with --drop 0 and no tether the tool draws nothing from --seed (rng used only for drops, tether, seeing pick),
+so the 10 seeds of each policy are byte-identical results. Each policy row is effectively one run repeated 10 times.
+
+Walk screen, vx 0.25, direct start (distance = trunk world x over the 15 s walk; speed = distance / 15 s):
+- bw-s1-cur-s1: falls 0/10, speed 0.130 m/s (median = min), distance 1.951 m, max tilt 7.2 deg, pitch sd 0.73, roll sd
+  1.05 deg, action jumps 0.00/s, leg rms speed 2.02 rad/s, yaw over walk 0.4 deg. Verdict: NOT REJECTED.
+- bw-s1-cur-s2: falls 0/10, speed 0.118 m/s (median = min), distance 1.769 m, max tilt 7.4, pitch sd 0.78, roll sd 1.43 deg,
+  jumps 0.07/s, leg rms 1.92 rad/s, yaw 1.2 deg. Verdict: NOT REJECTED.
+- walk61 reference: falls 0/10, speed 0.069 m/s, distance 1.041 m, max tilt 6.5, pitch sd 1.03, roll sd 3.31 deg,
+  jumps 0.00/s, leg rms 1.32 rad/s, yaw 1.6 deg. (Would itself be under the 0.10 m/s line on this model.)
+
+Zero command, record only, S1 policy in the walk slot (vtheta 0.002 rad/s for the first two ticks so the brain selects
+the walk slot, then all zero; without it a zero command from standstill runs stand61), 3 identical seeds each:
+- bw-s1-cur-s1: no fall, drift 0.007 m back, pitch mean -3.5 deg, pitch drift over the 15 s -1.3 deg, jumps 0.07/s, leg rms
+  0.22 rad/s, yaw 8.7 deg.
+- bw-s1-cur-s2: no fall, drift 0.007 m back, pitch mean +0.3 deg, pitch drift -0.9 deg, jumps 0.07/s, leg rms 0.14 rad/s,
+  yaw 7.7 deg.
+
+Files: results.jsonl (36 rows), out/ (result rows and stderr), ticks/ (tick logs), metrics.py (pitch/roll from gb, legs =
+tick-log slots 0-9, walk window 6-21 s). Mac mini copies under ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/.
+
+Fitted CPU cell (SIM-TO-REAL-GAPS 5.1), RECORD ONLY, never a verdict. Tool jitter_sim.py with the doc's 5.1 flags, 25 s walk at
+vx 0.25, seeds 0-9, seed k at 7.2 + 0.122 k V. Direct start (6 s open-loop stand): all 30 runs fell backward in stand mode at
+0.94-0.96 s, before any policy acted (the stand pose with these zero offsets is not upright; the start-sequence study needed
+--com-x 3 for the same reason), so the direct start cannot be run in this cell. Rows below use the doc's start (walk at 1 s).
+Fall times are from the command; speeds of fallen runs are over their upright time and noisy.
+- bw-s1-cur-s1: falls 10/10 at 0.34, 0.52, 0.64, 1.00, 1.06, 1.12, 1.20, 1.34, 1.76, 7.04 s; speed median 0.098, min -0.035
+  m/s; distance median 0.09 m; jumps 29.8/s; pitch sd 7.2, roll sd 4.9 deg (medians).
+- bw-s1-cur-s2: falls 10/10 at 0.54, 0.64, 0.66, 0.88, 0.96, 1.00, 1.00, 1.62, 2.08, 4.18 s; speed median 0.082, min -0.011;
+  distance median 0.08 m; jumps 35.4/s; pitch sd 10.4, roll sd 5.3 deg.
+- walk61: falls 7/10 at 0.44, 0.76, 1.32, 1.72, 7.42, 11.04, 22.28 s; 3 upright (seeds 1, 2, 4: 1.34-1.40 m, 0.053-0.056 m/s,
+  8-9 jumps/s); speed median 0.047, min -0.107; distance median 0.38 m; jumps 12.7/s; pitch sd 4.4, roll sd 4.6 deg.
+  The doc says 5-6 of 10: 7 of 10 does not match exactly (close, within 10-run spread; inference), so the reference is only
+  approximately reproduced.
+
+Fitted-cell ablation, RECORD ONLY (bw-s1-cur-s1 unless named; doc start; 25 s; fall time after the command; speed over
+upright time; medians). Floor mu default is 1.0 (the model's own).
+- A no gyro noise: 1/10 (1.06 s), 0.122 m/s, 1.4 jumps/s.   walk61 under A: 0/10, 0.068 m/s, 0.2 jumps/s.
+- B no drops: 10/10 (2.31 s), 0.117, 25.0/s.   C no zero offsets: 10/10 (5.31 s), 0.112, 22.2/s.
+- D IMU offsets 0: 10/10 (1.28 s; one fell 0.02 s before the command), 0.119, 22.4/s.
+- E friction 1.0: 10/10 (1.27 s), 0.096, 25.9/s.   F floor mu 1.0: 10/10 (1.95 s), 0.103, 20.0/s.
+- G nominal: 0/10, 0.121, 0.0/s (walks as in batch 1, so the doc start is not the cause).
+- H nominal + gyro noise: 5/10 (17.76 s), 0.108, 20.4/s.   I nominal + zero offsets: 0/10, 0.123, 0.3/s.
+Reading: the gyro noise (0.35 x rms leg speed) is the condition that makes S1 fall; removing it alone takes 10/10 to 1/10
+and the action jumps from about 30/s to 1.4/s. Not a clean single cause: gyro noise alone falls 5/10 but late (median 17.8 s,
+about 20 jumps/s), so the other conditions turn its late falls into falls within 2 s; removing any one of them alone does
+not prevent falls (B and C delay them most). walk61 under gyro noise in the full cell falls 7/10 with 12.7 jumps/s, so S1 is
+much more sensitive to gyro noise than walk61 (inference from these counts).
