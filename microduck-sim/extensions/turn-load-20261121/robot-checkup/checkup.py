@@ -333,10 +333,13 @@ def run(policy, bank, pause=True):
     if boost:
         print(f"注意：A7Z 上有调节文件，会改变转身：{boost}")
     print(f"策略 {policy}；大脑日志 {log}；模型 {models or '默认'}")
-    print(f"充电宝位置记录为：{bank}")
+    supply = ssh("cat ~/duck-supply 2>/dev/null || true").strip()
+    if supply != "battery":
+        print(f"供电线位置记录为：{bank}")
     print(f"共 {len(ITEMS)} 项：直走 3 次，右转 3 次，左转 3 次（右左交替）。" +
           ("每项之间会停下来等你把鸭子放回起点。" if pause else "--no-pause：项与项之间不停。"))
-    input("鸭子四脚着地站好、前方 1 米内没有东西、充电线按说明放好后，按回车开始（Ctrl-C 随时停）：")
+    lead = "" if supply == "battery" else "、供电线按说明放好"
+    input(f"鸭子四脚着地站好、前方 1 米内没有东西{lead}后，按回车开始（Ctrl-C 随时停）：")
     work = tempfile.mkdtemp(prefix="checkup_")
     results = []
     frame("before", policy)
