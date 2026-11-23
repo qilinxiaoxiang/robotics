@@ -97,6 +97,15 @@ from compensation import compensate  # noqa: E402
 
 KP_RL = 200  # the 61-input policies were validated at 5 V with KP 200 (stand mode keeps KP_DEFAULT)
 MAX_AGE = 0.040  # compensation and the policy were validated up to 40 ms sample age; older state holds the goal
+# IMU stall (FAULTS.json imu-bno085-stall-1p9s, 2026-11-22: the BNO085 went silent for 1.9-11 s, the policy resumed at
+# once from its pre-stall action history and walk command, and a control-file stand switch 3 ticks later dropped the
+# robot). Over IMU_STALE_S without a valid sample a policy mode is blind: its walk command is zero and the policy step
+# is skipped (goals held). It runs again only after IMU_RESUME_S of valid samples, from a zero action history, a fresh
+# recurrent state and a new heading reference (a BNO reset restarts the yaw). For IMU_STAND_HOLDOFF_S after that the
+# walk command stays zero and a switch to open-loop stand is held back (walk at zero command instead).
+IMU_STALE_S = 0.060
+IMU_RESUME_S = 0.10
+IMU_STAND_HOLDOFF_S = 1.0
 # Ground pick (groundpick61.onnx = Pollen alpha_ground_pick.onnx, sha ffbf5109...): the same 61-input layout, but the
 # 3 command slots carry a phase, [cos 2*pi*phi, sin 2*pi*phi, 0], and the head/body slots stay zero
 # (mjlab_microduck microduck_ground_pick_env_cfg.py, GroundPickPhaseCommand). phi runs 0 -> 1 over GP_PERIOD s:
@@ -580,6 +589,7 @@ class Brain:
         self.sit_next = None  # the command that takes over once a sit has stood back up
         self.q = None  # the newest joint positions (model rad)
         self.head_hold = None  # head joint goals to write once in monitor mode after a guard trip
+        self.imu_stall = None  # {"t0": blind since, "fresh": valid samples since, "resumed": policy back at} (IMU_STALE_S)
         self._refused = None  # last refusal printed, so a refused command re-read every tick prints once
 
     def run_policy(self, policy, obs):
@@ -605,6 +615,51 @@ class Brain:
             print(f"recurrent policy state reset{': ' + why if why else ''}", flush=True)
         self.rec_state.clear()
         self.rec_last.clear()
+
+    def imu_stall_tick(self, want, now, imu_valid, imu_age):
+        """IMU stall guard for the policy modes (IMU_STALE_S note). Returns the command to act on this tick.
+
+        Keyed on the sample age alone: walk_wired.py hands tick() imu_valid AND the servo-read freshness, and a single
+        missed servo read must not start a stall. In a stall the age keeps growing (the frame's timestamp is the last
+        sample's, also when the Pi flags it invalid)."""
+        blind = imu_age is None or imu_age > IMU_STALE_S
+        st = self.imu_stall
+        if self.mode not in self.POLICY_MODES:
+            self.imu_stall = None
+            return want
+        if blind:
+            if st is None or "resumed" in st:
+                st = self.imu_stall = {"t0": now, "fresh": None}
+                print(f"IMU stall: no valid IMU sample for {imu_age if imu_age is not None else float('nan'):.3f} s in "
+                      f"{self.mode} mode: policy step skipped, goals held, walk command zero", flush=True)
+            st["fresh"] = None
+        elif st is not None:
+            if st["fresh"] is None and "resumed" not in st:
+                st["fresh"] = now
+            if "resumed" not in st and now - st["fresh"] >= IMU_RESUME_S:
+                self.last_action[:] = 0
+                self.reset_policy_state("IMU back after a stall")
+                self.heading, self.heading_i, self.turning, self.turn_t, self.walk_seg = None, 0.0, False, None, None
+                st["resumed"] = now
+                print(f"IMU stall over after {now - st['t0']:.2f} s: policy resumes from a zero action history at "
+                      f"zero command", flush=True)
+            if "resumed" in st and now - st["resumed"] >= IMU_STAND_HOLDOFF_S:
+                self.imu_stall = st = None
+        if st is None:
+            return want
+        if self.mode == "walk":
+            if want.get("mode") == "stand":
+                if not st.get("stand_held"):
+                    print("IMU stall: the switch to stand is held back, walking at zero command until the policy has "
+                          f"run {IMU_STAND_HOLDOFF_S:.1f} s on fresh samples", flush=True)
+                    st["stand_held"] = True
+                want = dict(want, mode="walk")
+            want = dict(want, vx=0.0, vy=0.0, vtheta=0.0)
+        return want
+
+    def imu_blocks_policy(self):
+        """True while a stall has not yet seen IMU_RESUME_S of valid samples."""
+        return self.imu_stall is not None and "resumed" not in self.imu_stall
 
     def _refuse(self, what, why):
         if self._refused != (what, why):
@@ -848,6 +903,9 @@ class Brain:
         if self.kick is not None and now - self.kick["t0"] > KICK_MAX_S:
             self.end_kick(f"window ran out ({KICK_MAX_S} s)")
         want = self.route(want, now)
+        want = self.imu_stall_tick(want, now, imu_valid, imu_age)
+        if self.imu_stall is not None:
+            info["imu_stall"] = "blind" if self.imu_blocks_policy() else "holdoff"
         if self.mode == "stand":  # joint overrides in model rad, e.g. {"mode": "stand", "head_pitch": 0.2}
             desired = dict(STAND, **{k: float(v) for k, v in want.items() if k in STAND})
             if self.ramp is None and self.goal is not None and \
@@ -981,7 +1039,7 @@ class Brain:
                 upright, hold, kp = True, None, KP_RL
                 want = {"mode": "walk"}
         if self.mode in self.POLICY_MODES and upright and imu_valid and joint_age is not None and \
-                max(joint_age, imu_age) <= MAX_AGE:
+                max(joint_age, imu_age) <= MAX_AGE and not self.imu_blocks_policy():
             state = np.array(list(gyro_body) + list(grav_body) + [q[n] - self.default[n] for n in OBSERVATION_DOF_ORDER]
                              + [dq[n] for n in OBSERVATION_DOF_ORDER])
             yaw = yaw_of(q_body)

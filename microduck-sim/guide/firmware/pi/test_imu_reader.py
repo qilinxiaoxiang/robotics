@@ -427,3 +427,106 @@ def test_raw_gyro_report_parses_counts_and_rides_in_acc_slot():
     got = _parse_reports(rep)
     assert got["raw_gyro"] == (-120.0, 45.0, 7.0)
     assert "gyro" not in got and "acc" not in got
+
+
+# --- Stall ladder (FAULTS.json imu-bno085-stall-1p9s, 2026-11-22) ------------------------------------------------
+
+class SentRecorder(FakeBNO):
+    def __init__(self, packets=()):
+        super().__init__(packets)
+        self.sent = []
+
+    def send(self, channel, data):
+        self.sent.append((channel, bytes(data)))
+
+    def enable_feature(self, report_id, interval_us):
+        imu_reader._BNO08x.enable_feature(self, report_id, interval_us)
+
+
+def _ladder_reader(packets=()):
+    with mock.patch.object(imu_reader, "_find_bno08x", return_value=(1, 0x4A)), \
+            mock.patch.object(imu_reader, "_BNO08x", lambda bus, addr: SentRecorder(packets)):
+        reader = ThreadedIMUReader(i2c_bus=1, frequency_hz=100.0)
+    with reader._lock:
+        s = reader._snapshot
+        reader._snapshot = IMUSnapshot(1.0, s.quat, s.gyro, s.acc, True, 0)
+    return reader
+
+
+def _set_features(reader):
+    return [p[1] for ch, p in reader._imu.sent if ch == CHAN_CONTROL and p[0] == imu_reader.SET_FEATURE]
+
+
+def _resets(reader):
+    return [p for ch, p in reader._imu.sent if ch == imu_reader.CHAN_EXE]
+
+
+def test_stall_ladder_invalid_then_reenable_without_reset_then_full_reset():
+    reader = _ladder_reader()
+    calls = []
+    reader._configure = lambda: calls.append("reset")
+    assert reader._handle_stale(10.0, 0.03) is False and reader.get_latest().valid  # one late report: nothing
+    assert reader._handle_stale(10.02, 0.06) is False
+    snap = reader.get_latest()
+    assert not snap.valid and snap.timestamp_s == 1.0  # flagged invalid, age stays true
+    assert _set_features(reader) == []
+    assert reader._handle_stale(10.06, 0.11) is False
+    assert _set_features(reader) == [REPORT_GAME_RV, REPORT_GYRO, REPORT_ACCEL] and not calls  # no reset, no sleep
+    assert reader._handle_stale(10.10, 0.15) is False
+    assert len(_set_features(reader)) == 3  # at most every REENABLE_EVERY_S
+    assert reader._handle_stale(10.17, 0.22) is False
+    assert len(_set_features(reader)) == 6
+    assert reader._handle_stale(10.60, imu_reader.STALE_RESET_S) is True and calls == ["reset"]
+    assert reader.get_status()["reenables"] == 2 and reader.get_status()["resets"] == 1
+    reader.stop()
+
+
+def test_reenable_path_never_sleeps():
+    reader = _ladder_reader()
+    with mock.patch.object(imu_reader.time, "sleep", side_effect=AssertionError("slept")):
+        reader._handle_stale(5.0, 0.2)
+    assert len(_set_features(reader)) == 3
+    reader.stop()
+
+
+def test_reset_complete_asks_for_the_cause_and_reenables():
+    reader = _ladder_reader()
+    reader._on_exe_packet(bytes([imu_reader.EXE_RESET_COMPLETE]))
+    ctrl = [p for ch, p in reader._imu.sent if ch == CHAN_CONTROL]
+    assert ctrl[0][:2] == bytes([imu_reader.REPORT_PRODUCT_ID_REQUEST, 0])
+    assert _set_features(reader) == [REPORT_GAME_RV, REPORT_GYRO, REPORT_ACCEL]
+    assert _resets(reader) == []  # the BNO already reset: no reset of ours
+    reader._on_control_packet(bytes([imu_reader.REPORT_PRODUCT_ID_RESPONSE, 1]) + b"\x00" * 14)
+    st = reader.get_status()
+    assert st["self_resets"] == 1 and st["last_reset_cause"] == 1  # 1 = power-on reset
+    reader._on_exe_packet(b"\x02")  # not a reset complete
+    assert reader.get_status()["self_resets"] == 1
+    reader.stop()
+
+
+def test_loop_routes_exe_and_control_channels_and_recovers_from_a_self_reset():
+    pk = base_record(30) + sensor_report(REPORT_GAME_RV, 10, GRV_RAW) + sensor_report(REPORT_GYRO, 0, GYRO_RAW)
+    packets = [(imu_reader.CHAN_EXE, b"\x01"),
+               (CHAN_CONTROL, bytes([imu_reader.REPORT_PRODUCT_ID_RESPONSE, 2]) + b"\x00" * 14),
+               (CHAN_REPORTS, pk)]
+    reader = _ladder_reader(packets)
+    reader._thread.start()
+    try:
+        deadline = time.time() + 2.0
+        while time.time() < deadline and len(reader._delay_hist) < 1:
+            time.sleep(0.005)
+    finally:
+        reader.stop()
+    st = reader.get_status()
+    assert st["self_resets"] == 1 and st["last_reset_cause"] == 2
+    assert reader.get_latest().valid and len(_set_features(reader)) == 3
+
+
+def test_stream_sends_a_frame_when_the_sample_turns_invalid():
+    a = IMUSnapshot(1.0, (1, 0, 0, 0), (0, 0, 0), (0, 0, 9.8), True, 0)
+    b = IMUSnapshot(1.0, (1, 0, 0, 0), (0, 0, 0), (0, 0, 9.8), False, 0)
+    c = IMUSnapshot(1.5, (1, 0, 0, 0), (0, 0, 0), (0, 0, 9.8), True, 0)
+    assert pi_imu_uart.frame_key(a) != pi_imu_uart.frame_key(b)  # same timestamp, now invalid: send
+    assert pi_imu_uart.frame_key(b) == pi_imu_uart.frame_key(b)  # unchanged: no repeat
+    assert pi_imu_uart.frame_key(c) != pi_imu_uart.frame_key(b)
+    assert pi_imu_uart.frame_age_s(b, 3.0, raw_age=True) == 2.0  # the invalid frame carries the true age

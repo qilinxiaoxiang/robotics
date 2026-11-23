@@ -49,6 +49,24 @@ ACCEL_SCALE = 1.0 / (1 << 8)
 TIMESTAMP_TICK_S = 100e-6  # SH-2 base delta, rebase delta and report delay are all in 100 us ticks
 BASE_DELTA_OVERFLOW = 0x7FFFFFFF  # SH-2 7.2.1: reserved, base delta did not fit in 32 bits
 
+# SH-2 6.3.1/6.3.2: after any reset the hub sends "reset complete" (payload 0x01) on the executable channel and
+# needs its features enabled again. 6.4.18 Product ID Request 0xF9 / Response 0xF8: byte 1 of the response is the
+# cause of the last reset (1 power-on, 2 internal, 3 watchdog, 4 external, 5 other).
+EXE_RESET_COMPLETE = 0x01
+REPORT_PRODUCT_ID_REQUEST = 0xF9
+REPORT_PRODUCT_ID_RESPONSE = 0xF8
+RESET_CAUSES = {0: "not applicable", 1: "power-on reset", 2: "internal system reset", 3: "watchdog timeout",
+                4: "external reset", 5: "other"}
+
+# MicroDuck stall handling (FAULTS.json imu-bno085-stall-1p9s, 2026-11-22). Reports come every 10 ms at 100 Hz.
+# STALE_INVALID_S: no report this long marks the snapshot invalid (the stream then sends valid=0).
+# STALE_REENABLE_S / REENABLE_EVERY_S: set-feature commands again, no reset (the BNO reset itself and lost them).
+# STALE_RESET_S: still nothing after this long, send the old full reset (_configure, 1.4 s of sleeps).
+STALE_INVALID_S = 0.05
+STALE_REENABLE_S = 0.1
+REENABLE_EVERY_S = 0.1
+STALE_RESET_S = 0.6
+
 
 @dataclass(frozen=True)
 class IMUSnapshot:
@@ -314,6 +332,12 @@ class ThreadedIMUReader:
         )
         self._error_count = 0
         self._last_warn_s = 0.0
+        self._resets = 0  # full resets sent by this reader (old behaviour, now the last resort)
+        self._reenables = 0  # set-feature re-enables without a reset
+        self._self_resets = 0  # "reset complete" packets the BNO sent on its own
+        self._last_reset_cause: int | None = None  # from the Product ID response after a self reset
+        self._stall_started: float | None = None  # first stale moment of the current stall
+        self._last_reenable = 0.0
         self._delay_hist: deque[tuple[float, float]] = deque()  # (host time, sensor_delay_s) of recent snapshots
 
     def start(self) -> None:
@@ -348,6 +372,10 @@ class ThreadedIMUReader:
             "bus": self._bus,
             "addr": self._addr,
             "rv_report": self.rv_report,
+            "resets": self._resets,
+            "reenables": self._reenables,
+            "self_resets": self._self_resets,
+            "last_reset_cause": self._last_reset_cause,
         }
 
     def _prune_delay_hist(self, now: float, window_s: float = 1.0) -> None:
@@ -364,6 +392,70 @@ class ThreadedIMUReader:
                 self._imu.read_packet()
             except OSError:
                 time.sleep(0.01)
+        self._enable_reports()
+        time.sleep(0.2)
+
+    def _mark_invalid(self) -> None:
+        """Keep the last values and their timestamp (so the age stays true), flag them invalid."""
+        with self._lock:
+            p = self._snapshot
+            if p.valid:
+                self._snapshot = IMUSnapshot(p.timestamp_s, p.quat, p.gyro, p.acc, False, self._error_count,
+                                             p.sensor_delay_s)
+
+    def _handle_stale(self, now: float, stale_s: float) -> bool:
+        """Stall ladder; returns True when a full reset was sent (the caller restarts its report clocks).
+
+        The BNO085 stops reporting after it resets itself (its features are off after any reset, SH-2 6.3.2). The
+        old reader waited 0.5 s and then sent its own reset plus 1.4 s of sleeps: the fixed 1.9 s stall of
+        2026-11-22. Now: invalid at STALE_INVALID_S, set-feature again every REENABLE_EVERY_S from STALE_REENABLE_S
+        (no reset, no sleep), and the full reset only after STALE_RESET_S."""
+        if stale_s >= STALE_INVALID_S:
+            if self._stall_started is None:
+                self._stall_started = now
+            self._mark_invalid()
+        if stale_s >= STALE_RESET_S:
+            self._resets += 1
+            print(f"Warning: BNO08x reports stale for {stale_s:.2f} s after {self._reenables} re-enables, full reset "
+                  f"(reset {self._resets})", end="\r\n", flush=True)
+            try:
+                self._configure()
+            except Exception as exc:  # keep trying
+                print(f"Warning: BNO08x reset failed: {exc}", end="\r\n", flush=True)
+            return True
+        if stale_s >= STALE_REENABLE_S and now - self._last_reenable >= REENABLE_EVERY_S:
+            self._last_reenable = now
+            self._reenables += 1
+            try:
+                self._enable_reports()
+                print(f"Warning: BNO08x reports stale for {stale_s:.2f} s, reports re-enabled (no reset, "
+                      f"{self._reenables})", end="\r\n", flush=True)
+            except Exception as exc:
+                print(f"Warning: BNO08x re-enable failed: {exc}", end="\r\n", flush=True)
+        return False
+
+    def _on_exe_packet(self, payload: bytes) -> None:
+        """Executable channel: 0x01 = the hub finished a reset. Ask why (Product ID) and enable the reports."""
+        if not payload or payload[0] != EXE_RESET_COMPLETE:
+            return
+        self._self_resets += 1
+        print(f"Warning: BNO08x reset itself (reset complete {self._self_resets}), re-enabling reports",
+              end="\r\n", flush=True)
+        try:
+            self._imu.send(CHAN_CONTROL, [REPORT_PRODUCT_ID_REQUEST, 0])
+            self._enable_reports()
+        except Exception as exc:
+            print(f"Warning: BNO08x re-enable after self reset failed: {exc}", end="\r\n", flush=True)
+
+    def _on_control_packet(self, payload: bytes) -> None:
+        if len(payload) >= 2 and payload[0] == REPORT_PRODUCT_ID_RESPONSE:
+            cause = payload[1]
+            if cause != self._last_reset_cause or self._self_resets:
+                print(f"BNO08x last reset cause: {cause} ({RESET_CAUSES.get(cause, 'unknown')})", end="\r\n",
+                      flush=True)
+            self._last_reset_cause = cause
+
+    def _enable_reports(self) -> None:
         if self.rv_report == "gyro_integrated":
             # SH-2 6.5.44.1: "controlled (via set-feature reports) with report ID 0x2A on the common control
             # channel"; the data then comes on CHAN_GYRO_RV. Angular velocity is inside that report (no 0x02).
@@ -375,7 +467,6 @@ class ThreadedIMUReader:
             self._imu.enable_feature(REPORT_RAW_GYRO, self._interval_us)
         else:
             self._imu.enable_feature(REPORT_ACCEL, self._interval_us)
-        time.sleep(0.2)
 
     def _run_loop(self) -> None:
         latest_q = (1.0, 0.0, 0.0, 0.0)
@@ -389,18 +480,7 @@ class ThreadedIMUReader:
             # still answering on the bus). With no fresh quaternion for 0.5 s, mark the data invalid and
             # re-enable the reports.
             last_report = min(last_q, last_g)
-            if now - last_report > 0.5:
-                self._resets = getattr(self, "_resets", 0) + 1
-                print(f"Warning: BNO08x reports stale for {now - last_report:.1f} s, re-enabling (reset {self._resets})",
-                      end="\r\n", flush=True)
-                with self._lock:
-                    p = self._snapshot
-                    self._snapshot = IMUSnapshot(p.timestamp_s, p.quat, p.gyro, p.acc, False, self._error_count,
-                                                 p.sensor_delay_s)
-                try:
-                    self._configure()
-                except Exception as exc:  # keep trying every 0.5 s
-                    print(f"Warning: BNO08x re-enable failed: {exc}", end="\r\n", flush=True)
+            if self._handle_stale(now, now - last_report):
                 last_q = last_g = time.perf_counter()
                 continue
             try:
@@ -409,7 +489,13 @@ class ThreadedIMUReader:
                     time.sleep(0.005)  # MicroDuck Pi Zero W: yield the single core when no report is waiting (reports come every 20 ms)
                 if packet is not None:
                     channel, payload = packet
-                    if channel in (CHAN_REPORTS, CHAN_REPORTS_WAKE):
+                    if channel == CHAN_EXE:
+                        self._on_exe_packet(payload)
+                        got = {}
+                    elif channel == CHAN_CONTROL:
+                        self._on_control_packet(payload)
+                        got = {}
+                    elif channel in (CHAN_REPORTS, CHAN_REPORTS_WAKE):
                         got = _parse_reports(payload)
                     elif channel == CHAN_GYRO_RV:
                         # Only enabled in gyro_integrated mode; harmless to decode in game mode too (the hub does
@@ -423,6 +509,11 @@ class ThreadedIMUReader:
                         if "quat" in got:
                             last_q = now
                             latest_q = _normalize_quat(got["quat"])  # type: ignore[arg-type]
+                            if self._stall_started is not None:
+                                print(f"BNO08x reports back after {now - self._stall_started + STALE_INVALID_S:.2f} s "
+                                      f"(re-enables {self._reenables}, resets {self._resets}, self resets "
+                                      f"{self._self_resets})", end="\r\n", flush=True)
+                                self._stall_started = None
                         if "gyro" in got:
                             last_g = now
                             latest_g = got["gyro"]  # type: ignore[assignment]

@@ -40,6 +40,12 @@ def frame_age_s(snap, now, raw_age=False):
     return age if raw_age else age + snap.sensor_delay_s
 
 
+def frame_key(snap):
+    """A frame goes out when this changes: a new sample, or the same sample turning invalid in a stall. With the
+    timestamp alone the Pi's valid=0 never reached the brain (FAULTS.json imu-bno085-stall-1p9s, 2026-11-22)."""
+    return (snap.timestamp_s, snap.valid)
+
+
 def build_parser():
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", default="/dev/serial0")
@@ -72,8 +78,8 @@ def main():
     seq, last_ts, last_print, sent = 0, None, 0.0, 0
     while not stop["now"]:
         snap = imu.get_latest()
-        if snap.timestamp_s != last_ts:
-            last_ts = snap.timestamp_s
+        if frame_key(snap) != last_ts:
+            last_ts = frame_key(snap)
             age = frame_age_s(snap, time.perf_counter(), args.raw_age)
             ser.write(frame(struct.pack(PAYLOAD_FMT, seq, *snap.quat, *snap.gyro, *snap.acc, age,
                                         1 if snap.valid else 0)))

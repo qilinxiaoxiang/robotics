@@ -268,15 +268,15 @@ class Link:
         """Onboard brain (A7Z): read the BNO085 on this host's I2C bus and fill self.imu with the same tuple a J12
         frame carries (pi_imu_uart.py), so the control loop cannot tell the two paths apart."""
         sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "pi"))
-        from pi_imu_uart import frame_age_s
+        from pi_imu_uart import frame_age_s, frame_key
         from imu_reader import ThreadedIMUReader
         reader = ThreadedIMUReader(i2c_bus=bus, frequency_hz=100)
         reader.start()
         seq, last_ts = 0, None
         while True:
             snap = reader.get_latest()
-            if snap.timestamp_s != last_ts:
-                last_ts = snap.timestamp_s
+            if frame_key(snap) != last_ts:  # a stall's valid=0 counts as news (pi_imu_uart.frame_key)
+                last_ts = frame_key(snap)
                 now = time.perf_counter()
                 f = (seq, *snap.quat, *snap.gyro, *snap.acc, frame_age_s(snap, now), 1 if snap.valid else 0)
                 seq += 1
@@ -631,6 +631,20 @@ HOLD_FILE_CHECK_S = 0.5
 # leg at P 80 under a robot that walks again.
 HOLD_REFRESH_S = 1.0
 HOLD_REFRESH_WINDOW_S = 5.0
+
+
+def smooth_walk_cmd(cmd_s, want, imu_blind):
+    """Velocity command EMA for the next tick. Blind (no IMU sample for IMU_STALE_S, or the sample flagged invalid):
+    the command is zero, so the walk resumes from a standstill command and ramps back to the file's command after
+    the brain's own recovery wait (FAULTS.json imu-bno085-stall-1p9s: 21:08 the policy resumed at vx 0.25)."""
+    if imu_blind:
+        return [0.0, 0.0, 0.0]
+    out = list(cmd_s)
+    for k, key in enumerate(("vx", "vy", "vtheta")):
+        out[k] += CMD_ALPHA * (float(want.get(key, 0)) - out[k])
+        if abs(out[k]) < 1e-4:
+            out[k] = 0.0
+    return out
 
 
 def p_gain_writes(kp, kp_now, settled=False, step=KP_STEP):
@@ -1183,10 +1197,7 @@ def main():
                 write_cmd(args.cmd, want, f"seeing pick refused: {block}")
                 last_cmd, cmd_since = read_cmd(args.cmd, None), time.time()
         if want.get("mode") == "walk":
-            for k, key in enumerate(("vx", "vy", "vtheta")):
-                cmd_s[k] += CMD_ALPHA * (float(want.get(key, 0)) - cmd_s[k])
-                if abs(cmd_s[k]) < 1e-4:
-                    cmd_s[k] = 0.0
+            cmd_s = smooth_walk_cmd(cmd_s, want, not imu_valid or imu_age > walk_brain.IMU_STALE_S)
             want_b = dict(want, vx=cmd_s[0], vy=cmd_s[1], vtheta=cmd_s[2])
             if any(cmd_s) or any(float(want.get(k, 0)) for k in ("vx", "vy", "vtheta")):
                 zero_t = None
