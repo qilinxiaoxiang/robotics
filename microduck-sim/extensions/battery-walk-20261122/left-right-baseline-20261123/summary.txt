@@ -1,0 +1,276 @@
+MicroDuck left/right stance give-way baseline, robot logs 2026-11-12..11-23, before the left thigh plate swap
+Measure: stance_profile.py (play-locate-20261112). Gap = IMU trunk tilt minus stance-leg encoder tilt with that
+foot flat, per-log per-foot median removed, binned over 5 stance-phase bins (0 = load taken, 4 = hand-over).
+Sweep = max - min of the bin means. sd = spread inside a bin. runs = single-stance runs of >= 6 walking ticks.
+Hip-roll zero shift: hidden shift active on the robot from 2026-11-17 (left hip roll +3.5 deg, +5.5 deg from
+11-20 17:07, right -3.5 deg); off only in app1122-noshift. It can move the ROLL gap; pitch is not affected.
+Not corrected for. Groups flagged below.
+
+Per-log inventory (date, source of date, size MB, single-stance runs left/right, samples left/right):
+  1112 name       233.9 MB  app1112-002642           runs L 159 R 138  samples L  1912 R  1185
+  1112 name        90.2 MB  app1112-145302           runs L 164 R 172  samples L  1963 R  1707
+  1112 name        30.9 MB  app1112-195529           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name        76.6 MB  app1112-2010             runs L  12 R  10  samples L   137 R    89
+  1112 name       124.6 MB  app1112-201558           runs L   6 R   7  samples L    66 R    76  <- few runs (under 10 on one foot)
+  1112 name        93.2 MB  app1112-212227           runs L 444 R 394  samples L  5677 R  3016
+  1112 name       176.5 MB  app1112-214313           runs L  11 R   8  samples L   118 R    68  <- few runs (under 10 on one foot)
+  1112 name        18.7 MB  app1112-222731           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name       173.9 MB  app1112-230037           runs L  81 R  67  samples L  1009 R   591
+  1112 name        19.1 MB  app1112-fix1             runs L  15 R  10  samples L   200 R    82
+  1112 name       180.3 MB  app1112-fix2             runs L  45 R  37  samples L   560 R   324
+  1112 name        24.8 MB  app1112-goaloff3         runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name        18.3 MB  app1112-nooff            runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name        10.8 MB  app1112-offramp          runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name         8.6 MB  app1112-post-regdump     runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1112 name        27.6 MB  app1112-zero3            runs L  37 R  37  samples L   468 R   303
+  1112 name        26.6 MB  app1112-zero3b           runs L  24 R  21  samples L   311 R   165
+  1113 name        21.5 MB  app1113-154932           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1113 name       110.2 MB  app1113-164807           runs L   8 R   8  samples L    81 R    79  <- few runs (under 10 on one foot)
+  1113 name        27.3 MB  app1113-171114           runs L  14 R  15  samples L   151 R   146
+  1113 name        18.9 MB  app1113-171625           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1117 name         5.9 MB  app1117-162627           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1117 name        77.2 MB  app1117-163111           runs L  45 R  45  samples L   458 R   445
+  1117 name        71.8 MB  app1117-192353           runs L  15 R  16  samples L   163 R   153
+  1117 name        13.3 MB  app1117-204457           runs L  37 R  36  samples L   414 R   351
+  1117 name       180.2 MB  app1117-nooffset         runs L  47 R  45  samples L   627 R   430
+  1117 name         4.2 MB  app1117-sym35            runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1119 name        83.8 MB  app1119-174443           runs L  32 R  16  samples L   313 R   139
+  1120 name        74.9 MB  app1120-154633           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name         9.4 MB  app1120-161452           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name         2.4 MB  app1120-161928           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name        16.4 MB  app1120-162328           runs L   1 R   2  samples L    11 R    13  <- few runs (under 10 on one foot)
+  1120 name        13.6 MB  app1120-165314           runs L   1 R   0  samples L     9 R     0  <- few runs (under 10 on one foot)
+  1120 name        23.1 MB  app1120-165711           runs L   1 R   2  samples L     8 R    12  <- few runs (under 10 on one foot)
+  1120 name        27.3 MB  app1120-170239           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name         7.8 MB  app1120-ours55           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name         6.7 MB  app1120-ours55b          runs L  68 R  60  samples L   825 R   501
+  1121 name        14.2 MB  app1121-135014           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name         7.9 MB  app1121-135422           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        34.0 MB  app1121-141245           runs L  24 R  15  samples L   297 R   128
+  1121 name        15.9 MB  app1121-141804           runs L  60 R  54  samples L   695 R   511
+  1121 name         4.6 MB  app1121-142043           runs L  12 R  11  samples L   159 R   106
+  1121 name         4.0 MB  app1121-142132           runs L   6 R   4  samples L    48 R    34  <- few runs (under 10 on one foot)
+  1121 name         6.7 MB  app1121-142219           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        63.7 MB  app1121-142344           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name         1.5 MB  app1121-184813           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        16.4 MB  app1121-185057           runs L  25 R  26  samples L   306 R   244
+  1121 name        32.2 MB  app1121-185858           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        37.7 MB  app1121-190700           runs L 100 R 127  samples L  1154 R  1161
+  1121 name        45.2 MB  app1121-1925             runs L  25 R  19  samples L   362 R   144
+  1121 name         5.7 MB  app1121-1937             runs L   9 R  10  samples L   130 R    82  <- few runs (under 10 on one foot)
+  1121 name       353.0 MB  app1121-1938             runs L  29 R  24  samples L   413 R   168
+  1121 name        26.1 MB  app1121-boost1           runs L  84 R  75  samples L  1065 R   651
+  1121 name        28.4 MB  app1121-boost2           runs L  47 R  39  samples L   629 R   322
+  1121 name        56.6 MB  app1121-flip             runs L  20 R  16  samples L   293 R   124
+  1121 name        23.6 MB  app1121-trim15           runs L  36 R  26  samples L   457 R   226
+  1122 name        96.3 MB  app1122-184800           runs L  17 R  14  samples L   190 R   121
+  1122 name         8.9 MB  app1122-192008           runs L  49 R  44  samples L   528 R   362
+  1122 name         6.5 MB  app1122-192543           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name        23.7 MB  app1122-noshift          runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name         9.3 MB  app1122-pitch6           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name         3.0 MB  app1122-pitch8           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name         6.6 MB  app1122-shift            runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1123 name         4.7 MB  app1123-144951           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1123 name         6.1 MB  app1123-151759           runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1119 filetime    17.6 MB  b2                       runs L   5 R   3  samples L    51 R    27  <- few runs (under 10 on one foot)
+  1120 filetime     3.0 MB  b4test                   runs L   4 R   3  samples L    34 R    31  <- few runs (under 10 on one foot)
+  1119 name        25.8 MB  back_1119b               runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name        25.6 MB  bat1122                  runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name        26.9 MB  bat1122c                 runs L  50 R  36  samples L   484 R   275
+  1122 name        24.1 MB  c1s1-1122                runs L  10 R   6  samples L   128 R    50  <- few runs (under 10 on one foot)
+  1122 name        53.7 MB  c1s1b-1122               runs L  44 R  17  samples L   406 R   142
+  1122 name        53.7 MB  c1s1b-1122b              runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1122 name       135.4 MB  c2s1b-1122               runs L  39 R  27  samples L   429 R   236
+  1122 name        36.9 MB  c2s2b1122                runs L  72 R  28  samples L   679 R   195
+  1122 name        44.5 MB  hdg1122                  runs L  16 R  10  samples L   167 R    78
+  1121 filetime     6.4 MB  r3walk                   runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1119 name        25.5 MB  s2r6_1119a               runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1120 name        82.2 MB  stage1120-160124         runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        42.2 MB  stage1121-135557         runs L  61 R  53  samples L   749 R   498
+  1121 name         9.9 MB  stage1121-140313         runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        20.7 MB  stage1121-140459         runs L   0 R   0  samples L     0 R     0  <- no walking single stance (not scored)
+  1121 name        21.0 MB  stage1121-140842         runs L   5 R   3  samples L    59 R    23  <- few runs (under 10 on one foot)
+  1121 name        16.9 MB  t3bt1121-192827          runs L  12 R  11  samples L   129 R    93
+  1119 filetime    30.0 MB  taskc                    runs L   3 R   2  samples L    23 R    19  <- few runs (under 10 on one foot)
+  1119 filetime   103.1 MB  taskc2                   runs L  10 R   7  samples L    87 R    55  <- few runs (under 10 on one foot)
+  1119 filetime    20.1 MB  taskc3                   runs L   8 R   8  samples L    58 R    70  <- few runs (under 10 on one foot)
+  1119 filetime    39.4 MB  taskc4                   runs L  23 R  38  samples L   185 R   384
+  1119 filetime    11.6 MB  w2                       runs L  11 R  13  samples L    98 R   104
+  1120 filetime   112.1 MB  w61appball               runs L  51 R  49  samples L   610 R   385
+  1120 filetime    23.5 MB  w61appball2              runs L  21 R   9  samples L   202 R    68  <- few runs (under 10 on one foot)
+  1120 filetime    25.0 MB  w61appball3              runs L  33 R  14  samples L   328 R   118
+  1120 filetime    24.0 MB  w61appball4              runs L  38 R  24  samples L   363 R   194
+  1120 filetime    19.6 MB  w61apptest               runs L  29 R  25  samples L   345 R   193
+  1120 filetime    20.4 MB  w61apptest2              runs L  19 R  17  samples L   230 R   133
+  1119 filetime    25.3 MB  walk61                   runs L  24 R  25  samples L   266 R   237
+  1121 name        31.4 MB  walk611121-193057        runs L  50 R  46  samples L   679 R   384
+  1123 mirror      46.1 MB  ckbw-s1-cur-s1           runs L  61 R  48  samples L   651 R   362
+  1123 mirror      69.8 MB  ckbw-s1-cur-s2-trim      runs L 102 R  68  samples L  1041 R   557
+
+References (existing prof-*.json in play-locate-20261112):
+[REF robot 11-02..06]  before the shift
+  runs {'left': 753, 'right': 616}
+  LEFT  pitch mean by bin [2.27, 1.08, -0.98, -3.66, -6.32]  min -6.32 max +2.27 sweep 8.59  sd 4.23-9.86  n 9857
+  LEFT  roll  mean by bin [-0.91, 1.1, 1.65, 0.31, -3.3]  min -3.30 max +1.65 sweep 4.95  sd 2.37-5.34  n 9857
+  RIGHT pitch mean by bin [-0.65, -0.65, -0.04, 0.04, -1.41]  min -1.41 max +0.04 sweep 1.45  sd 5.07-7.36  n 5499
+  RIGHT roll  mean by bin [-1.0, -1.43, -0.79, 1.2, 4.06]  min -1.43 max +4.06 sweep 5.49  sd 2.63-3.38  n 5499
+
+[REF robot 11-11]  before the shift
+  runs {'left': 592, 'right': 556}
+  LEFT  pitch mean by bin [3.2, 1.05, -1.49, -4.45, -6.85]  min -6.85 max +3.20 sweep 10.05  sd 3.81-9.60  n 7407
+  LEFT  roll  mean by bin [-0.99, 1.27, 1.88, 0.47, -3.45]  min -3.45 max +1.88 sweep 5.33  sd 2.41-5.18  n 7407
+  RIGHT pitch mean by bin [-1.48, -0.88, 0.4, 1.38, 0.16]  min -1.48 max +1.38 sweep 2.86  sd 4.69-6.60  n 4789
+  RIGHT roll  mean by bin [-0.88, -1.48, -0.86, 1.18, 4.13]  min -1.48 max +4.13 sweep 5.61  sd 2.60-3.17  n 4789
+
+[REF sim scorecard replays]  before the shift
+  runs {'left': 1687, 'right': 1630}
+  LEFT  pitch mean by bin [0.76, 0.66, 2.02, -0.56, -2.56]  min -2.56 max +2.02 sweep 4.58  sd 1.31-2.10  n 18853
+  LEFT  roll  mean by bin [0.65, 2.1, 0.42, -3.2, -8.3]  min -8.30 max +2.10 sweep 10.40  sd 0.98-2.90  n 18853
+  RIGHT pitch mean by bin [0.74, -1.15, 0.61, 0.8, -1.34]  min -1.34 max +0.80 sweep 2.14  sd 1.32-2.37  n 16900
+  RIGHT roll  mean by bin [-0.57, -1.82, -0.46, 2.95, 7.65]  min -1.82 max +7.65 sweep 9.47  sd 0.84-2.89  n 16900
+
+[a_1112_1116  (13 logs with walking)]  no shift (before 11-17)
+  runs {'left': 1020, 'right': 924}
+  LEFT  pitch mean by bin [2.17, 0.42, -1.49, -3.83, -5.36]  min -5.36 max +2.17 sweep 7.53  sd 3.81-9.12  n 12653
+  LEFT  roll  mean by bin [-1.02, 1.24, 1.88, 0.07, -3.98]  min -3.98 max +1.88 sweep 5.86  sd 2.18-4.35  n 12653
+  RIGHT pitch mean by bin [-1.28, -0.71, 0.02, 1.0, 0.43]  min -1.28 max +1.00 sweep 2.28  sd 4.74-5.99  n 7831
+  RIGHT roll  mean by bin [-0.71, -1.44, -0.85, 1.11, 3.95]  min -1.44 max +3.95 sweep 5.39  sd 2.32-2.87  n 7831
+
+[b_1117_1121  (40 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 1131, 'right': 1018}
+  LEFT  pitch mean by bin [1.18, 0.13, 0.69, 0.01, -1.48]  min -1.48 max +1.18 sweep 2.66  sd 4.77-9.59  n 13332
+  LEFT  roll  mean by bin [-0.65, 1.45, 2.01, -0.21, -4.22]  min -4.22 max +2.01 sweep 6.23  sd 2.49-4.50  n 13332
+  RIGHT pitch mean by bin [1.23, 0.48, 0.13, -0.26, -0.95]  min -0.95 max +1.23 sweep 2.18  sd 5.98-9.94  n 8961
+  RIGHT roll  mean by bin [-0.51, -1.39, -0.9, 1.29, 3.85]  min -1.39 max +3.85 sweep 5.24  sd 2.52-4.01  n 8961
+
+[c2_1122_extra_c1s1-1122  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 10, 'right': 6}
+  LEFT  pitch mean by bin [-0.64, -11.69, 23.4, 18.57, 26.54]  min -11.69 max +26.54 sweep 38.23  sd 12.20-32.38  n 128
+  LEFT  roll  mean by bin [2.25, 4.08, -3.18, -3.35, -6.37]  min -6.37 max +4.08 sweep 10.45  sd 3.01-7.43  n 128
+  RIGHT pitch mean by bin [2.12, -1.76, 0.34, 2.52, 2.27]  min -1.76 max +2.52 sweep 4.28  sd 11.70-14.91  n 50
+  RIGHT roll  mean by bin [-4.6, -4.38, -4.03, -2.8, -1.53]  min -4.60 max -1.53 sweep 3.07  sd 8.04-11.98  n 50
+
+[c2_1122_extra_c1s1b-1122  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 44, 'right': 17}
+  LEFT  pitch mean by bin [3.85, -1.31, -1.96, -4.68, -5.9]  min -5.90 max +3.85 sweep 9.75  sd 14.01-18.54  n 406
+  LEFT  roll  mean by bin [1.0, 2.25, 1.37, 0.16, -1.86]  min -1.86 max +2.25 sweep 4.11  sd 3.45-6.01  n 406
+  RIGHT pitch mean by bin [4.95, 3.37, 3.54, 6.77, 9.14]  min +3.37 max +9.14 sweep 5.77  sd 13.78-15.98  n 142
+  RIGHT roll  mean by bin [-3.91, -4.91, -4.34, -3.44, -0.51]  min -4.91 max -0.51 sweep 4.40  sd 5.10-7.17  n 142
+
+[c2_1122_extra_c2s1b-1122  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 39, 'right': 27}
+  LEFT  pitch mean by bin [2.19, 1.07, -0.11, -3.22, -5.82]  min -5.82 max +2.19 sweep 8.01  sd 5.43-12.88  n 429
+  LEFT  roll  mean by bin [0.57, 1.58, 1.11, -1.36, -2.86]  min -2.86 max +1.58 sweep 4.44  sd 2.47-7.96  n 429
+  RIGHT pitch mean by bin [1.12, 1.76, 2.13, 1.87, 1.21]  min +1.12 max +2.13 sweep 1.01  sd 8.32-17.43  n 236
+  RIGHT roll  mean by bin [-0.04, -1.5, -1.14, -0.23, 0.97]  min -1.50 max +0.97 sweep 2.47  sd 2.05-5.62  n 236
+
+[c_1122_app1122-184800  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 17, 'right': 14}
+  LEFT  pitch mean by bin [3.08, 0.43, -1.66, -8.79, -9.31]  min -9.31 max +3.08 sweep 12.39  sd 6.59-17.02  n 190
+  LEFT  roll  mean by bin [0.19, 1.57, 2.27, -1.76, -3.69]  min -3.69 max +2.27 sweep 5.96  sd 2.48-6.17  n 190
+  RIGHT pitch mean by bin [-2.3, -1.98, -0.52, 1.98, -1.13]  min -2.30 max +1.98 sweep 4.28  sd 4.99-10.69  n 121
+  RIGHT roll  mean by bin [-1.89, -2.66, -1.81, 0.43, 3.52]  min -2.66 max +3.52 sweep 6.18  sd 2.75-3.41  n 121
+
+[c_1122_app1122-192008  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 49, 'right': 44}
+  LEFT  pitch mean by bin [-0.64, -0.54, 0.28, -0.57, -0.72]  min -0.72 max +0.28 sweep 1.00  sd 7.46-13.63  n 528
+  LEFT  roll  mean by bin [-0.07, 1.51, 1.35, -0.89, -5.55]  min -5.55 max +1.51 sweep 7.06  sd 2.88-4.06  n 528
+  RIGHT pitch mean by bin [0.69, 0.48, -1.89, -3.03, -4.04]  min -4.04 max +0.69 sweep 4.73  sd 5.45-6.83  n 362
+  RIGHT roll  mean by bin [-0.22, -1.37, -0.54, 1.84, 4.98]  min -1.37 max +4.98 sweep 6.35  sd 3.03-3.91  n 362
+
+[c_1122_bat1122c  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 50, 'right': 36}
+  LEFT  pitch mean by bin [3.63, 3.29, 0.92, -2.59, -3.74]  min -3.74 max +3.63 sweep 7.37  sd 6.05-14.05  n 484
+  LEFT  roll  mean by bin [0.03, 1.32, 0.95, -1.19, -3.38]  min -3.38 max +1.32 sweep 4.70  sd 1.73-4.19  n 484
+  RIGHT pitch mean by bin [-2.75, -1.86, -0.66, -0.13, -1.01]  min -2.75 max -0.13 sweep 2.62  sd 6.36-10.37  n 275
+  RIGHT roll  mean by bin [-0.45, -1.36, -0.58, 1.1, 3.43]  min -1.36 max +3.43 sweep 4.79  sd 2.16-3.67  n 275
+
+[c_1122_c2s2b1122  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 72, 'right': 28}
+  LEFT  pitch mean by bin [2.13, 1.6, 1.24, 0.03, -2.59]  min -2.59 max +2.13 sweep 4.72  sd 7.40-15.05  n 679
+  LEFT  roll  mean by bin [0.93, 0.95, 0.13, -1.64, -3.38]  min -3.38 max +0.95 sweep 4.33  sd 2.25-4.24  n 679
+  RIGHT pitch mean by bin [1.04, 0.79, -0.56, -3.86, -5.34]  min -5.34 max +1.04 sweep 6.38  sd 11.78-13.03  n 195
+  RIGHT roll  mean by bin [-0.08, -1.6, -1.83, -0.95, 0.24]  min -1.83 max +0.24 sweep 2.07  sd 4.43-5.45  n 195
+
+[c_1122_hdg1122  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 16, 'right': 10}
+  LEFT  pitch mean by bin [5.2, 2.83, -0.55, -2.46, -6.99]  min -6.99 max +5.20 sweep 12.19  sd 5.98-9.60  n 167
+  LEFT  roll  mean by bin [0.55, 1.76, 1.56, -0.05, -2.65]  min -2.65 max +1.76 sweep 4.41  sd 1.62-5.38  n 167
+  RIGHT pitch mean by bin [-0.96, -0.39, 0.72, 2.93, 0.76]  min -0.96 max +2.93 sweep 3.89  sd 4.37-6.21  n 78
+  RIGHT roll  mean by bin [-1.59, -2.94, -2.45, -0.16, 2.34]  min -2.94 max +2.34 sweep 5.28  sd 1.59-3.31  n 78
+
+[d_1123_s1seed1  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 61, 'right': 48}
+  LEFT  pitch mean by bin [1.16, -0.8, -1.47, 0.26, -2.77]  min -2.77 max +1.16 sweep 3.93  sd 6.72-13.36  n 651
+  LEFT  roll  mean by bin [-0.11, 0.76, 0.6, -1.06, -5.08]  min -5.08 max +0.76 sweep 5.84  sd 3.74-6.44  n 651
+  RIGHT pitch mean by bin [1.6, 1.62, 1.36, 1.04, 0.61]  min +0.61 max +1.62 sweep 1.01  sd 9.55-13.75  n 362
+  RIGHT roll  mean by bin [-0.72, -1.69, -0.96, 1.87, 4.59]  min -1.69 max +4.59 sweep 6.28  sd 3.42-4.29  n 362
+
+[e_1123_s1seed2  (1 logs with walking)]  hidden hip-roll zero shift ACTIVE (left +3.5 deg, +5.5 from 11-20 17:07; right -3.5): roll gap may move, pitch not
+  runs {'left': 102, 'right': 68}
+  LEFT  pitch mean by bin [-0.14, -1.22, -0.5, 0.5, 0.42]  min -1.22 max +0.50 sweep 1.72  sd 5.85-9.49  n 1041
+  LEFT  roll  mean by bin [0.66, 1.86, 1.41, -0.98, -5.28]  min -5.28 max +1.86 sweep 7.14  sd 2.83-4.99  n 1041
+  RIGHT pitch mean by bin [2.26, 0.42, -0.88, -1.61, -3.42]  min -3.42 max +2.26 sweep 5.68  sd 7.88-11.70  n 557
+  RIGHT roll  mean by bin [-0.79, -2.39, -1.56, 1.24, 3.77]  min -2.39 max +3.77 sweep 6.16  sd 2.60-3.91  n 557
+
+
+Per-log pitch sweep (logs with >= 10 single-stance runs on each foot; sd_med = median of the 5 bin sds), from perlog_sweeps.py:
+  1112 app1112-002642         L sweep  7.20 sd_med  5.29 runs  159 | R sweep  1.03 sd_med  6.23 runs  138
+  1112 app1112-145302         L sweep 10.06 sd_med  6.23 runs  164 | R sweep  2.48 sd_med  3.98 runs  172
+  1112 app1112-2010           L sweep  9.30 sd_med  5.64 runs   12 | R sweep  2.59 sd_med  3.80 runs   10
+  1112 app1112-212227         L sweep  8.42 sd_med  5.38 runs  444 | R sweep  3.39 sd_med  4.84 runs  394
+  1112 app1112-230037         L sweep  1.63 sd_med  3.90 runs   81 | R sweep  1.27 sd_med  4.47 runs   67
+  1112 app1112-fix1           L sweep  4.12 sd_med  4.15 runs   15 | R sweep  2.33 sd_med  6.24 runs   10
+  1112 app1112-fix2           L sweep  3.28 sd_med  4.79 runs   45 | R sweep  1.39 sd_med  5.46 runs   37
+  1112 app1112-zero3          L sweep 11.34 sd_med  5.12 runs   37 | R sweep  3.70 sd_med  4.05 runs   37
+  1112 app1112-zero3b         L sweep  6.03 sd_med  3.55 runs   24 | R sweep  2.48 sd_med  4.71 runs   21
+  1113 app1113-171114         L sweep  1.90 sd_med  3.72 runs   14 | R sweep  1.84 sd_med  5.00 runs   15
+  1117 app1117-163111         L sweep  3.21 sd_med  4.11 runs   45 | R sweep  0.99 sd_med  4.04 runs   45
+  1117 app1117-192353         L sweep  2.51 sd_med  2.28 runs   15 | R sweep  0.81 sd_med  2.40 runs   16
+  1117 app1117-204457         L sweep  2.07 sd_med  3.72 runs   37 | R sweep  4.79 sd_med  3.20 runs   36
+  1117 app1117-nooffset       L sweep  1.59 sd_med  4.18 runs   47 | R sweep  2.01 sd_med  4.43 runs   45
+  1119 app1119-174443         L sweep  1.28 sd_med 12.01 runs   32 | R sweep 11.07 sd_med 17.93 runs   16
+  1119 taskc4                 L sweep  5.46 sd_med  6.25 runs   23 | R sweep 24.11 sd_med 12.74 runs   38
+  1119 w2                     L sweep  6.45 sd_med 14.17 runs   11 | R sweep  9.11 sd_med 10.69 runs   13
+  1119 walk61                 L sweep  3.79 sd_med  3.85 runs   24 | R sweep  3.43 sd_med  5.00 runs   25
+  1120 app1120-ours55b        L sweep  5.66 sd_med  5.62 runs   68 | R sweep  1.87 sd_med  5.65 runs   60
+  1120 w61appball             L sweep  5.79 sd_med  7.41 runs   51 | R sweep  1.26 sd_med  6.53 runs   49
+  1120 w61appball3            L sweep  9.35 sd_med 11.13 runs   33 | R sweep 11.40 sd_med 12.46 runs   14
+  1120 w61appball4            L sweep  3.74 sd_med 11.39 runs   38 | R sweep  3.82 sd_med  8.91 runs   24
+  1120 w61apptest             L sweep 10.71 sd_med  6.19 runs   29 | R sweep  4.06 sd_med  4.35 runs   25
+  1120 w61apptest2            L sweep  8.72 sd_med 11.44 runs   19 | R sweep  5.65 sd_med  7.73 runs   17
+  1121 app1121-141245         L sweep  4.58 sd_med  3.86 runs   24 | R sweep  1.18 sd_med  5.23 runs   15
+  1121 app1121-141804         L sweep  3.64 sd_med  5.83 runs   60 | R sweep  3.08 sd_med  5.51 runs   54
+  1121 app1121-142043         L sweep  2.12 sd_med  5.35 runs   12 | R sweep  1.01 sd_med  4.06 runs   11
+  1121 app1121-185057         L sweep  2.20 sd_med  3.31 runs   25 | R sweep  1.74 sd_med  3.23 runs   26
+  1121 app1121-190700         L sweep  1.28 sd_med  5.32 runs  100 | R sweep  1.05 sd_med  6.02 runs  127
+  1121 app1121-1925           L sweep  3.38 sd_med  5.36 runs   25 | R sweep  0.81 sd_med  3.30 runs   19
+  1121 app1121-1938           L sweep  4.52 sd_med  3.68 runs   29 | R sweep  2.70 sd_med  2.73 runs   24
+  1121 app1121-boost1         L sweep  4.09 sd_med  4.49 runs   84 | R sweep  2.15 sd_med  3.55 runs   75
+  1121 app1121-boost2         L sweep  2.33 sd_med  4.24 runs   47 | R sweep  2.44 sd_med  2.88 runs   39
+  1121 app1121-flip           L sweep  5.45 sd_med  3.61 runs   20 | R sweep  3.06 sd_med  2.30 runs   16
+  1121 app1121-trim15         L sweep  3.22 sd_med  6.23 runs   36 | R sweep  1.57 sd_med  4.96 runs   26
+  1121 stage1121-135557       L sweep  1.76 sd_med  4.01 runs   61 | R sweep  0.90 sd_med  6.24 runs   53
+  1121 t3bt1121-192827        L sweep  8.26 sd_med  8.56 runs   12 | R sweep  8.32 sd_med  9.60 runs   11
+  1121 walk611121-193057      L sweep  4.71 sd_med  3.55 runs   50 | R sweep  2.50 sd_med  2.79 runs   46
+  1122 app1122-184800         L sweep 12.39 sd_med 12.29 runs   17 | R sweep  4.28 sd_med  5.64 runs   14
+  1122 app1122-192008         L sweep  1.00 sd_med 10.85 runs   49 | R sweep  4.73 sd_med  6.34 runs   44
+  1122 bat1122c               L sweep  7.37 sd_med  9.72 runs   50 | R sweep  2.62 sd_med  8.81 runs   36
+  1122 c1s1b-1122             L sweep  9.75 sd_med 17.14 runs   44 | R sweep  5.77 sd_med 15.27 runs   17
+  1122 c2s1b-1122             L sweep  8.01 sd_med 12.09 runs   39 | R sweep  1.01 sd_med 11.56 runs   27
+  1122 c2s2b1122              L sweep  4.72 sd_med 11.96 runs   72 | R sweep  6.38 sd_med 12.34 runs   28
+  1122 hdg1122                L sweep 12.19 sd_med  7.23 runs   16 | R sweep  3.89 sd_med  5.72 runs   10
+  1123 ckbw-s1-cur-s1         L sweep  3.93 sd_med 10.47 runs   61 | R sweep  1.01 sd_med 11.51 runs   48
+  1123 ckbw-s1-cur-s2-trim    L sweep  1.72 sd_med  7.64 runs  102 | R sweep  5.68 sd_med  9.38 runs   68
+
+Notes
+- Groups with no walking single stance (not scored): 11-22 app1122-192543, -noshift, -shift, -pitch6, -pitch8 and bat1122,
+  c1s1b-1122b; 11-23 app1123-144951, -151759. noshift is the only log with the hip-roll shift off, so no shift-off
+  walking exists to compare roll against. Extra 11-22 walking logs c1s1-1122, c1s1b-1122, c2s1b-1122 are scored as c2_*
+  (c1s1-1122 has only 10/6 runs; its left numbers are unusable).
+- No log dated 11-14, 11-15, 11-16 or 11-18. Undated logs (b2, b4test, r3walk, taskc*, w2, w61app*, walk61) are dated
+  by file time.
+- 11-23 seed 1 uses the battery-walk mirror copy (46 MB); ~/duck-walks/raw has a longer 82 MB copy not scored here.
+  Seed 2 uses seed2/log_trim.jsonl; the raw 112 MB untrimmed copy is not scored.
+- Each log runs its own policy; the sweep reflects the gait as well as the leg, so compare like policies where possible.
+- Two stance_profile processes printed "Abort trap: 6" in the per-log pass; all 99 per-log and 12 group outputs exist.
