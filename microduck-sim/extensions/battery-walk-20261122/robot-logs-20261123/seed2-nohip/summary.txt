@@ -1,0 +1,28 @@
+seed2-nohip, 2026-11-23. Log duck_wired_log_app1123-nohip-165437 (16:54:39-17:00:12 slice, 31.0 MB). Conditions: bw-s1-cur-s2 in the walk slot (policy field "walk"; the .out names no model path, so the identity rests on the brief), hip-roll zero shifts OFF (per brief, not readable from the log), new left thigh plate, 918 g. The .out prints no pitch trim line; implied trim (raw acc pitch - gb pitch, yard2 method) 4.04 at zero command, 3.61 walking (morning 3.98 / 3.08). Battery (.out) 7.7 V start, 7.6 V end, 7.2 V min. The owner drove it by phone. Morning columns are rerun with the same code (nohip_extra.py) on seed2/log_trim.jsonl.
+1. Segments (j3 = action jumps/s in first 3 s, all = whole press; zero-command gaps under 3 s not listed)
+ 16:56:55 straight vx0.25 1.30 s, no fall, j3 17.0 all 17.0 | 16:56:57-16:57:05 zero cmd 8.4 s held
+ 16:57:05 straight 3.47 s, no fall, 7.3/7.8 | 16:57:10 right vt-0.5 1.09 s, 4.6 | 16:57:13 straight 1.22 s, 10.6 | 16:57:16 left vt+0.5 1.14 s, 7.9
+ 16:57:17-16:57:21 zero cmd 3.4 s held | 16:57:21 left 3.80 s, 6.3/6.1 | 16:57:25-16:57:29 zero cmd 4.2 s held | 16:57:29 right 5.74 s, 5.7/7.5
+ 16:57:37 right 0.86 s, 3.5 | 16:57:40 straight 5.02 s, 13.7/11.4 | 16:57:45-16:58:46 zero cmd 61.1 s held
+ 16:58:46 left 5.72 s, 2.7/4.0 | 16:58:52 right 0.81 s, 2.5 | 16:58:55 straight 5.22 s, 6.6/8.6
+ 16:59:03 right 1.06 s, FELL left 1.41 s after press, 0.35 s after release (tilt STOP 0.05 s after the 30 deg onset), j3 8.9. No other fall or STOP.
+2. Counts: straight 5 presses 0 falls; left 3, 0 falls; right 5, 1 fall; zero-command stands >= 2 s 4 (76.9 s), 0 falls. Walk attempts (c1.attempts) 3: passed, passed, fell.
+ Morning: straight 7 presses (+1 of 0.02 s), 2 falls (one pressing at 3.87 s, one 4.71 s after release); left 4, 1 fall (1.62 s after release); right 2, 0; attempts 5, 3 fell.
+ Median j3: straight 10.6 (n 5) vs morning 12.3 same code (n 7; 13.3 in the yardstick); all presses 6.6 (n 13) vs morning 11.5 (n 13); walk61 2.33. Whole-press straight median 10.6 vs 12.9.
+3. Straight presses, nohip (roll sd / pitch sd / mean pitch / yaw drift deg / mean yaw rate deg/s, + = left / turn input to policy rad/s):
+ 3.52/2.61/+0.95/+49.8/+39.0/-0.57; 3.30/1.61/+1.25/+29.7/+8.6/-0.21; 3.46/2.39/+0.49/+26.7/+22.2/-0.31; 4.45/2.40/+0.37/+1.7/+0.3/-0.44; 3.49/2.37/+0.32/-24.6/-4.7/-0.22
+ medians: roll sd 3.49, pitch sd 2.39, pitch +0.49, |yaw rate| 8.6.
+ Morning (7): roll sd 3.80,3.82,3.21,4.04,4.68,4.49,5.07 (med 4.04); pitch sd 3.09,3.12,3.18,2.65,3.13,2.53,3.01 (med 3.09); pitch med +2.08 (1.17-3.99);
+ yaw drift -3.1,+26.1,-28.5,+44.7,+20.0,+9.0,+13.4 (|rate| med 7.0); turn input +0.03,-0.42,-0.41,+0.09,0.00,+0.02,+0.37.
+ Yaw drift is the quaternion heading change about world z; the gyro_body z integral agrees within 6 deg. The brain's yaw-trim/heading term fed -0.21 to -0.57 rad/s right-turn input on every
+ straight press now (yaw trim +0.082 -> -0.245 rad/s during the run); 3 of 5 still veered left 27-50 deg. Forward speed: no velocity or odometry field in the log, not estimated.
+4. Zero command in walk mode (no fall, 1 s cut): trunk pitch +2.13 (sd 0.50, k 4, 73 s) vs morning +3.79 (k 8, 51 s); roll +0.15 vs +3.01.
+ Straight walking without fall: +0.49 (sd 0.41, k 5, 16 s) vs morning +2.08 (+2.15 same code, k 6, 24 s).
+5. Stance sweep (stance_profile.py, runs L 53 R 49): pitch L 2.90 R 6.91 vs morning L 1.72 R 5.68; roll L 9.63 R 5.37 vs 7.14 / 6.16; median bin sd pitch L 5.63 R 7.48 vs 7.64 / 9.38.
+6. IMU: one stall, 1.41 s at 16:54:39 in monitor (IMU LOST 1.00 s at start); none in walk; walk imu_age max 0.057 s. No segment overlaps a stall; none excluded.
+ Servo read misses (.out counter): 76 at end, 3 -> 64 during walking, 65 -> 76 in stand; 62 of 6002 walk rows list a missing servo; morning counter 176 over a 13 min log.
+ Loop: walk loop_ms median 19.6, p99 28.7; walk tick rate 47.6 Hz (log), .out walk 46.9 Hz median, 44.0 min; no log gap over 0.2 s.
+7. Open-loop stand: one segment from 16:59:04.07 (after the fall) to the slice end 17:00:12; upright and hand-free 16:59:30.9-17:00:12.6, 41.7 s, pitch +0.58 roll +0.64, 7.6 V,
+ mean q (deg, log q order, joint names not verified) -23.4 -1.1 25.8 3.1 0.1 22.3 0.7 -26.1 -4.8 -1.4 23.8 10.3 0.1 0.4 (sd 0.0 on all joints).
+Could not compute: forward speed (no velocity field); the model path (not in .out); the zero-shift file contents (not read on the A7Z by rule).
+Files (MacBook and Mac mini mirror): extensions/battery-walk-20261122/robot-logs-20261123/seed2-nohip/ run.log, extra_nohip.json/.txt, extra_seed2am.json/.txt, stance_nohip.json, stand_upright.txt, modes.txt, s1_trial_rows.jsonl, log slice and .out.
