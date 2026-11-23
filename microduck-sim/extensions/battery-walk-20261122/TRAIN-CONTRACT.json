@@ -1682,6 +1682,7 @@
        "done 2026-11-23 15:40: sheet revised for both robot trials (arm A from seed 2, guarded zero-command kill line). Still to do before any save is judged: the deploy gate itself with --wired-guards and the walk, zero, walk case",
        "review_20261123_1545 item 1 (body model checked against robot logs or the scan) resolved, items 4, 5, 7, 8 fixed, then a fresh read of the changed lines",
        "WITHDRAWN 2026-11-23 16:00 (the 15:49 entry made the plate swap a gate for S2; that was the agent's inference and Shawn rejected it). Shawn 2026-11-23 16:00: \"左右不对称并不影响走路。我们之前就是用这个坏的片，背着原来的电池背包，走得很好。所以这跟这个片重新打印没有任何关系。我们这个片只是说，可以去掉那个修正，或者有可能去掉修正以后，还有些微的提升空间，但不可能有质变。\" What stands: the hip entries leave ~/duck-zero-offset.json when the new plate is fitted, and the S2 condition set's hip zero-shift range (0 to the shift) already covers a robot without the shift. The plate swap does not block S2 and no retest is required before it. His direction the same day: \"我这边再尝试训一训。现在S1的2号种子看起来有希望，经过微调以后能走得更稳定一些\" (a direction for arm A, not a launch approval; the approval ask follows the review items).",
+       "done 2026-11-23 (team repo main c9b93749, pushed, equal to origin/main): the deploy gate has the case walk_zero_walk_guard (class real: 6 s stand, walk vx 0.25 for 8 s, zero command 6 s, walk 6 s, --wired-guards, 7.2 V, no noise, one seed; any brain stop or fall fails). Acceptance on the Mac mini: S1 seed 1 fails (stop at 14.56 s, largest action 3.53 rad, fall at 15.34 s), S1 seed 2 passes (largest action 1.04 rad), walk61 passes (0.77 rad); no existing case's rows changed; cmu/deploy tests 21 passed. Rows: extensions/battery-walk-20261122/gate-guard-20261123/. Still missing: a guarded zero-command case with case M noise (review item 5).",
        "Shawn's approval"
       ]
      },
@@ -1801,6 +1802,21 @@
       "owner_words": "整机承重也已经称过了 918g连上电池包",
       "finding": "the robot weighs 918 g with the 3000 mAh backpack; the training and screening model battery-v2m5-20261121 is 1034.76 g, 116.8 g (12.7 %) heavier. This settles the mass half of review_20261123_1545 item 1: the model is wrong on total mass and is corrected before S2 is put to Shawn. Centre of mass stays open (log comparison in model-yardstick-20261123/).",
       "consequence_for_S1": "S1 seeds 1 and 2 were trained from scratch on the 1034.76 g body (trunk mass randomised x0.95-1.05), so the 918 g robot sits outside the mass range they were trained on. Whether that explains the agitated walk is not known; the screen on the corrected body is the check."
+     },
+     "review_item_4_numbers_20261123": {
+      "source": "extensions/battery-walk-20261122/gate-guard-20261123/jumps_first3s.txt (case M tick logs, fall_anatomy.first_metrics as s1_trial.py calls it, 6 seeds, fallen seeds included)",
+      "first_3s_jumps_per_s_median": {
+       "walk61": 1.17,
+       "bw-s1-cur-s1": 5.84,
+       "bw-s1-cur-s2": 6.34
+      },
+      "whole_walk_jumps_per_s_median": {
+       "walk61": 1.8,
+       "bw-s1-cur-s1": 6.71,
+       "bw-s1-cur-s2": 6.58
+      },
+      "robot_first_3s": "walk61 2.3, S1 seed 1 10.3, S1 seed 2 11.5 (robot_anchor_for_jumps)",
+      "note": "sim under-reads the robot over the same window by about 2.0 (walk61), 1.8 (seed 1), 1.8 (seed 2). No pass line set from this yet; the line is rewritten with the sheet, on the corrected-mass body."
      }
     }
    ],
