@@ -30,7 +30,8 @@ IMU pitch was fit in 1 deg steps), angle sd 0.5 deg, jumps 1.0/s, yaw over 2 s 8
 read drops 1 point, fall time 0.5 s. Falls: per robot segment, the sim's chance of falling within that segment's
 length (for a robot fall: within its fall time plus the fall-time tolerance), summed over segments = expected falls;
 PASS when |robot falls - expected| <= max(1, 30 % of segments) (binomial sd <= 1.1 for 5 segments).
-Conditions: robot walking supply median within 0.3 V of the cell's --volt; robot yaw trim at walk start within
+Conditions: robot walking supply median inside the cell's supply range (repro_cand_fit.sh VOLT_RANGE, each seed draws
+its volts from it; 0.3 V margin); robot yaw trim at walk start within
 0.05 rad/s of the sim's 0 (2.9 deg/s, 6 deg over 2 s, under the yaw floor); robot zero offsets equal to the cell's.
 "gap small enough: yes" needs every check to pass and >= 2 robot stand and >= 2 robot walk segments.
 
@@ -703,11 +704,12 @@ def main():
     cond_lines = []
     wrows = [r for kind in ("walk", "turnl", "turnr") for s in rob.get(kind, []) for r in s["rows"]
              if r.get("battery_dv")]
-    vcell = cell_volt()
+    vlo, vhi = cell_volt()
     if wrows:
         v = np.array([r["battery_dv"] / 10.0 for r in wrows])
-        ok = abs(float(np.median(v)) - vcell) <= VOLT_TOL
-        cond_lines.append(f"supply {np.median(v):.2f} V (min {v.min():.1f}) vs cell {vcell} {'ok' if ok else 'X'}")
+        ok = vlo - VOLT_TOL <= float(np.median(v)) <= vhi + VOLT_TOL
+        cell = f"{vlo}" if vlo == vhi else f"{vlo}-{vhi} V range"
+        cond_lines.append(f"supply {np.median(v):.2f} V (min {v.min():.1f}) vs cell {cell} {'ok' if ok else 'X'}")
         if not ok:
             fails.append("supply")
     trims = [s["rows"][0].get("yaw_trim") for s in rob.get("walk", []) if s["rows"][0].get("yaw_trim") is not None]
@@ -788,8 +790,13 @@ def main():
 
 def cell_volt():
     import re
-    m = re.search(r"--volt ([0-9.]+)", open(os.path.join(W, "repro_cand_fit.sh")).read())
-    return float(m.group(1)) if m else None
+    """(lo, hi) of the cell's supply: repro_cand_fit.sh draws each seed's volts from VOLT_RANGE unless VOLT_FIX is set."""
+    src = open(os.path.join(W, "repro_cand_fit.sh")).read()
+    fix = re.search(r'^VOLT_RANGE="[0-9. ]+"; VOLT_FIX="([0-9.]*)"', src, re.M)
+    if fix and fix.group(1):
+        return float(fix.group(1)), float(fix.group(1))
+    m = re.search(r'^VOLT_RANGE="([0-9.]+) ([0-9.]+)"', src, re.M)
+    return (float(m.group(1)), float(m.group(2))) if m else (None, None)
 
 
 def cell_zero():

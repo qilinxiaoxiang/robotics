@@ -1,0 +1,47 @@
+Forward-lean cause sweep, bw-c1-s1b on the 3000 mAh backpack, 2026-11-22 ~21:20-21:40 (Mac mini, repro_cand_fit.sh
+one candidate per tag, 3 seeds, supply drawn per seed 7.34/7.79/8.25 V, --tick-diag; cause_sweep_sum.py; study
+manifests from make_cause_manifests.py, labelled studies, current.json untouched).
+Columns: q R_ank R_knee R_hp L_ank L_knee L_hp (rad, servo ID order); tau / mA R_ank R_knee L_ank L_knee; stand mode
+per seed: fall time + direction (b back, f forward, l left) or held, pitch 0.2-0.6 s.
+
+ROBOT c1s1b    balance n 1543 pitch  +4.8 q -0.409 -0.010 +0.460 +0.380 -0.014 -0.397 | mA   -32   +78   +32   -90
+ROBOT c1s1b    stand mode 10 quiet stretches, all held, pitch -2.4..+9.1 (median +3.2) q -0.400 -0.021 +0.461 +0.382 +0.017 -0.460
+base           stand falls 0/3 pitch  -1.0 q -0.468 -0.114 +0.435 +0.454 +0.097 -0.433 | tau +0.019 -0.056 +0.125 -0.129 | standmode 0.96sb -6.3 0.94sb -6.4 0.94sb -6.4
+bpx1.2         stand falls 0/3 pitch  -1.1 q -0.448 -0.113 +0.418 +0.448 +0.107 -0.420 | tau +0.019 -0.047 +0.110 -0.109 | standmode 0.70sb -11.6 0.70sb -11.6 0.70sb -11.6
+bpx1.5         stand falls 0/3 pitch  -1.5 q -0.447 -0.125 +0.402 +0.445 +0.131 -0.390 | tau +0.014 -0.040 +0.096 -0.096 | standmode 0.56sb -17.8 0.58sb -19.2 0.58sb -19.2
+bpx2           stand falls 0/3 pitch  -2.1 q -0.405 -0.113 +0.373 +0.400 +0.111 -0.362 | tau +0.019 -0.051 +0.086 -0.105 | standmode 0.48sb -21.8 0.48sb -21.7 0.48sb -21.7
+bpback15       stand falls 0/3 pitch  -0.8 q -0.432 -0.101 +0.420 +0.429 +0.082 -0.430 | tau +0.020 -0.045 +0.104 -0.112 | standmode 0.66sb -14.1 0.66sb -14.1 0.64sb -14.2
+bpfwd15        stand falls 1/3 pitch  -1.8 q -0.516 -0.151 +0.432 +0.496 +0.146 -0.413 | tau +0.018 -0.065 +0.145 -0.115 | standmode held -2.1 8.22sl -2.2 held -2.4
+bam1.5         stand falls 0/3 pitch  -1.5 q -0.492 -0.153 +0.416 +0.474 +0.128 -0.413 | tau +0.024 -0.070 +0.114 -0.119 | standmode 0.94sb -6.3 0.94sb -6.4 0.92sb -6.5
+zankA5         stand falls 3/3                                                                                     | standmode 0.70sf +12.1 0.72sf +11.6 0.74sf +11.1
+zankA2.5       stand falls 2/3 pitch  +0.2 q -0.475 -0.111 +0.421 +0.458 +0.098 -0.411 | tau +0.024 -0.096 +0.109 -0.115 | standmode held +3.0 held +2.8 held +2.6
+zankA2.5_imu3  stand falls 0/3 pitch  +3.9 q -0.418 -0.023 +0.432 +0.393 +0.023 -0.400 | tau +0.012 -0.096 +0.080 -0.061 | standmode held +8.0 held +7.8 held +7.6
+(zankA = --zero right_ankle +X --zero left_ankle -X: the true ankle sits X deg from what its encoder reports;
+ imu3 = --imu-pitch +3 against the cell's -2. Supply, base seeds: pitch -1.28 / -1.07 / -0.74 at 7.34 / 7.79 / 8.25 V.)
+
+Eliminated
+- Backpack heavier (x1.2, x1.5, x2) or further back (15 mm): the sim leans further BACK (balance -1.1 to -2.1) and
+  stand mode falls backward sooner (0.94 -> 0.48 s); the robot leans forward and holds. Wrong sign, not the gap.
+- Backpack 15 mm forward: stand mode holds, but pitch -2.2 against the robot's +3.2; knees stay bent 0.15 rad.
+- Servo friction BAM x1.5: stand mode still falls backward at 0.94 s; knees bend more (0.15).
+- Supply 7.3-8.3 V: 0.5 deg of pitch across the range. IMU mount alone (knob_c1s1b imu-pitch 0 / -4, stand-mode
+  lead-in imu +5): moves the reading, knees stay at 0.11, and stand mode is open loop so it cannot make the sim hold.
+
+Reproduces the robot
+- An ankle sitting 2.5 deg forward of its encoder reading (sign A) plus the IMU reading 5 deg more forward than the
+  cell: balance 0/3 falls, pitch +3.9 (robot +4.8), all six sagittal joints within 0.03 rad of the robot (knees 0.02
+  against 0.01; base 0.11), stand mode held at +7.8 (robot held, -2.4..+9.1, median +3.2). The ankle offset alone
+  makes stand mode hold at +2.8 (the robot's median) but leaves the policy's knees bent and falls 2/3 in balance.
+- Equivalent physical readings of "ankle 2.5 deg off": an ankle horn/zero offset, or a sole that is not flat to the
+  foot by 2.5 deg. The sim's floor support in stand mode is a line under 1 mm long along the forward axis
+  (support_mm rear = front), so a 2.5 deg foot or zero error decides whether it rocks back onto the heel or holds.
+- Sim match is not evidence for a zero or trim change (AGENTS.md): before anything is copied to the robot it needs an
+  independent measurement (scan via scan-20261101/floor_truth.py, or inclinometer on a flat trunk face plus paper under
+  each heel in stand mode).
+
+Robot logs, stand mode (pack_stand_compare.py; daily medians, upright stretches)
+- 650 mAh 11-04..11-20: stand pose ankles +-0.45 rad, accelerometer pitch +1.1..+5.9, ankle 0-13 mA, knee 14-24 mA.
+- 3000 mAh 11-22: stand pose ankles +-0.41 rad (the stand pose changed by 0.045 rad = 2.6 deg at the ankle), raw
+  pitch +4.0..+7.6 per 10 min block, ankle 0-17 mA, knee 13-19 mA. The ~2.5 deg rise in raw pitch matches the
+  ankle-target change, and stand-mode currents did not change: no sign of a heavier load in stand mode.
+- Balance (stand61) currents on the 3000 mAh pack: knees +78 / -90 mA against +18..+36 / -24..-38 on 650 mAh.
