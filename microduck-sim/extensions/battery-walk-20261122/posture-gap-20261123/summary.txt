@@ -1,0 +1,21 @@
+Posture gap check, 2026-11-23: is S1 seed 2's +3.85 deg walking pitch gap (robot +2.08 vs noise-free sim -1.77, 918 g body) agitation rather than centre of mass?
+Read-only on existing tick logs (Mac mini mirror); no sim runs, no robot. Script posture_gap.py, full output posture_gap.txt.
+Measure: yardstick pitch, mean atan2(gb_x, -gb_z) (trimmed policy input, + forward); 1.0 s cut before any 30 deg tilt (no run fell).
+Noisy = case P / case O form (7.2 V, gyro 0.20/0.02, drop 0.036, friction 1.25, vel noise 0.26/0.02, vx 0.25, walk 6-26 s, 6 seeds).
+Noise-free = w918-screen sim/ replays (zero shift, 7.6 V, mu 1.0, wired guards, 2 seeds). The two differ in more than gyro noise.
+
+1. S1 seed 2 walking, 918 g: no noise -1.84 -1.69, mean -1.77 (sd 0.11) | noisy -1.25 -1.13 -1.12 -1.04 -1.16 -0.90, mean -1.10 (sd 0.12)
+   first 4 s of walk (robot press length): no noise -1.11 (sd 0.43), noisy -0.81 (sd 0.23)
+   joints (rad) ank/knee/hp R, L: no noise -0.320/-0.026/+0.395, +0.267/-0.037/-0.380 | noisy -0.291/-0.001/+0.377, +0.287/-0.006/-0.374
+                                  robot   -0.354/-0.025/+0.392, +0.321/-0.050/-0.339; chain R/L no noise +2.8/+8.6, noisy +4.9/+5.3, robot +0.7/+5.0 deg
+   jumps/s whole walk: no noise 1.1, noisy 7.0, robot (first 3 s) 13.3
+2. walk61 walking, 918 g, noisy: -2.82 (sd 0.05 over 6 seeds; first 4 s -3.04 sd 0.09) vs robot new pack -3.36 (sd 0.22, k=3), old pack -0.83; noise-free sim -2.65
+3. Inside noisy S1 seed 2 (120 1-s windows): corr(jumps, pitch) +0.39 pooled, +0.38 within seed (5 of 6 seeds positive); slope +0.11 deg per jump/s
+   calmest third 3.9 jumps/s pitch -1.38, most agitated third 10.1 jumps/s pitch -0.72 (+0.66 deg). walk61 contrast: corr -0.11, thirds -2.79 / -2.88.
+   Extrapolated to the robot's 13.3 jumps/s (inference, linear beyond the sim range): +0.70 deg more.
+
+(a) Gyro noise 0.20 closes 0.67 of the 3.85 deg walking gap (17 %; 0.30 in the first 4 s); 3.18 deg remain.
+(b) walk61 noisy sim -2.82 sits 0.54 deg short of the robot's -3.36 (2.4 robot sd; first 4 s -3.04 is 1.5 sd): near but not inside the 3-segment spread; opposite sign to S1 seed 2's gap.
+(c) Agitation is real but small: after noise (0.67) and extrapolating to the robot's jump rate (+0.70), about 2.5 deg of S1 seed 2's forward pitch remains unexplained (centre of mass still the lead).
+Zero command: the noisy runs hold 3 s at zero command after the walk (noisy_check --after-walk 3.0). Window 1-3 s after: S1 seed 2 +1.00 (sd 0.65) vs no-noise +0.38 and robot +3.79,
+   so 2.8 deg remain there too with no agitation (0 jumps/s); walk61 noisy zero command -4.00 (sd 0.63; no quiet robot stand exists to compare). Only 2 s per seed.

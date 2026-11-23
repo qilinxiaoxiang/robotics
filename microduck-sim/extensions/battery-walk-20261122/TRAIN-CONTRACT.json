@@ -1868,13 +1868,20 @@
       "bw-s1-cur-s2": "2 falls in 18; vx0.25/direct median 158 (limit 105); guard case passes (1.02 rad); gate verdict: fails (worse on nominal, nominal/direct, vx0.25, vx0.2, vx0.2/direct by tilt or jumps)"
      },
      "review_items_state_20261123_evening": {
-      "1": "mass half closed: robot weighed 918 g, model corrected and made current (robot_mass_weighed_20261123, w918_screen_20261123). Posture gap of S1 seed 2 (robot 3.4 to 3.9 deg further forward than the noise-free sim) open; whether it is the body or the agitated gait is being checked on existing noisy tick logs (posture-gap-20261123/).",
+      "1": "mass half closed: robot weighed 918 g, model corrected and made current. Posture gap checked on existing noisy tick logs (posture_gap_20261123): about 2.5 deg (walking) and 2.8 deg (zero command) of S1 seed 2's forward pitch on the robot is unexplained by gyro noise and agitation; walk61's gap has the opposite sign (-0.54). Not corrected in the model; inside the trained centre-of-mass randomisation range by inference. Left for the fresh review to rule on.",
       "3": "unchanged: no control run; written into changes_vs_previous",
       "4": "fixed: jump line now counts the first 3 s, 3.0 from anchors on the current body, 12 seeds",
       "5": "fixed: prediction cites seed 2 on the current body; the gate limit is the gate's own 105; fall resolution stated; the noisy guarded case is no longer a kill line",
       "7": "fixed: model_4000 check in early_gate_check; iteration time re-measured in the smoke pair",
       "8": "fixed: question, why_now, changes, launch_condition and budget rewritten; earlier text kept under text_before_revision_*",
       "9": "arm B not in the present ask; stated in question and budget"
+     },
+     "posture_gap_20261123": {
+      "source": "extensions/battery-walk-20261122/posture-gap-20261123/summary.txt (existing tick logs only, 918 g body)",
+      "finding": "S1 seed 2 walking: robot trunk pitch +2.08 deg (policy input, trimmed); sim -1.77 without noise, -1.10 with gyro noise 0.20 (6 seeds, sd 0.12). Noise closes 0.67 of the 3.85 deg gap; agitation inside the noisy runs goes with forward pitch (+0.11 deg per jump per s, r 0.39), which extrapolated to the robot's 13.3 jumps per s gives about 0.7 deg more (an extrapolation beyond the sim's range). About 2.5 deg stays unexplained. Zero command: robot +3.79, sim +0.38 without noise and +1.00 with (2 s per seed); about 2.8 deg stays.",
+      "second_policy": "walk61 walking on the same robot and backpack reads -3.36 deg (3 segments, sd 0.22); noisy sim -2.82 (sd 0.05): the robot is 0.54 deg further BACK than the sim. The two policies' gaps have opposite signs, so one constant sensor offset does not explain both; a centre-of-mass error is not excluded (each policy balances its own way) and is not established.",
+      "size_against_training": "INFERENCE: a 2.5 to 2.8 deg difference in balance posture corresponds to roughly 5 to 6 mm of fore-aft centre-of-mass position at a centre-of-mass height of about 0.12 m. The recipe randomises the trunk centre of mass by +-15 mm and the head's by +-10 mm (LEDGER.md, ENV:850-885), in S1 and in S2 alike. The gap is inside that range if it is a centre-of-mass error; it is not corrected in the nominal model.",
+      "state": "open and stated: the body's total mass is measured; where its centre of mass sits is not. A scan of the robot with the new backpack (Shawn, optional) is the next source for it."
      }
     }
    ],
