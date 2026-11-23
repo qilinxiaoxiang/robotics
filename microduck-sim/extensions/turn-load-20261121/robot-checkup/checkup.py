@@ -6,7 +6,8 @@
                                                held and the operator puts the duck back and presses Enter (--no-pause
                                                skips that, for a robot off the charging lead)
     checkup.py run POLICY_NAME --profile s1 [...]
-                                               the S1 pass line (battery-walk-20261122): stand 15 s x3, walk 20 s x3
+                                               the S1 pass line (battery-walk-20261122): stand 15 s x3 (each opened by
+                                               the S1_NUDGE so the walk slot, the new model, runs it), walk 20 s x3
                                                each with a 3 s release window recorded as walkN_release, the same six
                                                turns; rows carry "profile": "s1"; --from ITEM starts at that item (after
                                                a stop, the run prints the command that continues from the next item)
@@ -66,7 +67,19 @@ S1_STEPS += [(f"walk{n}", f"直走 20 秒，vx 0.25（第 {n} 次），松开后
              for n in (1, 2, 3)]
 S1_STEPS += [(name, text, dict(cmd), secs) for name, text, cmd, secs in STEPS if name.startswith(("right", "left"))]
 RELEASE_S = 3.0
-# profile -> (steps, numbered items for the put-back rule, release window after walks in s)
+# s1 stands run the new walking policy (walk_brain.py's "walk" slot), not stand61. walk_brain.py picks
+# `policy = "walk" if self.stepped else "stand"`, and `stepped` turns on (and stays on until the next mode change, get-up
+# or kick end) on the first tick with hypot(vx, vy, turn) > 1e-3; a turn in place enters that branch only for
+# |vtheta| > 1e-3, and on its first tick turn = vtheta * (1 + HEADING_KP * 0.02) = 1.06 vtheta. So each s1 stand first
+# sends vtheta 0.002 (above the 1e-3 threshold with margin, as the earlier sim run did), held S1_NUDGE_S, then the zero
+# command; the 15 s start when the zero command is written. walk_wired.py reads the control file every 20 ms tick, and
+# put() returns only after its ssh write has landed, so the nudge is in the file for S1_NUDGE_S plus the next put's ssh
+# time: at least 10 ticks, where two ticks could fall between reads. yaw_gain 1.0 and spin_vx 0 override any
+# ~/duck-spin-boost.json entry for the nudge. At most the policy is asked for 0.0021 rad/s: about 0.1 deg over a
+# typical 0.2 s + 0.5 s ssh, 1 deg even if the second put waited out ssh's 8 s connect timeout.
+S1_NUDGE = dict(ZERO, vtheta=0.002, yaw_gain=1.0, spin_vx=0.0)
+S1_NUDGE_S = 0.2
+# profile ->(steps, numbered items for the put-back rule, release window after walks in s)
 PROFILES = {None: (STEPS, ITEMS, 0.0),
             "s1": (S1_STEPS, [s[0] for s in S1_STEPS if not s[0].startswith("stand")], RELEASE_S)}
 KNOWN = {"walk61": OVERLAY + "/models", "t3bt": OVERLAY + "/models-t3bt-a", "t3bt_a": OVERLAY + "/models-t3bt-a"}
@@ -386,6 +399,28 @@ def pick(rows, name, t_send, secs):
     return i, j
 
 
+def stand_slot(rows, i, j):
+    """(slot, Chinese failure or None) for an s1 stand window: the brain logs info["policy"] every walk-mode tick;
+    every row must be the walk slot (the new model)."""
+    got = [rows[x][0].get("policy") for x in range(i, j + 1)]
+    if any(p is None for p in got):
+        return None, "大脑日志里没有 policy 字段，确认不了这次站立跑的是哪个模型（应是新模型的 walk 槽）。这一项不算数。"
+    slots = sorted(set(got))
+    if slots == ["walk"]:
+        return "walk", None
+    slot = "+".join(slots)
+    return slot, (f"这次站立跑的是 {slot} 槽，不是新模型的 walk 槽（stand 槽是旧的 stand61）：开头的轻推没让大脑切到 walk。"
+                  "这一项不算数。")
+
+
+def item_sends(name, cmd, profile):
+    """The commands an item writes in order, with the hold after each but the last: an s1 stand is the nudge, held
+    S1_NUDGE_S, then its zero command; every other item is its one command."""
+    if profile == "s1" and name.startswith("stand"):
+        return [(dict(S1_NUDGE), S1_NUDGE_S), (cmd, None)]
+    return [(cmd, None)]
+
+
 BANK_DEFAULT = "标准位置（见 README.zh.md）"
 
 
@@ -468,7 +503,12 @@ def run(policy, bank, pause=True, profile=None, start=None):
             if needs_pause(name, pause, items) and not (start is not None and name == start):
                 put_back(name, items)
             countdown(text)
-            t_send = put(cmd)
+            sends = item_sends(name, cmd, profile)
+            t_first = None
+            for c, hold in sends[:-1]:
+                t_first = put(c) if t_first is None else t_first
+                time.sleep(hold)
+            t_send = put(sends[-1][0])              # the item's own time (and the stand's 15 s) starts here
             after = max(BACK_S, release) if name.startswith("walk") else BACK_S
             if name.startswith("stand"):
                 wait(secs + 1.5, profile is not None)               # the brain log is buffered about 1 s
@@ -496,6 +536,14 @@ def run(policy, bank, pause=True, profile=None, start=None):
                        time=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(m["t0"])))
             if profile:
                 rec["profile"] = profile
+            if t_first is not None:
+                slot, why = stand_slot(rows, i, j)
+                rec.update(policy_slot=slot, nudge=dict(command=S1_NUDGE, hold_s=S1_NUDGE_S, sent_s=round(t_send - t_first, 2)))
+                if why:
+                    rec["slot_fail"] = why
+                    print(f"  不合格：{why}", flush=True)
+                else:
+                    print("  模型槽：walk（新模型）", flush=True)
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             results.append(rec)
@@ -595,8 +643,11 @@ def s1_counts(res):
     command is released belongs to that attempt); turns run and turns with a stop. The latest row of a segment wins."""
     by = {r["segment"]: r for r in res}
     res = list(by.values())
+    # a stand counts only when it ran the new model (policy_slot "walk"; stand61 rows from before the nudge do not)
     stands = sum(1 for n in (1, 2, 3) if f"stand{n}" in by and by[f"stand{n}"]["seconds"] >= 14.7
-                 and not by[f"stand{n}"]["stop"])
+                 and not by[f"stand{n}"]["stop"] and by[f"stand{n}"].get("policy_slot") == "walk")
+    slot_fails = [f"stand{n}：跑的是 {by[f'stand{n}'].get('policy_slot') or '未知'} 槽，不是新模型的 walk 槽"
+                  for n in (1, 2, 3) if f"stand{n}" in by and by[f"stand{n}"].get("policy_slot") != "walk"]
     walks, walk_fails = 0, []
     for n in (1, 2, 3):
         w, rel = by.get(f"walk{n}"), by.get(f"walk{n}_release")
@@ -610,7 +661,7 @@ def s1_counts(res):
             walks += 1
     release_stops = [r["segment"] for r in res if r["segment"].endswith("_release") and r["stop"]]
     turns = [r for r in res if r["segment"].startswith(("right", "left"))]
-    return dict(stands=stands, walks=walks, walk_fails=walk_fails, release_stops=release_stops, turns_run=len(turns),
+    return dict(stands=stands, slot_fails=slot_fails, walks=walks, walk_fails=walk_fails, release_stops=release_stops, turns_run=len(turns),
                 turn_stops=sum(1 for r in turns if r["stop"]))
 
 
@@ -625,7 +676,9 @@ def s1_summary(res, earlier=None, start=None):
     for line in item_lines(res):
         print(line)
     c = s1_counts(res)
-    print(f"站立 15 秒无倾倒停止：{c['stands']}/3（通过线 3/3）")
+    print(f"站立 15 秒无倾倒停止（新模型 walk 槽）：{c['stands']}/3（通过线 3/3）")
+    for line in c["slot_fails"]:
+        print(f"  站立不算数：{line}")
     print(f"直走 20 秒走满、走时和松开后 3 秒都无倾倒停止：{c['walks']}/3（通过线 3/3）")
     for line in c["walk_fails"]:
         print(f"  直走没过：{line}")

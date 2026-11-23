@@ -172,14 +172,21 @@ def test_summary():
     check("不低于 T1 淘汰线" in out.getvalue() and "没触发淘汰条件" in out.getvalue(), "no kill when every right turn >= 60")
 
 
-def fake_run(pause, profile=None, fall=None, start=None, earlier=()):
+SENT = []      # (virtual time, command) of the last fake_run
+
+
+def fake_run(pause, profile=None, fall=None, start=None, earlier=(), lose_nudge=False):
     """The whole `run` loop against a fake A7Z: a virtual clock, and a fake brain that writes 50 Hz rows for the commands
-    put() sends (for_s expiry as walk_wired.py does it, turning at vtheta rad/s). Returns the commands sent, the result
-    records, the prompts shown by input() and the printed text."""
+    put() sends (for_s expiry as walk_wired.py does it, turning at vtheta rad/s, and walk_brain.py's slot choice: walk
+    mode logs policy "stand" until a tick with a command above 1e-3, then "walk" until the mode changes; lose_nudge makes
+    it miss commands under 0.01 rad/s). Returns the commands sent, the result records, the prompts shown by input() and
+    the printed text."""
     import builtins
     import tempfile
     clock = [5000.0]
     sent, rows, prompts = [], [], []
+    brain = {"mode": None, "stepped": False}
+    SENT[:] = []
     log = "/home/radxa/duck-logs/duck_wired_log_fake.jsonl"
 
     def advance(dt):
@@ -192,8 +199,16 @@ def fake_run(pause, profile=None, fall=None, start=None, earlier=()):
                 c = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
             if fall and sent and fall(sent[-1][1]) and t - sent[-1][0] > 3.0:
                 c = dict(c, mode="stand")          # the brain's tilt guard: the duck fell during this command
-            rows.append({"q": [0.0] * 14, "t": t, "mode": c.get("mode"), "torque": True, "cmd": c, "gb": [0.0, 0.0, -1.0],
-                         "gyro_body": [0.0, 0.0, float(c.get("vtheta") or 0)], "action": [0.0] * 14, "turn": 0.0})
+            if c.get("mode") != brain["mode"]:
+                brain.update(mode=c.get("mode"), stepped=False)
+            vx, vy, vth = (float(c.get(k) or 0) for k in ("vx", "vy", "vtheta"))
+            if math.hypot(vx, vy, vth) > 1e-3 and not (lose_nudge and math.hypot(vx, vy, vth) < 0.01):
+                brain["stepped"] = True
+            r = {"q": [0.0] * 14, "t": t, "mode": c.get("mode"), "torque": True, "cmd": c, "gb": [0.0, 0.0, -1.0],
+                 "gyro_body": [0.0, 0.0, vth], "action": [0.0] * 14, "turn": 0.0}
+            if c.get("mode") == "walk":
+                r["policy"] = "walk" if brain["stepped"] else "stand"
+            rows.append(r)
         clock[0] = end
 
     def fake_ssh(cmd, stdin=None, timeout=40):
@@ -224,6 +239,7 @@ def fake_run(pause, profile=None, fall=None, start=None, earlier=()):
     finally:
         checkup.ssh, checkup.time.time, checkup.time.sleep, builtins.input, checkup.RESULTS, checkup.odometry = saved
         checkup.frame = saved_frame
+    SENT[:] = sent
     return [c for _, c in sent], [json.loads(l) for l in open(res)][len(earlier):], prompts, out.getvalue()
 
 
@@ -264,9 +280,11 @@ def test_run_s1_with_fake_robot():
         for name, _, cmd, _ in steps:
             if pause and name not in ("stand1", "stand2", "stand3", "walk1"):
                 want.append(checkup.ZERO)
+            if name.startswith("stand"):
+                want.append(checkup.S1_NUDGE)      # the nudge that selects the walk slot, then the zero command
             want.append(cmd)
         want.append(checkup.ZERO)
-        check(cmds == want, f"{tag}: {len(cmds)} commands sent in order")
+        check(cmds == want, f"{tag}: {len(cmds)} commands sent in order, a nudge before each stand's zero command")
         segs = [r["segment"] for r in got]
         want_segs = []
         for name, _, _, _ in steps:
@@ -282,7 +300,12 @@ def test_run_s1_with_fake_robot():
         check(len(prompts) - 1 == (8 if pause else 0) and all("共 9 项" in p for p in prompts[1:]),
               f"{tag}: put-back prompts {len(prompts) - 1}")
         check("已过 5 秒" in out and "【站立 15 秒，零指令（第 1 次）】" in out and "释放窗口" in out
-              and "S1 机器人通过线：达到" in out and "站立 15 秒无倾倒停止：3/3" in out, f"{tag}: live lines and S1 tally")
+              and "S1 机器人通过线：达到" in out and "站立 15 秒无倾倒停止（新模型 walk 槽）：3/3" in out
+              and out.count("模型槽：walk（新模型）") == 3, f"{tag}: live lines and S1 tally")
+        check(all(by[f"stand{n}"]["policy_slot"] == "walk" and "slot_fail" not in by[f"stand{n}"]
+                  and by[f"stand{n}"]["nudge"]["command"] == checkup.S1_NUDGE and by[f"stand{n}"]["nudge"]["sent_s"] >= 0.2
+                  for n in (1, 2, 3)) and all("policy_slot" not in r for r in got if not r["segment"].startswith("stand")),
+              f"{tag}: stand rows record policy_slot walk and the nudge; other rows carry no slot field")
 
 
 def test_s1_fall_and_resume():
@@ -302,16 +325,17 @@ def test_s1_fall_and_resume():
               f"--from right2{'' if not pause else ' (pauses)'}: runs right2..left3 only")
         check(len(prompts) - 1 == (3 if pause else 0), f"--from: no put-back before the first resumed item ({len(prompts) - 1})")
         check(f"之前的 {len(earlier) - 1} 行 s1 记录" in out and "原地转身：做了 6/6 次，倾倒停止 1 次" in out
-              and "站立 15 秒无倾倒停止：3/3" in out and "S1 机器人通过线：达到" in out,
+              and "站立 15 秒无倾倒停止（新模型 walk 槽）：3/3" in out and "S1 机器人通过线：达到" in out,
               "resumed summary counts this run plus today's earlier rows of the same policy")
     cmds, got3, prompts, out = fake_run(False, "s1", start="left3")
     check("计数只含本次的项目" in out, "resume with no earlier rows says the count covers this run only")
 
 
 def test_s1_counts():
-    def r(seg, s, stop=(), at=None):
-        return dict(segment=seg, seconds=s, stop=list(stop), stop_at_s=at, forward_cm=None, degrees=0.0)
-    res = [r("stand1", 15.0), r("stand2", 15.0), r("stand3", 15.0), r("walk1", 20.0), r("walk1_release", 3.0),
+    def r(seg, s, stop=(), at=None, **kw):
+        return dict(segment=seg, seconds=s, stop=list(stop), stop_at_s=at, forward_cm=None, degrees=0.0, **kw)
+    res = [r("stand1", 15.0, policy_slot="walk"), r("stand2", 15.0, policy_slot="walk"), r("stand3", 15.0, policy_slot="walk"),
+           r("walk1", 20.0), r("walk1_release", 3.0),
            r("walk2", 20.0, ["stand"]), r("walk2_release", 1.5, ["stand"], 1.5),
            r("walk3", 12.0, ["stand"]), r("walk3_release", 3.0, ["stand"], 0.02)]
     c = checkup.s1_counts(res)
@@ -321,6 +345,56 @@ def test_s1_counts():
     with contextlib.redirect_stdout(io.StringIO()) as out:
         checkup.s1_summary(res)
     check("直走没过：walk2：松开后摔（松开后 1.5 秒）" in out.getvalue(), "s1 summary names the walk that fell after release")
+    old = [dict(x, policy_slot="stand") if x["segment"] == "stand2" else x for x in res]
+    old = [{k: v for k, v in x.items() if k != "policy_slot"} if x["segment"] == "stand3" else x for x in old]
+    c = checkup.s1_counts(old)
+    check(c["stands"] == 1 and len(c["slot_fails"]) == 2 and "stand2：跑的是 stand 槽" in c["slot_fails"][0]
+          and "stand3：跑的是 未知 槽" in c["slot_fails"][1], f"s1 counts: a stand on the stand slot or with no slot does not count {c}")
+
+
+def test_s1_nudge():
+    n = checkup.S1_NUDGE
+    # walk_brain.py: |vtheta| > 1e-3 enters the turn branch; first tick turn = vtheta * (1 + HEADING_KP * 0.02)
+    check(n["mode"] == "walk" and n["vx"] == 0 and n["vy"] == 0 and 1e-3 < n["vtheta"] < 0.01
+          and n["vtheta"] * (1 + 3.0 * 0.02) > 1e-3 and n["yaw_gain"] == 1.0 and n["spin_vx"] == 0.0
+          and checkup.S1_NUDGE_S >= 0.2, f"nudge {n} held {checkup.S1_NUDGE_S} s: above the stepped threshold, tiny")
+    s1 = checkup.PROFILES["s1"][0]
+    check(all(checkup.item_sends(nm, c, None) == [(c, None)] for nm, _, c, _ in checkup.STEPS)
+          and all(checkup.item_sends(nm, c, "s1") == [(c, None)] for nm, _, c, _ in s1 if not nm.startswith("stand"))
+          and all(checkup.item_sends(nm, c, "s1") == [(n, checkup.S1_NUDGE_S), (c, None)] for nm, _, c, _ in s1
+                  if nm.startswith("stand")), "nudge only before s1 stands; default items and other s1 items send one command")
+    for pause in (True, False):
+        cmds, _, _, _ = fake_run(pause)
+        check(all(c.get("vtheta") != n["vtheta"] and "yaw_gain" not in c for c in cmds),
+              f"default routine{'' if pause else ' --no-pause'}: no nudge sent")
+    # the 15 s count starts at the zero command after the nudge
+    cmds, got, _, _ = fake_run(False, "s1")
+    sent, by = list(SENT), {r["segment"]: r for r in got}
+    nud = [k for k, (_, c) in enumerate(sent) if c == n]
+    ok = len(nud) == 3
+    for k in nud:
+        tn, tz, tnext = sent[k][0], sent[k + 1][0], sent[k + 2][0]
+        ok = ok and sent[k + 1][1] == checkup.ZERO and abs(tz - tn - checkup.S1_NUDGE_S) < 1e-6 and tnext - tz >= 15.0 + 1.5
+    check(ok and all(14.9 <= by[f"stand{i}"]["seconds"] <= 15.05 for i in (1, 2, 3)),
+          "s1 stand: zero command 0.2 s after the nudge, then 15 s of zero command measured from it")
+    rows, t = [], 100.0
+    for k in range(int((0.2 + 16.5) / 0.02) + 1):
+        tt = t + k * 0.02
+        c = dict(n) if tt < t + 0.2 else dict(checkup.ZERO)
+        rows.append(({"q": [0.0] * 14, "t": tt, "mode": "walk", "torque": True, "cmd": c, "policy": "walk"}, ""))
+    i, j = checkup.pick(rows, "stand1", t + 0.2, 15.0)
+    check(rows[i][0]["t"] >= t + 0.2 - 0.05 and all(rows[x][0]["cmd"]["vtheta"] == 0 for x in range(i, j + 1))
+          and 14.9 <= rows[j][0]["t"] - rows[i][0]["t"] <= 15.0, "pick: the stand window has no nudge rows and is 15 s")
+
+
+def test_s1_slot_fail():
+    cmds, got, _, out = fake_run(False, "s1", lose_nudge=True)
+    by = {r["segment"]: r for r in got}
+    check(all(by[f"stand{n}"]["policy_slot"] == "stand" and "不是新模型的 walk 槽" in by[f"stand{n}"]["slot_fail"]
+              for n in (1, 2, 3)) and out.count("不合格：") == 3,
+          "brain missed the nudge: each stand row records the stand slot and fails with the Chinese message")
+    check("站立 15 秒无倾倒停止（新模型 walk 槽）：0/3" in out and "站立不算数：stand1" in out
+          and "S1 机器人通过线：没达到" in out, "S1 tally: stands on the stand slot do not count")
 
 
 def test_from():
@@ -347,6 +421,8 @@ if __name__ == "__main__":
     test_profile_s1()
     test_summary()
     test_s1_counts()
+    test_s1_nudge()
+    test_s1_slot_fail()
     test_run_with_fake_robot()
     test_run_s1_with_fake_robot()
     test_from()
