@@ -1,0 +1,39 @@
+Fore-aft COM statics, robot vs 918 g model (battery-v2m5-w918-20261123, manifest sha be3d2984...), 2026-11-23. Read-only: robot logs + mujoco kinematics, no stepping.
+Scripts: timeline.py (mode runs), probe_model.py, com_statics.py (segments, torques, model statics). Output com_statics.txt / .json. Ran on the Mac mini mirror.
+Logs: s1 = robot-logs-20261123/duck_wired_log_ckbw-s1-cur-s1.jsonl, s2 = seed2/duck_wired_log_ckbw-s1-cur-s2.jsonl (mirror), a165336 and nohip = logs/ (copied with head -c;
+nohip cut at 36.4 MB, 17:01), w61a/w61b = Mac mini duck-walks/raw app1122-184800 / -192008 (walk61, new backpack). Hip zero shifts (L +5.5, R -3.5 deg) added back for all but nohip; head shifts for all.
+
+Fields per tick: q (rad, model view, IDS order R ank, R knee, R hp, R hr, R hy, L ...), pos_tick, goal_tick (ticks last written, dict by ID), cur_ma (Present Current, signed),
+kp (P gain), servo_v (one servo's input voltage per tick), gb (trimmed gravity, policy input), acc (raw accel; raw pitch = atan2(-acc_y, acc_x)). Compensation none (no breakaway push).
+Torque: tau = kt*vin*kp*(goal-pos)/(256*885*R), kt 0.36601, R 2.81139 (bam params xl330/m6.json; error_gain and KP divisor 256 in bam/dynamixel/actuator.py, "manual mentions 128").
+  kp 200, 7.6 V: 0.873 mNm per tick; kp 400: 1.75. cur_ma runs about 0.2x the BAM motor current at every load, matching neither kt*I nor duty*I: not converted.
+Moment balance of the part above a joint pair: sum tau_j (a_j.y) = M g (x_com - xbar_joints); dx = (S_robot - S_model)/(M g); + = robot COM further forward. M above ankles 858 g, knees 808 g, hip pitch 709 g.
+Model pose: measured joints + trunk orientation from the trimmed IMU ("imu"), or the pitch that makes the mean sole pitch zero ("flat"). The balance holds for any foot contact, so "imu" is the main pose.
+
+Per segment (IMU pose; dx ankle / knee / hip-pitch in mm; S robot/model in mNm at the ankles; trunk pitch trimmed IMU vs feet-flat):
+ open-loop Fixed stand (kp 400, legs still):
+  s1 14:55:53 236 s  pitch +0.2 (flat +2.6)  ankle S -22/-87  dx +7.8 / -4.2 / +12.2  knee robot/model 0.48
+  s1 14:54:39  17 s  pitch +4.7 (flat +4.6)  ankle S +27/-8   dx +4.2 / -8.3 / +8.4   knee 0.46
+  s2 15:25:37 311 s  pitch +4.8 (flat +3.8)  ankle S +11/-6   dx +2.0 / -8.8 / +7.2   knee 0.42
+  s2 15:22:50 166 s  pitch +3.4 (flat +3.5)  ankle S +6/-29   dx +4.2 / -7.0 / +8.3   knee 0.46
+  a165336 16:54:11 26 s pitch -2.0 (flat +3.1) ankle S -4/-113 dx +13.0 / -0.6 / +12.1 knee 0.90
+  nohip 16:59:30 105 s pitch +0.6 (flat +3.9) ankle S +21/-65  dx +10.2 / -4.8 / +9.5  knee 0.54
+  w61a/w61b (11-22) 31-160 s pitch +1.9..+4.0  ankle dx +5.4..+8.0 / knee -4.6..-6.4 / hip +7.5..+11.6, knee 0.49-0.59
+ closed-loop zero command, quiet (legspd < 0.05 rad/s, hold s 1.00, no touch):
+  s2 15:21:31/15:21:47/15:22:15  5.5/4.5/3.6 s  pitch +4.9/+4.7/+5.6 (flat +1.1/-0.4/-0.8; soles toe-down 4-6 deg at the IMU pose)
+        ankle S +125/+97, +124/+111, +159/+146  dx +3.3/+1.6/+1.6 | knee +5.1/+0.2/+8.5 (ratio 1.20/1.01/1.29) | hip +2.0/+2.6/+5.9
+  nohip 16:57:46 59.6 s  pitch +2.16 (flat +2.22)  ankle tau L +74 R -48 mNm, S +121/+16  dx +12.4 | knee +3.4 (ratio 1.19) | hip +2.7
+  nohip 16:56:58 6.9 s   pitch +2.17 (flat +2.51)  ankle dx +16.4 | knee +8.7 (1.47) | hip +2.4
+  w61a 18:49:40 5.4 s (walk61, 11-22)  pitch -3.2 (flat -0.3)  ankle dx +12.7 | knee +2.6 (1.57) | hip +0.1
+ closed-loop while stepping in place (s2 4 segments, legspd 0.6-1.2): ankle +1.3..+3.3, knee -3..+10, hip +7..+12 (dynamic, not statics).
+
+Uncertainty (mm on the ankle estimate, 858 g):
+ stiction: open-loop knees carry only 0.42-0.59 of the model's static load in 8 of 10 stands, so open-loop torques are not load: open loop rejected.
+   BAM m6 friction budget at rest, 0.0095 + 0.267|tau_m| + 0.081|tau_ext| Nm per joint, is about +-0.033 Nm per ankle at 0.07 Nm: +-5.6 mm (rss of two ankles), +-7.8 worst.
+   The robot's quiet closed-loop legs move 0.017-0.04 rad/s, as still as open loop, so this band applies to them too.
+ consistency within one segment: ankle, knee and hip-pitch estimates of the same COM differ by 1-10 mm (nohip: +12.4 / +3.4 / +2.7).
+ conversion scale: knee robot/model 1.0-1.5 in quiet closed loop (divisor 128 would give about 2.4, so 256 holds); +-25 % of S_robot 120 mNm = +-3.6 mm.
+ pose: 2.1 mm per degree of trunk pitch; IMU trim 4 deg (implied 3.92-4.04 in every segment) +-1 deg = +-2 mm; IMU against feet-flat differ 4-6 deg in s2 quiet stands (soles toe-down) = up to 12 mm if the feet were flat.
+ vertical split between feet: |xL-xR|/2 = 0.5-6.6 mm (1.4 mm in nohip). Roll constraint moments through tilted ankle axes: about 1 mm. Hand: none detected (hold e 0, s 1).
+Verdict: these logs cannot settle it to 3 mm. Every estimate puts the robot COM forward of the model (+1.6 to +16 mm at the ankles, closed loop; +2 to +13 open loop),
+but the two quiet closed-loop states disagree (s2 +1.6..+3.3, nohip on the new thigh plate +12.4..+16.4) and the friction band alone is +-5.6 mm.
