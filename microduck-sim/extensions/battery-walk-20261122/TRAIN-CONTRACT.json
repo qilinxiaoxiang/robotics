@@ -646,7 +646,7 @@
         "brain_sim_check\\.py\\b.*bw-s1-"
        ],
        "verdict": "running",
-       "result": "partial, 2026-11-23 04:51: stock-model control arm finished (both seeds 4000 iterations, no errors); it walks in training. Current-model arm still training.",
+       "result": "training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
        "evidence": "",
        "launched": {
         "smoke": "bw-s1-smoke-a/b (64 envs, 6 iterations) COMPLETE 2026-11-22 23:03, rc 0 both, checkpoints, ONNX and metrics written; current arm used manifest battery-v2m5-20261121 (sha 534b6135)",
@@ -726,6 +726,75 @@
          "rule": "kill only if BOTH current-model seeds are under BOTH halves at iteration 2000"
         },
         "evidence": "microduck_rl/cmu/finetune/kaggle/out/bw-s1-stock-s1/runs/*/metrics.jsonl, run_record.json, status.json (kernel microduck-bw-s1-stock-s1, 2026-11-22 23:05 to 2026-11-23 04:31)"
+       },
+       "current_arm_result": {
+        "recorded": "2026-11-23 05:21",
+        "runs": {
+         "bw-s1-cur-s1": {
+          "iter_1000": {
+           "iter": 1000,
+           "speed_along_fwd_cmd": 0.1668,
+           "mean_ep_len_s": 19.16,
+           "track_linear_velocity_per_s": 1.323
+          },
+          "iter_2000": {
+           "iter": 2000,
+           "speed_along_fwd_cmd": 0.1266,
+           "mean_ep_len_s": 19.59,
+           "track_linear_velocity_per_s": 1.332
+          },
+          "last": {
+           "iter": 3950,
+           "speed_along_fwd_cmd": 0.1398,
+           "mean_ep_len_s": 19.28,
+           "track_linear_velocity_per_s": 1.361
+          },
+          "last10_mean_speed": 0.1345,
+          "last10_mean_ep_len_s": 19.47,
+          "stop_reason": "max_iters reached",
+          "final_iter": 3999,
+          "hours": 5.36,
+          "model": "current",
+          "manifest": "battery-v2m5-20261121",
+          "manifest_sha256": "534b6135",
+          "last_checkpoint": "model_3999.pt",
+          "onnx_missing": []
+         },
+         "bw-s1-cur-s2": {
+          "iter_1000": {
+           "iter": 1000,
+           "speed_along_fwd_cmd": 0.1798,
+           "mean_ep_len_s": 19.71,
+           "track_linear_velocity_per_s": 1.322
+          },
+          "iter_2000": {
+           "iter": 2000,
+           "speed_along_fwd_cmd": 0.1438,
+           "mean_ep_len_s": 19.84,
+           "track_linear_velocity_per_s": 1.316
+          },
+          "last": {
+           "iter": 3950,
+           "speed_along_fwd_cmd": 0.1347,
+           "mean_ep_len_s": 18.9,
+           "track_linear_velocity_per_s": 1.358
+          },
+          "last10_mean_speed": 0.1351,
+          "last10_mean_ep_len_s": 19.34,
+          "stop_reason": "max_iters reached",
+          "final_iter": 3999,
+          "hours": 5.26,
+          "model": "current",
+          "manifest": "battery-v2m5-20261121",
+          "manifest_sha256": "534b6135",
+          "last_checkpoint": "model_3999.pt",
+          "onnx_missing": []
+         }
+        },
+        "kill_line_at_2000": "not met: speed 0.1266 and 0.1438 against half the control arm's 0.076; episode length 19.59 and 19.84 s against 9.69 s",
+        "killed_in_training": false,
+        "prediction_check": "predicted at iteration 4000: speed at least 0.12 m/s and episode length at least 15 s. Read over the last 10 logged rows: 0.1345 and 0.1351 m/s, 19.47 and 19.34 s: met by both seeds. The named stand-still risk did not happen in training. Speed is about 0.015 m/s under the stock control arm's (0.148, 0.151). The sim-screen part of the prediction is not yet read.",
+        "evidence": "microduck_rl/cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/*/metrics.jsonl, run_record.json, status.json (kernel microduck-bw-s1-cur-s1, 2026-11-22 23:47 to 2026-11-23 05:15); train logs: 0 tracebacks, nan_state 0 on every iteration"
        }
       }
      ],
