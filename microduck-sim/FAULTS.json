@@ -852,6 +852,101 @@
         "fix": "XT30 joint re-soldered by Shawn 2026-11-22; T2 and T6 superseded; T7 is the closing test"
       }
     },
+    "imu-bno085-stall-1p9s": {
+      "symptom": "The BNO085 stops sending reports; the brain log keeps the same imu_seq and imu_age climbs to about 1.9 s (92 ticks) while imu_valid stays true, then samples return with the same Pi sequence counter (no service restart). Some stretches last 9-11 s. The A7Z, servos and brain stay up.",
+      "required_recovery": "IMU samples come back by themselves and a stall never makes the robot fall: the robot walking or standing on the policy when the IMU stops is still upright after the samples return.",
+      "occurrences": [
+        {
+          "when": "2026-11-22 18:50:07.5 EST, log robot-logs-20261122/duck_wired_log_app1122-184800.jsonl",
+          "what": "stand mode, torque on, robot lying still (tilt 164 deg, gyro 0); 1.91 s. Brain stdout (duck_wired_app1122-184800.out line 145-150): 'BNO08x read failed (1): [Errno 22] Invalid argument', then 'BNO08x reports stale for 0.5 s, re-enabling (reset 1)', 'IMU back'. No fall.",
+          "running": "3000 mAh pack, battery_dv 79-80, servo_v min 7.9, summed current 0.23 A"
+        },
+        {
+          "when": "2026-11-22 19:01:23.1 EST, same log",
+          "what": "monitor mode, torque OFF, robot still at 60 deg; 1.91 s. Stdout line 820-825: 'BNO08x read failed (6): [Errno 22] Invalid argument', 'reports stale for 0.5 s, re-enabling (reset 2)', 'IMU back'. No fall.",
+          "running": "battery_dv 79, servo_v min 7.8, 0.00 A"
+        },
+        {
+          "when": "2026-11-22 20:37:03.2 EST, c1-robot/duck_wired_log_c1s1-1122.slice.jsonl",
+          "what": "1.93 s, began 0.2 s after a fall onset (tilt 73 deg at the last sample, 150 after). No stdout kept.",
+          "running": "C1 policy, walk then stand command; 3.88 A peak in the 0.5 s before, servo_v min 6.9, battery_dv 77-78"
+        },
+        {
+          "when": "2026-11-22 20:37:12.9 EST, same log",
+          "what": "1.92 s during a walk (vx 0.25 then 0): tilt 10 deg at the last sample, 168 deg at the first sample after; the robot fell while the brain was blind, fall detected 0.02 s after the samples returned. Policy skipped on every stale tick (action null), last goals held.",
+          "running": "2.15 A peak before, servo_v min 7.5, battery_dv 77"
+        },
+        {
+          "when": "2026-11-22 20:39:34.3 EST, c1-robot/duck_wired_log_c1s1b-1122.slice.jsonl",
+          "what": "11.35 s, began 0.3 s after a fall onset (tilt 70 deg); the length fits about six 1.9 s re-enable cycles (inference, no stdout kept). This is the 'IMU stopped for 10 s after a fall' noted in gapcheck.py.",
+          "running": "0.43 A, servo_v min 7.7, battery_dv 78"
+        },
+        {
+          "when": "2026-11-22 20:45:33.1 EST, same log",
+          "what": "9.23 s during a turn in place (vtheta -0.5, tilt 23 deg), started in the same 50 ms as a 4.66 A peak (see a7z-power-loss power_path_r_20261122). No fall followed.",
+          "running": "servo_v min 6.8, battery_dv 66-77"
+        },
+        {
+          "when": "2026-11-22 20:45:56.7 EST, same log",
+          "what": "1.92 s in stand mode, upright and still (tilt 4 deg, gyro 0.1 rad/s). No fall.",
+          "running": "0.21 A, servo_v min 7.7, battery_dv 77"
+        },
+        {
+          "when": "2026-11-22 21:08:02.4 EST, c1-robot/duck_wired_log_c2s1b-1122.slice.jsonl",
+          "what": "imu_seq 33453 frozen 1.92 s (92 ticks) during a walk (vx 0.25, released to 0 inside the stall); policy skipped on all 92 ticks and the last goals held. Tilt 11 deg at the last sample, 21 at the first fresh one (first gyro 0.00, a fresh fusion start). Three policy ticks followed (mean |action| 1.74 against 0.3-0.5 before), then the control file switched to {\"mode\": \"stand\"} (KP 200 -> 400, see fall-on-switch-policy-stand-to-open-loop-stand), tilt passed 30 deg 0.45 s later and the robot fell forward.",
+          "running": "C2 s1b policy, 3.25 A peak before, servo_v min 7.0, battery_dv 72-74"
+        }
+      ],
+      "scan_20261122": "Stalls (imu_seq not null, imu_age over 0.1 s, more than 3 ticks) in every new-pack log on the Mac: 8 in 66 min of 2026-11-22 18:48-21:16 (app1122-184800 2, c1s1-1122 2, c1s1b-1122 3, c2s1b-1122 1; none in c1s1b-1122b, app1122-192008, -192543, -noshift, -pitch6, -pitch8, -shift), 0 in 12 min of hdg1122 and bat1122c (21:31-21:43). Baseline: 0 in 126 min of eleven older logs (1019f, 1019m, app1022-193343/193550/195046, app1106-135049/140057/140704/154805/163250/pick). Falls: 1 inside a stall (#4), 1 within 0.5 s after one (#8, through the stand switch), 2 stalls began 0.2-0.3 s after a fall onset (#3, #5), 4 with no fall near. Supply: 24 low-voltage episodes (battery_dv <= 70 or servo_v <= 6.9) in the 11-22 logs, 2 with a stall within 1.5 s; 3 of 8 stalls at <= 0.43 A and 7.7-7.9 V, one with torque off. The c2s1b 6.7 V reading at 21:08:17 came 13 s after its stall with no stall of its own.",
+      "hypotheses": [
+        {
+          "id": "H1-i2c-error-then-bno-silent",
+          "claim": "An I2C read on the BNO085 fails with EINVAL; the BNO then stops its reports while still on the bus. imu_reader.ThreadedIMUReader notices after 0.5 s and re-enables through _configure (0.8 + 0.4 + 0.2 s sleeps), which gives the fixed 1.9 s; a re-enable that fails repeats, giving the 9-11 s stretches.",
+          "status": "supported for the length and the path: stdout shows the read error and reset for #1 and #2, six of eight stalls are 1.91-1.93 s, the first gyro after return is 0.00 in five. Why the I2C read fails is not known."
+        },
+        {
+          "id": "H2-supply-sag",
+          "claim": "A dip on the A7Z or BNO supply under servo load triggers the I2C error or a BNO reset.",
+          "status": "not necessary: #1, #2 and #7 came at rest with 0-0.23 A and 7.7-7.9 V (#2 with torque off), and 22 of 24 low-voltage episodes had no stall. #3 and #6 coincide with 3.9-4.7 A peaks, so load may add to it; the A7Z 5 V input is not measured."
+        },
+        {
+          "id": "H3-new-on-20261122",
+          "claim": "Something changed on 2026-11-22 (the 3000 mAh battery backpack and its leads, or the head/IMU lead disturbed while fitting it) makes the BNO bus fail; none of 126 min of 10-19..11-06 logs show a stall.",
+          "status": "open; the 11-02..11-06 imu_rate_hz source (fresh share 0.997-1.000) agrees with the baseline"
+        }
+      ],
+      "tests": [
+        {
+          "id": "T1-all-logs-scan-20261122",
+          "what": "list every stall in the 11-22 logs and an older baseline with mode, command, current, voltage and falls",
+          "status": "run",
+          "result": "see scan_20261122"
+        },
+        {
+          "id": "T2-duck-imu-journal",
+          "what": "copy `journalctl -u duck-imu --since 2026-11-22` off the A7Z and match each 'read failed' / 're-enabling' line to the eight stalls (confirms H1 for #3-#8 and shows whether the 9-11 s ones are repeated re-enable failures)",
+          "status": "queued",
+          "blocker": "the A7Z is in use by the battery-walk robot session; run at its next idle moment"
+        },
+        {
+          "id": "T3-rest-test-with-and-without-backpack",
+          "what": "robot powered, torque off, still, 15 min each: on the backpack, then on the bench supply with the backpack unplugged; count BNO read errors in the duck-imu journal (H3, H2 at zero load)",
+          "status": "queued",
+          "blocker": "needs the robot and Shawn to swap the supply"
+        }
+      ],
+      "brain_behaviour_20261122": "walk_brain.py skips the policy and holds the last goals with torque on once imu_age exceeds MAX_AGE (40 ms); walk_wired.py prints 'IMU LOST' at 0.25 s and does nothing else (command not zeroed, no posture change). When samples return the policy resumes at once from its pre-stall history. imu_valid never goes false on the Mac in a stall: the Pi reader marks its snapshot invalid without changing its timestamp, and pi_imu_uart.py only sends a frame when the timestamp changes, so the invalid flag is never transmitted. The log's 'fresh' flag is servo-read freshness (walk_wired.py: every servo answered and no hardware fault) and says nothing about the IMU. In the 20:39:34 stall (556 ticks, imu_valid and fresh true on 555) the policy ran on 0 ticks and age_used was never set, so stale IMU data did not reach the policy; imu_age climbed to 11.35 s, so the IMU LOST print (keyed on imu_age > 0.25 s) fires (no stdout kept for that run to show it).",
+      "mitigations": [],
+      "recovery": {
+        "self_recovers": false,
+        "verified_by_induced_fault": false,
+        "note": "IMU samples came back by themselves in 8 of 8 stalls, but the robot fell in or right after 2 of the 4 that came on the policy; walking is not recovered"
+      },
+      "cause": {
+        "status": "open",
+        "summary": "Mechanism of the 1.9 s length known (H1: I2C read error, BNO silent, 0.5 s detection + 1.4 s re-enable); what makes the I2C read fail, and why it started on 2026-11-22, is not known."
+      }
+    },
     "a7z-card-full-brain-stops": {
       "symptom": "The brain (walk_wired.py) exits by itself in the middle of a session; its tick log ends at an exact multiple of the write buffer (36 MiB) and its .out file at 100 KiB cut mid-line; the servos keep their last goals and later commands are ignored. `df` on the A7Z shows 0 MB free.",
       "occurrences": [
