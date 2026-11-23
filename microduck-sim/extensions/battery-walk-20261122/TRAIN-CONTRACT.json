@@ -7,7 +7,10 @@
  "remote_roots": [],
  "launch_patterns": [
   "^deploy_policy\\.py (check|deploy)\\b.*--name bw-",
-  "^gate_b2d\\.sh\\b"
+  "^gate_b2d\\.sh\\b",
+  "^kaggle_job\\.py (push|pack)\\b.*--run-name bw-",
+  "^finetune_worker\\.py\\b.*--run-name bw-",
+  "^repro_\\w+\\.sh\\b"
  ],
  "readonly_patterns": [
   "^deploy_policy\\.py status\\b"
@@ -37,25 +40,28 @@
    "mature_routes": [
     {
      "route": "Use an existing policy trained with a load on its back: b2d_250 (flight line B, walk61 and stand61 slots), already gated on the current robot with the flight pack.",
-     "verdict": "first: costs a sim gate (about 10 min) and one robot checkup (about 4 min), no training",
-     "evidence": "sim: zero command holds (dist -0.003 m, 0 jumps, tilt 8.0), vx 0.3 walks 1.03 m (tilt 13.0, 3 jumps) against walk61's -0.40 m / 17 jumps and 0.60 m / 4 jumps on the same model"
+     "verdict": "rejected",
+     "evidence": "sim: zero command holds (dist -0.003 m, 0 jumps, tilt 8.0), vx 0.3 walks 1.03 m (tilt 13.0, 3 jumps) against walk61's -0.40 m / 17 jumps and 0.60 m / 4 jumps on the same model",
+     "verdict_reason": "deploy gate rejected b2d_250 on the current robot (Y1 attempt 1)"
     },
     {
      "route": "Warm-start fine-tune of walk61 (and stand61) on the team repo's -CMU-Current task (battery-v2m5-20261121) with the mjlab velocity recipe's mass and COM randomisation (MICRODUCK_WARM_START=1, curricula collapsed), the way the flight and turn-load efforts fine-tuned.",
-     "verdict": "second, only if route 1 fails on the robot and the yardstick passes",
-     "evidence": "microduck_rl/AGENTS.md (warm start vs resume); flight-20261110 TRAIN-CONTRACT.json line B stages"
+     "verdict": "used",
+     "evidence": "microduck_rl/AGENTS.md (warm start vs resume); flight-20261110 TRAIN-CONTRACT.json line B stages",
+     "verdict_reason": "stage C1"
     },
     {
      "route": "Train from scratch on -CMU-Current with the upstream Pollen recipe (velocity env, 4096 envs, 4000-6000 iterations).",
-     "verdict": "last: hours of GPU, and the from-scratch policy must again pass the zero-command and heading behaviour walk61 already has",
-     "evidence": "microduck_rl/AGENTS.md budgets: gaits need 4000-6000 iterations"
+     "verdict": "deferred",
+     "evidence": "microduck_rl/AGENTS.md budgets: gaits need 4000-6000 iterations",
+     "verdict_reason": "only if C1's two attempts fail"
     }
    ],
    "stages": [
     {
      "id": "Y1",
      "kind": "yardstick",
-     "status": "running",
+     "status": "passed",
      "question": "On the robot with the 3000 mAh backpack, does the as-built sim (current model, deploy gate) rank walk61 and b2d_250 the same way the robot checkup does, and does b2d_250 already walk?",
      "changes_vs_previous": [],
      "depends_on": [],
@@ -115,6 +121,163 @@
        "launch_match": [
         "checkup\\.(sh|py)\\b.*walk61\\b.*no zero shift"
        ],
+       "verdict": "invalid",
+       "result": "Not run on the robot: Shawn restored the shift (\"这应该本来就有 是为了应为左脚外侧着地加的 ... 去除只会歪左脚外侧着地\"). The question moved to the sim condition that reproduces the falls (attempt 3)."
+      },
+      {
+       "n": 3,
+       "started": "2026-11-22T19:18:43-05:00",
+       "hypothesis": "The sim does not fall because it lacks two robot conditions: servo read drops (0.036, CURRENT-STATE servo_read_drop_fraction) and a floor slipperier than mu 1.0.",
+       "prediction": "With the robot's condition (zero shift, 7.9 V, drop 0.036, floor mu 0.4), walk61/stand61 in balance stand (zero command, 15 s) falls in most seeds on the current backpack and stays up on the 650 mAh backpack without the shift, as the robot did.",
+       "command": "Mac mini: repro_fall.sh, repro_seeds.sh, repro_oldpack.sh, repro_newnoshift.sh, repro_walk.sh (brain_sim_check.py, sim only)",
+       "launch_match": [
+        "repro_(fall|seeds|oldpack|newnoshift|walk)\\.sh\\b"
+       ],
+       "verdict": "pass",
+       "result": "Balance stand 15 s, drop 0.036 + mu 0.4, 10 seeds each: 650 mAh backpack no shift 0/10 falls (max action 0.19, 0 jumps); 650 mAh with shift 2/8; current backpack no shift 1/9; current backpack with shift (the robot today) 9/10, falls at 1.3-20.8 s (robot 3.8, 4.1, 10.6 s). Drop alone 1/10, mu 0.4 alone 10/10 at 11.6 s (deterministic). Walking vx 0.25 after a 4 s balance stand: the 5 seeds alive at 4 s did not fall in 15 s (robot: walking falls less easily than standing, Shawn 2026-11-22).",
+       "evidence": "extensions/battery-walk-20261122/repro_seeds/summary.txt, repro_oldpack/summary.txt, repro_newnoshift/summary.txt, repro_walk/summary.txt, repro_fall/summary.txt"
+      }
+     ],
+     "route_reviews": [],
+     "status_note": "passed on attempt 3; attempts 1 (gate on b2d_250) failed, 2 replaced",
+     "result": {
+      "number": "current robot 9/10 balance-stand falls against 0/10 on the 650 mAh backpack the robot stood and walked on",
+      "evidence": "repro_seeds/summary.txt (both_s*), repro_oldpack/summary.txt (none_s*)",
+      "date": "2026-11-22"
+     },
+     "yardstick": {
+      "repeat_spread": "10 seeds per cell; seeds change read drops only, so mu 0.4 alone is deterministic; 0/10 against 9/10 is separated (Fisher two-sided p < 0.001)",
+      "min_effect": "3 falls in 10 seeds",
+      "robot_agreement": "Same order as the robot: walk61/stand61 stood and walked on the 650 mAh backpack (63 of 67 walks upright 2026-11-02..11-06, CURRENT-STATE.json) and fell in every balance stand on the current backpack with the shift (184800, pitch6 logs, 2026-11-22); walking falls later than standing on both."
+     }
+    },
+    {
+     "id": "B0",
+     "kind": "baseline",
+     "status": "passed",
+     "question": "Does the fine-tune pipeline start from exactly walk61, and does walk61 itself give the known numbers in the Y1 condition?",
+     "changes_vs_previous": [],
+     "depends_on": [
+      "Y1"
+     ],
+     "pass": {
+      "metric": "rebuilt actor against walk61.onnx; walk61 balance-stand falls in the Y1 condition",
+      "threshold": "rebuild error below 1e-4 at run start; 0 of 10 falls on the 650 mAh backpack",
+      "measured_by": "finetune_worker.py start-up assert; repro_oldpack.sh",
+      "anchors": [],
+      "not_anchored": [
+       {
+        "number": "1e-4",
+        "reason": "numerical tolerance of the ONNX rebuild, no robot meaning"
+       }
+      ]
+     },
+     "kill": {
+      "condition": "rebuild error above 1e-4",
+      "then": "fix the rebuild before C1"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "我们只有在仿真里面能复现才能训练",
+      "source": "session 803fcd02-eb95-40f6-be2d-6127cf7c4ad1 (reproduce in the sim before training; B0 runs nothing new)"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-22T19:30:00-05:00",
+       "hypothesis": "the worker's rebuild check and Y1's old-backpack row are the baseline",
+       "prediction": "assert passes in every earlier fine-tune (ft3, flight b2d) and walk61 0/10 on the 650 mAh backpack",
+       "command": "none new: existing evidence",
+       "launch_match": [
+        "repro_oldpack\\.sh\\b"
+       ],
+       "verdict": "pass",
+       "result": "walk61 0/10 balance-stand falls on the 650 mAh backpack (repro_oldpack none_s*); the worker asserts the rebuild below 1e-4 at the start of every run (FINETUNE-DELTA.md, used by ft3 and the flight b2d runs)",
+       "evidence": "repro_oldpack/summary.txt; microduck_rl/cmu/finetune/modal/FINETUNE-DELTA.md"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "0/10",
+      "evidence": "repro_oldpack/summary.txt",
+      "date": "2026-11-22"
+     }
+    },
+    {
+     "id": "C1",
+     "kind": "change",
+     "status": "running",
+     "question": "Does a fine-tune of walk61 under the robot's current condition (3000 mAh backpack masses, the hip and head zero shift the brain applies, servo read drops, floor friction down to 0.4) stand in balance stand and walk where walk61 falls?",
+     "changes_vs_previous": [
+      "the training condition is the robot's current one: battery-v2m5-20261121 masses, motor = policy + shift (left hip roll +5.5, right hip roll -3.5, head roll -3.5, head yaw -5 deg), servo read drops, floor friction randomised 0.4-1.0; warm start from walk61, deployed in the walk61 and stand61 slots"
+     ],
+     "depends_on": [
+      "Y1",
+      "B0"
+     ],
+     "pass": {
+      "metric": "sim: falls in 15 s of balance stand (zero command, --stand-s 0) and in 15 s walks at vx 0.25, current model, robot condition (shift, 7.9 V, drop 0.036, mu 0.4), 10 seeds each; robot: falls in balance stands of 15 s and straight walks of 4 s",
+      "threshold": "sim: at most 1 of 10 balance-stand falls and 0 of 10 walking falls, action jumps per run no more than walk61's on the current robot; then robot: 3 of 3 balance stands of 15 s and 3 of 3 straight walks without a fall",
+      "measured_by": "repro_seeds.sh / repro_walk.sh with --models <candidate dir>; robot brain logs copied to the Mac",
+      "anchors": [
+       {
+        "number": "3 of 3",
+        "measure": "falls in balance stand (walk mode, zero command) on the robot, from the brain log",
+        "robot_good": {
+         "policy": "walk61/stand61 on the 650 mAh backpack",
+         "value": "stood and walked: 63 of 67 walks upright 2026-11-02..11-06",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+        },
+        "robot_bad": {
+         "policy": "walk61/stand61 on the 3000 mAh backpack with the shift",
+         "value": "fell in every balance stand: 3.8 s (trim 4), 10.6 and 4.1 s (trim 6), 0.7 s (trim 8)",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+        },
+        "yardstick_stage": "Y1"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "1 of 10",
+        "reason": "sim gate count; the measure itself is the Y1 yardstick, which ranked the robot-good and robot-bad sets 0/10 and 9/10"
+       }
+      ]
+     },
+     "kill": {
+      "condition": "two fine-tune runs (two seeds) both leave 3 or more of 10 balance-stand falls in the sim condition, or walking falls appear that walk61 did not have",
+      "then": "route review: check the backpack masses (estimates) and the stand61 slot before another run"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 6,
+      "wall_hours": 6,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "好 开始训练",
+      "source": "session 803fcd02-eb95-40f6-be2d-6127cf7c4ad1, answer to the C1 stage sheet (fine-tune from stand61/walk61 on the current model with the zero shift, read drops and friction 0.4-1.0; sim pass at most 1/10, then robot; Kaggle, 0 USD)"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-22T19:35:00-05:00",
+       "hypothesis": "walk61 is marginal on the heavier, further-back robot with the shift; training under that condition with read drops and low friction makes balance stand robust as walk61 was on the 650 mAh backpack.",
+       "prediction": "two seeds of 1000 iterations on Kaggle (paired T4): at least one seed's last save has at most 1 of 10 balance-stand falls and 0 of 10 walking falls in the sim condition, with action jumps at or below walk61's.",
+       "command": "cmu/finetune/kaggle/kaggle_job.py push ... --run-name bw-c1-s1 --pair-run-name bw-c1-s2 (smoke first with --run-name bw-c1-smoke); scoring with repro_seeds.sh / repro_walk.sh on the Mac mini",
+       "launch_match": [
+        "kaggle_job\\.py\\b.*--run-name bw-c1-",
+        "finetune_worker\\.py\\b.*--run-name bw-c1-",
+        "repro_(seeds|walk|cand)\\w*\\.sh\\b"
+       ],
        "verdict": "running"
       }
      ],
@@ -123,11 +286,6 @@
       "number": "",
       "evidence": "",
       "date": ""
-     },
-     "yardstick": {
-      "repeat_spread": "sim: brain_sim_check is deterministic across --seed 0..2 for walk61 (identical rows); robot: 3 repeats per checkup item",
-      "min_effect": "one fall or tilt stop on the robot",
-      "robot_agreement": ""
      }
     }
    ]
