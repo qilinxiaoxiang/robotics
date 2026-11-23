@@ -525,7 +525,7 @@
      "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session (run names bw-s1-stock-s1/s2; the current-model pair is bw-s1-cur-s1/s2). It never passes S1. It is read twice: during training, as the reference speed curve for the iteration-1000 kill check; and if S1 fails on the robot: a stock-model policy that matches walk61 in the nominal sim (stock and 650 mAh models) means our trainer reproduces Pollen and the fault is our model of this body; one that does not means the trainer or code version is the fault.",
      "pass": {
       "metric": "robot, walk mode, with the S1 policy in the walk slot and the stand slot unchanged (stand61), robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding",
-      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
+      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, at least 2 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
       "measured_by": "brain log copied to the Mac, attempts() in c1_robot_vs_sim.py; turns by turn-load-20261121/robot-checkup/checkup.sh. checkup.py today has one 5 s stand and 2 s walks: the 15 s stand and 20 s walk items are added to it (with its tests) before the robot trial. Sim screen: cmu/mac brain_sim_check.py --model asbuilt --manifest current",
       "anchors": [
        {
@@ -544,16 +544,16 @@
         "yardstick_stage": "Y1"
        },
        {
-        "number": "3 of 3 straight walks of 20 s",
+        "number": "2 of 3 straight walks of 20 s",
         "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
         "robot_good": {
          "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
+         "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count",
          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
         },
         "robot_bad": {
-         "policy": "walk61/stand61 on the 3000 mAh backpack",
-         "value": "zero shift on, trim 4: 3 of 3 walks fell, at 12.2, 14.0 and 15.6 s, so a 2 s walk does not separate it; 20 s does. 2026-11-22, logs app1122-184800 and app1122-192008",
+         "policy": "walk61, bw-c1-s1b, bw-c2-s1b and bw-c2-s2b on the 3000 mAh backpack",
+         "value": "no straight walk reached 20 s: walk61 on the 3000 mAh backpack 0 of 2 (fell at 12.2 and 14.0 s; a mixed walk with turns fell at 15.6 s), C1 0 of 2, C2 seed 1 0 of 9 (8 fell), C2 seed 2 0 of 3",
          "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
         },
         "yardstick_stage": "Y1"
@@ -588,7 +588,14 @@
         "reason": "sim screen on the nominal model only; a policy that falls on its own training model is not taken to the robot"
        }
       ],
-      "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off."
+      "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off.",
+      "pass_line_change": {
+       "date": "2026-11-22 23:25",
+       "from": "3 of 3 straight walks of 20 s",
+       "to": "at least 2 of 3",
+       "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands.",
+       "told_owner": "session ef0cfd60, same turn"
+      }
      },
      "kill": {
       "condition": "training, judged against the stock-model control arm at the same iteration, never against a fixed speed (walk61 itself reads 0.025-0.032 m/s 'speed along cmd' on the current model in the reference env, where it falls 9 times per env-minute; a failed C2 save read 0.052): at iteration 2000 both current-model seeds have a mean episode length under half the control arm's and a forward-command speed under half the control arm's, while the control arm's mean episode length is above 10 s. The worker's own fixed-speed early stop is off (--early-stop-iter 0). Robot: 2 or more falls in the first 3 straight walks with both seeds",
