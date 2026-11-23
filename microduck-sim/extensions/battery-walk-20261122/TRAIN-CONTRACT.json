@@ -1817,6 +1817,13 @@
       },
       "robot_first_3s": "walk61 2.3, S1 seed 1 10.3, S1 seed 2 11.5 (robot_anchor_for_jumps)",
       "note": "sim under-reads the robot over the same window by about 2.0 (walk61), 1.8 (seed 1), 1.8 (seed 2). No pass line set from this yet; the line is rewritten with the sheet, on the corrected-mass body."
+     },
+     "model_yardstick_20261123": {
+      "source": "extensions/battery-walk-20261122/model-yardstick-20261123/summary.txt (existing robot logs against sim, one-hour box, no robot work; 6 covered sim replays of bw-s1-cur-s2)",
+      "verdict": "steady offset: with S1 seed 2 the robot trunk sits 3.5 to 4 deg further forward than the sim, at zero command (robot +3.79 deg, sd 0.78, 8 segments 51 s; sim -0.06 to +0.29) and while walking (robot +2.08, sd 0.48; sim -1.85 to -2.00). Leg joints shifted 1.5 to 5.3 deg with it, so by the skill rule it is a body question, not a sensor or mount question. IMU pitch trim in use on 11-23 computed from the accelerometer: 4 (the 8 deg file was not active).",
+      "mass": "zero-command knee load robot/sim 0.85 to 0.90 against 0.887 expected for 918 g on a 1034.76 g model: agrees with the weighed mass. Zero-command ankle load 1.2 to 2.4 against 0.887: not explained by total mass. The pitch offset and the ankle remainder are the centre-of-mass question.",
+      "limits": "load measure is servo position error (the sim logs no current); the sims had no gyro noise, so walking loads cannot test the mass; no quiet walk61 stand exists on the new backpack (3 struggling segments, 13 s); where the centre of mass is wrong was not separated.",
+      "state_of_review_item_1": "not resolved: the model is wrong in total mass (918 g weighed) and shows a 3.5 to 4 deg pitch offset on a policy trained on it. Next: mass audit (mass-audit-20261123/) says whether the excess sits in one place; the corrected variant is then rechecked against these same numbers."
      }
     }
    ],

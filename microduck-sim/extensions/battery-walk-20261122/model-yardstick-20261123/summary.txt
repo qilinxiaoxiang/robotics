@@ -1,0 +1,45 @@
+MicroDuck body-model yardstick, 2026-11-23 (review item 1 of battery-walk S2). Read-only; no model change, no robot work.
+Model: battery-v2m5-20261121 (1034.76 g estimate; CURRENT-STATE battery_sim_model_20261104). Robot weighed 918 g today (coordinator), model 12.7 % heavy.
+Measures: trunk pitch/roll from gb (policy input, trimmed; + = forward), leg joint means, PD error goal_tick-pos_tick for ankles/knees
+(load proxy present in robot and sim, walk mode kp 200), robot cur_ma (sim has no current), action jumps/s in the first 3 s.
+Spread: robot = sd between segments; sim = sd between seeds (0 without noise) and between conditions (shift on/off).
+Implied IMU pitch trim (raw acc pitch - gb pitch) per log: 3.5-4.05 on every old-pack log, 3.75-4.03 on 11-22 logs, 5.79 on app1122-pitch6, 3.93 on S1 seed 2 (11-23):
+ trim 4 was in use for seed 2; the 8 deg trim file was not active.
+
+VERDICT 2: steady trunk-pitch offset with S1 seed 2, robot about +3.5 to +3.9 deg forward of the sim, at zero command and walking,
+with joints shifted to match (not a sensor/mount question by the skill rule), knee load at zero command as a 12.7 % lighter robot predicts,
+ankle load larger than the lighter mass predicts. The remainder (pitch and ankle load) is a centre-of-mass question; the mass itself also needs the 918 g correction.
+Walk61 before/after the pack change cannot settle the stand part: no quiet walk61 zero-command stand exists on the new pack (3 non-fall segments, all struggling).
+
+B. S1 seed 2 (robot log robot-logs-20261123/seed2/log_trim.jsonl, 11-23 15:20-15:22; 25 segments)
+ Zero command after walking, no fall, first 1 s cut: robot k=8, 51 s: pitch +3.79 (sd 0.78) roll +3.01; chain(ank+knee+hp) R/L -5.5/-5.0 deg (sd 2.5/2.6);
+   knee err +142/-120 (sd 31/28) ticks, cur +79/-63 mA; ankle err -70/+60 (sd 21/20), cur -34/+34; jumps3 3.0; 7.67 V.
+   sim FV (no shift, 7.2 V, 6 identical seeds): pitch -0.06; chain -2.5/+0.3; knee +158/-137; ankle -48/+50.
+   sim replay with zero shift, 7.6 V, drop 0.036, wired guards (2 seeds, this folder sim/s2shiftB_*): pitch +0.29 (sd 0.15); chain -4.0/-1.4; knee +163/-142 (sd 15/31); ankle -29/+30 (sd 5/17).
+   robot-sim: pitch +3.5 to +3.85 (4.5-5 robot sd); chain -1.5 to -5.3 deg; knee ratio 0.85-0.90; ankle ratio 1.2-2.4.
+ Straight presses vx 0.25 without fall: robot k=5-6, 23 s: pitch +2.08 (sd 0.48); chain +0.7/+5.0 (sd 3.1/2.6); knee err +146/-159 (sd 20/15), cur +142/-153;
+   ankle err -18/+38 (sd 9/2); jumps3 13.3 (sd 1.5).
+   sim ticks/ (10 seeds, no shift): pitch -1.85; chain +6.0/+8.3; knee +66/-43; ankle +12/-44; jumps3 0.3.
+   sim shift replay walk (2 seeds): pitch -2.00 (sd 0.08); chain +3.5/+8.7; knee +55/-50; ankle +40/-31; jumps3 1.0.
+   robot-sim: pitch +3.9 to +4.1 (8 robot sd); chain -2.8 to -5.3; knee ratio 2.2-3.7; ankle sign reversed; jumps 13x.
+   Walking loads are confounded by the agitation (sims without gyro noise): not usable as a mass yardstick.
+
+MASS BLOCK (918 g robot vs 1034.76 g model, expected robot/sim load ratio at equal posture 0.887; a uniform mass scale alone predicts no pitch change (inference))
+ Zero command, seed 2: knee 0.90/0.88 (FV) and 0.87/0.85 (shift) -> agrees with 0.887 within spread.
+   ankle 1.46/1.20 (FV), 2.4/2.0 (shift) -> exceeds 0.887; remainder after mass scaling about +27 to +44 ticks right, +16 to +33 left (robot sd about 20): the COM question.
+   pitch: measured +3.5 to +3.85 deg, mass predicts about 0 -> whole offset remains: the COM question (or a localized mass error the manifest audit may find).
+ Walking, seed 2: knee 2.2-3.7 measured vs 0.887 expected; ankle sign reversed; pitch +3.9 to +4.1 vs about 0. Not attributable to mass; agitation confound.
+ Quiet stand stand61 new pack (k=6, 44 s, pitch +3.64 sd 3.26, knee err +108/-134, ankle -44/+55) vs sim stand61 new model (traj_match, shift, 7.9 V, mu 0.4/1.0, pre-fall windows k=5, 55 s; 4 of 7 runs fell backward):
+   pitch -1.76 (sd 0.29), knee +93/-108, ankle -22/+9 -> knee ratio 1.16/1.24 vs 0.887; pitch offset +5.4 (robot sd 3.3). Caveat: 2 of the 6 robot segments are c1s1b, whose stand slot held the C1 save.
+
+A. Quiet stand, robot old (650 mAh, logs app1104/1106/1117, stand-ref-logs/ref650) vs new (3000 mAh, 11-22)
+ old walk61 zero command, k=26, 1285 s: pitch -1.61 (sd 1.09) roll ~+2.4; chain +1.0/-2.6; knee err +52/-70 (sd 18/25), cur +26/-32; ankle -1/+19 (sd 17/12); 7.55 V.
+ old stand61, k=17, 525 s: pitch -1.40 (sd 1.65); knee +55/-117; ankle -9/+33; cur knee +25/-45; 7.20 V.
+ new walk61 zero command: 3 non-fall segments, 13 s, all struggling (jumps3 16, pitch sd 4.8) -> no quiet stand exists.
+ new walk61 straight walking (k=3, 14 s): pitch -3.36 (sd 0.22) vs old -0.83 (sd 0.43, k=24); sim walk61 new model -2.65 (10 seeds), gate-noise -2.88: agrees within about 0.7 deg.
+ sim walk61 zero command after walk (FW, new model, no shift): pitch -5.09.
+ Hidden hip zero shift: on in 11-22 logs from about 19:12 and in the seed 2 log (CURRENT-STATE imu_mount_trim); shift on/off moved sim pitch by 0.35 deg only.
+ No old-model sim stand tick log exists (repro_oldpack has .out files only).
+
+Files: yardstick.py, yard2.py, yard3.py, run.log (pass 1), yardstick_pass2.txt, yardstick_pass3.txt, replay.sh/replay2.sh, sim/ (Mac mini mirror).
+Note: replay.sh's 4 runs (stand-s 6 open-loop lead-in with the shift) fell backward at 0.94 s before any policy tick; discarded, rerun without the lead-in as traj_match.sh does (replay2.sh).
