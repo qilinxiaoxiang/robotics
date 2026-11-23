@@ -1,0 +1,55 @@
+MicroDuck sim mass audit, 2026-11-23 (weighed robot 918 g; current model battery-v2m5-20261121 1034.76 g, +116.8 g)
+
+Chain totals (make_variants arithmetic, chain_measure.json)
+  official (Pollen MJCF) 737.24 g -> asbuilt 827.84 (+90.60) -> plugged 901.61 (+73.77) -> battery 930.14 (+28.53)
+  -> battery-20261104 960.45 (+30.31) -> battery-v2m5-20261121 1034.76 (+74.31). Every variant also removes 90 g "NP-F970".
+
+Finding 1: Pollen's CAD decomposes exactly (official_residual.py)
+  Body mass = 18 g per XL330 + printed mesh volume x 1.0558 g/cm3 + 1.4 g per 22x16x4 bearing fits yaw2roll, bearing_roll,
+  hip_l x2, leg x2, neck, neck_pitch to 0.02 g. The same density is the repo's printed-part rule (1.24 x 0.851 = 1.0552).
+  Residuals (mass that is neither servo, printed part nor bearing):
+    trunk_base 123.5 g  = the NP-F970 battery in Pollen's CAD. The model removes only 90 g -> 33.5 g our robot does not carry.
+    jaw_soft   44.66 g  = Pollen head electronics (Pi, hat, lens, holder, speaker). The model removes 25 g -> 19.66 g left.
+    upper_leg  5.64 g each beyond PLA: inferred denser rigidity plate (implied 6.43 g); ours is a PLA print, 0.87 g slicer.
+    yaw_roll_motion 23.0 g unidentified (kept; not explained by any listed mesh).
+    ankle 1.75 g each (sole/foot density, small, kept).
+  These under-removals are the double counting: our parts are added on top of Pollen mass that is not on our robot.
+
+Finding 2: printed-part method vs slicer (slicer_objects.json; ratio = slicer g / (CAD volume x 1.0552))
+  V1.47 frame 1.110, cap 1.171 (100 % infill); V1.36 head_bottom 1.120; V1.40 frame 1.019, cap 1.115, hatch 0.997;
+  V1.9: head_cap 1.103, head_bottom 1.110, rear_pack 1.104, face 1.147, cover 1.072, eye_trim 0.866, jaw_frame 0.704;
+  V1.37 jaw ring 0.987. Median about 1.10: the method underestimates thin 4-wall parts ~10 %, overestimates the thick
+  jaw_frame by 30 %. Printed parts do not explain the excess: sourced swaps net -0.73 g.
+
+Where the 116.8 g is (grams removed, source)
+  NP-F970 rest            -33.20  Pollen CAD residual, capped at the audit's upper bound 123.198 g (inference from CAD)
+  head electronics rest   -19.66  Pollen CAD residual (inference from CAD)
+  thigh plates            -11.12  CAD residual + ThighPlate-L slicer 0.87 g (inference on what the residual is)
+  jaw_frame               -8.73   V1.9 slicer 20.763 g, same geometry (27.964 vs 27.952 cm3)
+  head_bottom             +3.26   V1.36 slicer 30.394 g
+  backpack frame/cap      +3.04/+1.72  V1.47 slicer 30.525 / 11.775 g
+  jaw ring                -0.01   V1.37 slicer 0.718 g
+  sourced total           -64.71 g -> 970.05 g
+  UNEXPLAINED             52.05 g, spread over 152 parts still labelled estimate (205.2 g: screws, leads, U20 camera and
+                          1 m cable coil, 6530B heatsink 25 g, A7Z 18 g, head cap/face/eye trim/jaw support CAD, switch,
+                          DFR1202, plugs) by one factor x0.7464. Not located. Listing values kept: battery 110 g,
+                          speaker 2.3, amplifier 1.2. X3P servo cable 25.2 g/m matches ROBOTIS's 0.1 lb per 10-pack.
+  Inference: an estimate pool 25 % too heavy is a lot; the 23 g yaw_roll_motion residual and the 25 g heatsink are the
+  first candidates if one part must be weighed later (not asked).
+
+Corrected variant (not current)
+  microduck_rl/cmu/model/variants/battery-v2m5-w918-20261123.json (built by build_variant.py here)
+  microduck_rl/cmu/model/manifests/battery-v2m5-w918-20261123.json (make_variants.write_manifest), sha256
+  be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a; total 918.00 g.
+  Whole-robot COM at HOME, trunk_base frame, mm: before (-11.19, 0.00, +22.78), after (-12.18, -0.23, +18.70);
+  shift (-0.99, -0.23, -4.08). trunk_base body: 426.62 -> 370.37 g, COM (-37.59, -0.09, 13.67) -> (-37.81, -0.56, 12.71).
+  Body grams before -> after: trunk_base 426.62->370.37, jaw_soft 203.25->160.66, upper_leg_left 55.83->50.27,
+  upper_leg_right 54.79->49.23, neck 47.45->45.10, neck_pitch 11.71->9.79, bearing_roll 28.24->27.50,
+  yaw2roll 28.57->27.83, yaw_roll_motion 53.81->53.25, hip_l/hip_l_2 7.45->7.20, leg/leg_2 unchanged.
+  Not registered in apply_masses.VARIANTS / make_variants.GENERATED (tracked files left untouched); load it by manifest path.
+
+Tests (MacBook): tests/test_cmu_asbuilt_cfg.py, tests/test_current_model.py, cmu/model/test_visual.py: 42 passed;
+  cmu/model/test_ankle_stop.py exit 0. Existing manifests and current.json unchanged (git status: only the two new files).
+
+Part 3 (S1 seed 2 current vs corrected body, case M) NOT RUN: time box. Covered command form: noisy_check.py ... bw-s1-cur-s2
+  (S1 launch_match lists noisy_check\.py\b.*bw-s1-); case P of run_gate_ablation.sh is exactly M on bw-s1-cur-s2.
