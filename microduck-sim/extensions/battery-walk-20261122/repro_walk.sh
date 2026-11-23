@@ -3,18 +3,29 @@
 # Stage Y1 yardstick: fall rate of walk61/stand61 in balance stand (zero command, 15 s, --stand-s 0) on the current
 # model under the robot's conditions (zero shift, 7.9 V) with servo read drops 0.036 and with floor friction 0.4,
 # seeds 0-9 each. repro_fall.sh found falls in 1 of 3 drop seeds and at mu 0.4. Mac mini, detached; at most 4 at once.
+# Options: --models DIR (walk61.onnx + stand61.onnx, passed to brain_sim_check.py), --tag NAME (output in
+# repro_walk/NAME/), --walk-s SECONDS (default 15). No options = the original Y1 run.
 MAC=$HOME/code/robotics/microduck-sim/guide/firmware/mac
 PY=$HOME/.venvs/flight-sim/bin/python
 O=$HOME/code/robotics/microduck-sim/extensions/battery-walk-20261122/repro_walk
+M=(); WS=15
+while (( $# )); do
+  case $1 in
+    --models) M=(--models $2); shift 2;;
+    --tag) O=$O/$2; shift 2;;
+    --walk-s) WS=$2; shift 2;;
+    *) echo "unknown argument $1" >&2; exit 2;;
+  esac
+done
 mkdir -p $O; HB=$O/heartbeat.txt
-echo "$(date +%Y-%m-%dT%H:%M:%S) START" >> $HB
+echo "$(date +%Y-%m-%dT%H:%M:%S) START models=${M[2]:-default} walk_s=$WS" >> $HB
 cd $MAC || exit 2
-R=(--zero left_hip_roll 5.5 --zero right_hip_roll -3.5 --zero head_roll -3.5 --zero head_yaw -5 --volt 7.9)
+R=(--zero left_hip_roll 5.5 --zero right_hip_roll -3.5 --zero head_roll -3.5 --zero head_yaw -5 --volt 7.9 $M)
 n=0
 for c in both; do
   case $c in drop) X=(--drop 0.036);; mu04) X=(--floor-mu 0.4);; both) X=(--drop 0.036 --floor-mu 0.4);; esac
   for s in 0 1 2 3 4 5 6 7 8 9; do
-    $PY brain_sim_check.py --model asbuilt --manifest current --vx 0.25 --walk-s 15 --stand-s 0 $R $X --seed $s > $O/${c}_s$s.out 2>&1 &
+    $PY brain_sim_check.py --model asbuilt --manifest current --vx 0.25 --walk-s $WS --stand-s 0 $R $X --seed $s > $O/${c}_s$s.out 2>&1 &
     n=$((n+1)); (( n % 4 == 0 )) && wait
   done
 done
