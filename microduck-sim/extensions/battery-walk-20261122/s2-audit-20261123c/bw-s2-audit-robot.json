@@ -1,0 +1,197 @@
+{
+ "model": "current",
+ "conditions": "robot",
+ "envs": 16,
+ "steps": 500,
+ "robot_conditions": {
+  "joint_friction": [
+   1.0,
+   1.5
+  ],
+  "joint_vel_noise_sd": 0.5,
+  "servo_drop": 0.04,
+  "gravity_noise": 0.02,
+  "joint_pos_lag": 1,
+  "gyro_noise_legspeed_range": [
+   0.15,
+   0.3
+  ],
+  "zero_shift_range": {
+   "left_hip_roll": [
+    0.0,
+    0.09599310885968812
+   ],
+   "right_hip_roll": [
+    -0.061086523819801536,
+    0.0
+   ],
+   "head_roll": [
+    -0.061086523819801536,
+    0.0
+   ],
+   "head_yaw": [
+    -0.08726646259971647,
+    0.0
+   ]
+  },
+  "imu_max_lag": 2
+ },
+ "gyro_k_drawn": {
+  "min": 0.1545,
+  "mean": 0.2239,
+  "max": 0.2997,
+  "n": 16
+ },
+ "zero_shift_d_drawn": {
+  "left_hip_roll": {
+   "min": 0.0004,
+   "mean": 0.0398,
+   "max": 0.0811
+  },
+  "right_hip_roll": {
+   "min": -0.0535,
+   "mean": -0.0267,
+   "max": -0.0005
+  },
+  "head_roll": {
+   "min": -0.0594,
+   "mean": -0.0291,
+   "max": -0.0028
+  },
+  "head_yaw": {
+   "min": -0.0837,
+   "mean": -0.0421,
+   "max": -0.0024
+  }
+ },
+ "action_noise_std": 0.0,
+ "device": "cpu",
+ "seed": 1,
+ "walker": {
+  "path": "/Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/model_3999.onnx",
+  "sha256_16": "e4ef1b9b81c01069"
+ },
+ "stand": {
+  "path": "/Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/whole/runtime-overlay/models/stand61.onnx",
+  "sha256_16": "1569268713e40dee"
+ },
+ "curriculum_step": 48024,
+ "results": {
+  "walker": {
+   "steps": 500,
+   "envs": 16,
+   "episodes": 2,
+   "falls": 2,
+   "timeouts": 0,
+   "falls_per_env_minute": 0.75,
+   "mean_ep_len_s": 9.43,
+   "survived_to_end": 14,
+   "track_err_xy": 0.25,
+   "speed_along_cmd": 0.114,
+   "moving_samples": 2947,
+   "low_cmd_speed": 0.1,
+   "reward_per_s": 6.419,
+   "terms_per_s": {
+    "track_linear_velocity": 1.3416,
+    "track_angular_velocity": 0.9732,
+    "upright": 1.7505,
+    "pose": 0.2117,
+    "body_ang_vel": -0.0291,
+    "angular_momentum": -0.0,
+    "dof_pos_limits": -0.0324,
+    "action_rate_l2": -0.4793,
+    "air_time": 1.1111,
+    "foot_clearance": -0.0054,
+    "foot_swing_height": -0.0045,
+    "foot_slip": -0.0003,
+    "self_collisions": 0.0,
+    "head_pose_tracking": 1.8243,
+    "body_pose_tracking": 0.0,
+    "head_pose_bias": -0.2425
+   },
+   "action_rate_weight": -1.0,
+   "action_rate_l2_raw": 0.4793
+  },
+  "stand61": {
+   "steps": 500,
+   "envs": 16,
+   "episodes": 40,
+   "falls": 40,
+   "timeouts": 0,
+   "falls_per_env_minute": 15.0,
+   "mean_ep_len_s": 2.28,
+   "survived_to_end": 1,
+   "track_err_xy": 0.392,
+   "speed_along_cmd": -0.002,
+   "moving_samples": 2630,
+   "low_cmd_speed": 0.033,
+   "reward_per_s": 4.849,
+   "terms_per_s": {
+    "track_linear_velocity": 1.2353,
+    "track_angular_velocity": 0.9292,
+    "upright": 1.6282,
+    "pose": 0.5135,
+    "body_ang_vel": -0.1279,
+    "angular_momentum": -0.0,
+    "dof_pos_limits": -0.0124,
+    "action_rate_l2": -0.3078,
+    "air_time": 0.0855,
+    "foot_clearance": -0.0027,
+    "foot_swing_height": -0.0104,
+    "foot_slip": -0.0006,
+    "self_collisions": -0.0009,
+    "head_pose_tracking": 1.4319,
+    "body_pose_tracking": 0.0,
+    "head_pose_bias": -0.5116
+   },
+   "action_rate_weight": -1.0,
+   "action_rate_l2_raw": 0.3078
+  },
+  "zero_action": {
+   "steps": 500,
+   "envs": 16,
+   "episodes": 178,
+   "falls": 178,
+   "timeouts": 0,
+   "falls_per_env_minute": 66.75,
+   "mean_ep_len_s": 0.84,
+   "survived_to_end": 0,
+   "track_err_xy": 0.397,
+   "speed_along_cmd": -0.044,
+   "moving_samples": 3392,
+   "low_cmd_speed": 0.001,
+   "reward_per_s": 3.968,
+   "terms_per_s": {
+    "track_linear_velocity": 1.0196,
+    "track_angular_velocity": 0.6989,
+    "upright": 1.2327,
+    "pose": 0.9259,
+    "body_ang_vel": -0.3281,
+    "angular_momentum": -0.0,
+    "dof_pos_limits": 0.0,
+    "action_rate_l2": 0.0,
+    "air_time": 0.0,
+    "foot_clearance": -0.0007,
+    "foot_swing_height": -0.0258,
+    "foot_slip": -0.0003,
+    "self_collisions": 0.0,
+    "head_pose_tracking": 1.0059,
+    "body_pose_tracking": 0.0,
+    "head_pose_bias": -0.5595
+   },
+   "action_rate_weight": -1.0,
+   "action_rate_l2_raw": -0.0
+  }
+ },
+ "audit": {
+  "walk61_reward_per_s": 6.419,
+  "stand_still": "stand61",
+  "stand_still_reward_per_s": 4.849,
+  "ratio": 0.755,
+  "max_ratio": 0.9,
+  "limit": 5.7771,
+  "verdict": "PASS"
+ },
+ "seconds": 280.3,
+ "time": "2026-11-23T14:33:58"
+}

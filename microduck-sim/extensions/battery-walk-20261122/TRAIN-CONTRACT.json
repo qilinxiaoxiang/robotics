@@ -1129,7 +1129,22 @@
          "evidence": "s1-sim-screen-20261123/gate_72v_20261123.txt, gate72_out/rows.txt (06:36 rows kept in gate72_out/runs_0636/)"
         }
        },
-       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training."
+       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training.",
+       "robot_trial_override": {
+        "by": "Shawn",
+        "date": "2026-11-23",
+        "words": "刚上电 S1部署上去试试",
+        "source": "session ef0cfd60",
+        "what": "bw-s1-cur-s1 copied to the robot with deploy_policy.py deploy --deploy-despite-gate (the gate rejects it: 10 of 18 falls at 7.2 V with gyro 0.35; the MANIFEST on the A7Z records gate_passed false and these words)"
+       },
+       "robot_prediction_20261123": {
+        "written": "2026-11-23 15:10, before the first robot run of bw-s1-cur-s1",
+        "basis": "sim at the measured gyro level (case M): 1 of 6 falls in 20 s walks, 6.7 action jumps per s against walk61's 1.8; the sim's 'stands' calls have held on this robot, its 9 'walks' calls have all been refuted (BACKTEST-20261123.txt)",
+        "stands": "3 of 3 zero-command stands of 15 s on the walk slot hold",
+        "straight_walks": "does not pass: at least 2 of the 3 straight walks at vx 0.25 fall before 20 s; action jumps in the first 3 s of walking 6 to 10 per s (walk61 on the old backpack 2.3; C1 10.3, C2 6.1 and 14.3)",
+        "turns": "at least 1 fall in the 6 turns",
+        "what_each_outcome_means": "agitated from the first seconds (6 or more jumps per s) and early falls: the noise set of S2 addresses the right failure. Calm walking (under 4 jumps per s) and falls after 10 s or at key release: the walk61-on-new-backpack failure, which S2's conditions do not address. Passes the line: line W is done with S1 and S2 is not launched."
+       }
       }
      ],
      "ranges_decision": {
