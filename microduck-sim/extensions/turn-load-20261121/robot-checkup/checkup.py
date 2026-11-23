@@ -5,6 +5,11 @@
                                                zero command; before every item after the first walk the zero command is
                                                held and the operator puts the duck back and presses Enter (--no-pause
                                                skips that, for a robot off the charging lead)
+    checkup.py run POLICY_NAME --profile s1 [...]
+                                               the S1 pass line (battery-walk-20261122): stand 15 s x3, walk 20 s x3
+                                               each with a 3 s release window recorded as walkN_release, the same six
+                                               turns; rows carry "profile": "s1"; --from ITEM starts at that item (after
+                                               a stop, the run prints the command that continues from the next item)
     checkup.py replay LOGFILE [--min-s S]      the same numbers from a brain log already on this Mac
 
 Commands go to walk_wired.py's control file /tmp/duck_cmd.json on the A7Z (atomic rename, as t1_robot_test.py). After
@@ -53,6 +58,17 @@ for n in (1, 2, 3):
     STEPS += [(f"right{n}", f"原地右转 6 秒（第 {n} 次）", dict(RIGHT), 6.0),
               (f"left{n}", f"原地左转 6 秒（第 {n} 次）", dict(LEFT), 6.0)]
 ITEMS = [s[0] for s in STEPS if s[0] != "stand"]      # the 9 numbered items: walk1..3, right1, left1, ... left3
+# Opt-in profile s1 (--profile s1): the robot pass line of battery-walk-20261122/TRAIN-CONTRACT.json stage S1. Three
+# zero-command stands of 15 s, three vx 0.25 walks of 20 s, each followed by a 3 s release window at zero command that
+# is logged and recorded as its own row (walkN_release), then the same six turns as the default routine.
+S1_STEPS = [(f"stand{n}", f"站立 15 秒，零指令（第 {n} 次）", dict(ZERO), 15.0) for n in (1, 2, 3)]
+S1_STEPS += [(f"walk{n}", f"直走 20 秒，vx 0.25（第 {n} 次），松开后零指令记录 3 秒", dict(ZERO, vx=0.25, for_s=20), 20.0)
+             for n in (1, 2, 3)]
+S1_STEPS += [(name, text, dict(cmd), secs) for name, text, cmd, secs in STEPS if name.startswith(("right", "left"))]
+RELEASE_S = 3.0
+# profile -> (steps, numbered items for the put-back rule, release window after walks in s)
+PROFILES = {None: (STEPS, ITEMS, 0.0),
+            "s1": (S1_STEPS, [s[0] for s in S1_STEPS if not s[0].startswith("stand")], RELEASE_S)}
 KNOWN = {"walk61": OVERLAY + "/models", "t3bt": OVERLAY + "/models-t3bt-a", "t3bt_a": OVERLAY + "/models-t3bt-a"}
 T1_KILL_RIGHT_DEG = 60.0      # TRAIN-CONTRACT.json T1 kill: under 60 deg in 6 s to the right, or a fall / tilt stop
 IN_PLACE_M = 0.05             # Shawn 2026-11-21: "转身的时候位置不应该动" (T1 approval_note: 0.05 m)
@@ -158,6 +174,30 @@ def plain_metrics(rows, i, j):
                 turn_input=round(sum(turns) / len(turns), 2) if turns else None)
 
 
+def release_metrics(rows, j, secs):
+    """The window after a walk command ended at row j: rows with t1 < t <= t1 + secs. Heading change, tilt, stop (modes
+    other than walk), the first stop's time after t1, action jumps, and whether the log covers the whole window."""
+    H = heading_track(rows)
+    t1 = rows[j][0]["t"]
+    win = [x for x in range(j + 1, len(rows)) if rows[x][0]["t"] - t1 <= secs]
+    if not win:
+        return dict(t0=t1, T=0.0, degrees=0.0, tilt_max=None, stop=[], stop_at_s=None, jumps_per_s=None, complete=False)
+    k = win[-1]
+    tilts = [tilt(rows[x][0].get("gb")) for x in win if rows[x][0].get("gb")]
+    off = [x for x in win if rows[x][0].get("mode") != "walk"]
+    jumps = 0
+    for x in win:
+        a, b = rows[x][0].get("action"), rows[x - 1][0].get("action")
+        if a and b and max(abs(p - q) for p, q in zip(a, b)) > JUMP:
+            jumps += 1
+    T = rows[k][0]["t"] - t1
+    return dict(t0=t1, T=round(T, 2), degrees=round(math.degrees(H[k] - H[j]), 1),
+                tilt_max=round(max(tilts), 1) if tilts else None,
+                stop=sorted({str(rows[x][0].get("mode")) for x in off}),
+                stop_at_s=round(rows[off[0]][0]["t"] - t1, 2) if off else None,
+                jumps_per_s=round(jumps / T, 2) if T > 0 else None, complete=T >= secs - 0.1)
+
+
 def odo_python():
     for p in (os.environ.get("CHECKUP_ODO_PY"), os.path.expanduser("~/.venvs/microduck-dyn/bin/python")):
         if p and os.access(p, os.X_OK):
@@ -205,7 +245,7 @@ def odometry(rows, i, j, work):
 def say(name, m):
     """One Chinese line per segment."""
     parts = [f"{m['T']:.1f} 秒"]
-    if name != "stand" or abs(m["degrees"]) >= 5:
+    if not name.startswith("stand") or abs(m["degrees"]) >= 5:
         parts.append(f"转了 {m['degrees']:+.0f} 度（右负左正），停后 2.3 秒到 {m['back_deg']:+.0f} 度" +
                      ("" if m["back_complete"] else "（停后的行不够 2.3 秒）"))
     if m.get("odo") == "ok":
@@ -216,6 +256,15 @@ def say(name, m):
     parts.append(f"最大倾斜 {m['tilt_max']} 度" if m["tilt_max"] is not None else "无倾斜读数")
     parts.append(f"倾倒停止：有（模式变成 {'/'.join(m['stop'])}）" if m["stop"] else "倾倒停止：无")
     parts.append(f"动作跳变 {m['jumps_per_s']} 次/秒")
+    return "；".join(parts)
+
+
+def say_release(r):
+    """One Chinese line for the release window after a walk."""
+    parts = [f"{r['T']:.1f} 秒" + ("" if r["complete"] else "（日志不够整个窗口）"), f"转了 {r['degrees']:+.0f} 度"]
+    parts.append(f"最大倾斜 {r['tilt_max']} 度" if r["tilt_max"] is not None else "无倾斜读数")
+    parts.append(f"倾倒停止：有（松开后 {r['stop_at_s']} 秒，模式变成 {'/'.join(r['stop'])}）" if r["stop"] else "倾倒停止：无")
+    parts.append(f"动作跳变 {r['jumps_per_s']} 次/秒")
     return "；".join(parts)
 
 
@@ -275,15 +324,31 @@ def countdown(text):
         time.sleep(1)
 
 
-def needs_pause(name, pause=True):
+def wait(secs, progress=False):
+    """Sleep secs; with progress (the s1 profile's long items) print the elapsed time every 5 s."""
+    if not progress:
+        time.sleep(secs)
+        return
+    done = 0.0
+    while done < secs:
+        d = min(5.0, secs - done)
+        time.sleep(d)
+        done += d
+        if done < secs:
+            print(f"   已过 {done:.0f} 秒（共等 {secs:.1f} 秒）", flush=True)
+
+
+def needs_pause(name, pause=True, items=None):
     """Put-back wait before every item after the first walk (walk2 .. left3), unless --no-pause."""
-    return pause and name in ITEMS and ITEMS.index(name) > 0
+    items = ITEMS if items is None else items
+    return pause and name in items and items.index(name) > 0
 
 
-def put_back(name):
+def put_back(name, items=None):
     """Hold the zero command and wait for Enter while the operator puts the duck back on its start mark."""
+    items = ITEMS if items is None else items
     put(dict(ZERO))
-    input(f"把鸭子放回起点、朝向起始方向，放好后按回车继续（第 {ITEMS.index(name) + 1} 项，共 {len(ITEMS)} 项）：")
+    input(f"把鸭子放回起点、朝向起始方向，放好后按回车继续（第 {items.index(name) + 1} 项，共 {len(items)} 项）：")
 
 
 def switch_hint(policy):
@@ -308,20 +373,69 @@ def models_match(policy, models, duck_policy):
 def pick(rows, name, t_send, secs):
     """Row range (i, j) of the segment a step's command produced: the longest segment of the step's class that ends
     after the command was sent, starting no earlier than the send; the stand window is cut to its secs."""
-    want_cl = "zero" if name == "stand" else "straight25" if name.startswith("walk") else "turn"
+    want_cl = "zero" if name.startswith("stand") else "straight25" if name.startswith("walk") else "turn"
     cand = [(k, i, j) for k, i, j in segments(rows, 0.5) if k[0] == want_cl and rows[j][0]["t"] >= t_send]
     if not cand:
         return None
     k, i, j = max(cand, key=lambda c: rows[c[2]][0]["t"] - rows[c[1]][0]["t"])
     while i < j and rows[i][0]["t"] < t_send - 0.05:
         i += 1
-    if name == "stand":
+    if name.startswith("stand"):
         while j > i and rows[j][0]["t"] > t_send + secs:
             j -= 1
     return i, j
 
 
-def run(policy, bank, pause=True):
+BANK_DEFAULT = "标准位置（见 README.zh.md）"
+
+
+def start_steps(profile, item):
+    """The profile's step list from item on (--from); refused without a profile or for an item the profile lacks."""
+    if profile is None:
+        raise SystemExit(f"--from 只能和 --profile 一起用，例如：./checkup.sh 策略名 --profile s1 --from {item}")
+    steps = PROFILES[profile][0]
+    names = [s[0] for s in steps]
+    if item not in names:
+        raise SystemExit(f"--from {item} 不是 {profile} 流程里的项目；可用：{'、'.join(names)}")
+    return steps[names.index(item):]
+
+
+def continue_hint(policy, profile, name, pause=True, bank=BANK_DEFAULT):
+    """After a stop at item name: the exact command that continues from the next item, or that it was the last one."""
+    names = [s[0] for s in PROFILES[profile][0]]
+    k = names.index(name)
+    if k + 1 >= len(names):
+        return f"{name} 是 {profile} 流程的最后一项，没有剩下的项目。"
+    cmd = f"./checkup.sh {policy} --profile {profile} --from {names[k + 1]}"
+    if not pause:
+        cmd += " --no-pause"
+    if bank != BANK_DEFAULT:
+        cmd += f" --bank {json.dumps(bank, ensure_ascii=False)}"
+    return f"把鸭子扶起来、四脚着地站好后，从下一项 {names[k + 1]} 接着做：\n  {cmd}"
+
+
+def earlier_rows(policy, profile, day):
+    """The profile's rows of this policy already in results.jsonl from the given day (YYYY-MM-DD)."""
+    out = []
+    if not os.path.exists(RESULTS):
+        return out
+    with open(RESULTS) as f:
+        for line in f:
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            if r.get("profile") == profile and r.get("policy") == policy and str(r.get("time", "")).startswith(day):
+                out.append(r)
+    return out
+
+
+def run(policy, bank, pause=True, profile=None, start=None):
+    steps, items, release = PROFILES[profile]
+    earlier = None
+    if start is not None:
+        steps = start_steps(profile, start)
+        earlier = earlier_rows(policy, profile, time.strftime("%Y-%m-%d"))
     log, models = brain()
     if log is None:
         raise SystemExit("A7Z 上没有在跑的大脑（walk_wired.py）。先启动对应策略：\n  " + switch_hint(policy))
@@ -336,23 +450,30 @@ def run(policy, bank, pause=True):
     supply = ssh("cat ~/duck-supply 2>/dev/null || true").strip()
     if supply != "battery":
         print(f"供电线位置记录为：{bank}")
-    print(f"共 {len(ITEMS)} 项：直走 3 次，右转 3 次，左转 3 次（右左交替）。" +
-          ("每项之间会停下来等你把鸭子放回起点。" if pause else "--no-pause：项与项之间不停。"))
+    if profile == "s1":
+        print(f"S1 流程：站立 15 秒 3 次，直走 20 秒 3 次（每次松开后零指令记录 {release:.0f} 秒），右转 3 次，左转 3 次（右左交替）。" +
+              ("第 1 次直走之后，每项之间会停下来等你把鸭子放回起点。" if pause else "--no-pause：项与项之间不停。"))
+        if start is not None:
+            print(f"--from {start}：这次从 {start} 开始，共 {len(steps)} 项。")
+    else:
+        print(f"共 {len(ITEMS)} 项：直走 3 次，右转 3 次，左转 3 次（右左交替）。" +
+              ("每项之间会停下来等你把鸭子放回起点。" if pause else "--no-pause：项与项之间不停。"))
     lead = "" if supply == "battery" else "、供电线按说明放好"
     input(f"鸭子四脚着地站好、前方 1 米内没有东西{lead}后，按回车开始（Ctrl-C 随时停）：")
     work = tempfile.mkdtemp(prefix="checkup_")
     results = []
     frame("before", policy)
     try:
-        for name, text, cmd, secs in STEPS:
-            if needs_pause(name, pause):
-                put_back(name)
+        for name, text, cmd, secs in steps:
+            if needs_pause(name, pause, items) and not (start is not None and name == start):
+                put_back(name, items)
             countdown(text)
             t_send = put(cmd)
-            if name == "stand":
-                time.sleep(secs + 1.5)               # the brain log is buffered about 1 s
+            after = max(BACK_S, release) if name.startswith("walk") else BACK_S
+            if name.startswith("stand"):
+                wait(secs + 1.5, profile is not None)               # the brain log is buffered about 1 s
             else:
-                time.sleep(secs + BACK_S + 1.2)   # the brain log is buffered about 1 s
+                wait(secs + after + 1.2, profile is not None)   # the brain log is buffered about 1 s
             n = int((time.time() - t_send + PRE + 3) * 60)
             rows = tick_rows(ssh(f"tail -n {n} {log}", timeout=60).splitlines(True))
             rows = [x for x in rows if x[0]["t"] >= t_send - PRE - 0.5]
@@ -373,11 +494,26 @@ def run(policy, bank, pause=True):
                        back_deg=m["back_deg"], tilt_max=m["tilt_max"], stop=m["stop"], jumps_per_s=m["jumps_per_s"],
                        turn_input=m["turn_input"], odo=m.get("odo"), bank=bank, log=log, models=models,
                        time=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(m["t0"])))
+            if profile:
+                rec["profile"] = profile
             with open(RESULTS, "a") as f:
                 f.write(json.dumps(rec, ensure_ascii=False) + "\n")
             results.append(rec)
-            if m["stop"]:
+            if release and name.startswith("walk"):
+                r = release_metrics(rows, j, release)
+                print(f"  【松开后 {release:.0f} 秒，零指令（释放窗口）】" + say_release(r), flush=True)
+                rel = dict(policy=policy, segment=f"{name}_release", command=dict(ZERO), seconds=r["T"],
+                           degrees=r["degrees"], tilt_max=r["tilt_max"], stop=r["stop"], stop_at_s=r["stop_at_s"],
+                           jumps_per_s=r["jumps_per_s"], complete=r["complete"], walk_seconds=m["T"], bank=bank,
+                           log=log, models=models, time=time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(r["t0"])),
+                           profile=profile)
+                with open(RESULTS, "a") as f:
+                    f.write(json.dumps(rel, ensure_ascii=False) + "\n")
+                results.append(rel)
+            if m["stop"] or results[-1]["stop"]:
                 print("  大脑离开了行走模式（倾倒或动作保护）。检查到此为止，不再发指令。")
+                if profile:
+                    print("  " + continue_hint(policy, profile, name, pause, bank))
                 break
     except KeyboardInterrupt:
         print("\n中断：发零指令")
@@ -387,7 +523,7 @@ def run(policy, bank, pause=True):
         countdown("回到零指令站立")
         put(dict(ZERO))
     frame("after", policy)
-    summary(policy, results)
+    summary(policy, results, profile, earlier, start)
     print(f"\n逐段数据已追加到 {RESULTS}；日志切片在 {work}")
     print("扭矩保持开着，等你说松。")
 
@@ -417,10 +553,11 @@ def item_lines(res):
     return lines
 
 
-def summary(policy, res):
+def summary(policy, res, profile=None, earlier=None, start=None):
+    steps = PROFILES[profile][0] if start is None else start_steps(profile, start)
     by = {r["segment"]: r for r in res}
-    print(f"\n========== {policy} 体检结果 ==========")
-    for name, text, _, _ in STEPS:
+    print(f"\n========== {policy} 体检结果{'（' + profile + '）' if profile else ''} ==========")
+    for name, text, _, _ in steps:
         r = by.get(name)
         if r is None:
             print(f"{text}：没做")
@@ -428,6 +565,12 @@ def summary(policy, res):
         fwd = "未算" if r["forward_cm"] is None else f"{r['forward_cm']:+.1f} cm"
         print(f"{text}：{r['degrees']:+.0f} 度，前进 {fwd}，最大倾斜 {r['tilt_max']} 度，"
               f"跳变 {r['jumps_per_s']} 次/秒{'，倾倒停止' if r['stop'] else ''}")
+        rel = by.get(name + "_release")
+        if rel is not None:
+            print(f"  松开后 {rel['seconds']:.1f} 秒：{rel['degrees']:+.0f} 度，最大倾斜 {rel['tilt_max']} 度，"
+                  f"跳变 {rel['jumps_per_s']} 次/秒{'，倾倒停止（松开后 ' + str(rel['stop_at_s']) + ' 秒）' if rel['stop'] else ''}")
+    if profile == "s1":
+        return s1_summary(res, earlier, start)
     stops = [r["segment"] for r in res if r["stop"]]
     rights = [-r["degrees"] for r in res if r["segment"].startswith("right")]
     turns = [r for r in res if r["segment"].startswith(("right", "left"))]
@@ -444,6 +587,56 @@ def summary(policy, res):
         print("判定：淘汰（T1 kill 条件）。换回 walk61：" + switch_hint("walk61"))
     else:
         print("判定：没触发淘汰条件；通过线（左右各 120 度 / 6 秒、5 次转身 3 次直走）见 TRAIN-CONTRACT.json T1。")
+
+
+def s1_counts(res):
+    """S1 robot pass line (battery-walk-20261122 TRAIN-CONTRACT.json), judged per attempt: stands of 15 s without a
+    stop; walks that ran their 20 s with no stop in the walk row and none in its release window (a fall right after the
+    command is released belongs to that attempt); turns run and turns with a stop. The latest row of a segment wins."""
+    by = {r["segment"]: r for r in res}
+    res = list(by.values())
+    stands = sum(1 for n in (1, 2, 3) if f"stand{n}" in by and by[f"stand{n}"]["seconds"] >= 14.7
+                 and not by[f"stand{n}"]["stop"])
+    walks, walk_fails = 0, []
+    for n in (1, 2, 3):
+        w, rel = by.get(f"walk{n}"), by.get(f"walk{n}_release")
+        if w is None:
+            continue
+        if rel is not None and rel["stop"]:
+            walk_fails.append(f"walk{n}：松开后摔（松开后 {rel['stop_at_s']} 秒）")
+        elif w["stop"] or w["seconds"] < 19.7:
+            walk_fails.append(f"walk{n}：{w['seconds']:.1f} 秒内倾倒停止或没走满 20 秒")
+        else:
+            walks += 1
+    release_stops = [r["segment"] for r in res if r["segment"].endswith("_release") and r["stop"]]
+    turns = [r for r in res if r["segment"].startswith(("right", "left"))]
+    return dict(stands=stands, walks=walks, walk_fails=walk_fails, release_stops=release_stops, turns_run=len(turns),
+                turn_stops=sum(1 for r in turns if r["stop"]))
+
+
+def s1_summary(res, earlier=None, start=None):
+    if start is not None:
+        if earlier:
+            print(f"这次从 {start} 开始：计数含本次 {len(res)} 行，加上 results.jsonl 里今天同一策略之前的 "
+                  f"{len(earlier)} 行 s1 记录（同一项以最新一行为准）。")
+        else:
+            print(f"这次从 {start} 开始：results.jsonl 里没有今天同一策略更早的 s1 记录，计数只含本次的项目。")
+        res = list(earlier or []) + list(res)
+    for line in item_lines(res):
+        print(line)
+    c = s1_counts(res)
+    print(f"站立 15 秒无倾倒停止：{c['stands']}/3（通过线 3/3）")
+    print(f"直走 20 秒走满、走时和松开后 3 秒都无倾倒停止：{c['walks']}/3（通过线 3/3）")
+    for line in c["walk_fails"]:
+        print(f"  直走没过：{line}")
+    print(f"松开后 3 秒内倾倒停止：{'、'.join(c['release_stops']) if c['release_stops'] else '无'}")
+    print(f"原地转身：做了 {c['turns_run']}/6 次，倾倒停止 {c['turn_stops']} 次（通过线最多 1 次）")
+    if c["stands"] == 3 and c["walks"] == 3 and c["turns_run"] == 6 and c["turn_stops"] <= 1:
+        print("S1 机器人通过线：达到。")
+    elif c["stands"] < 3 or c["walks"] < 3 or c["turn_stops"] > 1:
+        print("S1 机器人通过线：没达到。")
+    else:
+        print("S1 机器人通过线：没做完（一次倾倒停止后脚本停了，用打印的 --from 命令接着做剩下的项目）。")
 
 
 # ---------------------------------------------------------------- replay
@@ -468,10 +661,16 @@ def replay(path, min_s):
 def main():
     a = sys.argv[1:]
     if len(a) >= 2 and a[0] == "run":
-        bank = "标准位置（见 README.zh.md）"
+        bank = BANK_DEFAULT
         if "--bank" in a:
             bank = a[a.index("--bank") + 1]
-        return run(a[1], bank, pause="--no-pause" not in a)
+        profile = a[a.index("--profile") + 1] if "--profile" in a else None
+        if profile not in PROFILES:
+            raise SystemExit(f"不认识的 --profile {profile}；可用：s1")
+        start = a[a.index("--from") + 1] if "--from" in a else None
+        if start is not None:
+            start_steps(profile, start)              # refuse before touching the A7Z
+        return run(a[1], bank, pause="--no-pause" not in a, profile=profile, start=start)
     if len(a) >= 2 and a[0] == "replay":
         ms = float(a[a.index("--min-s") + 1]) if "--min-s" in a else 1.5
         replay(a[1], ms)

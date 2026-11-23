@@ -121,6 +121,31 @@ def test_steps():
     paused = [n for n in names if checkup.needs_pause(n)]
     check(paused == names[2:], f"put-back before every item after the first walk: {paused}")
     check(not any(checkup.needs_pause(n, False) for n in names), "--no-pause: no put-back")
+    z = {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}
+    exact = [("stand", "站立 5 秒，零指令", z, 5.0)]
+    exact += [(f"walk{n}", f"直走 2 秒，vx 0.25（第 {n} 次）", dict(z, vx=0.25, for_s=2), 2.0) for n in (1, 2, 3)]
+    for n in (1, 2, 3):
+        exact += [(f"right{n}", f"原地右转 6 秒（第 {n} 次）", dict(z, vtheta=-0.5, for_s=6), 6.0),
+                  (f"left{n}", f"原地左转 6 秒（第 {n} 次）", dict(z, vtheta=0.5, for_s=6), 6.0)]
+    check(checkup.STEPS == exact and checkup.PROFILES[None] == (checkup.STEPS, checkup.ITEMS, 0.0),
+          "default routine is exactly the existing list (names, texts, commands, seconds), no release window")
+
+
+def test_profile_s1():
+    steps, items, release = checkup.PROFILES["s1"]
+    names = [s[0] for s in steps]
+    check(names == ["stand1", "stand2", "stand3", "walk1", "walk2", "walk3",
+                    "right1", "left1", "right2", "left2", "right3", "left3"], f"s1 order {names}")
+    cmds, secs = {s[0]: s[2] for s in steps}, {s[0]: s[3] for s in steps}
+    check(all(cmds[f"stand{n}"] == checkup.ZERO and cmds[f"stand{n}"]["mode"] == "walk" and secs[f"stand{n}"] == 15.0
+              for n in (1, 2, 3)), "s1 stands: 3 x 15 s, walk mode at zero command")
+    check(all(cmds[f"walk{n}"] == dict(checkup.ZERO, vx=0.25, for_s=20) and secs[f"walk{n}"] == 20.0 for n in (1, 2, 3)),
+          "s1 walks: 3 x vx 0.25 for 20 s")
+    check(release == 3.0, f"s1 release window {release} s after each walk")
+    default = [s for s in checkup.STEPS if s[0].startswith(("right", "left"))]
+    check(steps[6:] == default, "s1 turns: the default six turns unchanged")
+    check(items == names[3:] and [n for n in names if checkup.needs_pause(n, True, items)] == names[4:],
+          "s1 put-back before every item after the first walk")
 
 
 def test_summary():
@@ -147,7 +172,7 @@ def test_summary():
     check("不低于 T1 淘汰线" in out.getvalue() and "没触发淘汰条件" in out.getvalue(), "no kill when every right turn >= 60")
 
 
-def fake_run(pause):
+def fake_run(pause, profile=None, fall=None, start=None, earlier=()):
     """The whole `run` loop against a fake A7Z: a virtual clock, and a fake brain that writes 50 Hz rows for the commands
     put() sends (for_s expiry as walk_wired.py does it, turning at vtheta rad/s). Returns the commands sent, the result
     records, the prompts shown by input() and the printed text."""
@@ -165,6 +190,8 @@ def fake_run(pause):
             c = dict(sent[-1][1]) if sent else {"mode": "monitor"}
             if c.get("for_s") is not None and t - sent[-1][0] > c["for_s"]:
                 c = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
+            if fall and sent and fall(sent[-1][1]) and t - sent[-1][0] > 3.0:
+                c = dict(c, mode="stand")          # the brain's tilt guard: the duck fell during this command
             rows.append({"q": [0.0] * 14, "t": t, "mode": c.get("mode"), "torque": True, "cmd": c, "gb": [0.0, 0.0, -1.0],
                          "gyro_body": [0.0, 0.0, float(c.get("vtheta") or 0)], "action": [0.0] * 14, "turn": 0.0})
         clock[0] = end
@@ -181,6 +208,8 @@ def fake_run(pause):
         return ""
     saved = (checkup.ssh, checkup.time.time, checkup.time.sleep, builtins.input, checkup.RESULTS, checkup.odometry)
     res = os.path.join(tempfile.mkdtemp(), "results.jsonl")
+    with open(res, "w") as f:
+        f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in earlier)
     checkup.ssh, checkup.time.time, checkup.time.sleep = fake_ssh, lambda: clock[0], advance
     def fake_input(prompt=""):
         prompts.append(prompt)
@@ -191,11 +220,11 @@ def fake_run(pause):
     saved_frame, checkup.frame = checkup.frame, (lambda *a: None)   # frame() calls ssh itself: never reach the A7Z
     try:
         with contextlib.redirect_stdout(io.StringIO()) as out:
-            checkup.run("walk61", "test", pause=pause)
+            checkup.run("walk61", "test", pause=pause, profile=profile, start=start)
     finally:
         checkup.ssh, checkup.time.time, checkup.time.sleep, builtins.input, checkup.RESULTS, checkup.odometry = saved
         checkup.frame = saved_frame
-    return [c for _, c in sent], [json.loads(l) for l in open(res)], prompts, out.getvalue()
+    return [c for _, c in sent], [json.loads(l) for l in open(res)][len(earlier):], prompts, out.getvalue()
 
 
 def test_run_with_fake_robot():
@@ -223,12 +252,105 @@ def test_run_with_fake_robot():
         rights = " / ".join(f"{-deg[f'right{n}']:+.1f}" for n in (1, 2, 3))
         check("体检结果" in out and "扭矩保持" in out and f"右转 3 次：{rights} 度" in out and "左转 3 次：" in out
               and "直走前进 3 次：" in out, f"{tag}: summary block printed with three right turns ({rights}), torque left on")
+        check(all("profile" not in r and "_release" not in r["segment"] for r in got), f"{tag}: default rows unchanged")
+
+
+def test_run_s1_with_fake_robot():
+    steps = checkup.PROFILES["s1"][0]
+    for pause in (True, False):
+        tag = "fake robot s1" + ("" if pause else " --no-pause")
+        cmds, got, prompts, out = fake_run(pause, "s1")
+        want = []
+        for name, _, cmd, _ in steps:
+            if pause and name not in ("stand1", "stand2", "stand3", "walk1"):
+                want.append(checkup.ZERO)
+            want.append(cmd)
+        want.append(checkup.ZERO)
+        check(cmds == want, f"{tag}: {len(cmds)} commands sent in order")
+        segs = [r["segment"] for r in got]
+        want_segs = []
+        for name, _, _, _ in steps:
+            want_segs += [name, name + "_release"] if name.startswith("walk") else [name]
+        check(segs == want_segs, f"{tag}: rows {segs}")
+        check(all(r.get("profile") == "s1" for r in got), f"{tag}: every row carries profile s1")
+        by = {r["segment"]: r for r in got}
+        check(all(14.9 <= by[f"stand{n}"]["seconds"] <= 15.05 and 19.9 <= by[f"walk{n}"]["seconds"] <= 20.0
+                  for n in (1, 2, 3)), f"{tag}: stands 15 s, walks 20 s")
+        rel = [by[f"walk{n}_release"] for n in (1, 2, 3)]
+        check(all(r["complete"] and r["seconds"] >= 2.9 and r["stop"] == [] and r["command"] == checkup.ZERO for r in rel),
+              f"{tag}: release windows logged at zero command {[r['seconds'] for r in rel]}")
+        check(len(prompts) - 1 == (8 if pause else 0) and all("共 9 项" in p for p in prompts[1:]),
+              f"{tag}: put-back prompts {len(prompts) - 1}")
+        check("已过 5 秒" in out and "【站立 15 秒，零指令（第 1 次）】" in out and "释放窗口" in out
+              and "S1 机器人通过线：达到" in out and "站立 15 秒无倾倒停止：3/3" in out, f"{tag}: live lines and S1 tally")
+
+
+def test_s1_fall_and_resume():
+    steps = checkup.PROFILES["s1"][0]
+    cmds, got, prompts, out = fake_run(False, "s1", fall=lambda c: c.get("vtheta") == 0.5)
+    segs = [r["segment"] for r in got]
+    check(segs[-1] == "left1" and got[-1]["stop"] == ["stand"] and "right2" not in segs,
+          f"fake fall on left1 stops the run: {segs[-3:]}")
+    check("./checkup.sh walk61 --profile s1 --from right2 --no-pause --bank \"test\"" in out,
+          "on a stop the run prints the command continuing from the next item")
+    import time as _t
+    day = _t.strftime("%Y-%m-%d")
+    earlier = [dict(r, time=day + "T10:00:00") for r in got] + [dict(got[0], policy="other", time=day + "T10:00:00")]
+    for pause in (False, True):
+        cmds, got2, prompts, out = fake_run(pause, "s1", start="right2", earlier=earlier)
+        check(cmds[0] == steps[8][2] and [r["segment"] for r in got2] == [s[0] for s in steps[8:]],
+              f"--from right2{'' if not pause else ' (pauses)'}: runs right2..left3 only")
+        check(len(prompts) - 1 == (3 if pause else 0), f"--from: no put-back before the first resumed item ({len(prompts) - 1})")
+        check(f"之前的 {len(earlier) - 1} 行 s1 记录" in out and "原地转身：做了 6/6 次，倾倒停止 1 次" in out
+              and "站立 15 秒无倾倒停止：3/3" in out and "S1 机器人通过线：达到" in out,
+              "resumed summary counts this run plus today's earlier rows of the same policy")
+    cmds, got3, prompts, out = fake_run(False, "s1", start="left3")
+    check("计数只含本次的项目" in out, "resume with no earlier rows says the count covers this run only")
+
+
+def test_s1_counts():
+    def r(seg, s, stop=(), at=None):
+        return dict(segment=seg, seconds=s, stop=list(stop), stop_at_s=at, forward_cm=None, degrees=0.0)
+    res = [r("stand1", 15.0), r("stand2", 15.0), r("stand3", 15.0), r("walk1", 20.0), r("walk1_release", 3.0),
+           r("walk2", 20.0, ["stand"]), r("walk2_release", 1.5, ["stand"], 1.5),
+           r("walk3", 12.0, ["stand"]), r("walk3_release", 3.0, ["stand"], 0.02)]
+    c = checkup.s1_counts(res)
+    check(c["stands"] == 3 and c["walks"] == 1 and c["release_stops"] == ["walk2_release", "walk3_release"]
+          and "walk2：松开后摔（松开后 1.5 秒）" in c["walk_fails"],
+          f"s1 counts: a stop in the release window fails the walk, as does a stop ending it early {c}")
+    with contextlib.redirect_stdout(io.StringIO()) as out:
+        checkup.s1_summary(res)
+    check("直走没过：walk2：松开后摔（松开后 1.5 秒）" in out.getvalue(), "s1 summary names the walk that fell after release")
+
+
+def test_from():
+    steps = checkup.PROFILES["s1"][0]
+    check(checkup.start_steps("s1", "left2") == steps[9:] and checkup.start_steps("s1", "stand1") == steps,
+          "--from left2 starts the s1 list at left2")
+    for args, want in ((["run", "walk61", "--from", "left2"], "--from 只能和 --profile 一起用"),
+                       (["run", "walk61", "--profile", "s1", "--from", "left9"], "不是 s1 流程里的项目")):
+        saved, sys.argv = sys.argv, ["checkup.py"] + args
+        try:
+            checkup.main()
+            msg = ""
+        except SystemExit as e:
+            msg = str(e)
+        finally:
+            sys.argv = saved
+        check(want in msg, f"{' '.join(args)} refused: {msg[:60]}")
+    check("./checkup.sh p --profile s1 --from right2 --no-pause" in checkup.continue_hint("p", "s1", "left1", False)
+          and "最后一项" in checkup.continue_hint("p", "s1", "left3"), "continue command names the next item")
 
 
 if __name__ == "__main__":
     test_steps()
+    test_profile_s1()
     test_summary()
+    test_s1_counts()
     test_run_with_fake_robot()
+    test_run_s1_with_fake_robot()
+    test_from()
+    test_s1_fall_and_resume()
     test_synthetic()
     test_pick()
     test_replay()
