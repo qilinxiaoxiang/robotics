@@ -1,0 +1,226 @@
+Action replay: robot servo goals fed open loop into the sim from the robot's logged state (medians over windows).
+Joint errors in deg RMS per group; pitch/roll |error| deg; yaw rate RMS error rad/s up to the horizon;
+t5 = time until trunk tilt error > 5 deg (median, >1.0 = never in the window); thresholds for 'first': joint group RMS > 2.9 deg, pitch or roll > 3.0 deg, yaw rate (0.1 s mean) > 0.5 rad/s.
+
+== selftest: params {'mu': 0.4, 'fric': 1.25, 'delay_ms': 0.0, 'kp_scale': 1.0, 'damparm': 1.0, 'ank_r': 0.0, 'ank_l': 0.0, 'imu_pitch': -2.0, 'imu_roll': -1.0, 'trunk_mass': 1.0}
+-- C2 stand: 10 windows from 1 logs
+   t=0.1: ankle  0.1 knee  0.3 hip_p  0.1 hip_r  0.2 hip_y  0.1 | pitch  0.2 (bias  -0.0) roll  0.1 (bias  -0.1) yawrate 0.03
+   t=0.3: ankle  0.1 knee  0.2 hip_p  0.1 hip_r  0.3 hip_y  0.1 | pitch  0.3 (bias  -0.1) roll  0.1 (bias  +0.0) yawrate 0.02
+   t=0.6: ankle  0.1 knee  0.1 hip_p  0.1 hip_r  0.2 hip_y  0.1 | pitch  0.2 (bias  -0.1) roll  0.1 (bias  +0.0) yawrate 0.02
+   t=1.0: ankle  0.1 knee  0.1 hip_p  0.1 hip_r  0.2 hip_y  0.0 | pitch  0.2 (bias  -0.1) roll  0.1 (bias  +0.0) yawrate 0.02
+   t5 median 1.50 s, 3/10 reach 5 deg; first-crossing median s: ankle 1.50 knee 1.50 hip_pitch 1.50 hip_roll 1.50 hip_yaw 1.50 pitch_roll 1.10 yaw_rate 1.50
+   diverges first (count of windows): pitch_roll 4 yaw_rate 1; sim slip mean 16 mm/s, loss 0.03
+-- C2 walk: 10 windows from 1 logs
+   t=0.1: ankle  0.7 knee  0.7 hip_p  0.7 hip_r  0.6 hip_y  0.3 | pitch  2.0 (bias  +0.1) roll  2.1 (bias  +1.1) yawrate 0.26
+   t=0.3: ankle  0.6 knee  1.3 hip_p  0.7 hip_r  1.0 hip_y  0.5 | pitch  1.7 (bias  +0.5) roll  8.6 (bias  -2.1) yawrate 0.31
+   t=0.6: ankle  0.3 knee  0.7 hip_p  0.6 hip_r  0.7 hip_y  0.5 | pitch  0.3 (bias  +0.1) roll  1.4 (bias  -0.4) yawrate 0.23
+   t=1.0: ankle  0.2 knee  0.4 hip_p  0.4 hip_r  0.5 hip_y  0.4 | pitch  0.1 (bias  +0.1) roll  0.6 (bias  -0.5) yawrate 0.22
+   t5 median 0.24 s, 8/10 reach 5 deg; first-crossing median s: ankle 1.50 knee 1.50 hip_pitch 1.50 hip_roll 1.50 hip_yaw 1.50 pitch_roll 0.13 yaw_rate 0.87
+   diverges first (count of windows): pitch_roll 8 yaw_rate 2; sim slip mean 89 mm/s, loss 1.25
+-- C2 turnl: 10 windows from 2 logs
+   t=0.1: ankle  0.4 knee  0.7 hip_p  0.3 hip_r  0.3 hip_y  0.1 | pitch  0.9 (bias  -0.2) roll  1.2 (bias  -0.3) yawrate 0.06
+   t=0.3: ankle  0.3 knee  0.5 hip_p  0.5 hip_r  0.3 hip_y  0.2 | pitch  1.7 (bias  -0.6) roll  3.5 (bias  -2.1) yawrate 0.08
+   t=0.6: ankle  0.3 knee  0.5 hip_p  0.6 hip_r  0.8 hip_y  0.5 | pitch  0.8 (bias  +0.2) roll  1.8 (bias  -0.5) yawrate 0.13
+   t=1.0: ankle  0.3 knee  0.6 hip_p  0.6 hip_r  0.6 hip_y  0.5 | pitch  0.4 (bias  +0.1) roll  3.3 (bias  +0.1) yawrate 0.13
+   t5 median 0.49 s, 7/10 reach 5 deg; first-crossing median s: ankle 1.50 knee 1.50 hip_pitch 1.50 hip_roll 1.50 hip_yaw 1.50 pitch_roll 0.14 yaw_rate 1.50
+   diverges first (count of windows): pitch_roll 6 yaw_rate 3; sim slip mean 62 mm/s, loss 0.72
+-- C2 turnr: 10 windows from 1 logs
+   t=0.1: ankle  0.2 knee  0.2 hip_p  0.0 hip_r  0.0 hip_y  0.0 | pitch  0.2 (bias  +0.2) roll  0.1 (bias  +0.1) yawrate 0.03
+   t=0.3: ankle  0.1 knee  0.2 hip_p  0.0 hip_r  0.0 hip_y  0.0 | pitch  0.4 (bias  +0.3) roll  0.1 (bias  +0.1) yawrate 0.02
+   t=0.6: ankle  0.2 knee  0.1 hip_p  0.2 hip_r  0.1 hip_y  0.0 | pitch  0.5 (bias  +0.4) roll  0.1 (bias  +0.1) yawrate 0.02
+   t=1.0: ankle  0.2 knee  0.1 hip_p  0.2 hip_r  0.1 hip_y  0.0 | pitch  0.5 (bias  +0.4) roll  0.1 (bias  +0.1) yawrate 0.02
+   t5 median 1.50 s, 1/10 reach 5 deg; first-crossing median s: ankle 1.50 knee 1.50 hip_pitch 1.50 hip_roll 1.50 hip_yaw 1.50 pitch_roll 1.50 yaw_rate 1.50
+   diverges first (count of windows): pitch_roll 2; sim slip mean 2 mm/s, loss 0.04
+
+== cell: params {'mu': 0.4, 'fric': 1.25, 'delay_ms': 0.0, 'kp_scale': 1.0, 'damparm': 1.0, 'ank_r': 0.0, 'ank_l': 0.0, 'imu_pitch': -2.0, 'imu_roll': -1.0, 'trunk_mass': 1.0}
+-- C1 stand: 12 windows from 1 logs
+   t=0.1: ankle  3.8 knee  2.7 hip_p  2.4 hip_r  1.1 hip_y  0.9 | pitch  3.2 (bias  -0.2) roll  2.2 (bias  -0.5) yawrate 0.96
+   t=0.3: ankle  5.7 knee  5.4 hip_p  5.8 hip_r  2.5 hip_y  1.6 | pitch 18.9 (bias  -7.0) roll  2.9 (bias  +1.3) yawrate 1.10
+   t=0.6: ankle  7.7 knee  5.7 hip_p  4.1 hip_r  3.3 hip_y  2.0 | pitch 83.4 (bias -69.0) roll 50.6 (bias  -6.6) yawrate 1.30
+   t=1.0: ankle  6.0 knee  9.7 hip_p  5.8 hip_r  3.8 hip_y  2.4 | pitch 92.2 (bias -92.2) roll 85.2 (bias -20.4) yawrate 1.42
+   t5 median 0.13 s, 12/12 reach 5 deg; first-crossing median s: ankle 0.06 knee 0.12 hip_pitch 0.16 hip_roll 0.26 hip_yaw 0.77 pitch_roll 0.11 yaw_rate 0.04
+   diverges first (count of windows): ankle 5 yaw_rate 7; sim slip mean 82 mm/s, loss 84.18
+-- C1 walk: 2 windows from 1 logs
+   t=0.1: ankle  1.8 knee  3.8 hip_p  2.9 hip_r  2.6 hip_y  1.3 | pitch 10.5 (bias -10.5) roll  1.6 (bias  -1.6) yawrate 1.32
+   t=0.3: ankle  6.9 knee 13.8 hip_p  8.1 hip_r  1.7 hip_y  3.2 | pitch 62.0 (bias -62.0) roll  5.7 (bias  -5.7) yawrate 1.12
+   t=0.6: ankle  7.2 knee 13.8 hip_p  5.4 hip_r  2.5 hip_y  3.8 | pitch 111.6 (bias -111.6) roll 103.5 (bias +10.3) yawrate 1.20
+   t=1.0: ankle  7.1 knee 15.4 hip_p  5.4 hip_r  4.2 hip_y  6.1 | pitch 112.2 (bias -112.2) roll 93.8 (bias  +0.2) yawrate 1.26
+   t5 median 0.08 s, 2/2 reach 5 deg; first-crossing median s: ankle 0.21 knee 0.08 hip_pitch 0.09 hip_roll 0.32 hip_yaw 0.28 pitch_roll 0.06 yaw_rate 0.04
+   diverges first (count of windows): pitch_roll 1 yaw_rate 1; sim slip mean 98 mm/s, loss 95.82
+-- C2 stand: 57 windows from 3 logs
+   t=0.1: ankle  2.0 knee  0.4 hip_p  0.5 hip_r  0.6 hip_y  0.2 | pitch  0.7 (bias  +0.4) roll  0.4 (bias  -0.4) yawrate 0.16
+   t=0.3: ankle  3.1 knee  0.4 hip_p  1.1 hip_r  0.8 hip_y  0.4 | pitch  2.6 (bias  +0.7) roll  0.4 (bias  -0.2) yawrate 0.16
+   t=0.6: ankle  3.4 knee  1.5 hip_p  1.9 hip_r  0.9 hip_y  0.4 | pitch  8.8 (bias  +0.1) roll  0.5 (bias  -0.3) yawrate 0.16
+   t=1.0: ankle  3.5 knee  5.6 hip_p  3.7 hip_r  1.4 hip_y  0.5 | pitch 45.9 (bias  -0.5) roll  1.5 (bias  -0.5) yawrate 0.17
+   t5 median 0.44 s, 46/57 reach 5 deg; first-crossing median s: ankle 0.21 knee 0.68 hip_pitch 0.77 hip_roll 1.50 hip_yaw 1.50 pitch_roll 0.35 yaw_rate 1.50
+   diverges first (count of windows): ankle 25 knee 8 hip_pitch 1 pitch_roll 11 yaw_rate 11; sim slip mean 14 mm/s, loss 27.75
+-- C2 walk: 47 windows from 4 logs
+   t=0.1: ankle  2.6 knee  3.7 hip_p  2.0 hip_r  1.3 hip_y  1.2 | pitch  4.6 (bias  -4.2) roll  1.6 (bias  +0.2) yawrate 0.58
+   t=0.3: ankle  4.4 knee  5.4 hip_p  4.1 hip_r  2.2 hip_y  2.4 | pitch 24.8 (bias -22.8) roll  8.6 (bias  +1.1) yawrate 0.81
+   t=0.6: ankle  7.6 knee 12.0 hip_p  5.0 hip_r  3.1 hip_y  3.4 | pitch 100.2 (bias -100.2) roll 96.2 (bias  -2.5) yawrate 1.08
+   t=1.0: ankle  6.3 knee 15.0 hip_p  4.6 hip_r  2.2 hip_y  3.2 | pitch 101.0 (bias -101.0) roll 97.2 (bias  -2.1) yawrate 1.15
+   t5 median 0.11 s, 47/47 reach 5 deg; first-crossing median s: ankle 0.13 knee 0.08 hip_pitch 0.15 hip_roll 0.31 hip_yaw 0.30 pitch_roll 0.07 yaw_rate 0.04
+   diverges first (count of windows): ankle 3 knee 13 hip_pitch 5 pitch_roll 4 yaw_rate 22; sim slip mean 84 mm/s, loss 88.20
+-- C2 turnl: 30 windows from 3 logs
+   t=0.1: ankle  2.5 knee  2.2 hip_p  1.6 hip_r  0.9 hip_y  0.9 | pitch  1.5 (bias  +0.1) roll  1.2 (bias  +0.0) yawrate 0.42
+   t=0.3: ankle  3.8 knee  4.0 hip_p  2.5 hip_r  2.1 hip_y  1.8 | pitch  8.0 (bias  +0.1) roll  3.0 (bias  -1.3) yawrate 0.59
+   t=0.6: ankle  5.5 knee  8.5 hip_p  3.7 hip_r  2.4 hip_y  2.3 | pitch 48.3 (bias  +5.1) roll  9.8 (bias  +1.1) yawrate 0.77
+   t=1.0: ankle  5.5 knee 14.0 hip_p  6.6 hip_r  3.4 hip_y  3.1 | pitch 67.1 (bias +49.5) roll 41.5 (bias  +2.0) yawrate 0.83
+   t5 median 0.20 s, 30/30 reach 5 deg; first-crossing median s: ankle 0.12 knee 0.14 hip_pitch 0.30 hip_roll 0.39 hip_yaw 0.55 pitch_roll 0.15 yaw_rate 0.11
+   diverges first (count of windows): ankle 11 knee 5 hip_pitch 1 pitch_roll 2 yaw_rate 11; sim slip mean 52 mm/s, loss 69.16
+-- C2 turnr: 46 windows from 3 logs
+   t=0.1: ankle  2.1 knee  2.8 hip_p  1.7 hip_r  0.6 hip_y  1.4 | pitch  1.0 (bias  -0.1) roll  1.0 (bias  +0.1) yawrate 0.54
+   t=0.3: ankle  3.4 knee  4.1 hip_p  2.9 hip_r  1.1 hip_y  2.4 | pitch  5.5 (bias  -0.2) roll  2.7 (bias  +0.3) yawrate 0.57
+   t=0.6: ankle  4.6 knee  5.4 hip_p  4.1 hip_r  2.0 hip_y  3.1 | pitch 26.4 (bias  -0.7) roll  6.7 (bias  +1.6) yawrate 0.69
+   t=1.0: ankle  5.0 knee 11.9 hip_p  4.3 hip_r  2.4 hip_y  3.3 | pitch 65.0 (bias  -4.5) roll 21.6 (bias  +2.5) yawrate 0.79
+   t5 median 0.23 s, 43/46 reach 5 deg; first-crossing median s: ankle 0.15 knee 0.11 hip_pitch 0.27 hip_roll 0.69 hip_yaw 0.25 pitch_roll 0.17 yaw_rate 0.07
+   diverges first (count of windows): ankle 4 knee 8 hip_pitch 2 pitch_roll 1 yaw_rate 31; sim slip mean 50 mm/s, loss 54.20
+-- ref650 stand: 80 windows from 4 logs
+   t=0.1: ankle  2.5 knee  1.6 hip_p  0.6 hip_r  0.8 hip_y  0.1 | pitch  0.4 (bias  -0.0) roll  1.1 (bias  -1.0) yawrate 0.15
+   t=0.3: ankle  1.0 knee  1.9 hip_p  0.5 hip_r  1.1 hip_y  0.1 | pitch  4.9 (bias  -4.9) roll  1.4 (bias  -1.2) yawrate 0.16
+   t=0.6: ankle  3.9 knee  2.2 hip_p  2.3 hip_r  1.1 hip_y  0.2 | pitch 12.1 (bias -12.1) roll  1.4 (bias  -1.2) yawrate 0.12
+   t=1.0: ankle  6.0 knee  4.2 hip_p  3.1 hip_r  2.1 hip_y  0.4 | pitch 55.1 (bias -55.1) roll  3.2 (bias  -1.0) yawrate 0.14
+   t5 median 0.30 s, 53/80 reach 5 deg; first-crossing median s: ankle 0.13 knee 0.88 hip_pitch 0.69 hip_roll 1.50 hip_yaw 1.50 pitch_roll 0.23 yaw_rate 1.50
+   diverges first (count of windows): ankle 52 knee 16 pitch_roll 1 yaw_rate 2; sim slip mean 10 mm/s, loss 30.17
+-- ref650 walk: 80 windows from 7 logs
+   t=0.1: ankle  2.1 knee  3.3 hip_p  1.8 hip_r  1.3 hip_y  0.8 | pitch  4.6 (bias  -4.3) roll  2.1 (bias  -0.9) yawrate 0.73
+   t=0.3: ankle  4.6 knee  5.0 hip_p  3.7 hip_r  2.0 hip_y  1.6 | pitch 25.7 (bias -24.3) roll  8.1 (bias  -2.7) yawrate 1.04
+   t=0.6: ankle  4.3 knee 10.7 hip_p  5.1 hip_r  3.2 hip_y  2.7 | pitch 95.4 (bias -95.4) roll 91.2 (bias -29.6) yawrate 1.14
+   t=1.0: ankle  4.2 knee 11.9 hip_p  5.3 hip_r  3.7 hip_y  3.1 | pitch 95.7 (bias -95.7) roll 92.9 (bias -91.4) yawrate 1.04
+   t5 median 0.11 s, 80/80 reach 5 deg; first-crossing median s: ankle 0.17 knee 0.08 hip_pitch 0.19 hip_roll 0.33 hip_yaw 0.52 pitch_roll 0.09 yaw_rate 0.06
+   diverges first (count of windows): ankle 7 knee 21 hip_pitch 5 pitch_roll 11 yaw_rate 36; sim slip mean 70 mm/s, loss 82.66
+-- ref650 turnl: 30 windows from 5 logs
+   t=0.1: ankle  2.0 knee  2.0 hip_p  1.3 hip_r  1.0 hip_y  0.7 | pitch  1.3 (bias  -0.1) roll  2.0 (bias  -0.8) yawrate 0.38
+   t=0.3: ankle  2.3 knee  3.7 hip_p  3.0 hip_r  2.6 hip_y  1.8 | pitch  5.5 (bias  -1.2) roll  7.5 (bias  -6.4) yawrate 0.55
+   t=0.6: ankle  5.0 knee  9.6 hip_p  3.8 hip_r  2.7 hip_y  2.2 | pitch 32.1 (bias  -3.7) roll  9.9 (bias  -4.5) yawrate 0.88
+   t=1.0: ankle  2.5 knee 11.9 hip_p  4.1 hip_r  3.5 hip_y  2.7 | pitch 81.3 (bias -60.2) roll 33.1 (bias  -4.9) yawrate 0.92
+   t5 median 0.14 s, 30/30 reach 5 deg; first-crossing median s: ankle 0.15 knee 0.16 hip_pitch 0.26 hip_roll 0.30 hip_yaw 0.49 pitch_roll 0.11 yaw_rate 0.10
+   diverges first (count of windows): ankle 7 knee 9 hip_pitch 1 pitch_roll 7 yaw_rate 6; sim slip mean 46 mm/s, loss 66.43
+-- ref650 turnr: 33 windows from 4 logs
+   t=0.1: ankle  2.3 knee  1.8 hip_p  1.4 hip_r  1.0 hip_y  0.6 | pitch  1.2 (bias  +0.5) roll  2.2 (bias  +0.2) yawrate 0.34
+   t=0.3: ankle  2.5 knee  5.2 hip_p  2.9 hip_r  2.2 hip_y  1.2 | pitch  5.3 (bias  +2.4) roll  6.7 (bias  -3.2) yawrate 0.63
+   t=0.6: ankle  4.8 knee  7.2 hip_p  3.9 hip_r  2.5 hip_y  1.5 | pitch 31.8 (bias +14.6) roll 10.5 (bias  +3.6) yawrate 0.91
+   t=1.0: ankle  2.7 knee 10.7 hip_p  4.8 hip_r  2.8 hip_y  2.1 | pitch 76.4 (bias +40.7) roll 19.1 (bias  -3.2) yawrate 0.94
+   t5 median 0.13 s, 33/33 reach 5 deg; first-crossing median s: ankle 0.14 knee 0.17 hip_pitch 0.29 hip_roll 0.30 hip_yaw 0.85 pitch_roll 0.11 yaw_rate 0.11
+   diverges first (count of windows): ankle 7 knee 5 hip_pitch 1 hip_roll 1 pitch_roll 9 yaw_rate 10; sim slip mean 48 mm/s, loss 65.68
+
+== flatimu: params {'mu': 0.4, 'fric': 1.25, 'delay_ms': 0.0, 'kp_scale': 1.0, 'damparm': 1.0, 'ank_r': 0.0, 'ank_l': 0.0, 'imu_pitch': -2.0, 'imu_roll': -1.0, 'trunk_mass': 1.0}
+-- C1 stand: 12 windows from 1 logs
+   t=0.1: ankle  2.5 knee  2.2 hip_p  2.2 hip_r  1.4 hip_y  1.0 | pitch  4.8 (bias  +1.1) roll  1.4 (bias  -0.4) yawrate 1.09
+   t=0.3: ankle  6.4 knee  5.2 hip_p  5.2 hip_r  2.5 hip_y  1.5 | pitch 29.4 (bias  -2.4) roll  5.6 (bias  +1.7) yawrate 1.22
+   t=0.6: ankle  7.2 knee  8.2 hip_p  4.3 hip_r  3.0 hip_y  2.2 | pitch 85.4 (bias -82.3) roll 61.8 (bias  -8.0) yawrate 1.40
+   t=1.0: ankle  6.2 knee 10.1 hip_p  4.9 hip_r  4.1 hip_y  2.6 | pitch 89.1 (bias -87.3) roll 89.6 (bias -11.6) yawrate 1.47
+   t5 median 0.11 s, 12/12 reach 5 deg; first-crossing median s: ankle 0.12 knee 0.14 hip_pitch 0.18 hip_roll 0.26 hip_yaw 0.53 pitch_roll 0.09 yaw_rate 0.02
+   diverges first (count of windows): ankle 3 pitch_roll 2 yaw_rate 7; sim slip mean 91 mm/s, loss 94.38
+-- C1 walk: 2 windows from 1 logs
+   t=0.1: ankle  2.6 knee  3.8 hip_p  3.1 hip_r  2.4 hip_y  1.4 | pitch 11.9 (bias -11.9) roll  0.9 (bias  -0.9) yawrate 1.35
+   t=0.3: ankle  8.0 knee 16.3 hip_p  8.2 hip_r  1.7 hip_y  3.1 | pitch 69.7 (bias -69.7) roll 14.1 (bias -13.7) yawrate 1.12
+   t=0.6: ankle  7.1 knee 13.6 hip_p  6.0 hip_r  5.7 hip_y  6.2 | pitch 109.5 (bias -109.5) roll 97.0 (bias -97.0) yawrate 1.30
+   t=1.0: ankle  6.0 knee 14.8 hip_p  7.6 hip_r 10.0 hip_y  9.2 | pitch 109.7 (bias -109.7) roll 96.7 (bias -96.7) yawrate 1.42
+   t5 median 0.07 s, 2/2 reach 5 deg; first-crossing median s: ankle 0.16 knee 0.08 hip_pitch 0.09 hip_roll 0.35 hip_yaw 0.33 pitch_roll 0.05 yaw_rate 0.04
+   diverges first (count of windows): pitch_roll 1 yaw_rate 1; sim slip mean 98 mm/s, loss 100.05
+-- C2 stand: 57 windows from 3 logs
+   t=0.1: ankle  1.0 knee  0.3 hip_p  0.5 hip_r  0.4 hip_y  0.2 | pitch  0.9 (bias  -0.9) roll  0.2 (bias  -0.1) yawrate 0.14
+   t=0.3: ankle  3.4 knee  0.3 hip_p  1.8 hip_r  0.6 hip_y  0.2 | pitch  4.9 (bias  -4.8) roll  0.2 (bias  -0.1) yawrate 0.17
+   t=0.6: ankle  7.9 knee  3.2 hip_p  3.6 hip_r  0.8 hip_y  0.5 | pitch 19.9 (bias -19.6) roll  0.5 (bias  -0.5) yawrate 0.20
+   t=1.0: ankle  8.3 knee 11.7 hip_p  4.2 hip_r  8.6 hip_y  1.4 | pitch 93.8 (bias -93.8) roll 119.9 (bias +62.1) yawrate 0.18
+   t5 median 0.32 s, 57/57 reach 5 deg; first-crossing median s: ankle 0.28 knee 0.60 hip_pitch 0.47 hip_roll 0.85 hip_yaw 1.50 pitch_roll 0.23 yaw_rate 1.50
+   diverges first (count of windows): ankle 17 knee 1 pitch_roll 31 yaw_rate 8; sim slip mean 24 mm/s, loss 46.00
+-- C2 walk: 47 windows from 4 logs
+   t=0.1: ankle  2.6 knee  2.9 hip_p  2.6 hip_r  1.2 hip_y  1.5 | pitch  7.2 (bias  -7.2) roll  2.4 (bias  +0.7) yawrate 0.72
+   t=0.3: ankle  7.5 knee  8.2 hip_p  4.6 hip_r  2.0 hip_y  2.8 | pitch 47.9 (bias -47.9) roll 21.8 (bias  +2.4) yawrate 1.10
+   t=0.6: ankle  7.5 knee 13.8 hip_p  5.9 hip_r  4.0 hip_y  4.0 | pitch 93.0 (bias -93.0) roll 102.9 (bias +23.2) yawrate 1.28
+   t=1.0: ankle  6.5 knee 13.9 hip_p  4.3 hip_r  2.3 hip_y  3.4 | pitch 92.5 (bias -92.3) roll 98.4 (bias  +4.2) yawrate 1.17
+   t5 median 0.10 s, 47/47 reach 5 deg; first-crossing median s: ankle 0.13 knee 0.08 hip_pitch 0.13 hip_roll 0.34 hip_yaw 0.27 pitch_roll 0.07 yaw_rate 0.04
+   diverges first (count of windows): ankle 4 knee 11 hip_pitch 3 pitch_roll 3 yaw_rate 26; sim slip mean 94 mm/s, loss 92.63
+-- C2 turnl: 30 windows from 3 logs
+   t=0.1: ankle  2.2 knee  1.6 hip_p  1.6 hip_r  0.9 hip_y  1.0 | pitch  2.5 (bias  -2.5) roll  1.4 (bias  +0.1) yawrate 0.44
+   t=0.3: ankle  4.4 knee  5.3 hip_p  3.5 hip_r  2.2 hip_y  2.4 | pitch 17.7 (bias -17.7) roll  3.5 (bias  -0.2) yawrate 0.68
+   t=0.6: ankle  6.0 knee 10.4 hip_p  4.6 hip_r  2.5 hip_y  2.8 | pitch 87.8 (bias -87.8) roll 88.7 (bias  +7.6) yawrate 0.83
+   t=1.0: ankle  5.5 knee 13.8 hip_p  4.5 hip_r  2.8 hip_y  3.1 | pitch 90.5 (bias -90.5) roll 94.8 (bias +56.3) yawrate 0.85
+   t5 median 0.15 s, 30/30 reach 5 deg; first-crossing median s: ankle 0.18 knee 0.19 hip_pitch 0.23 hip_roll 0.49 hip_yaw 0.33 pitch_roll 0.13 yaw_rate 0.10
+   diverges first (count of windows): ankle 3 knee 4 hip_pitch 1 pitch_roll 7 yaw_rate 15; sim slip mean 62 mm/s, loss 78.13
+-- C2 turnr: 46 windows from 3 logs
+   t=0.1: ankle  3.0 knee  2.0 hip_p  1.4 hip_r  0.6 hip_y  1.3 | pitch  2.4 (bias  -2.4) roll  0.8 (bias  +0.1) yawrate 0.31
+   t=0.3: ankle  5.4 knee  5.1 hip_p  3.6 hip_r  0.8 hip_y  2.3 | pitch 14.6 (bias -14.6) roll  3.7 (bias  -0.6) yawrate 0.61
+   t=0.6: ankle  7.7 knee  8.8 hip_p  6.5 hip_r  2.1 hip_y  3.2 | pitch 85.6 (bias -85.6) roll 69.5 (bias -20.9) yawrate 0.76
+   t=1.0: ankle  6.7 knee 12.0 hip_p  6.0 hip_r  3.1 hip_y  3.4 | pitch 89.1 (bias -89.1) roll 92.0 (bias -90.5) yawrate 0.73
+   t5 median 0.15 s, 46/46 reach 5 deg; first-crossing median s: ankle 0.11 knee 0.17 hip_pitch 0.21 hip_roll 0.66 hip_yaw 0.37 pitch_roll 0.13 yaw_rate 0.14
+   diverges first (count of windows): ankle 19 knee 8 hip_pitch 2 pitch_roll 4 yaw_rate 13; sim slip mean 69 mm/s, loss 78.39
+-- ref650 stand: 80 windows from 4 logs
+   t=0.1: ankle  0.6 knee  0.6 hip_p  0.6 hip_r  0.8 hip_y  0.1 | pitch  0.7 (bias  -0.7) roll  0.3 (bias  +0.0) yawrate 0.11
+   t=0.3: ankle  3.5 knee  0.5 hip_p  2.1 hip_r  1.1 hip_y  0.1 | pitch  4.9 (bias  -4.9) roll  0.3 (bias  +0.0) yawrate 0.07
+   t=0.6: ankle  6.7 knee  2.8 hip_p  3.8 hip_r  1.3 hip_y  0.1 | pitch 26.6 (bias -26.6) roll  0.6 (bias  +0.3) yawrate 0.11
+   t=1.0: ankle  5.4 knee  8.8 hip_p  4.3 hip_r  7.5 hip_y  2.3 | pitch 87.2 (bias -87.2) roll 47.3 (bias +23.6) yawrate 0.11
+   t5 median 0.32 s, 80/80 reach 5 deg; first-crossing median s: ankle 0.28 knee 0.61 hip_pitch 0.45 hip_roll 0.74 hip_yaw 1.50 pitch_roll 0.25 yaw_rate 1.50
+   diverges first (count of windows): ankle 24 pitch_roll 55 yaw_rate 1; sim slip mean 21 mm/s, loss 51.43
+-- ref650 walk: 80 windows from 7 logs
+   t=0.1: ankle  2.2 knee  2.5 hip_p  2.2 hip_r  1.2 hip_y  1.0 | pitch  7.0 (bias  -7.0) roll  2.1 (bias  -0.8) yawrate 1.08
+   t=0.3: ankle  5.5 knee  6.1 hip_p  3.6 hip_r  2.3 hip_y  1.8 | pitch 41.5 (bias -41.5) roll 15.2 (bias  -2.4) yawrate 1.22
+   t=0.6: ankle  4.0 knee 10.6 hip_p  4.7 hip_r  3.5 hip_y  2.9 | pitch 89.7 (bias -89.7) roll 93.3 (bias -38.9) yawrate 1.17
+   t=1.0: ankle  3.6 knee 11.7 hip_p  4.8 hip_r  3.4 hip_y  3.4 | pitch 89.3 (bias -89.3) roll 93.2 (bias -90.9) yawrate 1.02
+   t5 median 0.09 s, 80/80 reach 5 deg; first-crossing median s: ankle 0.15 knee 0.11 hip_pitch 0.16 hip_roll 0.28 hip_yaw 0.45 pitch_roll 0.07 yaw_rate 0.04
+   diverges first (count of windows): ankle 6 knee 15 hip_pitch 5 hip_roll 1 pitch_roll 3 yaw_rate 50; sim slip mean 78 mm/s, loss 89.25
+-- ref650 turnl: 30 windows from 5 logs
+   t=0.1: ankle  1.9 knee  2.2 hip_p  1.9 hip_r  1.2 hip_y  1.0 | pitch  1.9 (bias  -1.2) roll  2.6 (bias  -0.3) yawrate 0.38
+   t=0.3: ankle  3.4 knee  5.1 hip_p  3.8 hip_r  2.5 hip_y  2.4 | pitch 11.6 (bias -11.6) roll  6.3 (bias  -1.1) yawrate 0.55
+   t=0.6: ankle  3.4 knee 10.2 hip_p  2.7 hip_r  3.0 hip_y  2.2 | pitch 84.1 (bias -84.1) roll 66.7 (bias  +9.2) yawrate 0.68
+   t=1.0: ankle  2.0 knee 10.7 hip_p  3.3 hip_r  3.8 hip_y  3.7 | pitch 85.5 (bias -85.5) roll 57.9 (bias  -3.8) yawrate 0.67
+   t5 median 0.14 s, 30/30 reach 5 deg; first-crossing median s: ankle 0.21 knee 0.15 hip_pitch 0.21 hip_roll 0.23 hip_yaw 0.38 pitch_roll 0.10 yaw_rate 0.13
+   diverges first (count of windows): ankle 1 knee 7 hip_roll 2 pitch_roll 11 yaw_rate 9; sim slip mean 58 mm/s, loss 73.64
+-- ref650 turnr: 33 windows from 4 logs
+   t=0.1: ankle  1.4 knee  1.7 hip_p  1.5 hip_r  0.9 hip_y  0.8 | pitch  1.7 (bias  -1.1) roll  1.9 (bias  +0.4) yawrate 0.41
+   t=0.3: ankle  2.6 knee  3.8 hip_p  3.5 hip_r  2.0 hip_y  1.7 | pitch 10.1 (bias  -9.1) roll  6.4 (bias  -3.5) yawrate 0.47
+   t=0.6: ankle  3.6 knee  7.2 hip_p  3.1 hip_r  2.3 hip_y  2.0 | pitch 76.9 (bias -76.3) roll 50.4 (bias  -8.5) yawrate 0.59
+   t=1.0: ankle  1.8 knee 10.4 hip_p  3.2 hip_r  2.6 hip_y  2.8 | pitch 85.3 (bias -85.0) roll 71.3 (bias -49.6) yawrate 0.72
+   t5 median 0.13 s, 33/33 reach 5 deg; first-crossing median s: ankle 0.28 knee 0.21 hip_pitch 0.23 hip_roll 0.30 hip_yaw 0.73 pitch_roll 0.10 yaw_rate 0.08
+   diverges first (count of windows): knee 1 hip_pitch 4 hip_roll 1 pitch_roll 12 yaw_rate 15; sim slip mean 50 mm/s, loss 69.47
+
+== single-parameter sweeps (others at the fitted cell); median window loss per kind, lower is better
+-- delay
+   0: stand  36.93 walk  88.68 turnl  69.16 turnr  54.20 all  69.85 | ref650  58.45
+   10: stand  37.03 walk  89.05 turnl  67.71 turnr  61.86 all  69.28 | ref650  58.55
+   20: stand  38.72 walk  89.48 turnl  67.90 turnr  60.41 all  68.70 | ref650  58.93
+   30: stand  38.74 walk  89.75 turnl  68.43 turnr  64.79 all  69.85 | ref650  61.07
+   best: stand 0, walk 0, turnl 10, turnr 0, all 20, ref650 0; kinds disagree
+-- fric
+   1: stand  43.18 walk  89.15 turnl  69.40 turnr  62.30 all  71.53 | ref650  58.17
+   1.25: stand  36.93 walk  88.68 turnl  69.16 turnr  54.20 all  69.85 | ref650  58.45
+   1.5: stand  32.35 walk  87.22 turnl  70.19 turnr  43.01 all  69.36 | ref650  56.26
+   2: stand  27.36 walk  84.29 turnl  64.85 turnr  47.45 all  64.20 | ref650  55.70
+   best: stand 2, walk 2, turnl 2, turnr 1.5, all 2, ref650 2; kinds disagree
+-- mass
+   1: stand  36.93 walk  88.68 turnl  69.16 turnr  54.20 all  69.85 | ref650  58.45
+   1.2: stand  41.78 walk  89.16 turnl  67.01 turnr  63.80 all  68.73 | ref650  60.88
+   best: stand 1, walk 1, turnl 1.2, turnr 1, all 1.2, ref650 1; kinds disagree
+-- mu
+   0.3: stand  37.10 walk  88.64 turnl  74.87 turnr  57.60 all  71.41 | ref650  62.12
+   0.4: stand  36.93 walk  88.68 turnl  69.16 turnr  54.20 all  69.85 | ref650  58.45
+   0.6: stand  37.15 walk  88.58 turnl  69.71 turnr  52.96 all  68.15 | ref650  59.21
+   0.8: stand  37.83 walk  88.65 turnl  66.30 turnr  53.70 all  68.32 | ref650  58.70
+   1: stand  38.92 walk  89.31 turnl  66.68 turnr  51.81 all  69.67 | ref650  58.83
+   best: stand 0.4, walk 0.6, turnl 0.8, turnr 1, all 0.6, ref650 0.4; kinds disagree
+
+== fit_test: stand loss 0.76 (n 39), walk loss 87.82 (n 28), turnl loss 72.69 (n 16), turnr loss 63.49 (n 25)
+   stand t=0.3: ankle  2.0 knee  1.1 hip_p  1.0 hip_r  0.6 hip_y  0.1 | pitch  2.2 (bias  -1.3) roll  1.1 (bias  +1.0) yawrate 0.17
+   walk t=0.3: ankle  7.8 knee  8.0 hip_p  6.9 hip_r  2.5 hip_y  4.4 | pitch 27.1 (bias -26.0) roll  4.8 (bias  -1.2) yawrate 0.98
+   turnl t=0.3: ankle  3.7 knee  4.1 hip_p  3.6 hip_r  1.2 hip_y  3.0 | pitch 11.6 (bias  -4.9) roll  1.9 (bias  -0.9) yawrate 0.54
+   turnr t=0.3: ankle  2.9 knee  3.1 hip_p  3.9 hip_r  1.0 hip_y  1.9 | pitch  5.7 (bias  -1.0) roll  2.3 (bias  +0.7) yawrate 0.51
+
+== fit_train: stand loss 1.04 (n 30), walk loss 87.03 (n 21), turnl loss 65.37 (n 14), turnr loss 36.85 (n 21)
+   stand t=0.3: ankle  2.0 knee  0.8 hip_p  1.1 hip_r  0.6 hip_y  0.1 | pitch  3.0 (bias  -2.8) roll  1.0 (bias  +1.0) yawrate 0.17
+   walk t=0.3: ankle  7.8 knee  9.7 hip_p  6.6 hip_r  1.8 hip_y  4.4 | pitch 26.0 (bias -20.3) roll  8.6 (bias  +2.6) yawrate 0.92
+   turnl t=0.3: ankle  3.5 knee  6.1 hip_p  2.9 hip_r  2.6 hip_y  4.0 | pitch  6.3 (bias  +0.1) roll  3.7 (bias  +2.1) yawrate 0.65
+   turnr t=0.3: ankle  4.4 knee  4.8 hip_p  3.2 hip_r  1.1 hip_y  2.6 | pitch  2.0 (bias  -1.3) roll  2.2 (bias  +0.8) yawrate 0.60
+
+== fit_ref650: stand loss 0.60 (n 80), walk loss 81.21 (n 80), turnl loss 57.41 (n 30), turnr loss 61.65 (n 33)
+   stand t=0.3: ankle  1.3 knee  1.0 hip_p  0.7 hip_r  0.5 hip_y  0.0 | pitch  1.0 (bias  -0.4) roll  0.2 (bias  -0.1) yawrate 0.11
+   walk t=0.3: ankle  6.5 knee 10.3 hip_p  7.3 hip_r  2.4 hip_y  3.2 | pitch 21.7 (bias -20.6) roll  5.8 (bias  -2.5) yawrate 1.10
+   turnl t=0.3: ankle  4.3 knee  7.9 hip_p  5.0 hip_r  2.4 hip_y  3.0 | pitch  4.8 (bias  -0.2) roll  3.3 (bias  -2.2) yawrate 0.46
+   turnr t=0.3: ankle  3.7 knee  8.2 hip_p  5.4 hip_r  2.3 hip_y  2.2 | pitch  4.6 (bias  +2.2) roll  3.9 (bias  -0.3) yawrate 0.53
+
+== cell_test: stand loss 27.75 (n 39), walk loss 88.55 (n 28), turnl loss 73.56 (n 16), turnr loss 66.40 (n 25)
+   stand t=0.3: ankle  3.4 knee  2.1 hip_p  1.3 hip_r  0.8 hip_y  0.6 | pitch  2.6 (bias  -0.2) roll  0.5 (bias  -0.2) yawrate 0.18
+   walk t=0.3: ankle  4.4 knee  4.5 hip_p  4.7 hip_r  2.6 hip_y  2.4 | pitch 29.5 (bias -25.7) roll  6.5 (bias  +0.1) yawrate 0.80
+   turnl t=0.3: ankle  3.8 knee  2.8 hip_p  2.4 hip_r  1.7 hip_y  1.7 | pitch 14.2 (bias  -4.1) roll  3.6 (bias  -1.8) yawrate 0.62
+   turnr t=0.3: ankle  3.4 knee  4.0 hip_p  3.4 hip_r  0.8 hip_y  2.6 | pitch  7.5 (bias  +0.1) roll  1.9 (bias  +0.8) yawrate 0.56
