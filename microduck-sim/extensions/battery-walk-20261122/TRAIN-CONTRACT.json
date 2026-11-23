@@ -1506,13 +1506,10 @@
      "id": "S2",
      "kind": "change",
      "status": "proposed",
-     "question": "Does continuing S1 seed 2 (Pollen's recipe trained from scratch by our code) for 1000 iterations under the robot's measured sensing and actuation conditions, on the body model corrected to the weighed 918 g, give a policy that stands, walks straight and turns in place on the robot? One arm (A), two training seeds, both continuing S1 seed 2. A from-scratch arm (B) is budgeted but not part of this ask.",
+     "question": "Continuing S1 seed 2 for 1000 iterations on the sim corrected to the 2026-11-23 measurements (918 g body, foot contact fitted to the tip test with the 1 mm rubber sole, the robot's measured sensing and actuation conditions): does adding the brain's heading hold to training (arm B) give a policy that walks straight steadily on the robot, where the corrected sim alone (arm A, the control arm) does not? Two training seeds per arm.",
      "why_now": "Shawn 2026-11-23 16:00: \"我这边再尝试训一训。现在S1的2号种子看起来有希望，经过微调以后能走得更稳定一些\". S1 seed 2 on the robot (2026-11-23 15:20): no zero-command runaway, 3 of 5 walking segments fell, 11.5 action jumps per s in the first 3 s of a press against walk61's 2.33. The sim reproduces that it is several times more agitated than walk61 once the gyro noise is at the measured level (case M, 918 g body, first 3 s: 5.67 against 1.84), so the agitation is a target the sim can measure. S1 never saw that noise in training.",
      "changes_vs_previous": [
-      "condition set (the stage's one designed change): scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K per environment in (0.15, 0.30), servo read drops 4 %, BAM friction scale (1.0, 1.5), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old, hidden zero offsets (left hip roll 0 to 0.096, right hip roll -0.061 to 0, head roll -0.061 to 0, head yaw -0.087 to 0 rad; the ranges include 0, so they also cover the robot after the hip shift is removed), IMU reading 0 to 2 ticks old. Rewards, network and critic unchanged.",
-      "continuation: both runs start from S1 seed 2's model_3999.pt with --init-checkpoint (actor, critic, normaliser, optimiser, iteration and step counter restored; curricula at their final stage), training seeds 1 and 2, 1000 iterations, run names bw-s2r-a and bw-s2r-b. S1 seed 1 is not continued (it trips the brain's 3 rad action stop at zero command on the robot and in the guarded sim).",
-      "body model (a correction, not a design choice, but a second difference from S1): --model current is now battery-v2m5-w918-20261123, 918.00 g, the robot's weighed mass (Shawn 2026-11-23); S1 was trained on 1034.76 g. On the corrected body S1 seed 2 screens about the same as on the old one (case P: 0 falls of 6 and 5.67 jumps per s against 1 of 6 and 6.34).",
-      "no control run that continues seed 2 for 1000 iterations without the conditions: if arm A improves the reason is not separated (conditions, body or more training); if it fails, that control is the first item of the route review."
+      "the stage's one designed change (arm B against arm A): --heading-hold 0.5 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (gain 3.0, clamp 1.0, target = heading at command resample). Evidence: on the robot bw-s1-cur-s2's turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
      ],
      "depends_on": [
       "Y1",
@@ -1611,114 +1608,97 @@
       }
      },
      "pass": {
-      "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is on the day: IMU pitch trim 4.0; head zero shift on; hip zero shift on until the new left thigh plate is fitted, removed after (the trial records which); the IMU stall guard is not deployed today (handoff step 6) and a segment with an IMU stall over 0.2 s is reported and not counted. Falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
-      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5). Before the robot, two sim screens that only reject: (1) the deploy gate, deploy_policy.py check at the current robot condition (7.2 V): a save the gate rejects is not copied without Shawn's words; (2) the clean nominal screen, one run each: 15 s walk at vx 0.25, 6 s turns left and right at vtheta 0.5, 15 s zero-command stand on the walk slot; rejected on any fall or a walk speed under 0.03 m/s.",
-      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1, then attempts() in c1_robot_vs_sim.py on the brain log; the stability scorecard beside it. Sim: cmu/deploy/deploy_policy.py check (sim_suite.py against walk61 with the measured sensor noise) and cmu/mac brain_sim_check.py --model asbuilt --manifest current. The SIM-TO-REAL-GAPS 5.1 cell is run and recorded only. The gate does not predict the robot (walk61 is its reference and fell 9 of 10 on this backpack; C2 passed and fell 19 of 20): passing it allows the robot trial and nothing more.",
+      "metric": "robot, walk mode, an S2 policy in the walk slot, robot as it is on the day. From the brain log with straight-stability-20261123's scripts: per straight press at vx 0.25 held at least 5 s, action jumps per s over the first 3 s, slow yaw-rate sd (0.6 s windows), turn-input sd and share of ticks at the 1.0 clamp. Falls by attempts() with IMU tilt deciding.",
+      "threshold": "over 5 straight presses: median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall, and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the Y2-validated setting, 12 seeds per run on its last save: the same three steadiness measures inside the bands Y2 states for a robot-steady policy, forward distance at least the floor Y2 anchors on walk61, the deploy gate (deploy_policy.py check) and its walk_zero_walk_guard case. If Y2 fails, the sim screens are reported and do not reject.",
+      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the Y2 setting and cmu/deploy/deploy_policy.py check.",
       "anchors": [
        {
-        "number": "3 of 3 zero-command stands",
-        "measure": "falls in zero-command stands on the robot, from the brain log (IMU tilt decides)",
+        "number": "6.5",
+        "measure": "action jumps per s over the first 3 s of a straight press at vx 0.25, median over presses",
         "robot_good": {
-         "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "2.84 median; 19 of 20 presses under 6.57",
+         "source": "straight-stability-20261123/summary.txt"
         },
         "robot_bad": {
-         "policy": "walk61/stand61 on the 3000 mAh backpack",
-         "value": "zero shift on, trim 4: 1 of 2 stands fell (3.8 s; the other held 6.9 s). All settings of 2026-11-22: 6 of 7 stands fell (0.8-10.6 s)",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "13.3 and 12.3; 6.57",
+         "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y1"
+        "yardstick_stage": "Y2"
        },
        {
-        "number": "3 of 3 straight walks of 20 s",
-        "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
+        "number": "19 deg/s",
+        "measure": "sd of the yaw rate over 0.6 s windows within a straight press, median over presses",
         "robot_good": {
-         "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count. Shawn 2026-11-22: many of those falls had outside causes (screws not tight enough, too much play); once those were dealt with the robot walked steadily, and sitting down, standing up and bowing were fine too. The raw count is therefore not the robot's fixed-up level and does not lower the line",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "13.0 median; 17 of 20 presses under 19.1",
+         "source": "straight-stability-20261123/summary.txt"
         },
         "robot_bad": {
-         "policy": "walk61, bw-c1-s1b, bw-c2-s1b and bw-c2-s2b on the 3000 mAh backpack",
-         "value": "no straight walk reached 20 s: walk61 on the 3000 mAh backpack 0 of 2 (fell at 12.2 and 14.0 s; a mixed walk with turns fell at 15.6 s), C1 0 of 2, C2 seed 1 0 of 9 (8 fell), C2 seed 2 0 of 3",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "36.4 and 30.6; 30.4",
+         "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y1"
+        "yardstick_stage": "Y2"
        },
        {
-        "number": "1 fall in the 6 turns",
-        "measure": "falls in turns in place on the robot, from the brain log",
+        "number": "0.40 rad/s",
+        "measure": "sd of the brain's turn input (trim plus heading-hold term) within a straight press, median over presses, with the share of ticks at the 1.0 clamp",
         "robot_good": {
-         "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "0.24 median; 18 of 20 presses under 0.40; 0 % of ticks at the clamp",
+         "source": "straight-stability-20261123/summary.txt"
         },
         "robot_bad": {
-         "policy": "bw-c2-s2b on the 3000 mAh backpack",
-         "value": "2 of 2 left turns and 2 of 2 right turns in place fell, 2026-11-22",
-         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/gap-c2-20261122/SUMMARY.txt"
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "0.56 and 0.47 with 18 to 22 % at the clamp; 0.61 with 19 %",
+         "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y1"
+        "yardstick_stage": "Y2"
        }
       ],
       "not_anchored": [
        {
-        "number": "0.03 m/s",
-        "reason": "stander screen in sim; a policy that does not move at vx 0.25 is not taken to the robot. The robot decides everything else."
+        "number": "5 straight presses",
+        "reason": "design constant: the number of presses the fixed robot routine takes; the medians are over these"
        },
        {
-        "number": "one run each",
-        "reason": "the nominal cell draws nothing from the seed; design constant"
+        "number": "3 of 3",
+        "reason": "necessary condition in Shawn's words (stands at zero command), a fall count, not a steadiness measure"
        },
        {
-        "number": "0 falls",
-        "reason": "sim screen on the nominal model only; a policy that falls on its own training model is not taken to the robot"
+        "number": "15 s",
+        "reason": "design constant: stand length of the fixed robot routine"
+       },
+       {
+        "number": "6 s",
+        "reason": "design constant: turn length of the fixed robot routine; the turn line is no fall by Shawn's decision 2026-11-23"
+       },
+       {
+        "number": "12 seeds",
+        "reason": "design constant of the sim screen, which only rejects; its bands come from yardstick Y2"
        }
-      ],
-      "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off.",
-      "pass_line_history": [
-       {
-        "date": "2026-11-22 23:11",
-        "change": "3 of 3 -> at least 2 of 3 straight walks of 20 s",
-        "by": "agent",
-        "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands."
-       },
-       {
-        "date": "2026-11-22 23:15",
-        "change": "back to 3 of 3 straight walks of 20 s",
-        "by": "Shawn",
-        "words": "不一定需要放宽吧。实际上旧背包我们之前走了一些，还是比较稳健的；很多次摔都是因为这样那样的原因，比如螺丝没够紧、旷动太大什么的。这些是一些外部原因。我们之后把所有东西，就是能做的外部原因都做完以后，其实是挺稳当的。包括坐下、站起，弯腰起身都挺好的。所以如果有官方的验收线，我们就按官方的验收线来，也不用做得更严格。但是也不需要做得更松吧，除非有特别重要的原因。",
-        "source": "session ef0cfd60"
-       },
-       {
-        "date": "2026-11-23 05:58",
-        "note": "S2 keeps S1's robot numbers (Shawn's line of 2026-11-22). Differences in how they are taken, after the 2026-11-23 review: the stand items run the walk slot so they test the new policy; the sim screen drops the 0.10 m/s line (walk61 reads 0.069 there), adds turns, and runs at the measured battery voltage; the 5.1 cell stays record only."
-       },
-       {
-        "date": "2026-11-23 06:50",
-        "note": "the deploy gate added to the screens before the robot: it is the standing rule for any robot copy and was missing from S1's sheet and from the first S2 draft."
-       }
-      ],
-      "official_acceptance": {
-       "finding": "Pollen publishes no numeric acceptance line for a walking policy on the robot. README: '~1-2 h for a usable gait at 4096 envs'. Playbook (upstream CLAUDE.md, 'Training ops & reading a run'): watch the main task term grow, not total reward; gaits need 4000-6000 iterations; when a run looks failed run a headless eval of the actual checkpoint before changing rewards; watch the video as well as the metrics; report what rollouts show.",
-       "consequence": "the approved line stands as approved, neither stricter nor looser; S1's readout follows the playbook (task term and episode length curves, headless eval of the saves, video on the robot trial)",
-       "checked": "2026-11-22 23:15"
-      }
+      ]
      },
      "kill": {
-      "condition": "arm A, read on each run's last save (model_4999) on the current body. (1) Case M (full gate cell at gyro factor 0.20: 7.2 V, vx 0.25 direct start, 20 s) on 12 seeds: the run is dead if the median action jumps per s over the first 3 s is above 3.0, or if it falls in 3 or more of the 12, or if its speed along the forward command in training is under 0.02 m/s (a stander). (2) The deploy gate's case walk_zero_walk_guard (walk 8 s, zero command 6 s, walk 6 s, the brain's 3 rad action stop on): a brain stop or a fall kills the run whatever its other numbers. Arm A is dead when both runs are dead. The same readings on model_4250 and model_4500 are recorded and reported, not decided on. Robot: 2 or more falls in the first 3 straight walks with every run that passed the screens. Arm B (if Shawn adds it): the worker stops a run under 0.02 m/s at iteration 2000; its last saves are read the same way.",
-      "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review.",
-      "anchors_for_guarded_case": "robot-ranked and now part of the deploy gate (team repo c9b93749): bw-s1-cur-s1 trips the stop on the robot in 4 of 5 releases and fails the case (stop at 14.56 s, 3.53 rad); bw-s1-cur-s2 (1.04 rad old body, 1.02 rad 918 g body) and walk61 (0.77, 1.51) pass it and showed no pinned joint on the robot. The variant with case M noise has no launcher and no robot-ranked anchor; it is not a kill line (review item 5).",
-      "anchors_for_3p0": "action jumps per s over the first 3 s. Robot (first 3 s of a key press): walk61 2.33 (good); bw-s1-cur-s1 10.3, bw-s1-cur-s2 11.5, C1 10.3, C2 6.1 and 14.3 (all bad). Same measure in case M on the 918 g body, 6 seeds: walk61 median 1.84 (seeds 1.0 to 3.33, 0 falls), bw-s1-cur-s2 median 5.67 (seeds 4.67 to 8.0, 0 falls) (w918-anchors-20261123/summary.txt, w918-screen-20261123/summary.txt). The sim under-reads the robot by 1.3 times on walk61 and 2.0 times on S1 seed 2 and keeps the order. 3.0 lies between the good anchor (1.84) and the bad one (5.67), near their geometric mean (3.2), below every seed of the bad anchor and above 5 of the 6 seeds of the good one. Resolution: with 12 seeds one more fall moves the fall count by 1 of 12; walk61 itself reads 0 of 6 here, so 3 of 12 is a reject-only line. Case M is not a validated yardstick for 'walks' (the sim's nine 'walks' calls were all wrong, BACKTEST-20261123.txt); it only rejects."
+      "condition": "per arm, read on each run's last save: a run is dead when the sim screens reject it (only if Y2 passed), or the worker's body check fails, or its training forward speed is under 0.02 m/s (a stander). An arm is dead when both its runs are dead. Robot: a policy is dead when 2 of its first 3 straight presses fall or its first 3 presses have a median slow yaw-rate sd above 30 deg/s (bw-s1-cur-s2's own level).",
+      "then": "both arms dead: stop, route review, no third attempt without it. Arm A alive and B dead, or the reverse: the surviving arm goes to the robot and the difference is the stage's finding."
      },
      "budget": {
       "usd": 0,
-      "gpu_hours": 7.3,
-      "wall_hours": 6,
+      "gpu_hours": 3.4,
+      "wall_hours": 4,
       "max_attempts": 2,
-      "note": "Kaggle quota read 2026-11-23 16:48: 13.62 h left of 30, refresh 2026-11-28. Arm A pair about 1.45 quota hours (4.82 s per iteration measured on S1; 1000 iterations plus setup; both runs share one session), smoke pair about 0.1. Arm B (from scratch, 4000 iterations, pair about 5.6 h) stays inside gpu_hours but is not part of the present ask; whether it runs is Shawn's."
+      "note": "Kaggle quota read 2026-11-23 16:48: 13.62 h left of 30 (to be re-read at launch). Each arm's pair shares one session, about 1.45 quota hours (4.82 s per iteration measured on S1, 1000 iterations plus setup); two arms about 2.9 h, smoke about 0.2 h, margin 0.3 h. No Modal, no paid compute."
      },
-     "approval": {},
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-23",
+      "words": "可以，原地转改成不摔，校验完就启动",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the stage sheet sent in chat (two arms from S1 seed 2, 1000 iterations, steadiness pass lines against walk61, about 3 Kaggle hours, 0 USD)",
+      "condition": "launch only after yardstick Y2 has ended (校验完就启动); the turn line is no fall (his decision on open_for_shawn[0])"
+     },
      "route_reviews": [],
      "result": {
       "number": "",
@@ -1830,7 +1810,7 @@
      "open_for_shawn": [
       {
        "what": "turns in place: this sheet (and S1's approved sheet) allows at most 1 fall in 6 turns; line W's acceptance text says the checkup runs through with no fall",
-       "state": "not changed by the agent; put to Shawn"
+       "state": "decided by Shawn 2026-11-23: no fall (原地转改成不摔)"
       }
      ],
      "review_20261123_1445": {
@@ -2064,7 +2044,137 @@
       "result": "bw-s1-cur-s2 turns about twice as hard per unit of turn input as walk61 on the robot (72 to 74 against 35 deg/s per rad/s at 0.4 s lag; exact tracking would be 57); with the heading hold's gain 3.0 the loop sits near its oscillation limit (about 1.3 rad against 1.57; walk61 0.6). Its turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the 1.0 clamp on 18 to 22 % (walk61 good days: 14 % and 0). Slow yaw-rate sd 30.6 to 36.4 deg/s against walk61's 13.0; jumps per s over the first 3 s 12.3 to 13.3 against 2.84. The sim (case P form, 918 g) does not reproduce the swing: slow yaw sd 11.7, turn slope 41, no clamped stretch, jumps 6.33.",
       "reading": "inference, not confirmed: the heading hold drives this policy into a 1 to 2 s left-right swing. The robot logs hold no stretch with a quiet heading term, so they cannot confirm or refute it. A sim replay of the logged evening turn input, or a straight walk with the heading hold off, would separate the policy's own swing from the loop's.",
       "for_pass_lines": "measures that separate walk61 good presses from all 17 bad presses: turn input sd >= 0.40 (18 of 20 good kept), slow yaw sd >= 19.1 deg/s (17 of 20), whole-press jumps per s >= 5.68 (16 of 20). On the 650 mAh walk61 days only the jump lines hold (84 to 89 % kept); the yaw lines keep 46 to 51 %."
-     }
+     },
+     "sheet_before_20261123_evening": {
+      "question": "Does continuing S1 seed 2 (Pollen's recipe trained from scratch by our code) for 1000 iterations under the robot's measured sensing and actuation conditions, on the body model corrected to the weighed 918 g, give a policy that stands, walks straight and turns in place on the robot? One arm (A), two training seeds, both continuing S1 seed 2. A from-scratch arm (B) is budgeted but not part of this ask.",
+      "pass": {
+       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is on the day: IMU pitch trim 4.0; head zero shift on; hip zero shift on until the new left thigh plate is fitted, removed after (the trial records which); the IMU stall guard is not deployed today (handoff step 6) and a segment with an IMU stall over 0.2 s is reported and not counted. Falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
+       "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5). Before the robot, two sim screens that only reject: (1) the deploy gate, deploy_policy.py check at the current robot condition (7.2 V): a save the gate rejects is not copied without Shawn's words; (2) the clean nominal screen, one run each: 15 s walk at vx 0.25, 6 s turns left and right at vtheta 0.5, 15 s zero-command stand on the walk slot; rejected on any fall or a walk speed under 0.03 m/s.",
+       "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1, then attempts() in c1_robot_vs_sim.py on the brain log; the stability scorecard beside it. Sim: cmu/deploy/deploy_policy.py check (sim_suite.py against walk61 with the measured sensor noise) and cmu/mac brain_sim_check.py --model asbuilt --manifest current. The SIM-TO-REAL-GAPS 5.1 cell is run and recorded only. The gate does not predict the robot (walk61 is its reference and fell 9 of 10 on this backpack; C2 passed and fell 19 of 20): passing it allows the robot trial and nothing more.",
+       "anchors": [
+        {
+         "number": "3 of 3 zero-command stands",
+         "measure": "falls in zero-command stands on the robot, from the brain log (IMU tilt decides)",
+         "robot_good": {
+          "policy": "walk61/stand61 on the 650 mAh backpack",
+          "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         },
+         "robot_bad": {
+          "policy": "walk61/stand61 on the 3000 mAh backpack",
+          "value": "zero shift on, trim 4: 1 of 2 stands fell (3.8 s; the other held 6.9 s). All settings of 2026-11-22: 6 of 7 stands fell (0.8-10.6 s)",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+         },
+         "yardstick_stage": "Y1"
+        },
+        {
+         "number": "3 of 3 straight walks of 20 s",
+         "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
+         "robot_good": {
+          "policy": "walk61/stand61 on the 650 mAh backpack",
+          "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count. Shawn 2026-11-22: many of those falls had outside causes (screws not tight enough, too much play); once those were dealt with the robot walked steadily, and sitting down, standing up and bowing were fine too. The raw count is therefore not the robot's fixed-up level and does not lower the line",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         },
+         "robot_bad": {
+          "policy": "walk61, bw-c1-s1b, bw-c2-s1b and bw-c2-s2b on the 3000 mAh backpack",
+          "value": "no straight walk reached 20 s: walk61 on the 3000 mAh backpack 0 of 2 (fell at 12.2 and 14.0 s; a mixed walk with turns fell at 15.6 s), C1 0 of 2, C2 seed 1 0 of 9 (8 fell), C2 seed 2 0 of 3",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+         },
+         "yardstick_stage": "Y1"
+        },
+        {
+         "number": "1 fall in the 6 turns",
+         "measure": "falls in turns in place on the robot, from the brain log",
+         "robot_good": {
+          "policy": "walk61/stand61 on the 650 mAh backpack",
+          "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+         },
+         "robot_bad": {
+          "policy": "bw-c2-s2b on the 3000 mAh backpack",
+          "value": "2 of 2 left turns and 2 of 2 right turns in place fell, 2026-11-22",
+          "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/gap-c2-20261122/SUMMARY.txt"
+         },
+         "yardstick_stage": "Y1"
+        }
+       ],
+       "not_anchored": [
+        {
+         "number": "0.03 m/s",
+         "reason": "stander screen in sim; a policy that does not move at vx 0.25 is not taken to the robot. The robot decides everything else."
+        },
+        {
+         "number": "one run each",
+         "reason": "the nominal cell draws nothing from the seed; design constant"
+        },
+        {
+         "number": "0 falls",
+         "reason": "sim screen on the nominal model only; a policy that falls on its own training model is not taken to the robot"
+        }
+       ],
+       "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off.",
+       "pass_line_history": [
+        {
+         "date": "2026-11-22 23:11",
+         "change": "3 of 3 -> at least 2 of 3 straight walks of 20 s",
+         "by": "agent",
+         "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands."
+        },
+        {
+         "date": "2026-11-22 23:15",
+         "change": "back to 3 of 3 straight walks of 20 s",
+         "by": "Shawn",
+         "words": "不一定需要放宽吧。实际上旧背包我们之前走了一些，还是比较稳健的；很多次摔都是因为这样那样的原因，比如螺丝没够紧、旷动太大什么的。这些是一些外部原因。我们之后把所有东西，就是能做的外部原因都做完以后，其实是挺稳当的。包括坐下、站起，弯腰起身都挺好的。所以如果有官方的验收线，我们就按官方的验收线来，也不用做得更严格。但是也不需要做得更松吧，除非有特别重要的原因。",
+         "source": "session ef0cfd60"
+        },
+        {
+         "date": "2026-11-23 05:58",
+         "note": "S2 keeps S1's robot numbers (Shawn's line of 2026-11-22). Differences in how they are taken, after the 2026-11-23 review: the stand items run the walk slot so they test the new policy; the sim screen drops the 0.10 m/s line (walk61 reads 0.069 there), adds turns, and runs at the measured battery voltage; the 5.1 cell stays record only."
+        },
+        {
+         "date": "2026-11-23 06:50",
+         "note": "the deploy gate added to the screens before the robot: it is the standing rule for any robot copy and was missing from S1's sheet and from the first S2 draft."
+        }
+       ],
+       "official_acceptance": {
+        "finding": "Pollen publishes no numeric acceptance line for a walking policy on the robot. README: '~1-2 h for a usable gait at 4096 envs'. Playbook (upstream CLAUDE.md, 'Training ops & reading a run'): watch the main task term grow, not total reward; gaits need 4000-6000 iterations; when a run looks failed run a headless eval of the actual checkpoint before changing rewards; watch the video as well as the metrics; report what rollouts show.",
+        "consequence": "the approved line stands as approved, neither stricter nor looser; S1's readout follows the playbook (task term and episode length curves, headless eval of the saves, video on the robot trial)",
+        "checked": "2026-11-22 23:15"
+       }
+      },
+      "kill": {
+       "condition": "arm A, read on each run's last save (model_4999) on the current body. (1) Case M (full gate cell at gyro factor 0.20: 7.2 V, vx 0.25 direct start, 20 s) on 12 seeds: the run is dead if the median action jumps per s over the first 3 s is above 3.0, or if it falls in 3 or more of the 12, or if its speed along the forward command in training is under 0.02 m/s (a stander). (2) The deploy gate's case walk_zero_walk_guard (walk 8 s, zero command 6 s, walk 6 s, the brain's 3 rad action stop on): a brain stop or a fall kills the run whatever its other numbers. Arm A is dead when both runs are dead. The same readings on model_4250 and model_4500 are recorded and reported, not decided on. Robot: 2 or more falls in the first 3 straight walks with every run that passed the screens. Arm B (if Shawn adds it): the worker stops a run under 0.02 m/s at iteration 2000; its last saves are read the same way.",
+       "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review.",
+       "anchors_for_guarded_case": "robot-ranked and now part of the deploy gate (team repo c9b93749): bw-s1-cur-s1 trips the stop on the robot in 4 of 5 releases and fails the case (stop at 14.56 s, 3.53 rad); bw-s1-cur-s2 (1.04 rad old body, 1.02 rad 918 g body) and walk61 (0.77, 1.51) pass it and showed no pinned joint on the robot. The variant with case M noise has no launcher and no robot-ranked anchor; it is not a kill line (review item 5).",
+       "anchors_for_3p0": "action jumps per s over the first 3 s. Robot (first 3 s of a key press): walk61 2.33 (good); bw-s1-cur-s1 10.3, bw-s1-cur-s2 11.5, C1 10.3, C2 6.1 and 14.3 (all bad). Same measure in case M on the 918 g body, 6 seeds: walk61 median 1.84 (seeds 1.0 to 3.33, 0 falls), bw-s1-cur-s2 median 5.67 (seeds 4.67 to 8.0, 0 falls) (w918-anchors-20261123/summary.txt, w918-screen-20261123/summary.txt). The sim under-reads the robot by 1.3 times on walk61 and 2.0 times on S1 seed 2 and keeps the order. 3.0 lies between the good anchor (1.84) and the bad one (5.67), near their geometric mean (3.2), below every seed of the bad anchor and above 5 of the 6 seeds of the good one. Resolution: with 12 seeds one more fall moves the fall count by 1 of 12; walk61 itself reads 0 of 6 here, so 3 of 12 is a reject-only line. Case M is not a validated yardstick for 'walks' (the sim's nine 'walks' calls were all wrong, BACKTEST-20261123.txt); it only rejects."
+      },
+      "budget": {
+       "usd": 0,
+       "gpu_hours": 7.3,
+       "wall_hours": 6,
+       "max_attempts": 2,
+       "note": "Kaggle quota read 2026-11-23 16:48: 13.62 h left of 30, refresh 2026-11-28. Arm A pair about 1.45 quota hours (4.82 s per iteration measured on S1; 1000 iterations plus setup; both runs share one session), smoke pair about 0.1. Arm B (from scratch, 4000 iterations, pair about 5.6 h) stays inside gpu_hours but is not part of the present ask; whether it runs is Shawn's."
+      },
+      "changes_vs_previous": [
+       "condition set (the stage's one designed change): scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K per environment in (0.15, 0.30), servo read drops 4 %, BAM friction scale (1.0, 1.5), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old, hidden zero offsets (left hip roll 0 to 0.096, right hip roll -0.061 to 0, head roll -0.061 to 0, head yaw -0.087 to 0 rad; the ranges include 0, so they also cover the robot after the hip shift is removed), IMU reading 0 to 2 ticks old. Rewards, network and critic unchanged.",
+       "continuation: both runs start from S1 seed 2's model_3999.pt with --init-checkpoint (actor, critic, normaliser, optimiser, iteration and step counter restored; curricula at their final stage), training seeds 1 and 2, 1000 iterations, run names bw-s2r-a and bw-s2r-b. S1 seed 1 is not continued (it trips the brain's 3 rad action stop at zero command on the robot and in the guarded sim).",
+       "body model (a correction, not a design choice, but a second difference from S1): --model current is now battery-v2m5-w918-20261123, 918.00 g, the robot's weighed mass (Shawn 2026-11-23); S1 was trained on 1034.76 g. On the corrected body S1 seed 2 screens about the same as on the old one (case P: 0 falls of 6 and 5.67 jumps per s against 1 of 6 and 6.34).",
+       "no control run that continues seed 2 for 1000 iterations without the conditions: if arm A improves the reason is not separated (conditions, body or more training); if it fails, that control is the first item of the route review."
+      ],
+      "launcher": {
+       "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
+       "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2   (both runs continue S1 seed 2; revised 2026-11-23 15:40, was one run from each S1 seed)",
+       "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
+       "code_state": "2026-11-23 16:48: team repo main cad9853c == origin/main (robot conditions cc5bd6c7, gate guard case c9b93749, current model w918 4cc1397e); 68 model and deploy tests and 21 deploy tests passed on the Mac mini today.",
+       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
+      }
+     },
+     "control_arm": "arm A: the corrected sim and the robot conditions without heading hold in training; it separates the effect of the corrected sim from the effect of the heading hold",
+     "launch_condition_20261123_evening": "Y2 ended and recorded; the foot contact layer chosen from it; training code reads the layer (s2-launch-20261123/COMMANDS.md); tests pass; team repo main pushed; Kaggle quota re-read; then attempt 1 is appended with its launch_match and the two pushes go out.",
+     "robot_steps_named_at_start": "after training, with the robot on, about 10 minutes: 5 straight presses, 3 zero-command stands, 3 left and 3 right turns per policy that passed the screens. Optional 2-minute check on the next power-on, his call: HEADING_KP 3.0 to 1.5 with bw-s1-cur-s2 on straight walks.",
+     "status_note": "sheet approved by Shawn 2026-11-23 evening (approval.words); stays 'proposed' until yardstick Y2 has ended, then becomes running with attempt 1",
+     "corrections_shared_by_both_arms": "control arm A and corrections shared by both arms (corrections toward the robot, not design choices): body battery-v2m5-w918 with the foot contact layer chosen by yardstick Y2 (crown sole1 with joint stiction, or box1); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
+     "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2."
     }
    ],
    "unavailable_routes": [
