@@ -1680,7 +1680,7 @@
        "done 2026-11-23: zero-offset range and IMU age in the condition set, tested (41 pass), audited (0.755, under 0.9); the gyro floor was measured and is covered by the stock +-0.03",
        "done 2026-11-23: team repo main cc5bd6c7 pushed, equal to origin/main",
        "done 2026-11-23 15:40: sheet revised for both robot trials (arm A from seed 2, guarded zero-command kill line). Still to do before any save is judged: the deploy gate itself with --wired-guards and the walk, zero, walk case",
-       "a second fresh-context read of the final sheet",
+       "review_20261123_1545 item 1 (body model checked against robot logs or the scan) resolved, items 4, 5, 7, 8 fixed, then a fresh read of the changed lines",
        "Shawn's approval"
       ]
      },
@@ -1777,7 +1777,24 @@
       ],
       "source": "S1 attempts[0].robot_trial_20261123"
      },
-     "robot_anchor_for_jumps": "action jumps per s in the first 3 s of a press on the robot: walk61 2.33 (good); bw-s1-cur-s1 10.3, bw-s1-cur-s2 11.5, C1 10.3, C2 6.1 and 14.3 (all bad). The sim at measured noise (case M) read 6.7 and 6.6 for the two S1 seeds and 1.8 for walk61: the sim under-reads the robot by about 1.5 to 1.7 times on S1 but keeps the order."
+     "robot_anchor_for_jumps": "action jumps per s in the first 3 s of a press on the robot: walk61 2.33 (good); bw-s1-cur-s1 10.3, bw-s1-cur-s2 11.5, C1 10.3, C2 6.1 and 14.3 (all bad). The sim at measured noise (case M) read 6.7 and 6.6 for the two S1 seeds and 1.8 for walk61: the sim under-reads the robot by about 1.5 to 1.7 times on S1 but keeps the order.",
+     "review_20261123_1545": {
+      "recorded": "2026-11-23 15:40 (clock read by the script)",
+      "by": "fresh-context reviewer (opus), read-only, on the sheet revised after both robot trials (arm A from S1 seed 2)",
+      "verdict": "not launchable as written",
+      "items": [
+       "1 BLOCKS (condition of evidence): the training and screening model battery-v2m5-20261121 has an estimated mass (1034.76 g, never weighed) and an unmeasured centre of mass (LEDGER 3.1, 3.2); the 2 deg backward lean on the new backpack (LEDGER 3.5) is not modelled; walk61's calm walk then fall at 12-16 s on the new backpack appears in no sim cell (known_unknowns item 5; BACKTEST block 2). The skill (sections 3 and 6) blocks a stage on this; the sheet had filed it as a known unknown. STATE: open, accepted as blocking",
+       "2 NOTE: the pass line is Shawn's outcome; every sim line can only reject. Most likely way to pass every sim line and fail his goal (inference): calm walking in sim, then falls after the key is released (robot 8 of 11, sim 1 of 72, LEDGER 4.5) or late in a calm walk, as walk61 does",
+       "3 NOTE: the continuation is one change in code (actor, action std, normaliser, critic, optimiser, iteration and step counter restored; curricula at their final stage; rewards untouched; 3999 + 1000 = model_4999). Confound (inference): no control that continues seed 2 for 1000 iterations without the conditions",
+       "4 FIX BEFORE LAUNCH: the 3.5 jumps per s line in case M counts the whole 20 s walk while its robot anchors count the first 3 s of a press, and the sim under-reads the robot by 1.5-1.7 times on S1; score case M over the first 3 s and set the line from the walk61 and S1 ratio (about 2.5 in sim). STATE: open",
+       "5 FIX BEFORE LAUNCH: prediction cites seed 1's 6.7 (arm A now continues seed 2: P = 6.6); 'median under 110' is not the gate's own limit (69 + 50 % = 103.5); '0 falls of 6' cannot separate 0/6 from 1/6 (state the resolution or add seeds); the guarded case with case M noise exists in no launcher and has no robot-ranked anchor (cases U-X run without noise). STATE: open",
+       "6 NOTE: the condition set plausibly addresses the agitation (jumps rise 6, 10, 18 per s as the gyro factor goes 0.20, 0.25, 0.35 in cases I, J, Y). It does not address: falls and struggle after release, IMU stalls (1.00 s on the seed 2 run against a 40 ms trained lag), walk61's calm-walk falls, the backward lean. Seed 2 was never tested on a press longer than 5.4 s",
+       "7 FIX BEFORE LAUNCH: no check of 15 minutes or less tests whether the continuation adapts; add: score model_4000 (one iteration after loading) in case M, it should reproduce P (1 of 6, 6.6 jumps per s). early_gate_check calls model_4250 the first save while the worker saves model_4000 first. Re-measure seconds per iteration under the robot conditions in the smoke run. STATE: open",
+       "8 FIX BEFORE LAUNCH: stale text: question and changes_vs_previous[1] still say S1's checkpoints (plural); launch_condition.now and .s1_robot_trial still treat the S1 robot trial as pending; review.open quotes 24.5 h of quota (budget note 13.7 h); typed clock strings ahead of the clock again ('revised 15:40', commit 15:37); why_now is the 06:50 text. STATE: open",
+       "9 NOTE: arm B is still budgeted (5.6 h); whether it runs at all is Shawn's, to be put in the approval ask"
+      ],
+      "what_unblocks_item_1": "a yardstick check of the body model against robot logs that already exist, before any hardware work: for a policy trained on this model (S1 seed 2, today's 55 s segment without a fall, and its 8 s zero-command holds) and for walk61's stands before and after the backpack change, compare trunk pitch mean, leg joint means and ankle currents between the robot log and the sim under the same commands. Agreement within the repeat spread supports the mass and centre of mass for walking; a steady pitch or ankle-load offset gives the correction to make in the model. If the logs cannot settle it, the 3D scan of the robot is the next source. Time box one hour (skill section 3)."
+     }
     }
    ],
    "unavailable_routes": [
