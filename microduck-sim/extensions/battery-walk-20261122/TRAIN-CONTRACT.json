@@ -1180,7 +1180,28 @@
         "jumps": "8 to 12 action jumps per s in the first 3 s of a press (agitated like seed 1)",
         "straight_walks": "at least 1 of 3 straight walks at vx 0.25 falls before 20 s",
         "turns": "at least 1 fall in 6 turns",
-        "what_each_outcome_means": "stands hold and walks are agitated or fall: the zero-command habit was seed 1's own and the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2. Stands also fail without an action stop: a second zero-command failure exists that the guarded sim does not show. Passes the line: line W is done with seed 2."
+        "what_each_outcome_means": "stands hold and walks are agitated or fall: the zero-command habit was seed 1's own and the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2. Stands also fail without an action stop: a second zero-command failure exists that the guarded sim does not show. Passes the line: line W is done with seed 2.",
+        "scored": {
+         "zero_command": "CONFIRMED for the habit (no hip-yaw action stop); '2 of 3 stands of 15 s' NOT TESTABLE (no 15 s stand; two 8 s zero-command holds after walking, two falls 1.6 and 4.7 s after release)",
+         "jumps": "CONFIRMED: predicted 8 to 12 per s, measured 11.5",
+         "straight_walks": "NOT TESTABLE as written (no 20 s press); one 3.9 s straight press fell while pressed",
+         "turns": "CONFIRMED: the left-turn segment fell",
+         "outcome_class": "the first written class: the zero-command habit was seed 1's own; the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2"
+        }
+       },
+       "robot_trial_seed2_20261123": {
+        "when": "2026-11-23 15:20:20 to 15:22:40, Shawn with the phone remote; brain log duck_wired_log_ckbw-s1-cur-s2.jsonl",
+        "policy": "bw-s1-cur-s2 (runs/bw-s1-cur-s2/model_3999.onnx) in the walk slot; zero offsets on as before",
+        "shawn_words": "走了几次 摔倒比1号种子好不少 但是还是走得不稳当 有时候要挣扎好一会儿才能站住",
+        "segments": "7 by attempts(): 5 with walking (3 fell, 2 did not), 2 short zero-command stands (3.1 and 6.6 s, held)",
+        "falls": "left turn 3.5 s: fell 1.64 s after release; straight 3.9 s: fell while pressed; mixed 4 presses: fell 4.73 s after release after a struggle",
+        "no_fall": "straight 5.4 s then 8 s at zero command; mixed 6 presses over 55 s (22.4 s pressed) then 8 s at zero command",
+        "zero_command_action": "no pinned hip yaw: largest action at zero command 2.17 to 2.43 rad in the segments that held. One 3 rad action stop, on action index 12 (not index 9, right_hip_yaw), 3 ticks in the last 0.1 s of the left-turn fall (stop to fall 0.15 s): a struggle spike, not the seed 1 habit",
+        "walking_signature": "11.5 action jumps per s in the first 3 s of a press, median of 13 presses (5.7 to 14.6; walk61 2.33, seed 1 10.3)",
+        "not_covered": "no press longer than 5.4 s, so no 20 s straight walk; no 15 s stand",
+        "other": "supply 7.6-7.7 V; .out: 5 tilt stops, 1 action stop, IMU LOST 1.00 s and 0.26 s (not matched to a fall)",
+        "result": "bw-s1-cur-s2 does not pass the robot line (3 of 5 walking segments fell; turns and straight walks both fell). Better than seed 1 (5 of 5 fell): the zero-command habit is absent. What is left is the agitated walk and the struggle after a stop.",
+        "evidence": "robot-logs-20261123/seed2/s1_trial_rows.jsonl, s1_trial_stops.json, run.log, stop_joint.py, duck_wired_ckbw-s1-cur-s2.out (raw log on the Mac mini mirror, seed2/log_trim.jsonl)"
        }
       }
      ],
@@ -1421,7 +1442,8 @@
      "changes_vs_previous": [
       "against S1, one condition set instead of one condition: scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K drawn per environment in (0.15, 0.30) (measured 0.16-0.22 on the old pack, roll 0.24 on the new one, single stretches 0.14-0.30; was a constant 0.3), servo read drops 4 % (robot 2.2-4.4 %), BAM friction scale (1.0, 1.5) (fit x1.25-1.4), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old. Critic and rewards unchanged.",
       "arm A (main): continue S1's two checkpoints (model_3999.pt of bw-s1-cur-s1 and -s2) for 1000 iterations with --init-checkpoint: actor, critic, normaliser, optimiser, iteration and step counter restored, curricula stay at their final stage. Run names bw-s2r-a, bw-s2r-b.",
-      "arm B (insurance): the same conditions from scratch, two seeds, 4000 iterations, as S1 was run. Run names bw-s2-rob-s1, bw-s2-rob-s2."
+      "arm B (insurance): the same conditions from scratch, two seeds, 4000 iterations, as S1 was run. Run names bw-s2-rob-s1, bw-s2-rob-s2.",
+      "revised 2026-11-23 15:40 after both robot trials: arm A continues S1 seed 2 in both runs (training seeds 1 and 2). Seed 1 is not continued: it pins right_hip_yaw past the brain's 3 rad action stop at zero command (robot 4 of 5 releases; guarded sim reproduces it); seed 2 does not (robot and guarded sim)."
      ],
      "depends_on": [
       "Y1",
@@ -1606,9 +1628,10 @@
       }
      },
      "kill": {
-      "condition": "arm A, read on each seed's last save (model_4999) in the full gate cell at gyro 0.20 (factor ablation case M: 7.2 V, vx 0.25 direct start, 20 s, 6 seeds): the seed is dead unless it has 0 falls and at most 3.5 action jumps per s, and a speed along the forward command of at least 0.02 m/s in training (not a stander). The same reading on model_4250 is recorded and reported. Arm A is dead when both seeds are dead. Arm B: the worker stops a run under 0.02 m/s at iteration 2000 (--early-stop-iter 2000 --early-stop-speed 0.02); its last saves are read in case M the same way. Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screens.",
+      "condition": "arm A, read on each seed's last save (model_4999) in the full gate cell at gyro 0.20 (factor ablation case M: 7.2 V, vx 0.25 direct start, 20 s, 6 seeds): the seed is dead unless it has 0 falls and at most 3.5 action jumps per s, and a speed along the forward command of at least 0.02 m/s in training (not a stander). The same reading on model_4250 is recorded and reported. Arm A is dead when both seeds are dead. Arm B: the worker stops a run under 0.02 m/s at iteration 2000 (--early-stop-iter 2000 --early-stop-speed 0.02); its last saves are read in case M the same way. Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screens. Added 2026-11-23 15:40: a save that trips walk_wired.py's 3 rad action stop or falls in the guarded zero-command case (walk 8 s, zero command 6 s, walk 6 s, 7.2 V, --wired-guards; cases U-X of run_gate_ablation.sh, run once without noise and with the case M noise on 6 seeds) is dead, whatever its other numbers.",
       "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review.",
-      "anchors_for_3p5": "action jumps per s in the first seconds of walking, robot logs: walk61 on the old backpack 2.05-2.33 (good); C1 10.3, C2 seed 1 6.1, C2 seed 2 14.3 (bad) (fall-anatomy-20261123/summary.txt). Case M reproduces walk61's robot rate (1.8 against 2.05-2.33); S1 reads 6.7 and 6.6 there. 3.5 lies between the good and the bad group. Case M is not a validated yardstick for 'walks'; it is used here only to reject, the direction in which the sim's calls have held (BACKTEST-20261123.txt)."
+      "anchors_for_3p5": "action jumps per s in the first seconds of walking, robot logs: walk61 on the old backpack 2.05-2.33 (good); C1 10.3, C2 seed 1 6.1, C2 seed 2 14.3 (bad) (fall-anatomy-20261123/summary.txt). Case M reproduces walk61's robot rate (1.8 against 2.05-2.33); S1 reads 6.7 and 6.6 there. 3.5 lies between the good and the bad group. Case M is not a validated yardstick for 'walks'; it is used here only to reject, the direction in which the sim's calls have held (BACKTEST-20261123.txt).",
+      "anchors_for_guarded_case": "robot-ranked: bw-s1-cur-s1 trips the stop on the robot in 4 of 5 releases and in the guarded sim; bw-s1-cur-s2 and walk61 do not in the guarded sim, and bw-s1-cur-s2 showed no pinned joint on the robot (s1-sim-screen-20261123/guard_rows.txt; S1 attempts[0].robot_trial_20261123 and robot_trial_seed2_20261123)"
      },
      "budget": {
       "usd": 0,
@@ -1627,7 +1650,7 @@
      "attempts": [],
      "launcher": {
       "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
-      "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- (the same with --seed 2 and bw-s1-cur-s2)",
+      "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2   (both runs continue S1 seed 2; revised 2026-11-23 15:40, was one run from each S1 seed)",
       "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
       "code_state": "2026-11-23: --init-checkpoint, the per-environment gyro factor range (0.15, 0.30), the zero-offset range and the IMU age are committed and pushed (team repo main cc5bd6c7 == origin/main); 41 tests pass on the Mac mini.",
       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
@@ -1656,7 +1679,7 @@
        "done 2026-11-23 14:25: S1 and walk61 rerun on the deploy gate at 7.2 V (S1 10 of 18 for each seed, walk61 2 of 18); the prediction now cites these rows",
        "done 2026-11-23: zero-offset range and IMU age in the condition set, tested (41 pass), audited (0.755, under 0.9); the gyro floor was measured and is covered by the stock +-0.03",
        "done 2026-11-23: team repo main cc5bd6c7 pushed, equal to origin/main",
-       "sheet revised for the 2026-11-23 robot trial (robot_trial_findings_20261123): guarded zero-command case in the gate and the kill line, arm A's starting seed",
+       "done 2026-11-23 15:40: sheet revised for both robot trials (arm A from seed 2, guarded zero-command kill line). Still to do before any save is judged: the deploy gate itself with --wired-guards and the walk, zero, walk case",
        "a second fresh-context read of the final sheet",
        "Shawn's approval"
       ]
@@ -1684,7 +1707,7 @@
       ],
       "superseded_note": "2026-11-23 14:30: the sheet was rewritten; a new fresh-context review is required before launch (items: one condition set instead of one change, by Shawn's words; the pass and kill numbers; whether arm A can pass while his goal fails)."
      },
-     "revised": "2026-11-23 15:00",
+     "revised": "2026-11-23 15:40",
      "early_gate_check": {
       "what": "arm A: the deploy gate and the full gate cell at gyro 0.20 (case M, 6 seeds) on each seed's first save (model_4250, about 25 minutes after start) and on the last; arm B: the same at iterations 1000 and 2000.",
       "use": "a seed that at its second reading is no better than S1 in case M (1 of 6 falls, 6.7 jumps per s) is reported to Shawn at once with the numbers.",
@@ -1753,7 +1776,8 @@
        "open: why the recipe lets an action sit far past the joint range for free (training config not read); whether a penalty or clip belongs in training is undecided"
       ],
       "source": "S1 attempts[0].robot_trial_20261123"
-     }
+     },
+     "robot_anchor_for_jumps": "action jumps per s in the first 3 s of a press on the robot: walk61 2.33 (good); bw-s1-cur-s1 10.3, bw-s1-cur-s2 11.5, C1 10.3, C2 6.1 and 14.3 (all bad). The sim at measured noise (case M) read 6.7 and 6.6 for the two S1 seeds and 1.8 for walk61: the sim under-reads the robot by about 1.5 to 1.7 times on S1 but keeps the order."
     }
    ],
    "unavailable_routes": [
