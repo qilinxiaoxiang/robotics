@@ -1,0 +1,14 @@
+{
+ "effort": "battery-walk-20261122",
+ "requirements": [
+  {"id": "R1", "words": "但是行走不行 你看下呢", "date": "2026-11-22", "requirement": "walks again with the 3000 mAh battery backpack",
+   "gate": "robot checkup: 3 straight walks of 2 s with no tilt stop or fall; sim: deploy_policy.py check real cases on the current robot",
+   "training_terms": "velocity tracking (track_lin_vel_xy) of the velocity recipe"},
+  {"id": "R2", "words": "但是行走不行", "date": "2026-11-22", "requirement": "stands at zero command without walking off or falling (walk61 fell 3.8 s after the switch today)",
+   "gate": "robot checkup: zero-command stand at the start and end; sim: brain_sim_check --vx 0 dist under 0.05 m",
+   "training_terms": "zero_command_prob exact-zero sampling of the velocity recipe"},
+  {"id": "R3", "words": "(walk61 did it on the 650 mAh backpack)", "date": "2026-11-22", "requirement": "turns in place both ways as walk61 did on the 650 mAh backpack",
+   "gate": "robot checkup: 3 right and 3 left turns of 6 s with no tilt stop",
+   "training_terms": "track_ang_vel_z, rel_turn_in_place_envs"}
+ ]
+}

@@ -1,0 +1,136 @@
+{
+ "schema": "train-contract/1",
+ "effort": "battery-walk-20261122",
+ "overview_page": "OVERVIEW.html",
+ "requirements": "REQUIREMENTS.json",
+ "launch_roots": [],
+ "remote_roots": [],
+ "launch_patterns": [
+  "^deploy_policy\\.py (check|deploy)\\b.*--name bw-",
+  "^gate_b2d\\.sh\\b"
+ ],
+ "readonly_patterns": [
+  "^deploy_policy\\.py status\\b"
+ ],
+ "lines": [
+  {
+   "id": "W",
+   "goal": "The robot with the new 3000 mAh battery backpack walks again: stands at zero command, walks straight and turns in place as walk61 did on the 650 mAh backpack.",
+   "owner_words": [
+    {
+     "date": "2026-11-22",
+     "quote": "但是行走不行 你看下呢 这回我们可以吸收之前做强化学习的经验了",
+     "source": "session 803fcd02-eb95-40f6-be2d-6127cf7c4ad1, after the Fixed stand passed on the robot"
+    }
+   ],
+   "acceptance_on_robot": "With the 3000 mAh battery backpack fitted, the robot checkup (turn-load-20261121/robot-checkup/checkup.sh, 3 straight walks of 2 s, 3 right and 3 left turns of 6 s in place) runs through with no tilt stop and no fall, and the robot stands at zero command without walking off.",
+   "not_in_scope": [
+    "the flight pack (effort flight-20261110 line B)",
+    "turning harder against a load (effort turn-load-20261121)",
+    "a new network architecture",
+    "the balanced-to-Fixed stand switch as such (it follows if stand61's slot is replaced)"
+   ],
+   "feasibility": {
+    "statement": "The servos already carry heavier loads in the sim: b2d_250 walks the current robot with the flight pack (much heavier than the 74 g the battery backpack adds) through 5 of 5 real cases of the deploy gate; on the battery backpack alone it walks 1.03 m in 8 s at vx 0.3. The supply is 8.0-8.1 V, inside the 6.5-8.2 V the policies were trained with. No physical margin is known to fail.",
+    "evidence": "flight session report 2026-11-22 15:25 (run b2d-250-pack-current-1122-ankle); brain_sim_check.py --model asbuilt --manifest current --models extensions/flight-20261110/train/ckpt/b2d_250 --walk-s 8 (Mac mini 2026-11-22 ~19:10); servo_v 80 in duck_wired_log_app1122-184800.jsonl"
+   },
+   "mature_routes": [
+    {
+     "route": "Use an existing policy trained with a load on its back: b2d_250 (flight line B, walk61 and stand61 slots), already gated on the current robot with the flight pack.",
+     "verdict": "first: costs a sim gate (about 10 min) and one robot checkup (about 4 min), no training",
+     "evidence": "sim: zero command holds (dist -0.003 m, 0 jumps, tilt 8.0), vx 0.3 walks 1.03 m (tilt 13.0, 3 jumps) against walk61's -0.40 m / 17 jumps and 0.60 m / 4 jumps on the same model"
+    },
+    {
+     "route": "Warm-start fine-tune of walk61 (and stand61) on the team repo's -CMU-Current task (battery-v2m5-20261121) with the mjlab velocity recipe's mass and COM randomisation (MICRODUCK_WARM_START=1, curricula collapsed), the way the flight and turn-load efforts fine-tuned.",
+     "verdict": "second, only if route 1 fails on the robot and the yardstick passes",
+     "evidence": "microduck_rl/AGENTS.md (warm start vs resume); flight-20261110 TRAIN-CONTRACT.json line B stages"
+    },
+    {
+     "route": "Train from scratch on -CMU-Current with the upstream Pollen recipe (velocity env, 4096 envs, 4000-6000 iterations).",
+     "verdict": "last: hours of GPU, and the from-scratch policy must again pass the zero-command and heading behaviour walk61 already has",
+     "evidence": "microduck_rl/AGENTS.md budgets: gaits need 4000-6000 iterations"
+    }
+   ],
+   "stages": [
+    {
+     "id": "Y1",
+     "kind": "yardstick",
+     "status": "running",
+     "question": "On the robot with the 3000 mAh backpack, does the as-built sim (current model, deploy gate) rank walk61 and b2d_250 the same way the robot checkup does, and does b2d_250 already walk?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "Robot 2026-11-22 18:49-18:50, walk61 on the 3000 mAh backpack: at zero command it rocked sideways up to 8.5 deg with actions up to 2.3 rad and leg current up to 2.2 A and fell to its left 3.8 s after the switch; walking at vx 0.25 it rolled -4 to +9 deg and fell to its left after 13.9 s (gravity y +0.45, 27 deg).",
+      "reference_number": "walk61: 2 falls in 2 walk-mode stretches (3.8 s and 13.9 s)",
+      "evidence": "A7Z ~/duck-logs/duck_wired_log_app1122-184800.jsonl (slice in the session scratchpad); sim: walk61 does not fall but drifts -0.40 m at zero command with 17 action jumps"
+     },
+     "pass": {
+      "metric": "ranking of walk61 and b2d_250 by the deploy gate on the current robot (sim_suite real cases) against their ranking by the robot checkup (tilt stops, falls, action jumps per second)",
+      "threshold": "the same order on both for 2 of 2 policies, with the robot difference at least 1 fall or tilt stop over the 9 checkup items",
+      "measured_by": "cmu/deploy/deploy_policy.py check (Mac mini) and turn-load-20261121/robot-checkup/checkup.sh run by Shawn",
+      "anchors": [],
+      "not_anchored": [
+       "two policies only: the robot has run nothing else on this backpack"
+      ]
+     },
+     "kill": {
+      "condition": "the sim ranks b2d_250 above walk61 and the robot falls or tilt-stops with b2d_250 at least as often as with walk61",
+      "then": "the sim cannot judge walking on this robot: fix the model (masses are estimates, the backpack is not weighed) before any training"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "但是行走不行 你看下呢 这回我们可以吸收之前做强化学习的经验了",
+      "source": "session 803fcd02-eb95-40f6-be2d-6127cf7c4ad1 (request to look into the walking; no training in this stage)"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-22T19:00:00-05:00",
+       "hypothesis": "b2d_250, trained with a load on its back, already carries the extra 74 g and the 3.6 mm further-back centre of mass of the 3000 mAh backpack; the sim's better rows for it (zero-command drift 0.003 against 0.40 m, 0 against 17 jumps) hold on the robot.",
+       "prediction": "deploy gate: b2d_250 matches or beats walk61 on every real case of the current robot (gate passes). Robot checkup: b2d_250 runs the 9 items with 0 tilt stops, where walk61 tilt-stops or falls within the first 3 items. If the gate passes and the robot falls with b2d_250 as often as with walk61, the kill line holds.",
+       "command": "Mac mini: nohup zsh ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/gate_b2d.sh (deploy_policy.py check b2d_250 --name bw-b2d250 --slots walk61,stand61); then deploy_policy.py deploy and Shawn's checkup.sh b2d250 / walk61 at the robot",
+       "launch_match": [
+        "gate_b2d\\.sh\\b",
+        "deploy_policy\\.py (check|deploy)\\b.*--name bw-b2d250\\b"
+       ],
+       "verdict": "fail",
+       "ended": "2026-11-22T18:58:54-05:00",
+       "result": "The deploy gate rejected b2d_250 on the current robot (Mac mini, mirror run 18:56:41-18:58:54): nominal max_tilt 13.8 against walk61's 10.2 + 2.0; com+5 max_tilt 14.9 against 10.4 + 2.0 and 19 action jumps against 2 + 2. b2d_250 is not loaded on the robot, so the robot side of the ranking was not run.",
+       "evidence": "Mac mini ~/code/robotics/microduck-sim/microduck_rl/cmu/deploy/runs/bw-b2d250 (candidate rows) and runs/_walk61-71bce74b2da2 (walk61 rows); extensions/battery-walk-20261122/gate_b2d.log and gate_b2d_heartbeat.txt on the Mac mini",
+       "condition_finding": "The gate's sim_suite runs without the hip-roll zero shift the robot's brain applies (~/duck-zero-offset.json on the A7Z since 2026-11-20 17:07: left_hip_roll +5.5, right_hip_roll -3.5, head_roll -3.5, head_yaw -5, set while the charger pack was on). The robot's falls were taken with the shift, the gate's walk61 rows without it, so the yardstick compared two conditions. Checked next by zero_shift_sim.sh (walk61, current model, with and without the shift)."
+      },
+      {
+       "n": 2,
+       "started": "2026-11-22T19:05:00-05:00",
+       "hypothesis": "The robot's falls to the left come from the hip-roll zero shift (left +5.5, right -3.5, head roll -3.5, head yaw -5), set on the charger pack, not from the IMU: the IMU trims are those of the 650 mAh days (pitch 4.0, roll 0; walk_brain.py on the A7Z equals the repository, sha 85d14500). In the sim the shift makes walk61 worse on the current robot (vx 0.25: 15 action jumps against 4, peak tilt 9.4 against 6.8 deg; zero command 28 against 17 jumps) without a fall, and the hip part alone tips the sim's Fixed stand backward at 0.96 s, which the robot does not do.",
+       "prediction": "walk61 on the robot with ~/duck-zero-offset.json moved aside (brain restarted, yaw trim 0.173): the checkup's 9 items with 0 falls and at most 1 tilt stop, against 2 falls in 2 walk-mode stretches with the shift. If it still falls to its left within the first 3 items, the shift is ruled out and the next suspect is the model (masses not weighed).",
+       "command": "Shawn at the robot: restart the brain from the phone remote, stand, then on the Mac extensions/turn-load-20261121/robot-checkup/checkup.sh walk61-noshift",
+       "launch_match": [
+        "checkup\\.(sh|py)\\b.*walk61-noshift\\b"
+       ],
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "sim: brain_sim_check is deterministic across --seed 0..2 for walk61 (identical rows); robot: 3 repeats per checkup item",
+      "min_effect": "one fall or tilt stop on the robot",
+      "robot_agreement": ""
+     }
+    }
+   ]
+  }
+ ]
+}
