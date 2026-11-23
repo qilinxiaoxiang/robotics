@@ -1,0 +1,129 @@
+model edges (x from heel, mm): rear {'0.2': 6.24, '1.0': 4.27, '3.0': 1.8} front {'0.2': 13.99, '1.0': 34.64, '3.0': 50.9}
+stand cx 10.24 cz 134.88
+
+line 1 ankle back: pitch0 +8.45, start residual IMU-encoder r0 +3.74 deg, start cx 19.62
+  step d -0.25: cx 19.64 (L-R half +2.28) imu  +8.51 enc  +4.72 resid-change +0.05  full-joint held  swept-pair held
+  step d -0.50: cx 19.62 (L-R half +2.27) imu  +8.45 enc  +4.72 resid-change -0.00  full-joint held  swept-pair held
+  step d -0.75: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -1.00: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -1.25: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -1.50: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -1.75: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -2.00: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -2.25: cx 19.54 (L-R half +2.19) imu  +8.51 enc  +4.67 resid-change +0.11  full-joint held  swept-pair held
+  step d -2.50: cx 19.54 (L-R half +2.19) imu  +8.51 enc  +4.67 resid-change +0.11  full-joint held  swept-pair held
+  step d -2.75: cx 19.59 (L-R half +2.25) imu  +8.51 enc  +4.67 resid-change +0.11  full-joint held  swept-pair held
+  step d -3.00: cx 19.66 (L-R half +2.24) imu  +8.51 enc  +4.76 resid-change +0.02  full-joint held  swept-pair held
+  step d -3.25: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -3.50: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -3.75: cx 19.63 (L-R half +2.27) imu  +8.51 enc  +4.71 resid-change +0.06  full-joint held  swept-pair held
+  step d -4.00: cx 19.54 (L-R half +2.19) imu  +8.51 enc  +4.67 resid-change +0.11  full-joint held  swept-pair held
+  step d -4.25: cx 19.54 (L-R half +2.19) imu  +8.51 enc  +4.67 resid-change +0.11  full-joint held  swept-pair held
+  step d -4.50: cx 19.48 (L-R half +2.29) imu  +8.40 enc  +4.63 resid-change +0.03  full-joint held  swept-pair held
+  step d -4.75: cx 19.46 (L-R half +2.27) imu  +8.40 enc  +4.63 resid-change +0.03  full-joint held  swept-pair held
+  step d -5.00: cx 19.38 (L-R half +2.35) imu  +8.40 enc  +4.58 resid-change +0.08  full-joint held  swept-pair held
+  step d -5.25: cx 19.38 (L-R half +2.35) imu  +8.40 enc  +4.58 resid-change +0.08  full-joint held  swept-pair held
+  step d -5.50: cx 19.46 (L-R half +2.27) imu  +8.40 enc  +4.63 resid-change +0.03  full-joint held  swept-pair held
+  step d -5.75: cx 19.46 (L-R half +2.27) imu  +8.40 enc  +4.63 resid-change +0.03  full-joint held  swept-pair held
+  step d -6.00: cx 19.38 (L-R half +2.35) imu  +8.40 enc  +4.58 resid-change +0.08  full-joint held  swept-pair held
+  step d -6.25: cx 19.04 (L-R half +2.69) imu  +7.99 enc  +4.41 resid-change -0.15  full-joint held  swept-pair held
+  step d -6.50: cx 18.79 (L-R half +2.76) imu  +7.87 enc  +4.28 resid-change -0.14  full-joint held  swept-pair held
+  step d -6.75: cx 18.61 (L-R half +2.93) imu  +7.70 enc  +4.19 resid-change -0.22  full-joint held  swept-pair held
+  step d -7.00: cx 18.63 (L-R half +2.93) imu  +7.70 enc  +4.19 resid-change -0.22  full-joint held  swept-pair held
+  step d -7.25: cx  8.33 (L-R half +2.53) imu  +1.43 enc  -1.29 resid-change -1.02  full-joint held  swept-pair held
+  rows: last |resid-change|<=2 at t-onset +0.14: cx 3.51; first beyond +0.16: cx 3.02 (resid -2.01)
+  fall start (IMU rate < -10 deg/s, monotone to onset) at t-onset -0.26: cx 15.15 resid-change +0.00; row before cx 15.30
+
+line 2 ankle back: pitch0 +0.92, start residual IMU-encoder r0 -0.47 deg, start cx 11.71
+  step d -0.50: cx 11.49 (L-R half +1.24) imu  +0.92 enc  +1.26 resid-change +0.13  full-joint held  swept-pair held
+  step d -1.00: cx 11.15 (L-R half +1.41) imu  +0.86 enc  +1.09 resid-change +0.25  full-joint held  swept-pair held
+  step d -1.50: cx 10.28 (L-R half +1.55) imu  +0.46 enc  +0.61 resid-change +0.33  full-joint held  swept-pair held
+  step d -2.00: cx  8.39 (L-R half +1.33) imu  -0.74 enc  -0.36 resid-change +0.09  full-joint held  swept-pair held
+  step d -2.50: cx  6.60 (L-R half +0.53) imu  -3.90 enc  -1.32 resid-change -2.10  full-joint DEPARTED  swept-pair DEPARTED
+  step d -3.00: cx  5.56 (L-R half +0.56) imu  -4.76 enc  -1.89 resid-change -2.40  full-joint DEPARTED  swept-pair DEPARTED
+  step d -3.50: cx  4.93 (L-R half +0.70) imu -20.74 enc  -2.20 resid-change -18.07  full-joint DEPARTED  swept-pair DEPARTED
+  rows: last |resid-change|<=2 at t-onset -2.98: cx 6.93; first beyond -2.96: cx 6.99 (resid -2.09)
+  fall start (IMU rate < -10 deg/s, monotone to onset) at t-onset -0.28: cx 5.23 resid-change -5.05; row before cx 5.15
+
+line 4 knee back: pitch0 +4.07, start residual IMU-encoder r0 +0.83 deg, start cx 14.83
+  step d -0.50: cx 14.83 (L-R half +1.96) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -1.00: cx 14.83 (L-R half +1.97) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -1.50: cx 14.83 (L-R half +1.97) imu  +4.07 enc  +3.23 resid-change +0.01  full-joint held  swept-pair held
+  step d -2.00: cx 14.83 (L-R half +1.97) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -2.50: cx 14.83 (L-R half +1.96) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -3.00: cx 14.83 (L-R half +1.97) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -3.50: cx 14.83 (L-R half +1.97) imu  +4.02 enc  +3.23 resid-change -0.04  full-joint held  swept-pair held
+  step d -4.00: cx 14.78 (L-R half +2.02) imu  +4.02 enc  +3.19 resid-change +0.00  full-joint held  swept-pair held
+  step d -4.50: cx 14.72 (L-R half +1.97) imu  +4.02 enc  +3.14 resid-change +0.04  full-joint held  swept-pair held
+  step d -5.00: cx 14.52 (L-R half +2.15) imu  +3.96 enc  +2.97 resid-change +0.16  full-joint held  swept-pair held
+  step d -5.50: cx 14.48 (L-R half +2.06) imu  +3.90 enc  +2.92 resid-change +0.14  full-joint held  swept-pair held
+  step d -6.00: cx 14.40 (L-R half +2.15) imu  +3.84 enc  +2.88 resid-change +0.13  full-joint held  swept-pair held
+  step d -6.50: cx 14.31 (L-R half +2.06) imu  +3.84 enc  +2.79 resid-change +0.22  full-joint held  swept-pair held
+  step d -7.00: cx 14.35 (L-R half +2.09) imu  +3.84 enc  +2.84 resid-change +0.17  full-joint held  swept-pair held
+  step d -7.50: cx 14.36 (L-R half +2.12) imu  +3.84 enc  +2.83 resid-change +0.18  full-joint held  swept-pair held
+  step d -8.00: cx 13.31 (L-R half +2.36) imu  +3.21 enc  +2.05 resid-change +0.33  full-joint held  swept-pair held
+  step d -8.50: cx 12.96 (L-R half +2.51) imu  +3.04 enc  +1.79 resid-change +0.42  full-joint held  swept-pair held
+  step d -9.00: cx 12.65 (L-R half +2.49) imu  +2.69 enc  +1.61 resid-change +0.25  full-joint held  swept-pair held
+  step d -9.50: cx 11.42 (L-R half +2.48) imu  +1.61 enc  +0.69 resid-change +0.08  full-joint held  swept-pair held
+  step d -10.00: cx  8.54 (L-R half +2.70) imu  -0.92 enc  -1.37 resid-change -0.38  full-joint held  swept-pair DEPARTED
+  step d -10.50: cx -0.70 (L-R half +1.66) imu -19.89 enc  -7.67 resid-change -13.05  full-joint DEPARTED  swept-pair DEPARTED
+  rows: last |resid-change|<=2 at t-onset -0.34: cx 3.47; first beyond -0.32: cx 3.12 (resid -2.18)
+  fall start (IMU rate < -10 deg/s, monotone to onset) at t-onset -0.61: cx 7.70 resid-change -0.59; row before cx 7.87
+
+line 5 hip_pitch back: pitch0 +0.46, start residual IMU-encoder r0 -0.28 deg, start cx 11.46
+  step d -0.50: cx 11.42 (L-R half +0.85) imu  +0.46 enc  +0.70 resid-change +0.05  full-joint held  swept-pair held
+  step d -1.00: cx 11.14 (L-R half +0.91) imu  +0.11 enc  +0.34 resid-change +0.05  full-joint held  swept-pair held
+  step d -1.50: cx 10.56 (L-R half +0.90) imu  -0.52 enc  -0.27 resid-change +0.03  full-joint held  swept-pair held
+  step d -2.00: cx 10.08 (L-R half +0.79) imu  -1.20 enc  -0.79 resid-change -0.13  full-joint held  swept-pair held
+  step d -2.50: cx  9.18 (L-R half +0.59) imu  -2.29 enc  -1.62 resid-change -0.39  full-joint held  swept-pair held
+  step d -3.00: cx  8.51 (L-R half +0.48) imu  -3.44 enc  -2.24 resid-change -0.92  full-joint held  swept-pair held
+  step d -3.50: cx  8.06 (L-R half +0.45) imu  -4.19 enc  -2.81 resid-change -1.10  full-joint held  swept-pair held
+  step d -4.00: cx  7.26 (L-R half +0.38) imu  -5.16 enc  -3.50 resid-change -1.38  full-joint held  swept-pair DEPARTED
+  step d -4.50: cx  6.38 (L-R half +0.09) imu  -6.72 enc  -4.20 resid-change -2.23  full-joint DEPARTED  swept-pair DEPARTED
+  step d -5.00: cx  5.71 (L-R half -0.21) imu -19.89 enc  -4.69 resid-change -14.92  full-joint DEPARTED  swept-pair DEPARTED
+  rows: last |resid-change|<=2 at t-onset -1.04: cx 6.73; first beyond -1.02: cx 6.76 (resid -2.05)
+  fall start (IMU rate < -10 deg/s, monotone to onset) at t-onset -0.31: cx 5.88 resid-change -4.09; row before cx 5.95
+
+forward tips (model FK: non-swept joints from line 6 pre-sweep log, swept pair from results)
+ line 6 ankle fwd: pitch0 +3.84 enc-model +2.84 start residual +1.00 start cx 14.82
+   d +0.50 cx  14.82 (L-R half +0.93) imu  +3.84 enc  +2.84 resid-change +0.00 swept-pair diff +0.00
+   d +1.00 cx  15.23 (L-R half +0.94) imu  +4.07 enc  +3.06 resid-change +0.02 swept-pair diff +0.01
+   d +1.50 cx  16.24 (L-R half +0.94) imu  +4.70 enc  +3.58 resid-change +0.12 swept-pair diff +0.12
+   d +2.00 cx  17.08 (L-R half +0.94) imu  +5.11 enc  +4.02 resid-change +0.08 swept-pair diff +0.08
+   d +2.50 cx  18.16 (L-R half +0.94) imu  +5.80 enc  +4.59 resid-change +0.21 swept-pair diff +0.20
+   d +3.00 cx  19.25 (L-R half +0.94) imu  +6.43 enc  +5.16 resid-change +0.27 swept-pair diff +0.26
+   d +3.50 cx  20.34 (L-R half +0.94) imu  +7.18 enc  +5.73 resid-change +0.45 swept-pair diff +0.44
+   d +4.00 cx  21.18 (L-R half +0.94) imu  +7.64 enc  +6.17 resid-change +0.48 swept-pair diff +0.46
+   d +4.50 cx  22.52 (L-R half +0.94) imu  +8.57 enc  +6.87 resid-change +0.70 swept-pair diff +0.68
+   d +5.00 cx  23.27 (L-R half +0.94) imu  +9.09 enc  +7.26 resid-change +0.83 swept-pair diff +0.82
+   d +5.50 cx  24.27 (L-R half +0.94) imu  +9.79 enc  +7.79 resid-change +1.01 swept-pair diff +0.99
+   d +6.00 cx  26.86 (L-R half +0.95) imu +11.88 enc  +9.15 resid-change +1.74 swept-pair diff +1.71
+   d +6.50 cx  26.86 (L-R half +0.95) imu +11.88 enc  +9.15 resid-change +1.74 swept-pair diff +1.71
+   d +7.00 cx  27.95 (L-R half +0.95) imu +27.77 enc  +9.71 resid-change +17.06 swept-pair diff +17.03
+   onset q: cx 27.95 enc pitch +9.71
+ line 7 knee fwd: pitch0 +4.24 enc-model +3.41 start residual +0.83 start cx 15.57
+   d +1.00 cx  15.62 (L-R half +0.35) imu  +4.24 enc  +3.45 resid-change -0.04 swept-pair diff -0.04
+   d +2.00 cx  15.85 (L-R half +0.35) imu  +4.47 enc  +3.63 resid-change +0.01 swept-pair diff +0.01
+   d +3.00 cx  17.28 (L-R half +0.35) imu  +5.80 enc  +4.72 resid-change +0.24 swept-pair diff +0.23
+   d +4.00 cx  18.36 (L-R half +0.36) imu  +6.95 enc  +5.55 resid-change +0.56 swept-pair diff +0.55
+   d +5.00 cx  20.97 (L-R half +0.36) imu  +9.32 enc  +7.57 resid-change +0.92 swept-pair diff +0.90
+   d +6.00 cx  21.14 (L-R half +0.36) imu  +9.50 enc  +7.70 resid-change +0.97 swept-pair diff +0.95
+   d +7.00 cx  23.95 (L-R half +0.37) imu +12.83 enc  +9.89 resid-change +2.10 swept-pair diff +2.08
+   d +8.00 cx  24.96 (L-R half +0.37) imu +14.18 enc +10.68 resid-change +2.66 swept-pair diff +2.64
+   d +9.00 cx  27.28 (L-R half +0.38) imu +28.23 enc +12.52 resid-change +14.88 swept-pair diff +14.85
+   d +10.00 cx  27.28 (L-R half +0.38) imu +34.28 enc +12.52 resid-change +20.93 swept-pair diff +20.89
+   onset q: cx 27.28 enc pitch +12.52
+ line 8 hip_pitch fwd: pitch0 +7.13 enc-model +2.80 start residual +4.33 start cx 14.78
+   d +1.00 cx  14.82 (L-R half +0.69) imu  +7.13 enc  +2.84 resid-change -0.04 swept-pair diff -0.04
+   d +2.00 cx  15.00 (L-R half +0.69) imu  +7.30 enc  +3.06 resid-change -0.09 swept-pair diff -0.09
+   d +3.00 cx  16.10 (L-R half +0.69) imu  +8.75 enc  +4.42 resid-change +0.00 swept-pair diff -0.00
+   d +4.00 cx  17.03 (L-R half +0.69) imu  +9.91 enc  +5.55 resid-change +0.03 swept-pair diff +0.02
+   d +5.00 cx  18.10 (L-R half +0.70) imu +11.42 enc  +6.87 resid-change +0.23 swept-pair diff +0.21
+   d +6.00 cx  19.29 (L-R half +0.70) imu +13.01 enc  +8.31 resid-change +0.37 swept-pair diff +0.35
+   d +7.00 cx  20.37 (L-R half +0.70) imu +14.59 enc  +9.63 resid-change +0.64 swept-pair diff +0.61
+   d +8.00 cx  21.20 (L-R half +0.70) imu +15.84 enc +10.63 resid-change +0.88 swept-pair diff +0.85
+   d +9.00 cx  22.06 (L-R half +0.71) imu +17.09 enc +11.68 resid-change +1.08 swept-pair diff +1.05
+   d +10.00 cx  22.78 (L-R half +0.71) imu +18.42 enc +12.56 resid-change +1.53 swept-pair diff +1.49
+   d +11.00 cx  23.69 (L-R half +0.71) imu +20.86 enc +13.66 resid-change +2.88 swept-pair diff +2.84
+   d +12.00 cx  23.79 (L-R half +0.71) imu +35.44 enc +13.78 resid-change +17.33 swept-pair diff +17.29
+   onset q: cx 23.79 enc pitch +13.78

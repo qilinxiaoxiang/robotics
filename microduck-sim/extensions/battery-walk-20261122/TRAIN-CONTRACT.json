@@ -1972,7 +1972,15 @@
       "predictions_vs_measured": "predict_tip.json (written before the sweeps; sole edge 0.2 / 1 / 3 mm): ankle back -2.15/-3.15/-4.45 deg, measured joint change -2.4 to -3.2; knee back -3.05/-4.55/-6.45, measured about -4.8 (stick-slip); hip back -5.1/-7.65/-10.9, measured -3.6 to -4.2 (earlier than every prediction); ankle forward +2.0/+12.85/+21.55, measured +6.3 to +6.9; knee forward +2.9/+19.3/+33.85, measured +7.3 to +9.1; hip forward +4.7/+30.0/+52.35, measured about +11. Start pitch varied from +0.5 to +8.5 deg between sweeps, so joint offsets alone do not compare; the solve uses absolute posture.",
       "agent_error": "line 1 (ankle back) did tip; the agent first told Shawn it had not, from the one sample the script captured at the stick-slip jump (pitch +0.5) without reading the next second (past 15 deg at onset +0.32 s, tip_traces.txt). His observation at the robot was right.",
       "side_finding_stand_gain": "at KP 400 the knees can sit 10 to 11 deg off their stand goal under the body's weight at about 140 mA (knee_stuck.txt); the Fixed stand does not restore its pose after a disturbance until the robot is unloaded. Not changed.",
-      "head_poses": "pending: com-tip-test-20261123/com_solution_headposes.txt",
+      "head_poses": {
+       "source": "com-tip-test-20261123/com_solution_headposes.txt (same scripts, model and method as com_solution.txt; logged joint angles)",
+       "logged_poses": "pose one: the neck went about 30 deg forward (25 asked). Pose two: the neck reached +11 of the +20 deg asked (118 ticks short of goal under the head's load at KP 400), the head +21.",
+       "rear_limit": "model centre of mass ahead of the heel at the backward tip: 5.88 to 6.23 mm with no head offset (lines 2, 5), 5.40 to 5.90 in pose two (line 19, the only clean backward tip there); shift -0.83 to +0.02 mm for a neck-subtree lever change of -7.44 mm, an equivalent neck-moving-mass error of -102 to +2.5 g. Pose one has only stick-slip backward tips, which agree. The model head and neck are not too light; zero and 100 g too heavy cannot be told apart.",
+       "front_limit": "27.4 to 28.2 mm with no head offset, about 24.0 to 24.4 in pose one, 25.3 to 25.4 in pose two. Both head poses lower it; read as a head-mass error the two poses give opposite signs (+167 to +459 g and -182 to -325 g), so no head mass or position error explains it. Inference: the forward tip is set by how the foot rocks, not by the centre of mass.",
+       "combined": "rear limit from lines 2, 5 and 19: 5.9 mm (5.4 to 6.2); real minus model fore-aft centre of mass -1.2 mm (-2.6 to 0.0; positive = real further back).",
+       "decision_for_training_model": "no centre-of-mass offset, no head-mass change; the foot contact geometry is what differs (real forward tips at model x 23 to 29 mm while the model's flat sole face runs to 47.5 mm). Still inference until the MuJoCo replay (sim-foot-contact/).",
+       "limit": "pose two's rear limit rests on one sweep; Shawn was told this and that no more sweeps will be asked for."
+      },
       "evidence": [
        "com-tip-test-20261123/results.jsonl",
        "com-tip-test-20261123/com_solution.txt",
