@@ -1440,6 +1440,69 @@
      "killed_note": "2026-11-23 evening, Shawn's decision at the stage end: the from-scratch policy is not usable as it is; redirect to a fine-tune of seed 2 (S2). The checkpoint stays the starting point of S2."
     },
     {
+     "id": "Y2",
+     "kind": "yardstick",
+     "status": "running",
+     "question": "After the model is corrected to the 2026-11-23 measurements (foot contact from the tip test, 1 mm rubber sole), does the sim reproduce what the robot showed with bw-s1-cur-s2 and with walk61 on straight walks: the turn response per unit of turn input, the slow left-right yaw swing and the action-jump rate, and does it rank the robot-ranked policies in the robot's order on those steadiness measures?",
+     "changes_vs_previous": [],
+     "depends_on": [
+      "Y1"
+     ],
+     "reproduces": {
+      "what": "Robot 2026-11-23 (logs in robot-logs-20261123, straight-stability-20261123/summary.txt): bw-s1-cur-s2 on straight walks turns 72 to 74 deg/s per rad/s of turn input (0.4 s lag), slow yaw-rate sd 30.6 to 36.4 deg/s, 12.3 to 13.3 action jumps per s over the first 3 s, turn input at the 1.0 clamp on 18 to 22 % of ticks. walk61 on its good days (old backpack, 20 presses): 35 deg/s per rad/s, slow yaw sd 13.0, 2.84 jumps per s, no clamped stretch. Tip test: rear limit 5.9 mm (5.4 to 6.2), front limit 27.4 to 28.2 mm ahead of the heel reference.",
+      "reference_number": "sim before this stage (case P form, 918 g, 6 seeds): turn slope 41, slow yaw sd 11.7, 6.33 jumps per s, no clamped stretch for bw-s1-cur-s2; walk61 in case M: slope 27, slow yaw sd 8.9",
+      "evidence": [
+       "straight-stability-20261123/summary.txt",
+       "com-tip-test-20261123/com_solution_headposes.txt",
+       "SIM-AUDIT-20261123.md"
+      ]
+     },
+     "pass": {
+      "metric": "one sim setting (model variant plus contact and actuator flags), scored on bw-s1-cur-s2 (918 g body) and walk61 (old-backpack body it walked on) with the brain's own heading hold in the loop, 6 seeds, straight walk at vx 0.25: turn-response slope (lag_and_split.py), slow yaw-rate sd, action jumps per s over the first 3 s; plus the tip replay (sim_tip.py) of results.jsonl lines 5 and 19 and one forward line.",
+      "threshold": "with the same setting for both policies: bw-s1-cur-s2 slope 72 +- 15 and slow yaw sd at least 20 deg/s and jumps at least 8 per s; walk61 slope 35 +- 8 and slow yaw sd at most 19 deg/s and jumps at most 5.7 per s; rear tip limit within 1.5 mm of 5.9 and front within 2.5 mm of 27.8. The order walk61 steadier than bw-s1-cur-s2 on all three steadiness measures. bw-s1-cur-s1 and b2d_250 are scored and reported (their straight-walk robot data are fewer than 3 presses each or absent, so they do not decide).",
+      "measured_by": "cmu/mac/brain_sim_check.py --model asbuilt (heading hold on; --turn-replay with the logged evening turn input as the separating run), straight-stability-20261123/lag_and_split.py on the sim logs, com-tip-test-20261123/sim-foot-contact/sim_tip.py; all on the Mac mini.",
+      "not_anchored": "6 seeds and the 0.6 s window are design constants taken from straight-stability-20261123 so sim and robot numbers are computed the same way."
+     },
+     "kill": {
+      "condition": "one hour after the first attempt starts no single setting brings both policies inside the bands, or a setting that fits bw-s1-cur-s2 pushes walk61 outside its robot band",
+      "then": "stop fitting. Route review: the sim cannot judge straight-walk steadiness on this robot. Take to Shawn the two robot-side separators that need minutes with the robot on: a straight walk with the heading hold off, and a walk with HEADING_KP lowered."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-23",
+      "words": "通盘看看 我们现在有了很多数据 左腿支架修复好以后的行走和转弯数据 几十组重心测试 实际重量等等 相信对我们做一个更好的仿真比较有帮助 ... 然后通盘看看 调整以后推到仓库 然后基于S1二号种子的做微调 你看看要改什么东西; then: 继续，改完推到仓库然后给我微调方案",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening (sim correction and its check on the Mac mini; no training in this stage)"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-23T18:30:00-05:00",
+       "hypothesis": "the sim turns less per unit of turn input than the robot because its rigid, low-torsion sole lets the foot slip in yaw and its contact is too wide; with the foot contact fitted to the tip limits and rubber-like sole torsion and friction, the policy's turn response rises to the robot's, and the brain's heading hold (gain 3.0, clamp 1.0) then drives bw-s1-cur-s2 into the 1 to 2 s swing while walk61 stays inside its band.",
+       "prediction": "written before any run of this stage: with the fitted foot contact and a sole torsion and friction setting chosen on bw-s1-cur-s2 alone, bw-s1-cur-s2's slope rises from 41 to at least 60 and its slow yaw sd from 11.7 to at least 20 deg/s; walk61's slope rises from 27 to 30 to 43 and its slow yaw sd stays under 19. The open-loop replay of the logged evening turn input gives a slow yaw sd within 1.5 times the robot's 30.6. If the slope stays near 41 whatever the contact, the hypothesis is wrong and the cause is elsewhere (trunk yaw compliance, hip-yaw zero).",
+       "command": "ssh mac-mini: ~/.venvs/flight-sim/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest current ... (sole flags, --turn-replay); com-tip-test-20261123/sim-foot-contact/sim_tip.py",
+       "launch_match": [
+        "brain_sim_check\\.py\\b",
+        "sim_tip\\.py\\b",
+        "noisy_check\\.py\\b",
+        "y2_\\w+\\.(sh|py)\\b"
+       ],
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "yardstick": {
+      "repeat_spread": "to be measured in this stage: 6 seeds per cell, the seed-to-seed sd of slope, slow yaw sd and jumps reported beside each number",
+      "min_effect": "to be stated from the measured spread",
+      "robot_agreement": "robot order on straight walks: walk61 (good days) steadier than bw-s1-cur-s2 on turn-input sd, slow yaw sd and jumps (straight-stability-20261123: every bad press caught by turn-input sd >= 0.40, slow yaw sd >= 19.1, whole-press jumps >= 5.68)"
+     }
+    },
+    {
      "id": "S2",
      "kind": "change",
      "status": "proposed",
@@ -1453,7 +1516,8 @@
      ],
      "depends_on": [
       "Y1",
-      "B0"
+      "B0",
+      "Y2"
      ],
      "pre_launch_check": {
       "what": "incentive audit, at most 15 minutes, Mac mini CPU, no cloud: cmu/finetune/kaggle/scratch_audit.py for --conditions official, gyro and robot on the current model: reward per second, speed, falls and action rate of the S1 walker (bw-s1-cur-s1), the deployed stand61 and a hold-the-default-pose policy, in the env exactly as the worker trains it.",

@@ -1,0 +1,147 @@
+PART 1. RESIDUAL r = IMU pitch - flat-foot encoder pitch (deg), static rows (IMU < 0.2 deg and cx < 0.15 mm change over 0.25 s)
+  static rows used: 164 (one per 0.5 mm cx bin per line, t0-1 s to fall-0.3 s), lines [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+
+1a. Start states (mean of the second before t0), with what happened before
+  sweep-row fit, pose base: r = -1.20 + 0.132 * cx (cx 10..24 mm, n 44, rms 0.57)
+  sweep-row fit, pose one: r = +0.73 + 0.103 * cx (cx 10..24 mm, n 33, rms 1.13)
+  sweep-row fit, pose two: r = +0.21 + 0.083 * cx (cx 10..24 mm, n 24, rms 0.39)
+  line  1 ankle     back pose base cx 19.61 r +3.74 (minus pose fit +2.34) L-R enc +2.49 ankle load  -0.1 | after walking (not handled)
+  line  2 ankle     back pose base cx 11.75 r -0.47 (minus pose fit -0.83) L-R enc +1.91 ankle load  -8.3 | set down after a backward fall
+  line  3 knee      back pose base cx 14.84 r +0.78 (minus pose fit +0.02) L-R enc +2.61 ankle load  -5.1 | set down after a backward fall
+  line  4 knee      back pose base cx 14.83 r +0.83 (minus pose fit +0.07) L-R enc +2.62 ankle load  -5.1 | no fall since last sweep (not handled)
+  line  5 hip_pitch back pose base cx 11.46 r -0.28 (minus pose fit -0.60) L-R enc +1.13 ankle load  -8.6 | set down after a backward fall
+  line  6 ankle     fwd  pose base cx 14.82 r +1.00 (minus pose fit +0.24) L-R enc +1.66 ankle load  -5.1 | set down after a backward fall
+  line  7 knee      fwd  pose base cx 15.49 r +0.86 (minus pose fit +0.01) L-R enc +1.66 ankle load  -4.4 | set down after a forward fall
+  line  8 hip_pitch fwd  pose base cx 18.05 r +1.42 (minus pose fit +0.23) L-R enc +3.99 ankle load  -1.7 | set down after a forward fall
+  line  9 ankle     back pose one  cx 27.33 r +1.70 (minus pose fit -1.83) L-R enc +3.42 ankle load  +7.8 | set down after a forward fall
+  line 10 ankle     back pose one  cx 26.12 r +3.25 (minus pose fit -0.16) L-R enc +2.71 ankle load  +6.6 | set down after a forward fall
+  line 11 ankle     back pose one  cx 16.47 r +1.76 (minus pose fit -0.66) L-R enc +2.10 ankle load  -3.4 | set down after a backward fall
+  line 12 knee      back pose one  cx 16.66 r +2.82 (minus pose fit +0.38) L-R enc +2.08 ankle load  -3.2 | set down after a backward fall
+  line 13 hip_pitch back pose one  cx 16.20 r +2.74 (minus pose fit +0.35) L-R enc +2.74 ankle load  -3.7 | no fall since last sweep (not handled)
+  line 14 ankle     fwd  pose one  cx 13.07 r +0.09 (minus pose fit -1.98) L-R enc +1.57 ankle load  -6.9 | set down after a backward fall
+  line 15 knee      fwd  pose one  cx 20.29 r +3.42 (minus pose fit +0.61) L-R enc +3.15 ankle load  +0.6 | set down after a forward fall
+  line 16 hip_pitch fwd  pose one  cx 21.55 r +4.71 (minus pose fit +1.77) L-R enc +1.92 ankle load  +1.9 | set down after a forward fall
+  line 17 ankle     back pose two  cx 20.84 r +2.27 (minus pose fit +0.34) L-R enc +2.30 ankle load  +1.1 | set down after a backward fall
+  line 18 knee      back pose two  cx 20.33 r +1.84 (minus pose fit -0.04) L-R enc +2.21 ankle load  +0.6 | no fall since last sweep (not handled)
+  line 19 hip_pitch back pose two  cx 20.26 r +1.80 (minus pose fit -0.07) L-R enc +2.32 ankle load  +0.5 | no fall since last sweep (not handled)
+  line 20 ankle     fwd  pose two  cx 19.40 r +2.05 (minus pose fit +0.25) L-R enc +3.33 ankle load  -0.4 | set down after a backward fall
+  line 21 knee      fwd  pose two  cx 23.00 r +0.65 (minus pose fit -1.45) L-R enc +1.10 ankle load  +3.4 | set down after a forward fall
+  line 22 hip_pitch fwd  pose two  cx 20.91 r -0.44 (minus pose fit -2.38) L-R enc -1.36 ankle load  +1.2 | set down after a forward fall
+  start r minus the pose's r(cx) fit, by history:
+    after walking (not handled)                n  1 mean +2.34 range +2.34..+2.34
+    set down after a backward fall             n  9 mean -0.31 range -1.98..+0.38
+    no fall since last sweep (not handled)     n  4 mean +0.08 range -0.07..+0.35
+    set down after a forward fall              n  8 mean -0.40 range -2.38..+1.77
+
+1b. What r follows (static sweep and start rows, cx 10..25 mm, n rows; coefficients deg per mm of offset)
+  n 127, r spread (sd) 1.11
+  cx                                         rms 1.02  cx +0.108
+  cx + lean (encoder pitch)                  rms 0.84  cx +0.277  enc -0.192
+  cx + head pose                             rms 0.82  cx +0.120  pose_one +1.424  pose_two +0.432
+  cx + knee load + hip load                  rms 0.89  cx -0.163  knee_load +0.367  hip_load -0.070
+  knee load + hip load (no cx)               rms 0.90  knee_load +0.076  hip_load +0.076
+  per-line offset + cx                       rms 0.26  cx +0.151
+  per-line offset + cx + lean                rms 0.26  cx +0.199  enc -0.057
+  per-line offset + cx + knee + hip load     rms 0.26  cx +0.187  knee_load +0.031  hip_load -0.088
+
+1c. Steps in r where a joint's load reverses (trunk-side COM crosses the joint axis). Knee load is + (forward) and hip
+    load - (backward) on every static row except where listed, so the ankle is the only joint that reverses mid-sweep.
+  ankle     line  6 ankle     fwd  pose base rows 13 cx 16.3..23.4: step at reversal -0.04 deg (two-slope fit -0.05), slope +0.097 deg/mm
+  ankle     line  7 knee      fwd  pose base rows  6 cx 16.5..22.3: step at reversal -0.20 deg (two-slope fit -0.30), slope +0.157 deg/mm
+  ankle     line  8 hip_pitch fwd  pose base rows  6 cx 18.1..23.0: step at reversal -0.33 deg (two-slope fit +1.33), slope +0.135 deg/mm
+  ankle     line 14 ankle     fwd  pose one  rows  5 cx 17.0..22.0: step at reversal -0.56 deg (two-slope fit -0.18), slope +0.489 deg/mm
+  ankle     line 19 hip_pitch back pose two  rows  6 cx 16.6..20.3: step at reversal -0.30 deg (two-slope fit +0.25), slope +0.072 deg/mm
+  hip_pitch line  8 hip_pitch fwd  pose base rows  8 cx 23.0..27.4: step at reversal +0.23 deg (two-slope fit +0.43), slope +0.114 deg/mm
+  hip_pitch line  9 ankle     back pose one  rows  7 cx 15.6..27.9: step at reversal +1.13 deg (two-slope fit +0.87), slope -0.240 deg/mm
+
+1d. r near the support edges (held row = last static row before the fall; start = line start)
+  line  1 ankle     back pose base start cx 19.61 r +3.74 -> held cx 18.61 r +3.51 (dr -0.22) -> fall row cx 15.15 r +3.74; L-R enc start +2.49 held +3.18
+  line  2 ankle     back pose base start cx 11.75 r -0.47 -> held cx  6.23 r -2.65 (dr -2.17) -> fall row cx  5.23 r -5.52; L-R enc start +1.91 held +1.49
+  line  4 knee      back pose base start cx 14.83 r +0.83 -> held cx 11.42 r +0.91 (dr +0.08) -> fall row cx  7.70 r +0.24; L-R enc start +2.62 held +3.68
+  line  5 hip_pitch back pose base start cx 11.46 r -0.28 -> held cx  6.86 r -2.17 (dr -1.89) -> fall row cx  5.88 r -4.37; L-R enc start +1.13 held +0.34
+  line  6 ankle     fwd  pose base start cx 14.82 r +1.00 -> held cx 27.24 r +2.38 (dr +1.38) -> fall row cx 28.41 r +5.15; L-R enc start +1.66 held +2.01
+  line  7 knee      fwd  pose base start cx 15.49 r +0.86 -> held cx 26.76 r +2.50 (dr +1.65) -> fall row cx 28.16 r +3.82; L-R enc start +1.66 held +2.71
+  line  8 hip_pitch fwd  pose base start cx 18.05 r +1.42 -> held cx 27.37 r +2.47 (dr +1.06) -> fall row cx 28.88 r +5.26; L-R enc start +3.99 held +4.20
+  line 11 ankle     back pose one  start cx 16.47 r +1.76 -> held cx 12.41 r +1.54 (dr -0.22) -> fall row cx  6.55 r -0.62; L-R enc start +2.10 held +2.27
+  line 13 hip_pitch back pose one  start cx 16.20 r +2.74 -> held cx  7.98 r +1.81 (dr -0.92) -> fall row cx  5.72 r +0.15; L-R enc start +2.74 held +3.77
+  line 14 ankle     fwd  pose one  start cx 13.07 r +0.09 -> held cx 24.41 r +3.00 (dr +2.91) -> fall row cx 26.52 r +4.80; L-R enc start +1.57 held +2.35
+  line 15 knee      fwd  pose one  start cx 20.29 r +3.42 -> held cx 23.08 r +4.44 (dr +1.01) -> fall row cx 25.16 r +7.07; L-R enc start +3.15 held +3.15
+  line 16 hip_pitch fwd  pose one  start cx 21.55 r +4.71 -> held cx 22.96 r +5.33 (dr +0.62) -> fall row cx 24.05 r +7.73; L-R enc start +1.92 held +1.22
+  line 17 ankle     back pose two  start cx 20.84 r +2.27 -> held cx 20.86 r +2.26 (dr -0.01) -> fall row cx 20.49 r +1.79; L-R enc start +2.30 held +2.28
+  line 19 hip_pitch back pose two  start cx 20.26 r +1.80 -> held cx  5.90 r -2.62 (dr -4.43) -> fall row cx  5.40 r -4.70; L-R enc start +2.32 held +0.79
+  line 20 ankle     fwd  pose two  start cx 19.40 r +2.05 -> held cx 25.28 r +2.79 (dr +0.73) -> fall row cx 29.15 r +3.87; L-R enc start +3.33 held +3.51
+  line 21 knee      fwd  pose two  start cx 23.00 r +0.65 -> held cx 23.21 r +0.76 (dr +0.11) -> fall row cx 25.43 r +3.27; L-R enc start +1.10 held +0.79
+  line 22 hip_pitch fwd  pose two  start cx 20.91 r -0.44 -> held cx 24.20 r +2.05 (dr +2.49) -> fall row cx 26.58 r +4.74; L-R enc start -1.36 held -0.60
+  left-minus-right encoder trunk pitch on static rows: -1.40..+4.55 deg (mean +2.43): both feet cannot be flat on a rigid robot unless this is constant
+
+PART 2. Tip limits with the IMU as the truth for trunk attitude
+  ankle axis 19.52 mm ahead of the heel, 21.20 mm above the sole frame; flat-foot rear edge -13.28..-11.52, flat-face toe end +27.98 mm from the ankle axis
+  per line, COM ahead of the ankle axis (world, mm) at [held, fall row]; foot pitch in case A = r
+  line  1 ankle     back pose base r [+3.51, +3.74] flat [ -0.90,  -4.37] A [ +6.04,  +3.01] A_anklejoint [ +6.06,  +3.04] B [ +1.85,  -1.45]
+  line  2 ankle     back pose base r [-2.65, -5.52] flat [-13.29, -14.29] A [-18.50, -25.10] A_anklejoint [-18.52, -25.14] B [-15.32, -18.46]
+  line  4 knee      back pose base r [+0.91, +0.24] flat [ -8.10, -11.82] A [ -6.29, -11.34] A_anklejoint [ -6.28, -11.34] B [ -7.39, -11.64]
+  line  5 hip_pitch back pose base r [-2.17, -4.37] flat [-12.66, -13.64] A [-16.92, -22.17] A_anklejoint [-16.93, -22.20] B [-14.29, -16.88]
+  line  6 ankle     fwd  pose base r [+2.38, +5.15] flat [ +7.72,  +8.90] A [+12.43, +19.03] A_anklejoint [+12.45, +19.06] B [ +9.63, +13.02]
+  line  7 knee      fwd  pose base r [+2.50, +3.82] flat [ +7.24,  +8.64] A [+12.09, +16.02] A_anklejoint [+12.11, +16.04] B [ +9.26, +11.73]
+  line  8 hip_pitch fwd  pose base r [+2.47, +5.26] flat [ +7.85,  +9.36] A [+12.73, +19.69] A_anklejoint [+12.75, +19.72] B [ +9.82, +13.54]
+  line 11 ankle     back pose one  r [+1.54, -0.62] flat [ -7.11, -12.97] A [ -4.15, -14.14] A_anklejoint [ -4.14, -14.15] B [ -6.00, -13.41]
+  line 13 hip_pitch back pose one  r [+1.81, +0.15] flat [-11.54, -13.80] A [ -8.08, -13.52] A_anklejoint [ -8.06, -13.52] B [-10.25, -13.70]
+  line 14 ankle     fwd  pose one  r [+3.00, +4.80] flat [ +4.89,  +7.00] A [+10.64, +16.17] A_anklejoint [+10.66, +16.21] B [ +7.05, +10.44]
+  line 15 knee      fwd  pose one  r [+4.44, +7.07] flat [ +3.56,  +5.64] A [+12.09, +19.11] A_anklejoint [+12.12, +19.16] B [ +6.84, +10.85]
+  line 16 hip_pitch fwd  pose one  r [+5.33, +7.73] flat [ +3.44,  +4.53] A [+13.62, +19.25] A_anklejoint [+13.66, +19.30] B [ +7.37, +10.21]
+  line 17 ankle     back pose two  r [+2.26, +1.79] flat [ +1.34,  +0.97] A [ +5.77,  +4.47] A_anklejoint [ +5.79,  +4.48] B [ +3.10,  +2.36]
+  line 19 hip_pitch back pose two  r [-2.62, -4.70] flat [-13.61, -14.12] A [-18.59, -22.98] A_anklejoint [-18.61, -23.01] B [-15.44, -17.35]
+  line 20 ankle     fwd  pose two  r [+2.79, +3.87] flat [ +5.76,  +9.63] A [+11.21, +17.16] A_anklejoint [+11.23, +17.19] B [ +7.93, +12.66]
+  line 21 knee      fwd  pose two  r [+0.76, +3.27] flat [ +3.69,  +5.91] A [ +5.19, +12.30] A_anklejoint [ +5.19, +12.32] B [ +4.28,  +8.49]
+  line 22 hip_pitch fwd  pose two  r [+2.05, +4.74] flat [ +4.68,  +7.06] A [ +8.67, +16.29] A_anklejoint [ +8.69, +16.32] B [ +6.29, +10.80]
+
+  LIMITS per head pose: overlap of the used [held, fall] brackets (or the spread when they do not overlap), mm ahead of the ankle axis
+  back pose base lines [2, 5] (used) r -5.52..-2.17 deg | flat [-13.64, -13.29] (= [+5.88, +6.23] from heel) | A [-22.17, -18.50] | A(ankle joint, foot flat) [-22.20, -18.52] | B [-16.88, -15.32]
+  back pose one  lines [13] (slip line only) r +0.15..+1.81 deg | flat [-13.80, -11.54] (= [+5.72, +7.98] from heel) | A [-13.52, -8.08] | A(ankle joint, foot flat) [-13.52, -8.06] | B [-13.70, -10.25]
+  back pose two  lines [19] (used) r -4.70..-2.62 deg | flat [-14.12, -13.61] (= [+5.40, +5.90] from heel) | A [-22.98, -18.59] | A(ankle joint, foot flat) [-23.01, -18.61] | B [-17.35, -15.44]
+  fwd  pose base lines [6, 7, 8] (used) r +2.38..+5.26 deg | flat [+7.85, +8.64] (= [+27.37, +28.16] from heel) | A [+12.73, +16.02] | A(ankle joint, foot flat) [+12.75, +16.04] | B [+9.82, +11.73]
+  fwd  pose one  lines [14, 15, 16] (used) r +3.00..+7.73 deg | flat no overlap, spread [+3.44, +7.00] (= no overlap, spread [+22.96, +26.52] from heel) | A [+13.62, +16.17] | A(ankle joint, foot flat) [+13.66, +16.21] | B [+7.37, +10.21]
+  fwd  pose two  lines [21, 22] (used) r +0.76..+4.74 deg | flat [+4.68, +5.91] (= [+24.20, +25.43] from heel) | A [+8.67, +12.30] | A(ankle joint, foot flat) [+8.69, +12.32] | B [+6.29, +8.49]
+
+  REAL MINUS MODEL at the support point (+ = real COM further back; model COM minus support point at the tip, rear tips)
+  pose base lines [2, 5] flat          range -2.77..+0.62  (mid-edge overlap -1.24..-0.89)
+  pose base lines [2, 5] A             range -16.84..-4.27  (mid-edge overlap -11.92..-8.30)
+  pose base lines [2, 5] A_anklejoint  range -13.62..-3.65  (mid-edge overlap -9.80..-6.12)
+  pose base lines [2, 5] B             range -6.94..-1.01  (mid-edge overlap -4.48..-2.92)
+  pose two  lines [19] flat          range -2.60..-0.34  (mid-edge overlap -1.72..-1.22)
+  pose two  lines [19] A             range -14.87..-6.12  (mid-edge overlap -12.87..-8.38)
+  pose two  lines [19] A_anklejoint  range -11.50..-5.33  (mid-edge overlap -10.62..-6.21)
+  pose two  lines [19] B             range -5.83..-2.17  (mid-edge overlap -4.95..-3.05)
+  pose one  lines [13] flat          range -2.28..+1.74  (mid-edge overlap -1.40..+0.86)
+  pose one  lines [13] A             range -31.36..+5.66  (mid-edge overlap -12.85..-4.20)
+  pose one  lines [13] A_anklejoint  range -2.00..+5.22  (mid-edge overlap -1.12..+4.34)
+  pose one  lines [13] B             range -2.18..+3.03  (mid-edge overlap -1.30..+2.15)
+  front tips, model COM minus the toe support point (- = model COM behind the toe):
+  pose base lines [6, 7, 8] flat -20.7..-18.6  A -14.9..-6.2  B -18.7..-14.4
+  pose one  lines [14, 15, 16] flat -24.5..-21.0  A -16.2..-5.6  B -21.1..-17.1
+  pose two  lines [21, 22] flat -24.3..-20.9  A -22.5..-9.8  B -23.7..-17.2
+  HELD rows only (robot at rest >= 0.25 s), rear tips, model COM minus heel support point (range over the edge band):
+  line  2 pose base r -2.65: flat -1.77..-0.01  A -10.55..-6.05 (rigid heel contact at 7.1..11.6 mm from heel)  A(ankle joint) -7.00..-5.24  B -3.80..-2.04
+        case A balances on the rigid model heel only if the true r is +2.60 deg above the logged r
+        case A as logged needs support at +1.01 mm from the heel reference in the foot's flat frame
+  line  5 pose base r -2.17: flat -1.14..+0.62  A -8.77..-4.27 (rigid heel contact at 6.9..11.4 mm from heel)  A(ankle joint) -5.41..-3.65  B -2.77..-1.01
+        case A balances on the rigid model heel only if the true r is +1.85 deg above the logged r
+        case A as logged needs support at +2.60 mm from the heel reference in the foot's flat frame
+  line 19 pose two  r -2.62: flat -2.10..-0.34  A -10.63..-6.12 (rigid heel contact at 7.1..11.6 mm from heel)  A(ankle joint) -7.09..-5.33  B -3.93..-2.17
+        case A balances on the rigid model heel only if the true r is +2.70 deg above the logged r
+        case A as logged needs support at +0.93 mm from the heel reference in the foot's flat frame
+  line 13 pose one  r +1.81: flat -0.02..+1.74  A -31.36..+5.66 (rigid heel contact at 5.8..42.8 mm from heel)  A(ankle joint) +3.46..+5.22  B +1.27..+3.03
+        case A balances on the rigid model heel only if the true r is +0.00 deg above the logged r
+        case A as logged needs support at +11.44 mm from the heel reference in the foot's flat frame
+  front line  6 pose base held r +2.38: model COM minus toe flat -20.3 A -14.6 B -18.4
+  front line  7 pose base held r +2.50: model COM minus toe flat -20.7 A -14.9 B -18.7
+  front line  8 pose base held r +2.47: model COM minus toe flat -20.1 A -14.3 B -18.2
+  front line 14 pose one  held r +3.00: model COM minus toe flat -23.1 A -16.2 B -20.9
+  front line 15 pose one  held r +4.44: model COM minus toe flat -24.4 A -14.2 B -21.1
+  front line 16 pose one  held r +5.33: model COM minus toe flat -24.5 A -12.3 B -20.6
+  front line 21 pose two  held r +0.76: model COM minus toe flat -24.3 A -22.5 B -23.7
+  front line 22 pose two  held r +2.05: model COM minus toe flat -23.3 A -18.5 B -21.7
+
+  start residual minus pose fit, all 22 starts: sd 1.08, range -2.38..+2.34 deg
+
+  sensitivity at a stand row: 1 deg of r moves the COM +1.98 mm (case A), +0.77 mm (case B); IMU pitch trim uncertainty about 1 deg (CURRENT-STATE imu_mount_trim) enters the same way
