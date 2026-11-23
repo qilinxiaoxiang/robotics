@@ -86,3 +86,15 @@ Read first: `TRAIN-CONTRACT.json` (this folder, goal sheet and stages), `/Users/
 - A battery stop line at 7.4/7.2 V that blocked tests at 30 % charge.
 - Claiming walk61 "walked 4 of 6" from command segments.
 - Planning robot items the plan did not need: stands for the clamp test, re-running walk61.
+
+## Late result: action replay and fit (robotics 61b70b34, `action-replay-20261122/summary.txt`)
+
+- 417 one-second windows were replayed (C2, C1, and walk61 on the 650 mAh pack). The self-test error is under 1.3 deg on joints and under 2 deg on pitch at 0.3 s.
+- **Standing is fixed by the fit.** A 9-parameter CMA-ES fit took the held-out stand loss from 27.8 to 0.76, and from 30.2 to 0.60 on walk61-650. Fitted values: foot friction 0.79, servo friction x2.05 (at the sweep edge), delay 0.5 ms, kp x0.86, ankle zero R +0.9 / L -3.2 deg, IMU pitch +1.4 / roll -2.3.
+- **Walking and turning are untouched by any swept or fitted parameter** (walk loss 88.6 to 87.8):
+  - In every walking window, for both C2 and walk61-650, the sim trunk pitches backward against the robot by about 23 deg at 0.3 s.
+  - Trunk pitch diverges first, at about 0.07 s, then the knee.
+  - The good robot is tracked no better than the bad one, so this is a model or replay-initialisation error common to both.
+  - Inference from the agent: mass/COM layout or foot contact geometry. Not yet tested. Check replay initialisation in walking (stance-foot velocity reconstruction, action_replay.py:283) before fitting mass.
+- **Feet-flat IMU offset:** pitch +7.6 deg (C2) and +5.0 deg (650), against the fitted cell's -2. It cannot be separated from ankle zero without Shawn's 3D scan.
+- **Actuator-network data:** `actuator_data.npz` (gitignored) holds 1.93 h at 50 Hz per joint, but only 16-29k moving samples per joint.
