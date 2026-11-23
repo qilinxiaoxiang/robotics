@@ -751,7 +751,7 @@
         },
         {
           "when": "2026-11-22 19:21:48.44 (A7Z clock, boot b0133 -> b0134)",
-          "what": "Same Crazepony 2S 3000 pack, 6.5 min after the 19:15 cut; brain app1122-192008 (IMU pitch trim 4.0, hip zero shift on). Walk 2 (vx 0.25 with turns and zero-command pauses, 15.6 s): the robot started falling backward at :47.96 under vx 0.25 (pitch -4 -> -33 deg in 0.25 s), STOP at :48.24 on tilt over 30 deg; summed servo current 3.1 A at :48.20, 2.3 A at the STOP, then 0.8 A, 0.35 A and 0.18-0.22 A from :48.30 while the robot rotated onto its back and left side; last row :48.444 at about 123 deg pitch and 123 deg roll (at or just before impact) with 181 mA, servo_v 7.8 V, battery_dv 76. Last blackbox snapshot :48.313 normal (no D-state, kmsg alive, 1518 MB free); no undervoltage, axp or shutdown line in the b0133 kernel log. In the same log the pack gave a 5.05 A peak at 19:21:40.4 (battery_dv 73; lowest servo_v of the log 6.8 V) and a backward fall to about 114 deg at 19:21:24.6 (walk 1, 2.96 A peak) without a cut. The pack is rated 5C continuous / 10C burst (15 A / 30 A, CURRENT-STATE parts_battery_charging), so 5 A is 1.7C. The robot came back on by itself: Shawn did not touch the switch (also after the 19:15 cut). The next kernel started 19:22:06.9 (blackbox last t minus uptime), 18.5 s after the last row; recomputed the same way, b0133 started 19:15:20.5, 18.1 s after the 19:15:02.4 cut. The next brain start (app1122-192543, 19:25:45) and app1122-192008 (after the 19:15 cut) both opened with torque False, so the servos lost power too: the common pack path (pack leads, XT30, rocker switch) opened, not only the 5 V branch. Cut at 0.2 A on impact, survived 5 A, power back without anyone acting: favours a contact that opens on the jolt and recloses (H2) over an underpowered pack. Logs: battery-walk-20261122/robot-logs-20261122/ (brain logs and blackbox b0130-b0134).",
+          "what": "Same Crazepony 2S 3000 pack, 6.5 min after the 19:15 cut; brain app1122-192008 (IMU pitch trim 4.0, hip zero shift on). Walk 2 (vx 0.25 with turns and zero-command pauses, 15.6 s): the robot started falling backward at :47.96 under vx 0.25 (pitch -4 -> -33 deg in 0.25 s), STOP at :48.24 on tilt over 30 deg; summed servo current 3.1 A at :48.20, 2.3 A at the STOP, then 0.8 A, 0.35 A and 0.18-0.22 A from :48.30 while the robot rotated onto its back and left side; last row :48.444 at about 123 deg pitch and 123 deg roll (at or just before impact) with 181 mA, servo_v 7.8 V, battery_dv 76. Last blackbox snapshot :48.313 normal (no D-state, kmsg alive, 1518 MB free); no undervoltage, axp or shutdown line in the b0133 kernel log. In the same log the pack gave a 5.05 A peak at 19:21:40.4 (battery_dv 73; lowest servo_v of the log 6.8 V) and a backward fall to about 114 deg at 19:21:24.6 (walk 1, 2.96 A peak) without a cut. The pack is rated 5C continuous / 10C burst (15 A / 30 A, CURRENT-STATE parts_battery_charging), so 5 A is 1.7C. The robot came back on by itself: Shawn did not touch the switch (also after the 19:15 cut). The next kernel started 19:22:06.9 (blackbox last t minus uptime), 18.5 s after the last row; recomputed the same way, b0133 started 19:15:20.5, 18.1 s after the 19:15:02.4 cut. The servos lost torque too: the first rows after each restart (app1122-192008 after the 19:15 cut, app1122-192543 after this one) show the legs 300-1240 ticks away from the last goals and all 14 currents at 0 after Shawn handled the robot, and no servo reported a hardware error on the next torque-on (an overload shutdown without a power cycle would have stayed latched). So the line shared by the OpenRB/servos and the DFR1202 dropped, not only the A7Z's 5 V branch (DFR1202, its Dupont leads, the A7Z PMIC). (The 'torque False' at a brain start is the brain's own start-up flag, walk_wired.py line 954, and says nothing about the servos.) SoC boot reason in the next kernel log: b0133 HOT-BOOT, b0134 COLD-BOOT (b0130-b0132 COLD); both boots enabled the 16 s sunxi watchdog. Not underpowered: the cut came at 0.2 A while 5 A (1.7C) passed and the pack read 7.5-7.6 V. Shawn's counter-evidence (2026-11-22): \"不应该是插头问题 因为供电是几个xt30头 都是线 以及杜邦线插在a7z上 也是线 而且都在背上 没有受冲击的理由 受冲击也不太像是会松动的样子\". His point covers the XT30s and the Dupont leads; it does not cover the rocker switch contacts or the solder joint where the line splits, and an electrical transient at impact (a current or regen spike inside one 20 ms row) fits the same rows. A power return with nobody acting only says the interruption was momentary, which fits both. Logs: battery-walk-20261122/robot-logs-20261122/ (brain logs and blackbox b0130-b0134).",
           "running": "walk mode, vx 0.25 then zero command, robot falling backward on the floor; camera, namecall and blackbox on"
         }
       ],
@@ -765,7 +765,20 @@
         {
           "id": "H2-contact-jolt",
           "claim": "Cut 3: an intermittent contact jolted by the fall (XT30 inline switch, MR30 5 V plug, or pack leads in the foam-taped backpack) cut the A7Z with a full pack.",
-          "status": "favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall. 2026-11-22 on the 3000 mAh pack (15 A continuous rating): both cuts (19:15:02, 19:21:48) came during a fall at 0.2-0.35 A after 5 A peaks had passed, the servos lost power too, and the A7Z booted again by itself about 18 s later with nobody at the switch: the main pack path opens on the jolt and recloses. Which contact (pack leads, XT30, rocker switch) is not separated; T2 does that."
+          "status": "favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall. 2026-11-22 on the 3000 mAh pack (15 A continuous rating): both cuts (19:15:02, 19:21:48) came during a fall at 0.2-0.35 A after 5 A peaks had passed, the servos lost power too, and the A7Z booted again by itself about 18 s later with nobody at the switch: the line shared by servos and A7Z drops for a moment at impact. Shawn argues against the XT30s and Dupont leads (on leads, on the back, nothing takes the impact); the rocker switch contacts and the split joint remain, and so does H5. T6 separates a jolted contact from an electrical transient."
+        },
+        {
+          "id": "H5-impact-transient-on-shared-line",
+          "claim": "At impact the stand-mode servos are back-driven and fight the landing; a current or regen spike shorter than one 20 ms row sags or kicks the shared pack line (pack-to-servo path 0.22-0.36 ohm) enough to reset both the servos and the DFR1202/A7Z, with no contact opening.",
+          "for": "both 11-22 cuts came at or just before the robot hit the floor; the servos dropped too; the 1 Hz voltage readings cannot see a millisecond dip; Shawn's argument against the plugs",
+          "against": "the pack is rated 15 A continuous and 5 A passed with the servo reading 6.8 V; a backward fall to 114 deg in the same log did not cut",
+          "status": "open, not separated from H2 (T6)"
+        },
+        {
+          "id": "H6-power-v2-cutoff-or-poweroff-hook",
+          "claim": "The XIAO SAMD21 cutoff (D6 into the Pololu 2813 OFF) or the A7Z poweroff hook pulsing header pin 22 (commits 5528b5e6, 7b0b1aa2) cut the power.",
+          "against": "neither can cut: the XIAO and Pololu are not fitted (Shawn chose the minimal change on 2026-11-20: pack, rocker switch, DFR1202); the hook runs only inside a systemd poweroff or halt, which leaves shutdown lines in the journal and kernel log (none), and the brain's floor poweroff needs BATTERY FLOOR (the pack read 7.5-7.6 V). Neither can restore power: the Pololu latches off until its button is pressed",
+          "status": "rejected"
         },
         {
           "id": "H3-current-brownout",
@@ -786,7 +799,7 @@
           "what": "read the head of duck_wired_app1120-170239.out on the A7Z: servos still torqued at the 17:02:39 start means only the 5 V branch dropped (MR30 or DFR1202 output); torque off means the main XT30 path",
           "status": "run",
           "blocker": "-",
-          "result": "2026-11-21 18:59, robot on again: the head of ~/duck-logs/duck_wired_app1120-170239.out reads 'monitor ... torque False | battery 7.4 V ok' and then 'torque on at present positions', so the servos had lost torque at the 17:02:39 start: the main supply path dropped in cut 3, not only the 5 V branch."
+          "result": "2026-11-21 18:59, robot on again: the head of ~/duck-logs/duck_wired_app1120-170239.out reads 'monitor ... torque False | battery 7.4 V ok' and then 'torque on at present positions', so the servos had lost torque at the 17:02:39 start: the main supply path dropped in cut 3, not only the 5 V branch. Correction 2026-11-22: 'torque False' on that line is the brain's own start-up flag (walk_wired.py line 954 sets it False on every start), so it does not show the servos' state; the 11-22 cuts use joint positions against the last goals instead, and cut 3 needs the same check."
         },
         {
           "id": "T2-wiggle",
@@ -808,6 +821,12 @@
           "status": "run",
           "blocker": "-",
           "result": "2026-11-21 19:08 to 19:10, USB-C-to-C cable of about 1 m straight into the bank's USB-C port (Shawn: '换好了 找到一根，就是不太长，只有个1米左右吧'), hard floor, brain app1121-190700: five trials of a 6 s left and a 6 s right turn (60 s of turning; trials 3 to 5 pressed against a bean bag). Standing rail 7.1 to 7.3 V at 168 mA. Over the 98 s: rail minimum 6.4 V, mean 7.15 V; summed servo current mean 569 mA, peak 3629 mA, 132 rows above 1400 mA. No cut; the A7Z stayed up. On the USB-A path both cuts came at about 1.4 A. Partial against the plan: 5 of 10 trials, no walks."
+        },
+        {
+          "id": "T6-unpowered-fall-vs-airborne-current",
+          "what": "Separates H2 (contact jolted open) from H5 (electrical transient at impact). Same robot and pack, A7Z on, with a live heartbeat Shawn can see or hear (a quack or LED every second) so he knows the instant it dies. Arm A, impact without servo current: torque off, Shawn lets the robot fall backward from standing onto the same floor 10 times, then raps the backpack and rocker switch. Arm B, servo current without impact: robot held in the air, torque on, the stand-to-fall goal sequence from app1122-192008 replayed 10 times. A cut in A only means a contact (then tap the switch, the split joint and the pack leads one by one); a cut in B only means the electrical path (bulk capacitor at the DFR1202 input, or a separate feed for the A7Z); none in either means the fall needs both, and the run is repeated with a 1 kHz logger on the DFR1202 input.",
+          "status": "queued",
+          "blocker": "needs the robot on and Shawn at it"
         }
       ],
       "mitigations": [
@@ -820,7 +839,7 @@
       },
       "cause": {
         "status": "hypothesis",
-        "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3 and both 2026-11-22 cuts on the 3000 mAh pack: the main pack path opens when the robot hits the floor and recloses by itself (H2); T1 and the 11-22 torque-off restarts put it in the shared pack path; T2 has to name the contact."
+        "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3 and both 2026-11-22 cuts on the 3000 mAh pack: the line shared by servos and A7Z drops for a moment when the robot hits the floor, then comes back by itself; a jolted contact upstream of the split (H2: rocker switch, split joint) or an electrical transient at impact (H5), separated by T6. A sag at the logged current peaks (H3) and the Power V2 cutoff (H6) are rejected."
       }
     },
     "a7z-card-full-brain-stops": {
