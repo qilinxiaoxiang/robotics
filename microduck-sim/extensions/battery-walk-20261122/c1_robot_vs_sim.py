@@ -12,7 +12,9 @@ deployed).
 Segments (robot): walk-mode ticks with torque and a valid IMU, split at a tick gap > 0.1 s, a hand hold (hold.s < 1
 or hold.e > 0), a command change, and a fall. Class "stand" = zero command (balance stand), "walk" = vx > 0 with vy
 and vtheta 0 (straight walk); turns are skipped. Each stand segment carries the policy that ran (stand61 before the
-first step, walk61 at zero command after walking). Fall = first tick with tilt > 30 deg; the segment ends there.
+first step, walk61 at zero command after walking). Fall = first tick with tilt > 30 deg; the segment ends there. A segment that ends on a mode exit, hold,
+stale IMU or gap (the brain's fall reaction leaves walk mode before 30 deg) and tilts past 30 deg within 2.5 s also
+counts as a fall. Segments shorter than 40 ticks are dropped.
 Sim: stand = every walk-mode tick of stand_s*.jsonl (stand61, vx 0); walk = t in [1, 26) of walk_s*.jsonl; both cut
 at tilt > 30 deg; fall time/direction from brain_sim_check's final JSON line.
 
@@ -54,6 +56,7 @@ REF_LOGS = ["robot-logs-20261122/duck_wired_log_app1122-184800.jsonl",
             "robot-logs-20261122/duck_wired_log_app1122-192008.jsonl"]
 HIP_P, HIP_R = (7, 2), (8, 3)
 NEED_STAND, NEED_STAND_S, NEED_WALK = 3, 10.0, 3
+LOOKAHEAD_S = 2.5
 
 
 # ---------------------------------------------------------------- robot log copy (only tail/stat run on the A7Z)
@@ -141,15 +144,14 @@ def metrics(S):
 
 # ---------------------------------------------------------------- robot segmentation
 def robot_rows(path):
+    """Every row with a time; non-walk rows break segments and serve the fall look-ahead."""
     with open(path, "rb") as f:
         for raw in f:
-            if b'"mode": "walk"' not in raw:
-                continue
             try:
                 r = json.loads(raw)
             except ValueError:
                 continue
-            if r.get("mode") == "walk":
+            if r.get("t") is not None:
                 yield r
 
 
@@ -164,18 +166,33 @@ def cls(r):
 
 
 def robot_segments(path):
-    segs, cur, key, last_t, fallen = [], [], None, None, None
+    segs, cur, key, last_t, fallen, pending = [], [], None, None, None, None
 
     def close(fall=None):
-        nonlocal cur
-        if len(cur) >= 50:
+        nonlocal cur, pending
+        if len(cur) >= 40:
             segs.append(dict(cls=key[0], cmd=key[1], rows=cur, fall=fall))
+            pending = segs[-1] if fall is None else None
         cur = []
 
     for r in robot_rows(path):
         h = r.get("hold") or {}
-        good = r.get("torque") and r.get("imu_valid") and r.get("gb") and r.get("q") and r.get("dq") and \
-            h.get("s", 1.0) >= 1.0 and not h.get("e", 0)
+        good = r.get("mode") == "walk" and r.get("torque") and r.get("imu_valid") and r.get("gb") and r.get("q") \
+            and r.get("dq") and h.get("s", 1.0) >= 1.0 and not h.get("e", 0)
+        # fall look-ahead: a segment that ended on a mode exit, hold, stale IMU or gap (not on a new walk-mode
+        # command) and tilts past 30 deg within LOOKAHEAD_S fell; the brain's fall reaction leaves walk mode first
+        if pending is not None and r.get("gb"):
+            if good:
+                pending = None
+            elif r["t"] - pending["rows"][-1]["t"] > LOOKAHEAD_S:
+                pending = None
+            else:
+                gb = r["gb"]
+                p_, r_ = math.degrees(math.atan2(gb[0], -gb[2])), math.degrees(math.atan2(gb[1], -gb[2]))
+                if math.hypot(p_, r_) > FALL_DEG and r.get("mode") != "monitor":
+                    pending["fall"] = dict(t=round(r["t"] - pending["rows"][0]["t"], 2), dir=fall_dir(p_, r_),
+                                           after_exit=round(r["t"] - pending["rows"][-1]["t"], 2))
+                    pending = None
         k = cls(r) if good else None
         c = r.get("cmd") or {}
         kk = (k, (c.get("vx") or 0, c.get("vy") or 0, c.get("vtheta") or 0))
@@ -202,8 +219,10 @@ def robot_segments(path):
     close()
     out = []
     for s in segs:
+        pol = [r.get("policy") for r in s["rows"] if r.get("policy")]
+        if not pol:
+            continue            # walk mode with no policy tick (lying after a fall, IMU frozen)
         m = metrics(s["rows"])
-        pol = [r.get("policy") for r in s["rows"]]
         m.update(cls=s["cls"], cmd=s["cmd"], fall=s["fall"], policy=max(set(pol), key=pol.count),
                  t0=s["rows"][0]["t"])
         out.append(m)
@@ -306,7 +325,8 @@ def diff_flag(k, r, s):
 
 
 def seg_line(m):
-    f = f" FALL {m['fall']['dir']} at {m['fall']['t']}s" if m.get("fall") else ""
+    f = (f" FALL {m['fall']['dir']} at {m['fall']['t']}s" + (f" ({m['fall']['after_exit']}s after leaving the segment)"
+         if m['fall'].get('after_exit') is not None else "")) if m.get("fall") else ""
     return (f"  {m['cls']:5s} {m['policy'] or '-':5s} cmd {m['cmd']} dur {m['dur']:5.1f}s{f} | jumps/s {fmt(m['jumps_s'])} "
             f"pitch {m['pitch_mean']:.1f}+-{m['pitch_sd']:.1f} roll {m['roll_mean']:.1f}+-{m['roll_sd']:.1f} hp_sd {fmt(m['hp_sd'])} "
             f"hr_sd {fmt(m['hr_sd'])} dg {fmt(m['dg_sd'])} leg {fmt(m['leg_rms'])} ratio {fmt(m['g_ratio'])} "
