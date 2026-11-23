@@ -525,7 +525,7 @@
      "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session (run names bw-s1-stock-s1/s2; the current-model pair is bw-s1-cur-s1/s2). It never passes S1. It is read twice: during training, as the reference speed curve for the iteration-1000 kill check; and if S1 fails on the robot: a stock-model policy that matches walk61 in the nominal sim (stock and 650 mAh models) means our trainer reproduces Pollen and the fault is our model of this body; one that does not means the trainer or code version is the fault.",
      "pass": {
       "metric": "robot, walk mode, with the S1 policy in the walk slot and the stand slot unchanged (stand61), robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding",
-      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, at least 2 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
+      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
       "measured_by": "brain log copied to the Mac, attempts() in c1_robot_vs_sim.py; turns by turn-load-20261121/robot-checkup/checkup.sh. checkup.py today has one 5 s stand and 2 s walks: the 15 s stand and 20 s walk items are added to it (with its tests) before the robot trial. Sim screen: cmu/mac brain_sim_check.py --model asbuilt --manifest current",
       "anchors": [
        {
@@ -544,11 +544,11 @@
         "yardstick_stage": "Y1"
        },
        {
-        "number": "2 of 3 straight walks of 20 s",
+        "number": "3 of 3 straight walks of 20 s",
         "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
         "robot_good": {
          "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count",
+         "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count. Shawn 2026-11-22: many of those falls had outside causes (screws not tight enough, too much play); once those were dealt with the robot walked steadily, and sitting down, standing up and bowing were fine too. The raw count is therefore not the robot's fixed-up level and does not lower the line",
          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
         },
         "robot_bad": {
@@ -589,12 +589,25 @@
        }
       ],
       "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off.",
-      "pass_line_change": {
-       "date": "2026-11-22 23:11",
-       "from": "3 of 3 straight walks of 20 s",
-       "to": "at least 2 of 3",
-       "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands.",
-       "told_owner": "session ef0cfd60, same turn"
+      "pass_line_history": [
+       {
+        "date": "2026-11-22 23:11",
+        "change": "3 of 3 -> at least 2 of 3 straight walks of 20 s",
+        "by": "agent",
+        "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands."
+       },
+       {
+        "date": "2026-11-22 23:15",
+        "change": "back to 3 of 3 straight walks of 20 s",
+        "by": "Shawn",
+        "words": "不一定需要放宽吧。实际上旧背包我们之前走了一些，还是比较稳健的；很多次摔都是因为这样那样的原因，比如螺丝没够紧、旷动太大什么的。这些是一些外部原因。我们之后把所有东西，就是能做的外部原因都做完以后，其实是挺稳当的。包括坐下、站起，弯腰起身都挺好的。所以如果有官方的验收线，我们就按官方的验收线来，也不用做得更严格。但是也不需要做得更松吧，除非有特别重要的原因。",
+        "source": "session ef0cfd60"
+       }
+      ],
+      "official_acceptance": {
+       "finding": "Pollen publishes no numeric acceptance line for a walking policy on the robot. README: '~1-2 h for a usable gait at 4096 envs'. Playbook (upstream CLAUDE.md, 'Training ops & reading a run'): watch the main task term grow, not total reward; gaits need 4000-6000 iterations; when a run looks failed run a headless eval of the actual checkpoint before changing rewards; watch the video as well as the metrics; report what rollouts show.",
+       "consequence": "the approved line stands as approved, neither stricter nor looser; S1's readout follows the playbook (task term and episode length curves, headless eval of the saves, video on the robot trial)",
+       "checked": "2026-11-22 23:15"
       }
      },
      "kill": {
