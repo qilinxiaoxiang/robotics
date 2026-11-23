@@ -1,0 +1,217 @@
+Fall anatomy, MicroDuck 3000 mAh backpack robot falls vs S1 simulated falls (fall_anatomy.py, 2026-11-23).
+Fall = IMU tilt past 30 deg (c1_robot_vs_sim.attempts). Pre-fall window = 2 s before the onset; lead = -2.0..-0.4 s.
+Jumps = ticks with an action change > 0.5 rad on any joint, per s. Current limit flag = any leg |I| >= 1400 mA
+(real limit not read on the robot). IMU stall = imu_age > 0.1 s, tick gap > 0.1 s, imu_seq unchanged > 0.1 s or imu invalid.
+Failure type priority: imu_stall > current_limited (>=10 % ticks) > agitated (jumps >= 8/s in the 2 s) > growing
+oscillation (2nd-half/1st-half detrended sd >= 1.8 and sd >= 2 deg) > slow lean (trend x 1.6 s >= 6 deg and >= 2 x sd) > other.
+
+== 1. Robot falls, 3000 mAh backpack (and 650 mAh walk61 for reference) ==
+-- walk61_650: 59 attempts, 9 falls (walk 8, stand 1)
+   agitated (jumps>=8/s): 7  (walk 6, stand 1; dirs forward 2, backward 1, left 4, right 0)
+   current_limited: 1  (walk 1, stand 0; dirs forward 0, backward 0, left 1, right 0)
+   other (calm, sudden): 1  (walk 1, stand 0; dirs forward 0, backward 0, left 1, right 0)
+   walk falls n=8: t from first press/stand start 4.21 [1.84..53.20] n=8
+     t from start of last press 2.69 [0.95..5.84] n=8; after release (cmd 0 at fall) 6/8, release->fall 0.91 [0.22..1.28] n=6
+     jumps/s 16.80 [4.02..22.94] n=8; leg rms dq 2.54 [0.98..2.94] n=8; leg rms q-diff 2.71 [1.07..3.12] n=8
+     pitch trend deg/s -0.53 [-2.54..6.20] n=8; roll trend 0.36 [-16.32..9.27] n=8
+     pitch sd 2.99 [0.62..3.94] n=8; roll sd 2.17 [0.58..3.12] n=8; growth p 1.83 [1.24..4.35] n=8 r 1.11 [0.68..23.78] n=8
+     dominant Hz pitch 1.46 [0.98..2.73] n=8; roll 2.05 [1.56..3.91] n=8
+     frac ticks leg I>=lim 0.04 [0.00..0.12] n=8; max leg mA 1642.00 [653.00..2166.00] n=8; supply V 7.60 [7.20..8.20] n=8; IMU stall in window 0/8 (max imu_age 0.03 [0.03..0.03] n=8)
+   stand falls n=1: t from first press/stand start 1.36 [1.36..1.36] n=1
+     jumps/s 12.95 [12.95..12.95] n=1; leg rms dq 1.87 [1.87..1.87] n=1; leg rms q-diff 2.06 [2.06..2.06] n=1
+     pitch trend deg/s 6.15 [6.15..6.15] n=1; roll trend 1.04 [1.04..1.04] n=1
+     pitch sd 2.86 [2.86..2.86] n=1; roll sd 1.21 [1.21..1.21] n=1; growth p 4.13 [4.13..4.13] n=1 r 8.65 [8.65..8.65] n=1
+     dominant Hz pitch 1.37 [1.37..1.37] n=1; roll 0.78 [0.78..0.78] n=1
+     frac ticks leg I>=lim 0.04 [0.04..0.04] n=1; max leg mA 1768.00 [1768.00..1768.00] n=1; supply V 7.40 [7.40..7.40] n=1; IMU stall in window 0/1 (max imu_age 0.03 [0.03..0.03] n=1)
+-- walk61_3000: 10 attempts, 9 falls (walk 3, stand 6)
+   agitated (jumps>=8/s): 7  (walk 3, stand 4; dirs forward 1, backward 2, left 4, right 0)
+   growing oscillation: 1  (walk 0, stand 1; dirs forward 0, backward 0, left 1, right 0)
+   other (calm, sudden): 1  (walk 0, stand 1; dirs forward 1, backward 0, left 0, right 0)
+   walk falls n=3: t from first press/stand start 14.00 [12.18..15.62] n=3
+     t from start of last press 4.43 [0.87..12.18] n=3; after release (cmd 0 at fall) 2/3, release->fall 0.12 [0.10..0.15] n=2
+     jumps/s 18.50 [16.52..19.58] n=3; leg rms dq 2.37 [2.34..2.37] n=3; leg rms q-diff 2.53 [2.52..2.58] n=3
+     pitch trend deg/s 0.82 [-1.00..5.68] n=3; roll trend 4.53 [-1.40..5.80] n=3
+     pitch sd 3.04 [2.63..3.11] n=3; roll sd 2.62 [2.36..4.38] n=3; growth p 3.37 [2.06..18.96] n=3 r 1.55 [0.49..16.83] n=3
+     dominant Hz pitch 1.56 [0.39..1.95] n=3; roll 1.95 [0.39..2.54] n=3
+     frac ticks leg I>=lim 0.02 [0.01..0.02] n=3; max leg mA 1642.00 [1537.00..1654.00] n=3; supply V 7.70 [7.40..7.70] n=3; IMU stall in window 0/3 (max imu_age 0.03 [0.03..0.04] n=3)
+   stand falls n=6: t from first press/stand start 2.71 [0.78..10.56] n=6
+     jumps/s 14.00 [7.94..23.56] n=6; leg rms dq 1.73 [1.45..2.31] n=6; leg rms q-diff 1.85 [1.57..2.45] n=6
+     pitch trend deg/s -1.07 [-3.37..3.41] n=6; roll trend 0.67 [-0.69..1.49] n=6
+     pitch sd 3.13 [0.52..5.58] n=6; roll sd 1.11 [0.18..2.53] n=6; growth p 2.27 [1.26..25.20] n=5 r 1.78 [0.57..15.24] n=5
+     dominant Hz pitch 0.98 [0.39..1.76] n=6; roll 0.98 [0.78..2.34] n=6
+     frac ticks leg I>=lim 0.01 [0.00..0.04] n=6; max leg mA 1382.50 [926.00..1791.00] n=6; supply V 7.72 [7.70..7.80] n=6; IMU stall in window 0/6 (max imu_age 0.03 [0.03..0.03] n=6)
+-- C1: 6 attempts, 6 falls (walk 3, stand 3)
+   agitated (jumps>=8/s): 5  (walk 2, stand 3; dirs forward 3, backward 1, left 0, right 1)
+   imu_stall: 1  (walk 1, stand 0; dirs forward 0, backward 1, left 0, right 0)
+   walk falls n=3: t from first press/stand start 3.10 [1.64..3.16] n=3
+     t from start of last press 3.10 [1.64..3.16] n=3; after release (cmd 0 at fall) 2/3, release->fall 0.53 [0.07..0.99] n=2
+     jumps/s 12.88 [0.99..22.97] n=3; leg rms dq 2.35 [1.13..2.59] n=3; leg rms q-diff 2.52 [1.18..2.78] n=3
+     pitch trend deg/s 0.60 [-0.89..4.43] n=3; roll trend -0.28 [-0.89..0.76] n=3
+     pitch sd 2.07 [0.64..3.07] n=3; roll sd 2.58 [0.32..2.62] n=3; growth p 0.82 [0.00..3.55] n=3 r 0.93 [0.00..1.72] n=3
+     dominant Hz pitch 1.56 [0.39..2.34] n=3; roll 0.98 [0.39..1.76] n=3
+     frac ticks leg I>=lim 0.07 [0.00..0.07] n=3; max leg mA 1683.00 [865.00..1923.00] n=3; supply V 7.70 [7.70..7.80] n=3; IMU stall in window 1/3 (max imu_age 0.04 [0.03..1.92] n=3)
+   stand falls n=3: t from first press/stand start 1.84 [0.94..6.65] n=3
+     jumps/s 11.48 [9.98..24.66] n=3; leg rms dq 1.51 [1.44..2.54] n=3; leg rms q-diff 1.62 [1.57..2.70] n=3
+     pitch trend deg/s 1.37 [-3.97..2.88] n=3; roll trend 0.68 [-0.58..2.10] n=3
+     pitch sd 2.09 [1.66..3.06] n=3; roll sd 1.53 [1.34..3.66] n=3; growth p 1.48 [1.47..1.48] n=2 r 1.48 [1.14..1.82] n=2
+     dominant Hz pitch 1.76 [0.78..1.76] n=3; roll 0.39 [0.39..2.34] n=3
+     frac ticks leg I>=lim 0.03 [0.01..0.04] n=3; max leg mA 1523.00 [1445.00..1813.00] n=3; supply V 7.80 [7.40..7.80] n=3; IMU stall in window 0/3 (max imu_age 0.03 [0.03..0.03] n=3)
+-- C2_seed1: 19 attempts, 12 falls (walk 12, stand 0)
+   agitated (jumps>=8/s): 11  (walk 11, stand 0; dirs forward 6, backward 0, left 5, right 0)
+   imu_stall: 1  (walk 1, stand 0; dirs forward 0, backward 0, left 1, right 0)
+   walk falls n=12: t from first press/stand start 4.86 [1.03..32.07] n=12
+     t from start of last press 3.28 [1.03..5.57] n=12; after release (cmd 0 at fall) 5/12, release->fall 0.61 [0.15..1.80] n=5
+     jumps/s 12.54 [1.00..26.89] n=12; leg rms dq 1.95 [0.83..2.83] n=12; leg rms q-diff 2.14 [0.89..2.97] n=12
+     pitch trend deg/s -0.53 [-6.84..2.25] n=12; roll trend -0.67 [-2.62..2.57] n=12
+     pitch sd 2.72 [0.56..4.27] n=12; roll sd 2.88 [1.20..3.92] n=12; growth p 1.78 [0.94..45.19] n=10 r 1.49 [0.22..8460.44] n=11
+     dominant Hz pitch 2.05 [0.39..2.73] n=12; roll 1.75 [0.39..2.34] n=12
+     frac ticks leg I>=lim 0.00 [0.00..0.04] n=12; max leg mA 1398.00 [1118.00..1733.00] n=12; supply V 7.30 [7.00..7.50] n=12; IMU stall in window 1/12 (max imu_age 0.03 [0.03..1.92] n=12)
+-- C2_seed2: 9 attempts, 7 falls (walk 7, stand 0)
+   agitated (jumps>=8/s): 4  (walk 4, stand 0; dirs forward 1, backward 1, left 2, right 0)
+   imu_stall: 2  (walk 2, stand 0; dirs forward 1, backward 0, left 1, right 0)
+   current_limited: 1  (walk 1, stand 0; dirs forward 0, backward 1, left 0, right 0)
+   walk falls n=7: t from first press/stand start 4.44 [3.20..11.35] n=7
+     t from start of last press 3.49 [0.37..11.35] n=7; after release (cmd 0 at fall) 4/7, release->fall 2.08 [0.07..5.96] n=4
+     jumps/s 18.56 [4.47..30.91] n=7; leg rms dq 2.37 [0.89..2.92] n=7; leg rms q-diff 2.55 [0.97..3.15] n=7
+     pitch trend deg/s -0.88 [-2.73..5.68] n=7; roll trend -0.17 [-4.88..1.54] n=7
+     pitch sd 4.20 [3.08..5.01] n=7; roll sd 2.53 [1.19..4.78] n=7; growth p 1.08 [0.90..1.61] n=7 r 0.86 [0.76..1.87] n=7
+     dominant Hz pitch 1.95 [1.17..2.73] n=7; roll 2.73 [0.78..3.12] n=7
+     frac ticks leg I>=lim 0.05 [0.00..0.16] n=7; max leg mA 1593.00 [751.00..1836.00] n=7; supply V 7.00 [6.80..7.10] n=7; IMU stall in window 2/7 (max imu_age 0.03 [0.03..0.13] n=7)
+
+== 2. walk61: good walks on 650 mAh vs first seconds on 3000 mAh ==
+650 mAh good walks (passed/stopped/caught, whole pressed walk; osc over first 6 s) n=15: jumps/s 2.05 [0.01..5.23] n=15; leg rms 1.40 [0.99..1.86] n=15; pitch sd 1.60 [1.04..2.89] n=15 at 0.95 [0.33..2.54] n=15 Hz; roll sd 2.80 [1.80..3.85] n=15 at 1.76 [0.50..2.01] n=15 Hz
+walk61_650 first <=3 s of pressing, no fall n=16 (window s 2.86 [0.72..3.02] n=16):
+   jumps/s 2.33 [0.66..5.23] n=16; leg rms 1.32 [0.91..1.69] n=16; leg rms q 1.41 [0.97..1.82] n=16
+   pitch sd 1.59 [0.96..2.89] n=16 hz 1.76 [0.39..2.54] n=16; roll sd 2.65 [0.68..3.85] n=16 hz 1.56 [0.59..1.95] n=16
+   pitch mean -1.19 [-2.86..0.09] n=16; roll mean 2.13 [-0.08..6.46] n=16; gyro rms x 0.66 [0.31..0.88] n=16 y 0.49 [0.29..0.74] n=16
+   mean leg mA 48.50 [34.00..61.00] n=16; frac I>=lim 0.00 [0.00..0.00] n=16; supply V 7.60 [7.30..8.10] n=16
+walk61_650 first <=3 s of pressing, fell n=8 (window s 1.94 [1.37..3.02] n=8):
+   jumps/s 2.15 [0.66..8.99] n=8; leg rms 1.50 [0.85..1.94] n=8; leg rms q 1.60 [0.98..2.07] n=8
+   pitch sd 1.56 [0.62..2.50] n=8 hz 1.36 [0.39..2.54] n=8; roll sd 2.42 [0.64..2.97] n=8 hz 1.66 [0.39..1.76] n=8
+   pitch mean -1.19 [-2.11..0.21] n=8; roll mean 2.50 [1.63..5.26] n=8; gyro rms x 0.66 [0.42..0.91] n=8 y 0.51 [0.32..0.91] n=8
+   mean leg mA 46.50 [36.00..68.00] n=8; frac I>=lim 0.00 [0.00..0.00] n=8; supply V 7.60 [7.40..8.15] n=8
+walk61_3000 first <=3 s of pressing, fell n=3 (window s 3.01 [3.00..3.02] n=3):
+   jumps/s 2.33 [1.32..2.33] n=3; leg rms 1.33 [1.23..1.39] n=3; leg rms q 1.41 [1.33..1.50] n=3
+   pitch sd 1.35 [1.26..1.39] n=3 hz 0.59 [0.39..1.95] n=3; roll sd 2.82 [2.76..3.09] n=3 hz 1.95 [1.95..1.95] n=3
+   pitch mean -3.11 [-3.55..-2.06] n=3; roll mean 2.35 [1.70..2.87] n=3; gyro rms x 0.77 [0.77..0.82] n=3 y 0.38 [0.38..0.46] n=3
+   mean leg mA 44.00 [43.00..45.00] n=3; frac I>=lim 0.00 [0.00..0.00] n=3; supply V 7.70 [7.70..7.80] n=3
+C1 first <=3 s of pressing, fell n=3 (window s 2.19 [1.24..2.71] n=3):
+   jumps/s 10.33 [2.75..25.78] n=3; leg rms 1.99 [1.56..2.37] n=3; leg rms q 2.15 [1.68..2.57] n=3
+   pitch sd 2.00 [1.63..3.49] n=3 hz 1.56 [0.78..2.54] n=3; roll sd 2.49 [2.18..3.01] n=3 hz 1.76 [1.56..2.34] n=3
+   pitch mean 4.55 [2.03..6.50] n=3; roll mean 1.59 [0.11..1.95] n=3; gyro rms x 0.76 [0.53..1.10] n=3 y 0.81 [0.68..1.15] n=3
+   mean leg mA 83.00 [61.00..141.00] n=3; frac I>=lim 0.00 [0.00..0.09] n=3; supply V 7.70 [7.70..7.80] n=3
+C2_seed1 first <=3 s of pressing, no fall n=1 (window s 2.37 [2.37..2.37] n=1):
+   jumps/s 1.27 [1.27..1.27] n=1; leg rms 1.19 [1.19..1.19] n=1; leg rms q 1.31 [1.31..1.31] n=1
+   pitch sd 1.56 [1.56..1.56] n=1 hz 1.76 [1.76..1.76] n=1; roll sd 3.02 [3.02..3.02] n=1 hz 1.76 [1.76..1.76] n=1
+   pitch mean 3.42 [3.42..3.42] n=1; roll mean 1.38 [1.38..1.38] n=1; gyro rms x 0.73 [0.73..0.73] n=1 y 0.50 [0.50..0.50] n=1
+   mean leg mA 52.00 [52.00..52.00] n=1; frac I>=lim 0.00 [0.00..0.00] n=1; supply V 7.40 [7.40..7.40] n=1
+C2_seed1 first <=3 s of pressing, fell n=12 (window s 3.00 [0.63..3.02] n=12):
+   jumps/s 6.12 [0.99..15.24] n=12; leg rms 1.50 [0.89..2.01] n=12; leg rms q 1.60 [0.96..2.12] n=12
+   pitch sd 2.36 [1.42..3.74] n=12 hz 2.15 [0.39..2.54] n=11; roll sd 2.83 [1.57..3.71] n=12 hz 1.95 [0.78..2.15] n=11
+   pitch mean 3.42 [1.48..3.85] n=12; roll mean 1.32 [0.15..2.42] n=12; gyro rms x 0.80 [0.48..0.95] n=12 y 0.66 [0.31..1.02] n=12
+   mean leg mA 67.50 [46.00..98.00] n=12; frac I>=lim 0.00 [0.00..0.03] n=12; supply V 7.30 [7.20..7.50] n=12
+C2_seed2 first <=3 s of pressing, fell n=7 (window s 3.00 [2.50..3.01] n=7):
+   jumps/s 14.32 [6.33..15.87] n=7; leg rms 2.00 [1.34..2.07] n=7; leg rms q 2.18 [1.42..2.29] n=7
+   pitch sd 3.64 [1.90..4.61] n=7 hz 1.76 [0.39..2.15] n=7; roll sd 3.37 [2.08..5.09] n=7 hz 1.17 [0.39..2.93] n=7
+   pitch mean 2.82 [1.55..3.54] n=7; roll mean 0.89 [-1.22..1.15] n=7; gyro rms x 0.95 [0.66..0.99] n=7 y 0.90 [0.59..1.09] n=7
+   mean leg mA 107.00 [58.00..109.00] n=7; frac I>=lim 0.01 [0.00..0.07] n=7; supply V 7.10 [7.10..7.20] n=7
+
+== 3. S1 (and walk61) in simulation, gate case vx 0.25 direct start at 6 s ==
+-- bw-s1-cur-s1 A1gate: 4/6 fell; t from command 5.45 [2.00..6.34] n=4; dirs forward 3, backward 0, left 0, right 0 (tool: forward, forward, forward, forward)
+   pre-fall: jumps/s 20.50 [18.50..26.50] n=4; leg rms dq 2.40 [1.96..2.60] n=4 q 2.28 [1.89..2.45] n=4; types agitated (jumps>=8/s) 4
+   pitch trend 6.73 [5.33..10.20] n=4 sd 2.46 [1.77..3.69] n=4 hz 1.27 [0.78..1.76] n=4 growth 0.78 [0.64..0.92] n=4
+   roll trend 1.46 [-2.57..3.33] n=4 sd 4.00 [3.15..5.91] n=4 hz 1.95 [0.39..2.34] n=4 growth 1.14 [0.78..1.58] n=4
+   first <=3 s: jumps/s 16.16 [14.00..19.33] n=6; leg rms dq 1.83 [1.76..1.88] n=6 q 1.76 [1.71..1.83] n=6; pitch sd 2.34 [1.42..2.84] n=6; roll sd 3.60 [3.08..3.80] n=6 hz 1.95 [1.76..2.34] n=6
+   no-fall runs whole walk: jumps/s 12.54 [11.38..13.69] n=2; leg rms q 1.61 [1.54..1.69] n=2; pitch sd 2.35 [1.97..2.72] n=2; roll sd 3.58 [3.53..3.62] n=2
+-- bw-s1-cur-s1 A2gyro: 3/6 fell; t from command 2.64 [1.86..8.92] n=3; dirs forward 2, backward 0, left 1, right 0 (tool: forward, left, forward)
+   pre-fall: jumps/s 21.72 [15.50..27.50] n=3; leg rms dq 2.30 [1.73..2.48] n=3 q 2.24 [1.70..2.43] n=3; types agitated (jumps>=8/s) 3
+   pitch trend -1.36 [-1.78..10.68] n=3 sd 4.06 [1.37..4.37] n=3 hz 0.78 [0.59..1.17] n=3 growth 1.46 [0.91..2.02] n=3
+   roll trend 4.12 [1.60..8.32] n=3 sd 3.78 [3.22..3.96] n=3 hz 1.76 [0.98..2.15] n=3 growth 1.02 [0.87..1.15] n=3
+   first <=3 s: jumps/s 17.50 [14.58..23.15] n=6; leg rms dq 1.79 [1.69..2.16] n=6 q 1.77 [1.66..2.12] n=6; pitch sd 1.84 [1.40..4.11] n=6; roll sd 3.98 [2.62..4.53] n=6 hz 2.05 [0.98..2.15] n=6
+   no-fall runs whole walk: jumps/s 13.62 [11.54..14.56] n=3; leg rms q 1.60 [1.58..1.65] n=3; pitch sd 2.81 [2.27..3.16] n=3; roll sd 3.88 [3.58..3.90] n=3
+-- bw-s1-cur-s1 A3vel: 0/6 fell; t from command -; dirs forward 0, backward 0, left 0, right 0 (tool: )
+   first <=3 s: jumps/s 0.17 [0.00..0.67] n=6; leg rms dq 1.93 [1.89..2.02] n=6 q 1.88 [1.82..1.93] n=6; pitch sd 1.21 [1.00..1.32] n=6; roll sd 2.11 [1.72..2.25] n=6 hz 1.76 [1.76..1.95] n=6
+   no-fall runs whole walk: jumps/s 0.34 [0.15..0.54] n=6; leg rms q 1.69 [1.66..1.72] n=6; pitch sd 1.25 [1.14..1.44] n=6; roll sd 1.59 [1.46..1.72] n=6
+-- bw-s1-cur-s1 A4none: 0/6 fell; t from command -; dirs forward 0, backward 0, left 0, right 0 (tool: )
+   first <=3 s: jumps/s 0.17 [0.00..0.33] n=6; leg rms dq 1.94 [1.91..1.95] n=6 q 1.93 [1.91..1.94] n=6; pitch sd 0.98 [0.93..1.05] n=6; roll sd 1.77 [1.66..1.86] n=6 hz 1.76 [1.76..1.76] n=6
+   no-fall runs whole walk: jumps/s 0.15 [0.08..0.46] n=6; leg rms q 1.76 [1.75..1.76] n=6; pitch sd 1.02 [0.88..1.11] n=6; roll sd 1.32 [1.25..1.38] n=6
+-- bw-s1-cur-s1 C72gate: 0/3 fell; t from command -; dirs forward 0, backward 0, left 0, right 0 (tool: )
+   first <=3 s: jumps/s 15.00 [14.67..17.33] n=3; leg rms dq 1.77 [1.69..1.79] n=3 q 1.69 [1.62..1.71] n=3; pitch sd 1.89 [1.59..2.05] n=3; roll sd 3.92 [3.67..4.09] n=3 hz 1.95 [1.95..1.95] n=3
+   no-fall runs whole walk: jumps/s 12.38 [11.23..13.08] n=3; leg rms q 1.52 [1.50..1.56] n=3; pitch sd 2.72 [2.02..3.70] n=3; roll sd 3.93 [3.46..4.13] n=3
+-- bw-s1-ref-walk61 A1gate: 0/3 fell; t from command -; dirs forward 0, backward 0, left 0, right 0 (tool: )
+   first <=3 s: jumps/s 8.33 [5.33..8.67] n=3; leg rms dq 1.40 [1.31..1.57] n=3 q 1.31 [1.25..1.50] n=3; pitch sd 2.14 [1.88..2.22] n=3; roll sd 3.65 [3.32..4.42] n=3 hz 1.95 [1.76..1.95] n=3
+   no-fall runs whole walk: jumps/s 7.15 [4.62..7.69] n=3; leg rms q 1.38 [1.23..1.45] n=3; pitch sd 2.20 [2.05..2.53] n=3; roll sd 3.66 [3.16..3.96] n=3
+-- bw-s1-ref-walk61 A2gyro: 0/3 fell; t from command -; dirs forward 0, backward 0, left 0, right 0 (tool: )
+   first <=3 s: jumps/s 6.00 [3.33..8.67] n=3; leg rms dq 1.29 [1.28..1.39] n=3 q 1.27 [1.26..1.37] n=3; pitch sd 1.63 [1.44..2.15] n=3; roll sd 3.95 [3.44..4.03] n=3 hz 1.95 [1.76..1.95] n=3
+   no-fall runs whole walk: jumps/s 6.38 [5.15..6.92] n=3; leg rms q 1.23 [1.21..1.47] n=3; pitch sd 1.84 [1.53..2.36] n=3; roll sd 3.61 [3.23..4.67] n=3
+
+== Per-fall list (robot) ==
+walk61_650  app1104-105329.jsonl    #1  stand stand    t=1.36 lastpress=None rel=None forward  jmp=12.95 leg=1.871 p_tr=6.15 r_tr=1.04 p_sd=2.86 r_sd=1.21 hz=0.78 grow=8.65 Ilim=0.042 Imax=1768 V=7.4 age=0.033 gap=0.029 -> agitated (jumps>=8/s)
+walk61_650  app1104-111127.jsonl    #1  walk  straight t=2.59 lastpress=2.59 rel=1.13 forward  jmp=14.52 leg=2.396 p_tr=-0.72 r_tr=-2.55 p_sd=1.91 r_sd=2.23 hz=1.56 grow=0.74 Ilim=0.074 Imax=2062 V=8.2 age=0.032 gap=0.029 -> agitated (jumps>=8/s)
+walk61_650  app1104-111127.jsonl    #3  walk  mixed    t=15.46 lastpress=2.79 rel=1.28 left     jmp=16.99 leg=2.616 p_tr=-2.14 r_tr=0.1 p_sd=3.35 r_sd=2.11 hz=1.76 grow=0.68 Ilim=0.062 Imax=1885 V=7.8 age=0.032 gap=0.029 -> agitated (jumps>=8/s)
+walk61_650  app1106-135049.jsonl    #4  walk  left     t=2.21 lastpress=2.21 rel=0.86 left     jmp=17.34 leg=2.858 p_tr=6.2 r_tr=9.27 p_sd=3.04 r_sd=1.95 hz=2.15 grow=1.08 Ilim=0.021 Imax=1577 V=7.6 age=0.032 gap=0.031 -> agitated (jumps>=8/s)
+walk61_650  app1106-135049.jsonl    #7  walk  straight t=5.82 lastpress=5.82 rel=0.96 left     jmp=22.94 leg=2.942 p_tr=-1.19 r_tr=-16.32 p_sd=3.94 r_sd=2.64 hz=2.54 grow=2.43 Ilim=0.125 Imax=1707 V=7.5 age=0.032 gap=0.028 -> current_limited
+walk61_650  app1106-135049.jsonl    #8  walk  straight t=1.91 lastpress=0.95 rel=0.0 left     jmp=10.47 leg=1.398 p_tr=-0.35 r_tr=1.63 p_sd=1.59 r_sd=1.25 hz=2.93 grow=1.76 Ilim=0.0 Imax=982 V=7.6 age=0.031 gap=0.029 -> agitated (jumps>=8/s)
+walk61_650  app1106-135049.jsonl    #10 walk  straight t=1.84 lastpress=1.13 rel=0.04 left     jmp=4.02 leg=0.985 p_tr=0.44 r_tr=0.63 p_sd=0.62 r_sd=0.58 hz=3.91 grow=23.78 Ilim=0.0 Imax=653 V=7.6 age=0.032 gap=0.031 -> other (calm, sudden)
+walk61_650  app1106-140704.jsonl    #2  walk  mixed    t=53.2 lastpress=3.28 rel=0.41 left     jmp=16.61 leg=2.472 p_tr=2.52 r_tr=3.07 p_sd=3.55 r_sd=2.63 hz=1.95 grow=1.06 Ilim=0.0 Imax=1379 V=7.2 age=0.033 gap=0.031 -> agitated (jumps>=8/s)
+walk61_650  app1111-210301.jsonl    #1  walk  straight t=5.84 lastpress=5.84 rel=0.22 backward jmp=17.66 leg=2.739 p_tr=-2.54 r_tr=-2.2 p_sd=2.94 r_sd=3.12 hz=1.76 grow=1.14 Ilim=0.065 Imax=2166 V=8.0 age=0.033 gap=0.033 -> agitated (jumps>=8/s)
+walk61_3000 app1122-184800.jsonl    #0  stand stand    t=3.77 lastpress=None rel=None left     jmp=17.97 leg=2.104 p_tr=-0.71 r_tr=-0.69 p_sd=3.03 r_sd=2.34 hz=2.34 grow=0.57 Ilim=0.0 Imax=1132 V=7.7 age=0.031 gap=0.034 -> agitated (jumps>=8/s)
+walk61_3000 app1122-184800.jsonl    #2  walk  straight t=14.0 lastpress=0.87 rel=0.1 left     jmp=16.52 leg=2.367 p_tr=5.68 r_tr=5.8 p_sd=3.11 r_sd=2.36 hz=0.39 grow=16.83 Ilim=0.022 Imax=1642 V=7.7 age=0.032 gap=0.029 -> agitated (jumps>=8/s)
+walk61_3000 app1122-192008.jsonl    #0  walk  straight t=12.18 lastpress=12.18 rel=0.02 backward jmp=19.58 leg=2.343 p_tr=-1.0 r_tr=-1.4 p_sd=3.04 r_sd=4.38 hz=1.95 grow=1.55 Ilim=0.011 Imax=1537 V=7.7 age=0.033 gap=0.03 -> agitated (jumps>=8/s)
+walk61_3000 app1122-192008.jsonl    #1  walk  mixed    t=15.62 lastpress=4.43 rel=0.15 backward jmp=18.5 leg=2.371 p_tr=0.82 r_tr=4.53 p_sd=2.63 r_sd=2.62 hz=2.54 grow=0.49 Ilim=0.022 Imax=1654 V=7.4 age=0.038 gap=0.04 -> agitated (jumps>=8/s)
+walk61_3000 app1122-noshift.jsonl   #0  stand stand    t=1.65 lastpress=None rel=None left     jmp=23.56 leg=2.305 p_tr=-2.46 r_tr=1.13 p_sd=3.26 r_sd=2.53 hz=0.98 grow=3.2 Ilim=0.043 Imax=1505 V=7.7 age=0.031 gap=0.05 -> agitated (jumps>=8/s)
+walk61_3000 app1122-pitch6.jsonl    #0  stand stand    t=10.56 lastpress=None rel=None left     jmp=7.94 leg=1.451 p_tr=-3.37 r_tr=0.61 p_sd=5.58 r_sd=0.62 hz=0.78 grow=1.78 Ilim=0.0 Imax=926 V=7.75 age=0.032 gap=0.031 -> growing oscillation
+walk61_3000 app1122-pitch6.jsonl    #1  stand stand    t=4.15 lastpress=None rel=None forward  jmp=20.36 leg=1.942 p_tr=-1.16 r_tr=0.73 p_sd=3.24 r_sd=1.52 hz=0.78 grow=1.07 Ilim=0.043 Imax=1791 V=7.7 age=0.031 gap=0.029 -> agitated (jumps>=8/s)
+walk61_3000 app1122-pitch8.jsonl    #0  stand stand    t=1.21 lastpress=None rel=None left     jmp=10.03 leg=1.514 p_tr=3.41 r_tr=1.49 p_sd=2.48 r_sd=0.71 hz=0.98 grow=None Ilim=0.011 Imax=1673 V=7.8 age=0.033 gap=0.049 -> agitated (jumps>=8/s)
+walk61_3000 app1122-pitch8.jsonl    #1  stand stand    t=0.78 lastpress=None rel=None forward  jmp=7.94 leg=1.487 p_tr=-0.98 r_tr=0.26 p_sd=0.52 r_sd=0.18 hz=0.98 grow=15.24 Ilim=0.0 Imax=1260 V=7.8 age=0.033 gap=0.03 -> other (calm, sudden)
+C1          c1s1-1122.slice.jsonl   #0  stand stand    t=0.94 lastpress=None rel=None forward  jmp=9.98 leg=1.514 p_tr=-3.97 r_tr=0.68 p_sd=2.09 r_sd=1.34 hz=0.39 grow=None Ilim=0.042 Imax=1813 V=7.8 age=0.031 gap=0.03 -> agitated (jumps>=8/s)
+C1          c1s1-1122.slice.jsonl   #1  stand stand    t=1.84 lastpress=None rel=None forward  jmp=11.48 leg=1.435 p_tr=1.37 r_tr=-0.58 p_sd=1.66 r_sd=1.53 hz=2.34 grow=1.14 Ilim=0.011 Imax=1445 V=7.8 age=0.033 gap=0.032 -> agitated (jumps>=8/s)
+C1          c1s1-1122.slice.jsonl   #2  stand stand    t=6.65 lastpress=None rel=None backward jmp=24.66 leg=2.54 p_tr=2.88 r_tr=2.1 p_sd=3.06 r_sd=3.66 hz=0.39 grow=1.82 Ilim=0.032 Imax=1523 V=7.4 age=0.031 gap=0.036 -> agitated (jumps>=8/s)
+C1          c1s1-1122.slice.jsonl   #3  walk  straight t=1.64 lastpress=1.64 rel=0.0 right    jmp=22.97 leg=2.587 p_tr=4.43 r_tr=-0.89 p_sd=3.07 r_sd=2.62 hz=1.76 grow=1.72 Ilim=0.075 Imax=1923 V=7.8 age=0.037 gap=0.03 -> agitated (jumps>=8/s)
+C1          c1s1-1122.slice.jsonl   #4  walk  straight t=3.16 lastpress=3.16 rel=0.99 backward jmp=0.99 leg=1.131 p_tr=0.6 r_tr=-0.28 p_sd=0.64 r_sd=0.32 hz=0.39 grow=0.0 Ilim=0.0 Imax=865 V=7.7 age=1.922 gap=0.052 -> imu_stall
+C1          c1s1-1122.slice.jsonl   #5  walk  mixed    t=3.1 lastpress=3.1 rel=0.07 forward  jmp=12.88 leg=2.348 p_tr=-0.89 r_tr=0.76 p_sd=2.07 r_sd=2.58 hz=0.98 grow=0.93 Ilim=0.065 Imax=1683 V=7.7 age=0.032 gap=0.037 -> agitated (jumps>=8/s)
+C2_seed1    c2s1b-1122.slice.jsonl  #1  walk  straight t=3.41 lastpress=3.41 rel=0.63 left     jmp=13.97 leg=2.237 p_tr=0.7 r_tr=-2.05 p_sd=2.69 r_sd=3.13 hz=2.34 grow=0.82 Ilim=0.011 Imax=1518 V=7.4 age=0.032 gap=0.032 -> agitated (jumps>=8/s)
+C2_seed1    c2s1b-1122.slice.jsonl  #2  walk  straight t=5.22 lastpress=5.22 rel=1.8 left     jmp=1.0 leg=0.833 p_tr=-0.5 r_tr=2.57 p_sd=0.56 r_sd=2.87 hz=0.39 grow=None Ilim=0.0 Imax=1233 V=7.3 age=1.921 gap=0.027 -> imu_stall
+C2_seed1    c2s1b-1122.slice.jsonl  #3  walk  straight t=1.03 lastpress=1.03 rel=0.02 left     jmp=11.1 leg=1.605 p_tr=1.8 r_tr=-2.62 p_sd=2.06 r_sd=1.51 hz=0.39 grow=120.02 Ilim=0.0 Imax=1118 V=7.5 age=0.036 gap=0.031 -> agitated (jumps>=8/s)
+C2_seed1    c2s1b-1122.slice.jsonl  #6  walk  mixed    t=17.8 lastpress=3.57 rel=0.04 forward  jmp=15.39 leg=1.94 p_tr=0.91 r_tr=-1.13 p_sd=3.28 r_sd=2.94 hz=1.56 grow=2.24 Ilim=0.032 Imax=1633 V=7.4 age=0.03 gap=0.029 -> agitated (jumps>=8/s)
+C2_seed1    c2s1b-1122.slice.jsonl  #7  walk  mixed    t=9.26 lastpress=1.98 rel=0.02 left     jmp=15.64 leg=2.296 p_tr=0.95 r_tr=-1.76 p_sd=3.1 r_sd=3.92 hz=1.56 grow=0.61 Ilim=0.0 Imax=1370 V=7.4 age=0.032 gap=0.033 -> agitated (jumps>=8/s)
+C2_seed1    hdg1122.jsonl           #0  walk  straight t=4.58 lastpress=4.58 rel=0.15 left     jmp=10.0 leg=1.944 p_tr=-2.87 r_tr=-2.16 p_sd=2.37 r_sd=3.13 hz=1.95 grow=0.22 Ilim=0.043 Imax=1589 V=7.1 age=0.033 gap=0.031 -> agitated (jumps>=8/s)
+C2_seed1    hdg1122.jsonl           #1  walk  straight t=5.13 lastpress=5.13 rel=0.61 forward  jmp=19.67 leg=2.222 p_tr=-1.42 r_tr=-1.84 p_sd=3.99 r_sd=2.15 hz=2.15 grow=1.49 Ilim=0.0 Imax=1379 V=7.2 age=0.033 gap=0.028 -> agitated (jumps>=8/s)
+C2_seed1    bat1122c.jsonl          #2  walk  straight t=3.15 lastpress=3.15 rel=0.02 forward  jmp=22.18 leg=2.525 p_tr=-0.55 r_tr=2.35 p_sd=4.27 r_sd=3.27 hz=1.95 grow=0.67 Ilim=0.033 Imax=1733 V=7.3 age=0.033 gap=0.033 -> agitated (jumps>=8/s)
+C2_seed1    bat1122c.jsonl          #3  walk  straight t=1.29 lastpress=1.29 rel=0.04 forward  jmp=9.97 leg=1.654 p_tr=-6.84 r_tr=-0.22 p_sd=2.18 r_sd=1.2 hz=0.78 grow=8460.44 Ilim=0.0 Imax=1398 V=7.3 age=0.03 gap=0.03 -> agitated (jumps>=8/s)
+C2_seed1    bat1122c.jsonl          #5  walk  straight t=5.57 lastpress=5.57 rel=0.56 forward  jmp=10.08 leg=1.951 p_tr=-1.18 r_tr=0.8 p_sd=2.0 r_sd=2.9 hz=2.15 grow=0.54 Ilim=0.0 Imax=1398 V=7.0 age=0.035 gap=0.038 -> agitated (jumps>=8/s)
+C2_seed1    bat1122c.jsonl          #7  walk  left     t=2.94 lastpress=2.94 rel=0.0 left     jmp=26.89 leg=2.83 p_tr=2.25 r_tr=-0.03 p_sd=3.85 r_sd=2.63 hz=1.56 grow=2.07 Ilim=0.032 Imax=1691 V=7.1 age=0.03 gap=0.029 -> agitated (jumps>=8/s)
+C2_seed1    bat1122c.jsonl          #8  walk  mixed    t=32.07 lastpress=1.67 rel=0.02 forward  jmp=10.06 leg=1.636 p_tr=-2.76 r_tr=-0.19 p_sd=2.76 r_sd=1.47 hz=2.15 grow=2.93 Ilim=0.0 Imax=1205 V=7.2 age=0.032 gap=0.029 -> agitated (jumps>=8/s)
+C2_seed2    c2s2b1122.jsonl         #2  walk  straight t=3.49 lastpress=3.49 rel=1.01 left     jmp=30.91 leg=2.917 p_tr=-2.55 r_tr=1.11 p_sd=5.01 r_sd=3.7 hz=0.78 grow=0.8 Ilim=0.065 Imax=1812 V=7.0 age=0.032 gap=0.03 -> agitated (jumps>=8/s)
+C2_seed2    c2s2b1122.jsonl         #3  walk  straight t=7.65 lastpress=7.65 rel=3.16 left     jmp=18.56 leg=2.39 p_tr=-0.67 r_tr=-3.03 p_sd=4.76 r_sd=3.19 hz=2.73 grow=0.79 Ilim=0.0 Imax=1198 V=6.8 age=0.03 gap=0.036 -> agitated (jumps>=8/s)
+C2_seed2    c2s2b1122.jsonl         #4  walk  straight t=11.35 lastpress=11.35 rel=5.96 forward  jmp=4.47 leg=0.894 p_tr=-1.2 r_tr=0.02 p_sd=3.08 r_sd=1.19 hz=1.37 grow=0.76 Ilim=0.0 Imax=751 V=7.1 age=0.034 gap=0.393 -> imu_stall
+C2_seed2    c2s2b1122.jsonl         #5  walk  left     t=4.44 lastpress=0.37 rel=0.0 left     jmp=18.88 leg=2.344 p_tr=-2.73 r_tr=-0.28 p_sd=4.39 r_sd=1.57 hz=2.73 grow=1.79 Ilim=0.033 Imax=1593 V=7.0 age=0.127 gap=0.13 -> imu_stall
+C2_seed2    c2s2b1122.jsonl         #6  walk  left     t=3.2 lastpress=3.2 rel=0.07 backward jmp=25.75 leg=2.828 p_tr=5.68 r_tr=-4.88 p_sd=3.61 r_sd=4.78 hz=0.78 grow=1.87 Ilim=0.161 Imax=1836 V=7.1 age=0.035 gap=0.032 -> current_limited
+C2_seed2    c2s2b1122.jsonl         #7  walk  right    t=3.22 lastpress=3.22 rel=0.04 forward  jmp=18.47 leg=2.342 p_tr=-0.88 r_tr=1.54 p_sd=4.2 r_sd=2.03 hz=3.12 grow=0.86 Ilim=0.054 Imax=1640 V=6.9 age=0.034 gap=0.036 -> agitated (jumps>=8/s)
+C2_seed2    c2s2b1122.jsonl         #8  walk  right    t=5.82 lastpress=5.82 rel=0.04 backward jmp=16.14 leg=2.367 p_tr=2.48 r_tr=-0.17 p_sd=4.1 r_sd=2.53 hz=2.73 grow=0.98 Ilim=0.056 Imax=1575 V=6.8 age=0.046 gap=0.037 -> agitated (jumps>=8/s)
+
+== Per-fall list (sim) ==
+bw-s1-cur-s1       A1gate  s1 t=5.2 forward jmp=18.5 legq=2.172 p_tr=7.87 r_tr=0.29 p_sd=1.77 r_sd=4.65 hz=1.95 grow=1.34 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A1gate  s3 t=2.0 None jmp=19.5 legq=1.894 p_tr=5.59 r_tr=3.33 p_sd=2.9 r_sd=3.15 hz=2.34 grow=0.78 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A1gate  s4 t=6.34 forward jmp=26.5 legq=2.449 p_tr=5.33 r_tr=-2.57 p_sd=3.69 r_sd=5.91 hz=0.39 grow=0.93 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A1gate  s5 t=5.7 forward jmp=21.5 legq=2.389 p_tr=10.2 r_tr=2.62 p_sd=2.02 r_sd=3.34 hz=1.95 grow=1.58 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A2gyro  s1 t=1.86 forward jmp=15.5 legq=1.697 p_tr=10.68 r_tr=1.6 p_sd=1.37 r_sd=3.96 hz=1.76 grow=0.87 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A2gyro  s2 t=8.92 left jmp=27.5 legq=2.428 p_tr=-1.78 r_tr=4.12 p_sd=4.06 r_sd=3.22 hz=0.98 grow=1.15 -> agitated (jumps>=8/s)
+bw-s1-cur-s1       A2gyro  s4 t=2.64 forward jmp=21.72 legq=2.242 p_tr=-1.36 r_tr=8.32 p_sd=4.37 r_sd=3.78 hz=2.15 grow=1.02 -> agitated (jumps>=8/s)
+
+== 4. Verdict (written from the numbers above, 2026-11-23) ==
+The 2 s before any fall is not a usable discriminator: every robot fall, including walk61's 8 walk falls on the
+old 650 mAh pack, shows 12-19 action jumps/s there (lead -2..-0.4 s: walk61 650 12.2/s, walk61 3000 13.8/s, C1 11.2,
+C2 seed1 7.2, C2 seed2 17.2; S1 sim A1gate 18.3, A2gyro 21.9). Recovery flailing produces those jumps in every case.
+The first 3 s of pressing separates the cases:
+  walk61 3000 mAh: 2.3 jumps/s, leg rms 1.33 rad/s, roll sd 2.8 deg at 1.95 Hz: the same as its old-pack good walks
+  (2.3 jumps/s, 1.32 rad/s, roll sd 2.65 deg). The one difference is pitch mean -3.1 deg against -1.2 deg (it leans
+  back 2 deg more). Its walks lasted 12-16 s before falling, and 6 of its 9 falls came in zero-command stands (6 of 7
+  stands fell, against 1 of 34 on the old pack). This failure is a different one from S1's simulated falls.
+  C1 and C2 (newly trained): 10.3 / 6.1 / 14.3 jumps/s and leg rms 2.0 / 1.5 / 2.0 rad/s from the first seconds of
+  walking, falls 1.6-11 s after the press, and C2 mean leg current 68-107 mA against 44-49 for walk61. This matches
+  S1 in sim with gyro noise (first 3 s 16-17.5 jumps/s, leg rms 1.8, falls 1.8-8.9 s). S1 without noise has 0.17 jumps/s
+  and never falls.
+Direction does not match: S1 sim falls 5 forward and 1 left; robot C1/C2 falls (25) 11 forward, 4 backward, 9 left, 1 right; one A1gate sim fall never crossed 30 deg in gb (tool says forward).
+Other mechanisms: IMU stalls in the 2 s window in 4 robot falls (C1 1, C2 seed1 1, C2 seed2 2); a current-limited leg
+(>= 10 % of ticks at >= 1400 mA) in 1 C2 fall and 1 old-pack walk61 fall. No slow-lean type was found.

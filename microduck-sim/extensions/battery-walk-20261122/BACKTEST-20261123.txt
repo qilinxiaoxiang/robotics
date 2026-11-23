@@ -1,0 +1,280 @@
+MicroDuck battery-walk back-test: what each simulation check said, and what the robot did
+Written 2026-11-23 from files only (no sim, no robot, no ssh). Paths are relative to
+/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/ unless absolute.
+TEAM = /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl ; STATE = /Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json
+CONTRACT = TRAIN-CONTRACT.json, lines[0].stages.<id>.attempts[0] unless named.
+
+Tools named below
+- deploy gate: TEAM/cmu/deploy/deploy_policy.py check (sim_suite.py, candidate against walk61 reference rows); verdict in
+  TEAM/cmu/deploy/runs/<name>/suite-current.out. It rejects or passes; a pass means "may be copied to the robot".
+- old cell: repro_seeds.sh / repro_walk.sh (shift, 7.9 V, read drops 0.036, floor mu 0.4); 15 s balance stand, or 4 s
+  stand then 25 s walk at vx 0.25. 10 seeds.
+- fitted cell (the "5.1 cell"): repro_cand_fit.sh = old cell + IMU pitch -2 / roll -1, BAM friction x1.25, gyro noise
+  0.35 x rms leg speed (TEAM/docs/SIM-TO-REAL-GAPS.md section 5.1). Fitted on walk61's 11-22 robot logs (traj_fit/, 19:45-20:05).
+- nominal screen: brain_sim_check.py --model asbuilt --manifest current, no noise (deterministic: 10 seeds = 1 run).
+- replay: gap-c2-20261122 (robot's own command sequence replayed in the fitted cell + COM +3 mm, 6 seeds per attempt).
+Timing rule: "BEFORE" = sim result file written before the robot run began (file mtimes and contract times);
+"AFTER" = written after the robot result existed, or a cell tuned to that robot result (a reproduction).
+Robot counts by attempts() come from stability-scorecard-20261122/scorecard.txt and gap-c2-20261122/robot_attempts.json;
+counts "by segment" (compare*.txt, gapcheck*.txt) split one attempt into pieces and are not the same count
+(HANDOVER-20261122-night.md, "Count robot results by attempts").
+
+
+=====================================================================================================
+BLOCK 1. walk61/stand61, 650 mAh backpack, zero shift off (2026-11-02..11-17)
+ROBOT: scorecard.txt group walk61_650, 59 attempts, 9 fell. Stands 34, 1 fell (1.4 s). Straight walks 14, 5 fell
+  (1.8 to 5.8 s), median upright 8.9 s, action jumps 4.44/s (0.68-10.2). Left turns 3, 1 fell (2.2 s). Mixed 8, 2 fell.
+  Other count of the same period: STATE says 63 of 67 walks upright, 33 of 35 turns, 92 of 98 balances (one fall per
+  logged action; a different count, as CONTRACT S1.pass.anchors[1] notes). Shawn 11-22: many falls had outside causes (loose screws).
+SIM:
+  - old cell, balance stand 15 s: 0 of 10 falls, 0 jumps. repro_oldpack/summary.txt (none_s*), 11-22 19:22. AFTER.
+    MATCH: agrees (robot stands 1 of 34 fell).
+  - fitted cell old_noshift: stand 0 of 10; 25 s walk 3 of 10 (6.0, 21.5, 26.3 s), 9.8 jumps/s.
+    repro_cand_fit/old_noshift/summary.txt, 11-22 20:07. AFTER. MATCH: stand agrees; walk not comparable on falls
+    (sim 25 s walks, robot walks mostly 2-15 s); jumps 9.8 vs robot 4.4/s: sim twice the robot (disagrees).
+  - start-sequence w650 (gate, direct and paused starts, vx 0.2/0.25): 0 of 36 runs fell, walked 0.2-0.8 m.
+    start-sequence-20261122/results.txt, 11-22 21:39-21:46. AFTER. MATCH: not comparable (short walks; length per run
+    not read, inference).
+  - action replay, walking windows: sim trunk pitches 24.3 deg backward against the robot at 0.3 s, same size as for C2.
+    action-replay-20261122/summary.txt via HANDOVER-20261122-night.md. AFTER. MATCH: disagrees with the robot, and
+    does not separate this good policy from the bad C2 (CONTRACT S1.peer_findings).
+  - action replay, stand windows, 9-parameter fit: held-out stand loss 30.2 -> 0.60. Same source. AFTER (fitted). MATCH: agrees.
+
+BLOCK 1b. walk61/stand61, 650 mAh backpack, zero shift on
+ROBOT: one 48 s walk without a fall on the power-bank body, 2026-11-20 (log app1120-ours55b), CONTRACT S1.pass.anchors[0].
+SIM: old cell shift on old pack: 2 of 8 balance-stand falls (5.1, 20.7 s), repro_oldpack/summary.txt (shift_s*). AFTER.
+  fitted cell old_shift: stand 3 of 10, walk 2 of 10, repro_cand_fit/old_shift/summary.txt. AFTER.
+  MATCH: not comparable (robot body was the power-bank body, behaviour a walk; sim scored stands on the 650 mAh pack).
+
+
+=====================================================================================================
+BLOCK 2. walk61/stand61, 3000 mAh backpack, zero shift on (2026-11-22 18:48-19:26)
+ROBOT: scorecard.txt group walk61_3000, 10 attempts, 9 fell, across IMU pitch trim 4, 6, 8 and one shift-off log.
+  Shift on, trim 4 (app1122-184800, app1122-192008): stands 2, 1 fell (3.8 s; other held 6.9 s); straight 2, 2 fell
+  (12.2, 14.0 s); mixed 1, fell 15.6 s. Straight action jumps 8.2/s (6.8, 9.6); first 5 s 3.3/s, rest 12.9/s.
+  All settings: stands 7, 6 fell (0.8-10.6 s), stand jumps 15.5/s. No turn in place attempt exists on this backpack.
+  Other count: c1-robot/compare-final.txt counts walk61 by segment: straight 1 of 5 fell (12.2 s); SIM-TO-REAL-GAPS 5.1
+  repeats "about 1 of 5". scorecard.txt by attempt: 2 of 2. The two files disagree; attempts() is the agreed count.
+SIM:
+  - deploy gate, walk61 reference rows (runs/_walk61-71bce74b2da2), Y1 attempt 1, 11-22 18:56-18:58: no fall,
+    nominal max tilt 10.2, com+5 10.4, 2 jumps. Run without the zero shift (CONTRACT Y1 attempt 1 condition_finding).
+    Not a prediction (reference rows; robot falls began 18:48). MATCH: disagrees (sim no fall, robot 9 of 10 fell),
+    and different condition (no shift).
+  - old cell balance stand, Y1 attempt 3: 9 of 10 falls at 1.3-20.8 s (robot 3.8, 4.1, 10.6 s). repro_seeds/summary.txt
+    (both_s*), 11-22 19:21. AFTER: the conditions (drop, mu 0.4) were chosen because they reproduce these falls
+    (GAP-AUDIT.md section 4). MATCH: agrees.
+  - old cell, 4 s stand then 25 s walk: 5 of 10 fell, all 5 at 1.3-3.4 s, i.e. during the stand; the 5 that started
+    walking did not fall. repro_walk/walk61_25s/summary.txt (and repro_walk/summary.txt, 19:25). AFTER.
+    MATCH: disagrees on walking (robot 2 of 2 straight walks fell at 12-14 s).
+  - fitted cell "deployed": stand 10 of 10 (median 3.85 s, 11.8 jumps/s); walk 5 of 10 (median 16.8 s, 10.0 jumps/s).
+    repro_cand_fit/deployed/summary.txt, 20:05. AFTER (fitted on these logs). MATCH: stand agrees (robot 1 of 2 at
+    trim 4, 6 of 7 all settings; jumps 15.5 vs 11.8); walk agrees in direction (robot 2 of 2 at 12-14 s, sim 5 of 10
+    at median 16.8 s; jumps 8.2 vs 10.0).
+  - fitted cell rerun 11-23 (S1 screen reference): walk 7 of 10 (0.44-22.3 s), 12.7 jumps/s; s1-sim-screen-20261123/summary.txt.
+    AFTER. MATCH: agrees in direction; the doc's 5-6 of 10 is not reproduced exactly.
+  - nominal screen 11-23: 0 falls, 0.069 m/s, 0 jumps; s1-sim-screen-20261123/summary.txt. AFTER. MATCH: disagrees.
+  - deploy-gate case vx0.25/direct with gate noise, 11-23: 0 of 3 fell, 5.1-8.6 jumps/s; same file. AFTER.
+    MATCH: disagrees on falls (3 runs of 10 s; robot falls came at 12-14 s: partly not comparable).
+
+BLOCK 2b. walk61/stand61, 3000 mAh backpack, zero shift OFF
+ROBOT: 1 stand attempt, fell at 1.6 s, 29.3 jumps/s (scorecard.txt, app1122-noshift.jsonl).
+SIM: old cell, no shift: 1 of 9 fell (5.5 s), repro_newnoshift/summary.txt. AFTER. MATCH: disagrees (n = 1 robot attempt).
+
+
+=====================================================================================================
+BLOCK 3. b2d_250 (flight-pack fine-tune), any body
+ROBOT: never run on the robot (CONTRACT Y1 attempt 1 result: "b2d_250 is not loaded on the robot";
+  /Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/SESSION-TASKS.md line 20 "No robot run yet").
+SIM: deploy gate with the flight pack on battery-v2m5 passed (11-21 20:26 and 20:38, 11-22 14:33; SESSION-TASKS.md
+  lines 43-45). Deploy gate on the 3000 mAh robot without flight pack REJECTED (nominal max tilt 13.8 vs 10.2 + 2;
+  com+5 19 jumps vs 2 + 2), gate_b2d.log, CONTRACT Y1 attempt 1, 11-22 18:58.
+MATCH: not comparable (no robot run).
+
+
+=====================================================================================================
+BLOCK 4. C1 seed 1, walk slot only (bw-c1-s1 = c1s1; stand slot stand61), 3000 mAh, shift on (11-22 20:39-~20:45)
+ROBOT: scorecard.txt group C1, 6 attempts, 6 fell. Stands 3, 3 fell (0.9, 1.8, 6.7 s); these run stand61, not C1.
+  Straight 2, 2 fell (1.6, 3.2 s), jumps 16.9/s (3.7, 30.1). Mixed 1, fell 3.1 s.
+  Other count: CONTRACT C1 robot_result "fell in 3 of 3 balance stands and 2 of 4 straight walks" (by segment,
+  c1-robot/compare-final.txt). Attempts give 2 of 2 straight.
+SIM:
+  - deploy gate bw-c1-s1: PASS, "matches or beats the reference on every real case".
+    TEAM/cmu/deploy/runs/bw-c1-s1/suite-current.out, 20:33. BEFORE. MATCH: disagrees (robot 6 of 6 attempts fell).
+  - old cell c1s1: stand 9 of 10 (same seeds as walk61: stand61 runs), 25 s walk 6 of 10. repro_seeds/c1s1, repro_walk/c1s1_25s,
+    20:30-20:31. BEFORE. MATCH: agrees (both fall).
+  - fitted cell c1s1: stand 10 of 10 (median 3.85 s); walk 10 of 10 (median 2.87 s), 28.9 jumps/s.
+    repro_cand_fit/c1s1/summary.txt, 20:29. BEFORE. MATCH: agrees on falls (robot walk falls 1.6, 3.2 s; stands
+    0.9-6.7 s); disagrees on jumps (sim 28.9 vs robot 16.9/s).
+
+
+=====================================================================================================
+BLOCK 5. C1 seed 1, both slots (bw-c1-s1b = c1s1b), 3000 mAh, shift on (11-22 ~20:45-21:08)
+ROBOT: not counted by attempts anywhere (not in scorecard.txt, not in robot_attempts.json, not in CONTRACT C1
+  robot_result). By segment: c1-robot/gapcheck-c1s1b-1122.txt: stands 1 of 5 fell (8.1 s, 2 s after the stand
+  segment ended), straight walk 1 of 2 (1.8 s), left turn 1 of 3 (1.3 s), right turn 1 of 3 (1.7 s), stand mode 1 of 14;
+  walk jumps 18.5/s, turn jumps 14.9 / 20.2/s; robot stand "steady" 3 of 5 segments. c1-robot/compare-c1s1b.txt agrees
+  on stand 1/5 and walk 1/2. Segment counts: treat as approximate.
+SIM:
+  - deploy gate bw-c1-s1b: PASS on every real case. TEAM/cmu/deploy/runs/bw-c1-s1b/suite-current.out, 20:38. BEFORE.
+    MATCH: disagrees (robot fell in walks and turns).
+  - old cell c1s1b: stand 0 of 10, 25 s walk 0 of 10; contract wrote "PASS for both seeds" (CONTRACT C1 sim_verdict).
+    repro_seeds/c1s1b, repro_walk/c1s1b_25s, 20:34. BEFORE. MATCH: stand roughly agrees (robot 1 of 5, late);
+    walk disagrees (robot 1 of 2, turns 2 of 6).
+  - fitted cell c1s1b: stand 0 of 10, 0.23 jumps/s; walk 10 of 10 (median 3.24 s), 24.0 jumps/s.
+    repro_cand_fit/c1s1b/summary.txt, 20:33. BEFORE. MATCH: stand agrees (robot jumps 0.0, 1 late fall); walk agrees
+    in direction (robot 1 of 2, jumps 18.5); turns: fitted-cell turn falls 0 of 3 each way vs robot 1 of 3 each,
+    turn falls in sim at 7.2 / 5.7 s vs robot 1.3 / 1.7 s (gapcheck, sim column; time of that sim run not established).
+  - start-sequence "c1" (= bw-c1-s1b, start-sequence-20261122/run_startcheck.sh line 25): direct start vx 0.25 5 of 6 fell,
+    gate start 4 of 6. results.txt, 21:39-21:46. AFTER. MATCH: agrees.
+  - yaw over the first 2 s of a straight walk: robot +16.1 deg, fitted cell -13.0 (gapcheck-c1s1b-1122.txt;
+    SIM-TO-REAL-GAPS section 3: robot +16..+18, sim -13..-2). AFTER. MATCH: disagrees, open.
+
+
+=====================================================================================================
+BLOCK 6. C2 seed 1 (bw-c2-s1b), 3000 mAh, shift on (11-22 21:05-21:43; turn clamp 2.0 "pre", then 1.0 "post")
+ROBOT: gap-c2-20261122/robot_attempts.json: stands 6, 0 fell. Straight 9, 8 fell (1.0-5.6 s), jumps 2.1-24.3/s
+  (scorecard median 8.3). Left turn 1, fell 2.9 s. Mixed 3, 3 fell (9.3, 17.8, 32.1 s). No right-turn attempt.
+  scorecard.txt group C2_seed1 gives the same 19 attempts.
+  Other count: CONTRACT C2 robot_result: stands 4 none fell; straight 4 of 4 plus 2 of 2; left 1 of 2 fell; right
+  0 of 3 fell, 1 froze. The contract and robot_attempts.json disagree on turns (contract 5 turns, file 1 turn + 3 mixed).
+SIM:
+  - deploy gate bw-c2-s1b: REJECTED: vx0.25 "dist_x -0.002 < 0.9 x reference 0.577", max tilt 13.8 > 7.9 + 2; vx0.2 did
+    not walk; com+5 17 jumps vs 3 + 2. TEAM/cmu/deploy/runs/bw-c2-s1b/suite-current.out, 21:04:50. BEFORE.
+    MATCH: verdict agrees (robot fell), reason disagrees: the gate said it does not walk; the robot walked and fell
+    (SIM-TO-REAL-GAPS 5.2: the gate's 3 s stand61 pause caused the freeze).
+  - fitted cell c2s1b: stand 2 of 10 (0.90, 0.92 s); walk 2 of 10, both before the command; 4 of 8 survivors freeze,
+    4 walk 2.6-3.1 m. repro_cand_fit/c2s1b/summary.txt, 21:07; CONTRACT C2 sim_verdict ("Pending robot").
+    BEFORE in effect (sim 21:06-21:12, robot 21:05-21:43; the cell was fixed at 20:05; inference). MATCH: stand agrees
+    (sim 2 of 10 vs robot 0 of 6); walk disagrees (sim 0 walking falls vs robot 8 of 9 straight).
+  - old cell c2s1b: stand 0 of 10; 25 s walk 0 of 10, frozen in all 10. repro_seeds/c2s1b, repro_walk/c2s1b_25s, 21:09-21:10.
+    BEFORE in effect (same overlap). MATCH: stand agrees; walk disagrees (no falls, no walking; robot walked and fell).
+  - replay of the robot's command sequence, fitted cell + COM +3 mm: falls robot 19 of 20 attempts (C2 both seeds),
+    sim 11 of 120 runs; direct-start straight 7 of 8 vs 1 of 48; paused straight 4 of 4 vs 6 of 24 (all six during the
+    pause); straight leg rms 1.83 vs 1.31 rad/s, jumps 9.9 vs 5.1/s. gap-c2-20261122/SUMMARY.txt, compare_base2.txt.
+    AFTER. MATCH: disagrees, open.
+  - replay with one extra 20 ms action delay: falls 105 of 120 (straight 46 of 48), turns match. SUMMARY.txt test 1. AFTER
+    (tuning). MATCH: turns agree, straight walks now over-fall.
+  - start-sequence "c2" (= bw-c2-s1b): direct start vx 0.25 0 of 6 fell, 1.34 m; gate (paused) start 0 of 6 fell,
+    0 m (froze). results.txt, 21:39-21:46. AFTER. MATCH: disagrees on falls; direct start agrees that it walks.
+  - action replay walking windows: pitch error 22.8 deg at 0.3 s (47 windows), same as walk61-650. AFTER.
+    MATCH: disagrees, not separating.
+
+
+=====================================================================================================
+BLOCK 7. C2 seed 2 (bw-c2-s2b), 3000 mAh, shift on (11-22 ~21:43-21:51)
+ROBOT: robot_attempts.json and scorecard.txt C2_seed2: stands 2, 0 fell. Straight 3, 3 fell (3.5, 7.7, 11.3 s),
+  jumps 10.0-16.0/s. Left 2, 2 fell (4.4, 3.2 s). Right 2, 2 fell (3.2, 5.8 s). Turn jumps 12.4-19.7/s; contract:
+  "turns look like skating (leg rms 1.4-2.0 rad/s)". Same as CONTRACT C2 robot_result.
+SIM:
+  - fitted cell c2s2b: stand 2 of 10 (1.0, 1.9 s); walk 2 of 10, both before the command; all 8 survivors walk
+    1.9-2.5 m in 25 s, 3.7 jumps/s. repro_cand_fit/c2s2b/summary.txt, 21:08. BEFORE.
+    MATCH: stand agrees; walk disagrees (robot 7 of 7 walks and turns fell; CONTRACT C2 robot_result "Sim disagreed").
+  - old cell c2s2b: stand 0 of 10, 25 s walk 0 of 10, walks 2.12-2.22 m. repro_seeds/c2s2b, repro_walk/c2s2b_25s, 21:11-21:12.
+    BEFORE. MATCH: stand agrees, walk disagrees.
+  - deploy gate bw-c2-s2b (two-start gate): REJECTED only on vx0.2 "did not start walking (3/3)"; nominal, vx0.25,
+    imu_pitch4 and stand match or beat walk61. TEAM/cmu/deploy/runs/bw-c2-s2b/suite-current.out, 21:42:07.
+    BEFORE (inference from mtime against the robot log ending 21:53). MATCH: verdict agrees, reason disagrees
+    (gate: walks at 0.25 without falling, freezes at 0.2; robot: fell in every walk).
+    Note: SIM-TO-REAL-GAPS 5.2 says the fixed gate "passes C2"; this file shows a reject on vx0.2. The two disagree;
+    5.2 may refer to a later gate run (TEAM commit f4da268c, not pushed, HANDOVER item 3; inference).
+  - replay (same run as Block 6): left turns 3 of 3 robot vs 2 of 18 sim; right 2 of 2 vs 0 of 12; turn leg rms
+    2.21 / 2.17 vs 0.58 / 0.94; jumps 19.1 / 17.8 vs 1.1 / 3.8. SUMMARY.txt. AFTER. MATCH: disagrees, open.
+
+
+=====================================================================================================
+BLOCK 8. S1 from-scratch (bw-s1-cur-s1, bw-s1-cur-s2), 3000 mAh model, walk slot
+ROBOT: none. No robot log after 2026-11-22 21:56 in robot-logs-20261122/; CONTRACT S1 attempt 1 verdict "running".
+SIM (all BEFORE any robot run; all pending):
+  - nominal screen: 0 falls, 0.130 / 0.118 m/s; turns 170-176 deg of 172; zero command no fall. s1-sim-screen-20261123/summary.txt.
+    Says: walks. Not rejected.
+  - deploy gate: REJECTED both seeds; s1 fell in 2-3 of 3 runs per case at 6.9-9.3 s, jumps 157.5 vs walk61 71.
+    CONTRACT S1 sim_screen_result.deploy_gate_20261123 (Mac mini runs/bw-s1-cur-s*; not readable from this Mac).
+  - fitted cell: 10 of 10 falls each seed, 9 of 10 within about 2 s of the command, 30-35 jumps/s. summary.txt.
+  - fitted-cell ablation: gyro noise off -> 1 of 10. Gate-case ablation: gyro noise only 3 of 6 fell, joint-velocity
+    noise only 0 of 6. summary.txt; CONTRACT S1 gate_case_noise_ablation_20261123.
+MATCH: not comparable (no robot run). The tools disagree with each other: nominal says walks, gate and fitted cell say falls.
+
+
+=====================================================================================================
+BLOCK 9. ft3 (iteration 999, D-017), charger/bench-supply body before the battery backpacks (2026-10-16..10-18)
+ROBOT: three walks at 0.20 m/s, lost balance at 2.5-4 s every time; walk61 at 0.25 m/s walked and stopped cleanly twice.
+  STATE (string on line 169: "models-ft3-it999 ... sim-better; on the robot ... lost balance at 2.5-4 s every time");
+  TEAM/cmu/real-logs/README.md lines 52-55 (1018b two walks tripped the action guard, 1018g fell at 2.5 s).
+SIM: as-built sim "sim-better" than walk61 (STATE, same string); the deploy was tried because of it. BEFORE.
+  MATCH: disagrees.
+  Jitter study (TEAM/cmu/mac/jitter-20261018, cited in GAP-AUDIT.md: gyro noise 0.25 + friction x1.4 "ranks policies
+  as the robot does"), fitted after these runs. AFTER. MATCH: agrees (reproduction). Its README was not read here.
+
+BLOCK 10. t1 (Kaggle run t1 iteration 800), same era (2026-10-30)
+ROBOT: plain 0.25 m/s walk fell sideways at 3.4 s; three walks peaked at 13.8-29 deg tilt with 17-22 action jumps per s
+  (walk61: 7.4-8.6 deg, 1.4-2.7 per s); 0.15 m/s fell at 2.7 s. STATE line 170.
+SIM: suite real cases no falls and more distance (BEFORE), with a stated warning: peak tilt 3-4 deg higher and 5-27
+  action jumps per 10 s vs walk61's 0-10, "ft3's pattern before it fell". STATE line 170.
+  MATCH: the no-fall statement disagrees; the jump warning agrees.
+
+
+=====================================================================================================
+SUMMARY
+
+(1) Forward predictions, made before the robot run: 17 statements; robot confirmed 8, refuted 9.
+  Confirmed:
+  a. old cell, C1 c1s1: stand 9/10, walk 6/10 falls -> robot fell 6 of 6 attempts. (Block 4)
+  b. fitted cell, C1 c1s1: stand 10/10, walk 10/10 -> robot stands 3/3, straight 2/2 fell. (Block 4)
+  c. fitted cell, C1 c1s1b: stand 0/10, walk 10/10 -> robot stand 1/5 late, walk 1/2 (segment counts). (Block 5)
+  d. fitted cell, C2 s1b stand 2/10 -> robot stands 0/6. (Block 6)
+  e. fitted cell, C2 s2b stand 2/10 -> robot stands 0/2. (Block 7)
+  f. deploy gate rejects C2 s1b -> robot fell; but for a wrong reason ("does not walk"). (Block 6)
+  g. deploy gate rejects C2 s2b -> robot fell; reason wrong (gate had it walking at 0.25). (Block 7)
+  h. t1 jump warning (5-27 jumps per 10 s) -> robot 17-22 jumps/s and a fall. (Block 10)
+  Refuted:
+  i. deploy gate PASS C1 c1s1 (20:33) -> robot 6/6 attempts fell. (Block 4)
+  j. deploy gate PASS C1 c1s1b (20:38) -> robot fell in walks and turns. (Block 5)
+  k. old cell C1 c1s1b walk 0/10 ("PASS") -> robot walk 1/2, turns 2/6 fell. (Block 5)
+  l. fitted cell C2 s1b walk: 0 walking falls -> robot straight 8 of 9 fell. (Block 6)
+  m. old cell C2 s1b walk: 0/10, frozen -> robot walked and fell. (Block 6)
+  n. fitted cell C2 s2b walk: 8 of 8 walk -> robot 7 of 7 walks and turns fell. (Block 7)
+  o. old cell C2 s2b walk 0/10 -> same robot result. (Block 7)
+  p. ft3 "sim-better" -> robot fell 3 of 3. (Block 9)
+  q. t1 suite no falls -> robot fell at 3.4 s and 2.7 s. (Block 10)
+  Pattern: every forward statement that a policy stands was confirmed (c, d, e); every forward statement that a
+  policy walks without falling was refuted (i-q, 9 of 9). Forward "it falls" statements were confirmed (a, b, f, g, h).
+  "f" and "g" are counted as confirmed on the verdict only.
+
+(2) After-the-fact reproductions: 12, all built or run after the robot result.
+  walk61-650: old-cell stand 0/10; fitted cell old_noshift; replay stand fit (loss 30.2 -> 0.60).
+  walk61-3000: old-cell stand 9/10 (conditions chosen to make it fall); fitted cell "deployed" (cell fitted on these logs);
+  11-23 fitted rerun 7/10. C1 c1s1b start-sequence 5/6. C2: replay 11/120 and replay +20 ms 105/120; start-sequence
+  direct start. ft3: jitter study ranking. SIM-TO-REAL-GAPS 5.2 "fixed gate ranks walk61-650 above C2 above C1".
+  Of these, 9 agree with the robot, 2 disagree (C2 replay 11/120; C2 start-sequence direct start 0/6 falls) and 1 is
+  mixed (replay +20 ms: turns match, straight walks over-fall 46/48).
+  Other after-the-fact sim runs that were not built to reproduce, and disagree with the robot: walk61-3000 nominal
+  screen, deploy-gate reference rows, gate-noise case, old-cell 25 s walk; shift-off stand; replay walking pitch
+  (walk61-650 and C2); C1 c1s1b start yaw.
+
+(3) Open mismatches today (sim still says something the robot did not do):
+  - C2 walking and turning: robot 19 of 20 attempts fell; fitted-cell replay 11 of 120 (straight direct 7/8 vs 1/48,
+    turns 5/5 vs 2/30); leg rms 2.2 vs 0.6-0.9 rad/s and jumps 18-19 vs 1-4/s in turns. gap-c2-20261122/SUMMARY.txt.
+  - walk61 on the 3000 mAh pack: robot 9 of 10 attempts fell (straight 2/2 at 12.2, 14.0 s); nominal screen 0 falls,
+    deploy-gate reference rows 0 falls, gate-noise case 0 of 3. Only the fitted cell falls (5/10, 7/10). Blocks 2.
+  - Falls after the walk key is released: robot 8 of 11 straight falls; sim 1 of 72 straight runs. SUMMARY.txt item 5.
+  - After a zero-command pause the sim does not step (leg rms 0.04); the robot steps at 3.1 Hz and fell 4 of 4. SUMMARY.txt item 3.
+  - Yaw at walk start: robot +16..+18 deg in 2 s (C1), sim -13..-2; straight drift robot -5.0 deg/s, sim -0.2 (C2).
+    SIM-TO-REAL-GAPS section 3; SUMMARY.txt item 6.
+  - Open-loop stand mode: the sim falls backward at 0.94-0.96 s; the robot holds it 5-15 s. Every sim tool needs
+    COM +3 mm or skips stand mode. SUMMARY.txt item 9; s1-sim-screen-20261123/summary.txt.
+  - Replay walking trunk pitch: -23 deg against the robot for the good (walk61-650) and the bad (C2) policy alike.
+    action-replay-20261122/summary.txt via HANDOVER.
+  - Shift-off stand on the 3000 mAh pack: robot 1 of 1 fell at 1.6 s, sim 1 of 9 (one robot attempt).
+  - S1: the sim tools disagree with each other (nominal walks; gate and fitted cell fall); the robot has not decided.
+
+(4) Robot behaviours no sim tool has been compared on:
+  - Any turn in place before the robot ran it (all turn comparisons are after the fact: C2 replay, c1s1b gapcheck).
+  - Turns in place for walk61 on either backpack (33 of 35 on the 650 pack in STATE; no 3000 mAh turn attempt exists).
+  - Zero command right after walking on the 3000 pack: robot 3 of 5 segments fell for c1s1b; "no sim run of this case"
+    (c1-robot/compare-c1s1b.txt last line).
+  - Walks longer than about 15 s on the 3000 mAh pack (none on the robot reached 20 s; CONTRACT S1.pass.anchors[1]).
+  - Speed or distance along the command on the robot: logs have no odometry (scorecard.txt header), so no sim speed
+    number has a robot counterpart.
+  - The 48 s shift-on walk of 2026-11-20 on the power-bank body.
+  - C1 c1s1b has never been counted by attempts(); its robot numbers above are segment counts.
+  - Every S1 behaviour.

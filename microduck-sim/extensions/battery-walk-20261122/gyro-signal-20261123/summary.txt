@@ -1,0 +1,71 @@
+Gyro signal while walking: noise or real trunk motion? (2026-11-23; logs only, robot off, run on the Mac mini)
+Script gyro_signal.py -> gyro_signal.json; gyro_signal_post.py -> gyro_signal_post.json. Axes x/y/z = roll/pitch/yaw
+rate in the body frame (gyro_body, what the policy sees). Walking = walk mode, non-zero command, upright, IMU valid,
+>= 3 s after dropping the first 1 s and last 0.5 s.
+
+Data behind the numbers
+- Robot old 650 mAh pack, walk61, straight vx 0.25: 105.5 s in 14 stretches (7 logs); all commands 124.0 s.
+- Robot new 3000 mAh pack, walk61, straight vx 0.25: 17.4 s in 2 stretches (app1122-184800 6.7 s, -192008 10.6 s).
+  Other new-pack walking: s1b 12.3 s, c2s2b 8.2 s (other policies; used only as a check).
+- Sim walk61 with modelled gyro noise (A2gyro, K 0.35 + 0.02 floor): 22.4 s, 3 seeds; gate noise (A1gate) 22.4 s;
+  walk61 without noise: 124.8 s, 10 seeds; s1 without noise (A4none) 44.9 s.
+- The sim tick log's gyro_body is the NOISY observation (noisy_check.py adds the noise before Brain.tick, which logs
+  it); the sim's gravity (gb) is true (noise-free quaternion).
+
+How the white part was separated: gyro = smooth motion + white noise. The lag-1 autocorrelation of the tick-to-tick
+difference is -0.5 for white noise and +0.44/+0.47/+0.44 for the sim's noise-free motion; the observed value fixes
+the white sd. Check on the sims with known added noise: estimated 0.50/0.52/0.47 rad/s vs 0.48 added (walk61 A2gyro),
+0.65/0.70/0.67 vs 0.64 (s1 A2gyro), 0.64/0.68/0.64 vs 0.68 (s1 A1gate): within about 8 %.
+
+(a) How much is random, how much real motion (robot, old pack walk61 straight, 105.5 s)
+- Difference autocorrelation lag 1: robot -0.24/-0.21/+0.09; sim with noise -0.36/-0.44/-0.38; sim no noise
+  +0.44/+0.47/+0.44. The robot sits between: mostly smooth motion plus a white part.
+- White part: sd 0.35/0.32/0.26 rad/s = 23 % / 35 % / 9 % of the gyro variance. The rest, sd 0.63/0.44/0.84 rad/s,
+  is smooth trunk motion.
+- Step-locked share of the gyro variance (folded on the hip-pitch gait phase): robot 0.60/0.25/0.24; sim no noise
+  0.92/0.65/0.71; sim with noise 0.51/0.07/0.20. Roll motion repeats with the steps; pitch and yaw motion is real but
+  mostly not step-locked (it varies from step to step).
+- Independent of the IMU: gyro predicted from encoder joint rates (linear, cross-validated R2): robot 0.63/0.35/0.35,
+  5-25 Hz part 0.27/0.32/0.35; sim with noise 0.49/0.11/0.14 (5-25 Hz about 0); sim no noise 0.99/0.93/0.92. The
+  robot's high-frequency gyro is partly leg-driven motion, which white noise is not.
+- Gyro integral vs gravity change over 1 s: correlation robot 0.90/0.86 (roll/pitch); sim with noise 0.37/0.45;
+  no noise 0.99. Share of gyro power coherent with the gravity rate, 5-12 Hz: robot 0.85/0.91, sim with noise
+  0.65/0.74, no noise 1.00; 12-25 Hz: robot 0.23/0.34, sim with noise 0.32/0.41. Caveat: the robot's gravity comes
+  from the BNO085's own fusion of its gyro, so this test cannot clear a slow gyro-chip error; the encoder test can.
+- Spectrum: 8-25 Hz holds 18 % / 32 % / 13 % of the robot's gyro variance (white would put 66 % there; sim with noise
+  21/48/30 %, no noise 5/8/5 %). Gait frequency (right hip pitch) 1.86 Hz old pack.
+
+(b) Is white Gaussian noise sd 0.3 x rms leg speed a fair model?
+- Robot white part as K = sd / leg rms: old pack 0.21/0.20/0.16 (per stretch 0.18-0.25 / 0.16-0.30 / 0.14-0.20);
+  new pack walk61 0.24/0.18/0.16. K 0.3 is about 1.4x / 1.5x / 1.9x too large; the gate's 0.35 about 1.7x/1.8x/2.2x.
+  The sim with K 0.35 has a tick-to-tick spread / leg rms of 0.52-0.56, the robot 0.34-0.37.
+- Shape: right for the white part only. The larger part of the robot's gyro is real trunk motion the noise-free sim
+  lacks: motion sd robot 0.63/0.44/0.84 vs sim walk61 0.73/0.25/0.42, so pitch about 1.8x and yaw about 2x larger on
+  the robot, less step-locked and with more 5-12 Hz content. White noise cannot stand in for that: it is
+  unpredictable to the policy, the real motion is partly predictable and moves the trunk.
+- Scaling with leg speed: weak. Across 18 old-pack stretches (leg rms 1.22-2.06) the white sd correlates with leg rms
+  0.10/0.62/0.34. At low leg speed (s1b, leg rms 0.70) the white sd was 0.22/0.15/0.15, K 0.32/0.21/0.21, so a floor
+  plus a slope may fit better than a pure proportion; not settled with this data.
+- Consequence for the next stage: per axis white noise of about 0.2 x leg rms (x 0.22, y 0.20, z 0.16) matches the
+  random part; 0.3 overstates it, and the remaining robot-sim difference is trunk motion (pitch and yaw) that the sim
+  model does not produce, which noise does not fix.
+
+(c) Did the gyro change with the new backpack? (walk61 straight; new 17.4 s / 2 stretches vs old 105.5 s / 14)
+- Roll (x) is larger on the new pack: rms 0.95, 0.94 vs old 0.66-0.86 (outside the old range); tick-to-tick sd
+  0.77, 0.74 vs 0.51-0.68; roll motion sd 0.84 vs 0.63; roll step-locked share 0.44, 0.37 vs 0.47-0.69 (less
+  regular). Pitch and yaw stay inside the old ranges (y rms 0.73, 0.60 vs 0.48-0.70; z 1.17, 1.05 vs 0.69-1.24).
+- Gait frequency 2.03, 1.96 Hz vs 1.73-1.95 Hz; leg rms 1.90, 1.73 vs 1.51-1.83: the new pack steps slightly faster.
+- White part per leg speed unchanged: K 0.22-0.25 / 0.15-0.22 / 0.15-0.16 vs old ranges above. The ratio diff sd /
+  leg rms 0.40-0.43 / 0.32-0.38 / 0.39-0.40 vs old 0.32-0.39 / 0.29-0.47 / 0.31-0.46.
+- Timing unchanged: imu_age median 21.2 vs 21.0 ms, p99 32.6 vs 31.9 ms, max 47 vs 49 ms; repeated imu_seq 0 vs
+  0.02 % of ticks; 4 IMU frames per tick in both; loop dt p99 30.6 vs 30.8 ms.
+
+Not determined, and why
+- New-pack walk61 straight walking is only 17.4 s in 2 stretches; the new-pack encoder regression (cross-validated
+  R2 negative) and any per-axis difference other than roll are not resolvable with that much data.
+- Whether the white part is the gyro chip's own noise or real vibration above 25 Hz folded into the 50 Hz samples
+  cannot be told apart at 50 Hz sampling; to the policy both look the same.
+- Yaw has no gravity check (gravity does not change with yaw); the yaw conclusions rest on the difference statistics,
+  the step fold and the encoder regression.
+- The white-part estimate assumes the robot's real motion has the same tick-to-tick smoothness as the sim's motion;
+  the two noise-free sims give the same answer to 0.02 rad/s, and it reproduced the known sim noise within 8 %.
