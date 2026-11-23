@@ -1143,7 +1143,28 @@
         "stands": "3 of 3 zero-command stands of 15 s on the walk slot hold",
         "straight_walks": "does not pass: at least 2 of the 3 straight walks at vx 0.25 fall before 20 s; action jumps in the first 3 s of walking 6 to 10 per s (walk61 on the old backpack 2.3; C1 10.3, C2 6.1 and 14.3)",
         "turns": "at least 1 fall in the 6 turns",
-        "what_each_outcome_means": "agitated from the first seconds (6 or more jumps per s) and early falls: the noise set of S2 addresses the right failure. Calm walking (under 4 jumps per s) and falls after 10 s or at key release: the walk61-on-new-backpack failure, which S2's conditions do not address. Passes the line: line W is done with S1 and S2 is not launched."
+        "what_each_outcome_means": "agitated from the first seconds (6 or more jumps per s) and early falls: the noise set of S2 addresses the right failure. Calm walking (under 4 jumps per s) and falls after 10 s or at key release: the walk61-on-new-backpack failure, which S2's conditions do not address. Passes the line: line W is done with S1 and S2 is not launched.",
+        "scored": {
+         "stands": "REFUTED: predicted 3 of 3 hold; 0 of 4 held (the sim runs behind the prediction had the brain's 3 rad stop off)",
+         "straight_walks": "NOT TESTABLE: no press reached 20 s; neither straight press fell while pressed",
+         "jumps": "CONFIRMED in direction: predicted 6 to 10 per s, measured 10.3",
+         "turns": "CONFIRMED: predicted at least 1 fall in 6; 3 of 3 fell",
+         "outcome_class": "neither of the two written classes alone: walking is agitated from the first seconds (S2's conditions address that), and 3 of 5 falls came from the zero-command habit of this seed, which S2 does not address"
+        }
+       },
+       "robot_trial_20261123": {
+        "when": "2026-11-23 14:53:31 to 14:55:17, Shawn with the phone remote; brain log duck_wired_log_ckbw-s1-cur-s1.jsonl",
+        "policy": "bw-s1-cur-s1 (model_3999.onnx, sha1 5637ad03) in the walk slot",
+        "shawn_words": "都测过了 倒数第二次左转最后手扶了一下 其他全部自然摔倒 你自己看一下呢",
+        "attempts": "6; attempt 1 (mixed turns) hand-assisted and left out; the other 5 all fell (IMU tilt over 30 deg)",
+        "zero_command_stand_after_walking": "held 0 of 4 (2.57, 1.12, 0.93, 2.21 s)",
+        "straight_walks": "2 presses of 5.3 and 7.0 s, no fall while pressed, both fell after release (one after a 1.81 s IMU stall during the press); no 20 s walk was attempted",
+        "turns": "3 of 3 fell (left 1, right 2; one right turn fell while pressed at 3.97 s)",
+        "walking_signature": "10.3 action jumps per s in the first 3 s of a press, median of 8 presses (walk61 2.33, C1 10.33, C2 6.1 and 14.3)",
+        "cause_of_falls_after_release": "the policy itself drives right_hip_yaw to an action of about 3.9 rad at zero command (goal clamped at the joint range top 0.4363 rad); walk_wired.py's stop (over 3.0 rad in 3 of 10 ticks) fires 1.0-2.5 s after release and the open-loop Fixed stand topples 0.6-1.6 s later. Inputs normal; ONNX replay of the logged observations matches the logged action to 0.27-0.36 rad.",
+        "sim_with_the_stop_on": "schedule walk 8 s, zero 6 s, walk 6 s, no noise, 7.2 V, --wired-guards (cases U V W X; one distinct run per case): bw-s1-cur-s1 stops about 0.5 s after the zero command and falls forward; bw-s1-cur-s2 no stop, largest action 1.04 rad; walk61 no stop, 0.77; bw-s1-stock-s1 no stop, 0.88. Every earlier sim run had the stop off, which is why the sim said S1 stands.",
+        "result": "bw-s1-cur-s1 does not pass the robot line. bw-s1-cur-s2 has not been on the robot.",
+        "evidence": "robot-logs-20261123/s1_trial_summary.txt, s1_trial_rows.jsonl, s1_zero_cmd_cause.txt; s1-sim-screen-20261123/guard_rows.txt"
        }
       }
      ],
@@ -1619,6 +1640,7 @@
        "done 2026-11-23 14:25: S1 and walk61 rerun on the deploy gate at 7.2 V (S1 10 of 18 for each seed, walk61 2 of 18); the prediction now cites these rows",
        "done 2026-11-23: zero-offset range and IMU age in the condition set, tested (41 pass), audited (0.755, under 0.9); the gyro floor was measured and is covered by the stock +-0.03",
        "done 2026-11-23: team repo main cc5bd6c7 pushed, equal to origin/main",
+       "sheet revised for the 2026-11-23 robot trial (robot_trial_findings_20261123): guarded zero-command case in the gate and the kill line, arm A's starting seed",
        "a second fresh-context read of the final sheet",
        "Shawn's approval"
       ]
@@ -1706,7 +1728,16 @@
        "11 note: the reviewer favours the S1 robot trial plus arm A first, arm B only if arm A fails the sharper line or S1's robot failure is agitated from the start. Put to Shawn as the alternative to running both arms"
       ]
      },
-     "clock_note": "Clock strings typed by the agent on the afternoon of 2026-11-23 in this sheet run ahead of the real clock: 'review 14:45', 'revised 15:00', 'measured 15:05' were all written before 14:27 (commit 063a20e2), and the S1 robot prediction's '15:10' before 14:51 (commit 7fd1d38f). Git commit times are the record of order."
+     "clock_note": "Clock strings typed by the agent on the afternoon of 2026-11-23 in this sheet run ahead of the real clock: 'review 14:45', 'revised 15:00', 'measured 15:05' were all written before 14:27 (commit 063a20e2), and the S1 robot prediction's '15:10' before 14:51 (commit 7fd1d38f). Git commit times are the record of order.",
+     "robot_trial_findings_20261123": {
+      "what_changes": [
+       "every sim screen and the deploy gate must run with --wired-guards and include a walk, zero command, walk case; acceptance: bw-s1-cur-s1 fails it, bw-s1-cur-s2 and walk61 pass it",
+       "arm A as written continues seed 1, the seed with the zero-command habit; revise (continue seed 2, or require the continued seed 1 to pass the guarded case) before the sheet goes to Shawn",
+       "kill line to add: any save that trips the 3 rad stop in the guarded zero-command case is dead",
+       "open: why the recipe lets an action sit far past the joint range for free (training config not read); whether a penalty or clip belongs in training is undecided"
+      ],
+      "source": "S1 attempts[0].robot_trial_20261123"
+     }
     }
    ],
    "unavailable_routes": [

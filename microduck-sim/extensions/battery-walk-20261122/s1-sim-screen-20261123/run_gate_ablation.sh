@@ -96,6 +96,12 @@ for c in "$@"; do
     O) run1 bw-s1-ref-walk61 FOg20cell $W61 $CELL20 $VEL26 ;;
     P) run1 bw-s1-cur-s2 FPg20cell $S2 $CELL20 $VEL26 ;;
     Q) run1 bw-s1-cur-s1 FQg20cellzero $S1 $CELL20 $VEL26 $ZERO ;;
+    # 2026-11-23 15:30: schedule F with walk_wired.py's walk-mode stops on (3 rad in 3 of 10 ticks, 30 deg tilt);
+    # the robot trial showed S1 trips the 3 rad stop on right_hip_yaw 1-2.5 s after the key is released.
+    U) run1 bw-s1-cur-s1 FUschedguard $S1 $SCHED --wired-guards ;;
+    V) run1 bw-s1-cur-s2 FVschedguard $S2 $SCHED --wired-guards ;;
+    W) run1 bw-s1-ref-walk61 FWschedguard $W61 $SCHED --wired-guards ;;
+    X) run1 bw-s1-stock-s1 FXschedguard $S/models/bw-s1-stock-s1 $SCHED --wired-guards ;;
     *) echo "unknown case $c" ;;
   esac
 done

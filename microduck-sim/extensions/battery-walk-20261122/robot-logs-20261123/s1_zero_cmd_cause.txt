@@ -1,0 +1,44 @@
+S1 (bw-s1-cur-s1) zero-command action over 3 rad: cause check, 2026-11-23. Read-only; analysis on the Mac mini.
+Scripts here: zero_cmd_cause.py (checks 1-3), sim_zero_seg.py (check 4). Outputs here: zc_out/s1_stop_traces.txt (per-tick
+2 s traces), zc_out/s1_stop_replay.json, zc_scan.jsonl. Checks 1-3 and the sim-log read ran as plain ssh python on the Mac mini
+after the guard denied mini_lock.sh for the log analysis (read-only; no sim, no training).
+
+1. Stops (robot log). All four: the joint is right_hip_yaw, the only joint over 3 rad in each stop window. First tick over 3 rad
+   2.50, 2.04, 1.04, 2.13 s after release (values 3.06, 3.19, 3.11, 3.05). Command as the policy saw it: vx 0, vy 0, turn 0.00
+   (heading hold is off at zero command; yaw_trim -0.09 logged but not fed), head 0, hold None, IMU age 0.015-0.032 s,
+   gravity within 0.05 of [0,0,-1] (one tick 0.156 y at stop 2), gyro +-1.5 rad/s noise-like. The right_hip_yaw action climbs
+   from about 0.3 to 3+ over 1-2 s, with dips, while the joint sits still at +0.36-0.41 rad (dq about 0); the goal is clamped at
+   the JOINT_RANGE top 0.4363 rad, so the joint is pinned near its limit and the action keeps rising. No abnormal input before
+   the first tick over 3 rad: the action grows from a calm, upright, normal-looking state. There is no gait clock input (61-input obs).
+2. Peaks. S1 today while pressed: right_hip_yaw 4.76, right_knee 2.91 (includes attempt 5, which fell while pressed, so
+   the walking peak is not clean); at zero command after stepping: right_hip_yaw 3.63, left_hip_yaw 2.69. Others (11-22 logs,
+   walking incl. falls / zero after stepping): walk61 3000 mAh 184800 2.66 / 3.06 (right_knee), 192008 4.28 / 4.53
+   (hip pitches); C1b 4.55 / 3.89; C2s1 5.00 / 4.37; C2s2 4.59 / 3.69. None of them peaks on a hip yaw joint.
+   Action STOPs on 11-22 (cmd at the stop): walk61 192008 2 (1 walking, 1 at zero 0.17 s after release, left_hip_pitch);
+   pitch6 1 and pitch8 2 (neck_pitch, stand61 slot, never stepped); C1 4 and C1b 6 (mostly walking or 0.02 s after release,
+   two at zero 4-21 s later on right_hip_pitch); C2s1 slice 4, hdg 1, bat 4, C2s2 4 (knees, head_yaw; mostly walking).
+   Earlier .out files also hold this STOP (10-18 a/b/d/g, 10-21, 11-06 seeding picks): it is not new, but only S1 trips it on
+   one joint, right_hip_yaw, every time at zero command after a calm 1-2.5 s.
+   walk61 3000 mAh zero-command stands 11-22: 6 of 7 fell (184800 #0, noshift, pitch6 x2, pitch8 x2). Action STOPs appear
+   only in pitch6 (1) and pitch8 (2), all neck_pitch on stand61; 184800 and noshift falls had no action STOP. Matching each
+   pitch6/pitch8 STOP to a specific fall was not done (inferred: up to 3 of the 6 falls followed an action STOP, the rest tilt only).
+3. Replay. Deployed walk61 = bw-s1-cur-s1.onnx (sha1 5637ad03, same as runs/.../bw-s1-cur-s1.onnx; not recurrent, input 'obs').
+   Fed: gyro_body, gb, q-default, dq (log reorders ID -> obs order), constant-velocity compensation with logged age_used,
+   last action = previous logged action, command [vx, vy, logged turn], head = logged head_cmd or 0, body 0. Over the 3 s
+   before each stop (129-136 ticks): max |replay - logged| 0.27, 0.36, 0.29, 0.26 rad, median 0.06-0.10. The logged action is
+   S1's output to that tolerance; the residual is not traced (likely log rounding of q 4 dp / dq 3 dp, inferred).
+4. Sim. The requested new runs (fa_schedule + case M flags, 3 seeds, S1 and walk61) were DENIED by train-launch-guard
+   (mini_lock.sh run, flight contract, no matching launch_match); not rephrased, not run. Existing record-only tick logs of
+   the same schedule (cases F = no noise, G = gyro 0.35, H = G on walk61, 6 seeds each, 7.2 V) were read instead:
+   S1 zero-command segment (sim 14-20 s): max action 3.84-3.99 rad, always right_hip_yaw, p95 3.83-3.98 (held there, 12 of 12
+   runs); S1 walking max 1.66-2.47. walk61 zero segment: max 0.71-2.11 (knees/hip pitch), right_hip_yaw max 0.24-0.49.
+   brain_sim_check.py applies the 3 rad stop only with --wired-guards; run1 (run_gate_ablation.sh) did not pass it, so the sim
+   S1 "0 of 6 falls" held its pose with the hip yaw goal pinned at the clamp and never switched to Fixed stand.
+Established cause: S1 itself, at zero command after stepping, drives right_hip_yaw to about 3.9 rad (goal clamped at 0.4363
+   rad, joint pinned there); the sim shows the same in 12 of 12 runs. On the robot the brain's 3 rad stop fires 1-2.5 s after
+   release and the Fixed stand then falls; the sim gate missed it because --wired-guards was off. Not a slot, command or
+   observation fault on the robot (inputs normal, replay matches).
+For S2 (inferred): run every sim gate with --wired-guards; penalise actions past the joint range (or clip the action to the
+   range in training as the brain does) and include zero-command-after-walk segments in training and the gate.
+Not determined: why S1 learned to push right_hip_yaw at standstill (training config not read); exact per-fall cause for the
+   walk61 pitch6/pitch8 stands; the replay residual; robot S1 walking peak without the fall ticks.

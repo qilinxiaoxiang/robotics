@@ -1,0 +1,47 @@
+S1 (bw-s1-cur-s1) first robot trial, 2026-11-23, log duck_wired_log_ckbw-s1-cur-s1.jsonl (brain 14:50:50, steps 14:53:31-14:55:17,
+afterwards Fixed stand upright, 7.8 V, still logging at 14:59). Tools: c1_robot_vs_sim.attempts + fall_anatomy.py (s1_trial.py, stops.py,
+run on the Mac mini). Rows: s1_trial_rows.jsonl. app1123-144951 = earlier old-policy session, not counted.
+Policy set: neither .out records the --models path; S1 rests on the log name and the launch brief.
+Main finding: in 4 of 5 releases, S1 at zero command drove an action over 3 rad within 1.0-2.5 s. The brain safety STOP then switched to
+Fixed stand, and the robot fell 0.6-1.6 s later. The zero-command stand on S1 never held.
+
+1. Attempts (rel = walk key released, stop = brain STOP -> Fixed stand, fall = IMU tilt over 30 deg)
+ 0 14:53:31 straight vx0.25 vt0, pressed 5.3 s, upright 9.3 s, FELL forward. Rel->stop 2.57 s (action >3 rad), stop->fall 1.51 s; 9.32 s after press start, 4.07 s after rel; slow lean (Fixed stand); IMU age max 0.03; 7.7 V
+ 1 14:53:51 mixed vt+0.5 1.6 s, -0.5 1.7 s, -0.5 0.6 s; upright 8.5 s; HAND-ASSISTED (Shawn's 2nd-to-last left turn). Rel->stop 2.11 s (action >3 rad), tilt onset 0.98 s after stop, backward; growing oscillation; 7.8 V
+ 2 14:54:09 right vt-0.5 (3.5 s + 0.2 s), upright 6.7 s, FELL forward. Rel->stop 1.12 s (action >3 rad), stop->fall 1.55 s; 2.84 s after last press start, 2.67 s after rel; slow lean; IMU age max 0.04; 7.8 V
+ 3 14:54:25 straight vx0.25, pressed 7.0 s, upright 7.9 s, FELL forward 0.92 s after rel, 7.85 s after press start; IMU stall 1.81 s from 14:54:31 (during the press), IMU age max 1.905; type imu_stall; STOP tilt; 7.8 V
+ 4 14:54:55 left vt+0.5, pressed 4.9 s, upright 7.6 s, FELL forward. Rel->stop 2.21 s (action >3 rad), stop->fall 0.59 s; 2.79 s after rel; other (calm, sudden); IMU age max 0.03; 7.8 V
+ 5 14:55:12 right vt-0.5, upright 4.0 s, FELL left WHILE PRESSING, 3.97 s after press start, key not released; agitated (24.6 jumps/s, leg rms 2.73); IMU age 0.03; 7.7 V
+
+2. Counts (attempt 1 left out)
+ Stand before first step on stand61: 0 attempted (the brain went from monitor straight to walk with a press).
+ Zero-command stand on S1 after stepping: held 0/4. Times at zero command: 2.57, 1.12, 0.93 and 2.21 s. Three ended in the action >3 rad STOP, one in the IMU stall.
+ Straight walks reaching 20 s: 0/2. Neither was pressed for 20 s (5.3 and 7.0 s); both fell after release.
+ Turns: left 1/1 fell; right 2/2 fell (one after release, one while pressing).
+ Falls after release: 4/5. Falls with an IMU stall in the 2 s before: 1/5 (attempt 3).
+ Without the hand exclusion: 6/6 fell; zero-command stand 0/5.
+
+3. Walking signature against fall-anatomy summary.txt
+ First 3 s of each press (8 presses, median): jumps 10.3/s, leg rms 1.68, pitch mean +0.28 deg, roll sd 2.74.
+ Straight presses only: jumps 13.7 and 9.7/s; leg rms 2.17 and 2.03; roll sd 4.93 and 2.78.
+ Groups: walk61 650 no-fall 2.33/s, 1.32, -1.19, 2.65. walk61 3000 2.33/s, 1.33, -3.11, 2.82. C1 10.33/s, 1.99, +4.55, 2.49.
+ C2s1 6.12/s, 1.50, +3.42, 2.83. C2s2 14.32/s, 2.00, roll sd 3.37. Sim S1 A1gate 16.2/s, 1.83, roll sd 3.60.
+ So S1 on the robot is about as agitated as C1 and C2, about 4x walk61, as its sim predicted. Pitch is near level, between walk61 (back) and C1/C2 (forward).
+ Window 2.0-0.4 s before the STOP or the fall, while S1 still controlled (attempts 0, 2, 3, 4, 5): jumps 3.7, 5.7, 0.6 (stall), 5.7, 23.8/s, median 5.7;
+ leg rms 1.15, 1.38, 0.73, 1.13, 2.75, median 1.15. Group walk falls: walk61 3000 18.5/2.37, C1 12.9/2.35, C2s1 12.5/1.95, C2s2 18.6/2.37.
+ The zero-command failures are calm on the jump count until a few ticks exceed 3 rad. Only the pressed fall (attempt 5) looks like the agitated group falls.
+ fall_anatomy's own pre-fall window (2 s before the 30 deg onset) mostly covers Fixed stand after the STOP. Its types (slow lean, other) describe
+ the stand topple, not S1.
+
+4. Odd
+ Brain: no restart and no log gap over 0.5 s. Walk loop median 19.8 ms, p99 29.5 ms.
+ IMU: LOST 1.00 s at start (monitor) and two LOST 0.27 s with BNO08x resets 1 and 2. Only the 14:54:31 1.81 s stall falls inside an attempt.
+ STOPs: action over 3 rad x4 (3.32, 3.63, 3.45, 3.14), plus 7 tilt STOPs (one for attempt 3, six while the robot lay after attempt 5,
+ with walk/stand flicker at 14:55:16-17).
+ Battery 7.9 to 7.3 V in walk (one dip to 7.3 V at 14:53:56); no low-battery line.
+
+Could not determine:
+ - the --models path from the .out;
+ - for certain, which attempt Shawn steadied: the literal second-to-last left press is attempt 1, but the only touch signal near a fall is a
+   0.04 s touch in attempt 4, 0.1 s after its 30 deg onset;
+ - whether the >3 rad actions are a real S1 output or a slot/observation fault at the zero command (not separated here).
