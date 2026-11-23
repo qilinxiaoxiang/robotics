@@ -1138,7 +1138,7 @@
         "what": "bw-s1-cur-s1 copied to the robot with deploy_policy.py deploy --deploy-despite-gate (the gate rejects it: 10 of 18 falls at 7.2 V with gyro 0.35; the MANIFEST on the A7Z records gate_passed false and these words)"
        },
        "robot_prediction_20261123": {
-        "written": "2026-11-23 15:10, before the first robot run of bw-s1-cur-s1",
+        "written": "2026-11-23, committed 14:51 (7fd1d38f); the '15:10' first typed here was not read from a clock. Whether it preceded the first walking press is read from the brain log's first non-zero command.",
         "basis": "sim at the measured gyro level (case M): 1 of 6 falls in 20 s walks, 6.7 action jumps per s against walk61's 1.8; the sim's 'stands' calls have held on this robot, its 9 'walks' calls have all been refuted (BACKTEST-20261123.txt)",
         "stands": "3 of 3 zero-command stands of 15 s on the walk slot hold",
         "straight_walks": "does not pass: at least 2 of the 3 straight walks at vx 0.25 fall before 20 s; action jumps in the first 3 s of walking 6 to 10 per s (walk61 on the old backpack 2.3; C1 10.3, C2 6.1 and 14.3)",
@@ -1471,7 +1471,7 @@
        "also_read": "the gyro noise costs the S1 walker 11 % of its reward, raises its action rate 3.6 x (0.17 to 0.63) and its falls from 0.4 to 1.5 per env-minute; it does not fall within seconds in the training env, as in the nominal-plus-noise cell (5 of 10 late falls).",
        "evidence": "s2-audit-20261123/bw-s2-audit-{official,gyro,robot}.json"
       },
-      "rerun_needed": "rerun 1 done 2026-11-23 14:23 with the per-environment gyro factor range (0.15, 0.30), 16 envs x 500 steps, Mac mini: stand61 over the official walker 0.644 (gyro) and 0.682 (robot), under the 0.9 line; walker under robot conditions 6.511 reward/s, 0.118 m/s, action rate 0.49 (s2-audit-20261123b/). To be rerun once more after the zero-offset range and the IMU age are in the condition set (s2-audit-20261123c/)."
+      "rerun_needed": "rerun 2 done 2026-11-23 14:33 with the full condition set (gyro factor range, servo drops, friction, joint velocity noise, gravity noise, joint position lag, zero-offset range, IMU age 0-2), 16 envs x 500 steps, Mac mini: stand61 4.849 reward/s over the S1 walker's 6.419 = 0.755, under the 0.9 line, verdict PASS; S1 walker under these conditions 0.114 m/s along the command, 2 falls in 16 envs x 10 s (s2-audit-20261123c/bw-s2-audit-robot.json). The 64-env run timed out (status.txt: robot64 EXIT 124) and left no file. Commit 7fd1d38f's message says 0.661; no file on disk carries that number, the file says 0.755. Rerun 1 (gyro range only): 0.644 and 0.682 (s2-audit-20261123b/)."
      },
      "pass": {
       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
@@ -1592,7 +1592,7 @@
       "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
       "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- (the same with --seed 2 and bw-s1-cur-s2)",
       "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
-      "code_state": "2026-11-23 14:30: --init-checkpoint written and tested (23 passed on the Mac mini), not committed; the per-environment gyro factor range, its tests and the audit rerun are in progress. No launch before both are committed and pushed to the team repo's main.",
+      "code_state": "2026-11-23: --init-checkpoint, the per-environment gyro factor range (0.15, 0.30), the zero-offset range and the IMU age are committed and pushed (team repo main cc5bd6c7 == origin/main); 41 tests pass on the Mac mini.",
       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
      },
      "mature_route_note": "Standard practice for sim-to-real legged policies is to train the actor with observation noise matched to the hardware while the critic reads clean state (asymmetric actor-critic; legged_gym-style noise tables). The recipe already has the actor/critic split; S2 only replaces one noise level with the measured one. Simpler route considered: a low-pass on the gyro at deploy time; not taken first because it adds lag to an observation the policy was trained to read fresh and walk61 never needed it. It is the first thing to try if S2 fails.",
@@ -1617,8 +1617,8 @@
       "history": "05:58 waited for S1's robot trial; 06:50 launch on approval after the gate rejection; 14:30 sheet rewritten after the gyro-signal, ablation, ledger and fall-anatomy results.",
       "blocked_until": [
        "done 2026-11-23 14:25: S1 and walk61 rerun on the deploy gate at 7.2 V (S1 10 of 18 for each seed, walk61 2 of 18); the prediction now cites these rows",
-       "zero-shift offset range and IMU age added to the condition set, tested, audited (review items 6, 7); the gyro floor (item 5) was measured and is covered by the stock +-0.03",
-       "--init-checkpoint and the condition code committed and pushed to the team repo's main",
+       "done 2026-11-23: zero-offset range and IMU age in the condition set, tested (41 pass), audited (0.755, under 0.9); the gyro floor was measured and is covered by the stock +-0.03",
+       "done 2026-11-23: team repo main cc5bd6c7 pushed, equal to origin/main",
        "a second fresh-context read of the final sheet",
        "Shawn's approval"
       ]
@@ -1675,12 +1675,14 @@
       {
        "what": "the zero shift (ledger 1.9)",
        "why": "the 14:30 reason for leaving it out was wrong: case Q's fall at 0.94 s is the open-loop stand with a direct start, not walk mode; in walk mode the sim runs the shift (5.1 cell, nominal + shift: 0 of 10 falls). The robot is tested with the shift on and S1 trained without it.",
-       "state": "to be added as a per-environment hip-roll zero offset whose range contains both 0 and the robot's shift (left +0.096 rad, right -0.061 rad), after reading how the env's encoder-bias term and C1's batshift apply it"
+       "state": "done 2026-11-23, team repo main cc5bd6c7 (pushed, equal to origin/main), 41 tests pass on the Mac mini: a hidden per-environment zero offset drawn once at startup through the env's encoder bias: left hip roll [0, 0.096], right hip roll [-0.061, 0], head roll [-0.061, 0], head yaw [-0.087, 0] rad (robot_conditions.ZERO_SHIFT_RANGE; each range holds 0 and the robot's shift). Drawn values in the audit run: left hip roll 0.0004 to 0.081, right hip roll -0.054 to -0.0005 (s2-audit-20261123c/).",
+       "decision": "added"
       },
       {
        "what": "IMU age up to 2 ticks on the gyro and gravity observations (ledger 1.3)",
        "why": "the 14:30 reason ('not testable in the sim tool') limits the gate, not training; robot median 21 ms, p95 29-30 ms against 0-20 ms trained.",
-       "state": "to be added to the condition set with a test"
+       "state": "done 2026-11-23, team repo main cc5bd6c7 (pushed, equal to origin/main), 41 tests pass on the Mac mini: gyro and gravity observations 0 to 2 ticks old (robot_conditions.IMU_MAX_LAG = 2).",
+       "decision": "added"
       }
      ],
      "open_for_shawn": [
@@ -1703,7 +1705,8 @@
        "9-10 notes: continuation mechanics and the per-environment draw look right",
        "11 note: the reviewer favours the S1 robot trial plus arm A first, arm B only if arm A fails the sharper line or S1's robot failure is agitated from the start. Put to Shawn as the alternative to running both arms"
       ]
-     }
+     },
+     "clock_note": "Clock strings typed by the agent on the afternoon of 2026-11-23 in this sheet run ahead of the real clock: 'review 14:45', 'revised 15:00', 'measured 15:05' were all written before 14:27 (commit 063a20e2), and the S1 robot prediction's '15:10' before 14:51 (commit 7fd1d38f). Git commit times are the record of order."
     }
    ],
    "unavailable_routes": [
