@@ -54,3 +54,15 @@
 # Gate-case noise ablation, 2026-11-23 06:45-06:48, Mac mini (after the contract update). Exact commands of all 33 runs: ga_out/commands_ga.txt
 [macbook] scp run_gate_ablation.sh mac-mini:.../s1-sim-screen-20261123/ && ssh mac-mini 'cd $S && nohup zsh run_gate_ablation.sh > ga_run.log 2>&1 < /dev/null &'
 [macbook] rsync -a mac-mini:.../{ga_out,ga_ticks,ga_run.log} here; .../microduck_rl/.venv/bin/python ga_summary.py > ga_out/rows_final.jsonl 2> ga_out/summary_ga.txt; cat ga_out/rows_final.jsonl >> results.jsonl (33 rows)
+
+# Single-factor ablation, record only, 2026-11-23 13:49-13:59, Mac mini. run_gate_ablation.sh now takes a case list (no
+# argument = the 06:45 batch unchanged). Mirror checked identical by rsync -rcn on cmu/mac cmu/simcheck cmu/model src (no push).
+# Exact commands of all 78 runs: fa_out/commands_fa.txt (72) and farep_out/commands_farep.txt (6, R = A2gyro rerun).
+[macbook] scp run_gate_ablation.sh fa_schedule.json mac-mini:code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/
+[mac-mini] cd $S && nohup zsh run_gate_ablation.sh I J K R Y A B C D E F G H > fa_run.log 2>&1 < /dev/null &
+[macbook] rsync -a mac-mini:.../{fa_out,farep_out,fa_run.log} here; scp fa_summary.py to the mini
+[mac-mini] cd $S && ~/.venvs/flight-sim/bin/python fa_summary.py > factor_ablation.jsonl 2> fa_summary_stderr.txt   (78 rows, copied back)
+# Batch 2 (cases L-Q), 2026-11-23 14:00-14:05, Mac mini; exact commands appended to fa_out/commands_fa.txt (36 runs).
+[macbook] scp run_gate_ablation.sh fa_summary.py mac-mini:.../s1-sim-screen-20261123/
+[mac-mini] cd $S && nohup zsh run_gate_ablation.sh L M N O P Q > fa2_run.log 2>&1 < /dev/null &
+[mac-mini] cd $S && ~/.venvs/flight-sim/bin/python fa_summary.py > factor_ablation_v2.jsonl; [macbook] the 36 new rows appended to factor_ablation.jsonl (old 78 identical)

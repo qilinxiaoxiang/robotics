@@ -1,0 +1,48 @@
+Single-factor ablation on bw-s1-cur-s1, RECORD ONLY, 2026-11-23 13:49-13:59, Mac mini (mirror checked identical to the
+MacBook by rsync -c dry run on cmu/mac, cmu/simcheck, cmu/model, src; no push needed). Tool cmu/simcheck/noisy_check.py
+(brain_sim_check.py --model asbuilt --manifest current) under mini_lock.sh run, launcher run_gate_ablation.sh with a case
+list. Rows: factor_ablation.jsonl (78, kind factor_ablation_record_only); per-run commands fa_out/commands_fa.txt and
+farep_out/commands_farep.txt; tick logs on the mini only (fa_ticks/, farep_ticks/).
+Base for A-K, Y: 7.2 V, stand 6 s, walk at 6 s, walk 20 s at vx 0.25 (then 3 s zero, tool default), seeds 0-5, tool
+defaults otherwise (drop 0, friction 1.0, no noise, sensor delay 1 tick, IMU fresh every tick). Fall times are s after the
+walk command. Jumps/s = action changes > 0.5 rad per tick over the upright walk window (metrics.py). Noise K is one value
+for all three gyro axes (noisy_check.py has no per-axis option); floor 0.02 rad/s kept.
+Seed-determinism: without drop or noise the tool draws nothing from the seed, so B, D, E, F are one run repeated 6 times.
+
+Harness check R (A2gyro rerun, the 06:45 gate case: 7.6 V, walk 10 s, drop 0.036, friction 1.25, gyro 0.35): 3/6 at
+s1 1.86 s, s2 8.92 s, s4 2.64 s, identical to the 06:45 batch. Harness unchanged.
+
+- A drop 0.036 only: 0/6, jumps 0.32/s, 0.131 m/s.
+- B friction x1.25 only: 0/6, jumps 0.00/s, 0.129 m/s.
+- Y gyro 0.35 only (7.2 V, 20 s): 1/6 (s0 15.5 s), jumps 18.2/s.
+- C gyro 0.35 + drop 0.036 + friction 1.25, no velocity noise: 5/6 (2.1, 2.9, 6.8, 16.2, 17.1 s), jumps 17.2/s.
+  Against Y (same voltage and length) drop + friction add falls on top of gyro noise (1/6 -> 5/6), though neither
+  falls alone. Against the 06:45 gyro-only 3/6 (7.6 V, 10 s, which already had drop and friction) C has 3 falls within
+  10 s (2.1, 2.9, 6.8 s), so in the 10 s window the count matches; the 20 s walk adds 2 late falls.
+- D --sensor-delay 2: 6/6 at 1.3 s backward, but not a delay test: the brain's age gate (walk_brain MAX_AGE 40 ms)
+  refuses every tick at 2 x 20 + 4 = 44 ms, no policy tick ran (first_policy_tick_s null), the robot fell holding goals.
+  One extra tick of delay is not expressible with this flag without the gate refusing all ticks.
+- E --imu-hz 35 (the nearest to an IMU stall: holds the last IMU sample on about 30 % of ticks, periodically; the brain
+  then skips those ticks because the held age exceeds 40 ms): 0/6, jumps 2.75/s. No flag freezes the IMU for one long
+  stretch; a real stall is not expressible.
+- F schedule (fa_schedule.json via --cmd-replay: walk 8 s, zero 6 s, walk 6 s), no noise: 0/6, jumps walk1 0.25 / zero
+  0.00 / walk2 0.17 per s; walk slot kept through the zero phase.
+- G F + gyro 0.35: 0/6, jumps walk1 16.4 / zero 1.0 / walk2 16.2 per s, 0.092 m/s.
+- H G on walk61: 0/6, jumps 6.1 / 4.1 / 7.1 per s.
+- I gyro K 0.20: 0/6, jumps 5.9/s (5.2-7.0), 0.116 m/s.   J gyro K 0.25: 0/6, jumps 10.0/s (8.2-11.2), 0.112 m/s.
+- K walk61 gyro K 0.20: 0/6, jumps 0.78/s, 0.059 m/s.
+Reading: at the robot's measured gyro noise (K about 0.20) S1 does not fall alone but still jumps about 6/s (walk61 0.8/s);
+jumps grow steeply with K (6 -> 10 -> 18 /s at 0.20 / 0.25 / 0.35). The falls in the gate case come from gyro noise
+combined with drop 0.036 and friction x1.25; command transitions add no falls.
+
+Batch 2, 2026-11-23 14:00-14:05, Mac mini, same harness and base (7.2 V, 20 s, seeds 0-5); 36 rows appended (the 78
+earlier rows re-derived identical). "Cell" = drop 0.036 + friction x1.25 + joint-velocity noise 0.26/0.02.
+- L gyro K 0.20 + drop + friction, no vel noise: 0/6, jumps 5.5/s.
+- M L + vel noise (full gate cell at K 0.20): 1/6 (s4 17.1 s forward), jumps 6.7/s.
+- N M at K 0.25: 1/6 (s4 2.6 s forward), jumps 9.7/s (8.8-17.2).
+- O walk61 under M: 0/6, jumps 1.8/s.
+- P bw-s1-cur-s2 under M (models/bw-s1-cur-s2, sha1 5bd67fe1 as the Kaggle output): 1/6 (s3 3.0 s forward), jumps 6.6/s.
+- Q M + --zero left_hip_roll 5.5, right_hip_roll -3.5, head_roll -3.5, head_yaw -5 (the brain_sim_check flag the 5.1 cell
+  used): 6/6 at 0.94 s backward in the open-loop stand before any policy tick (first_policy_tick_s null), the same stand-mode
+  fall the 5.1 cell showed with the direct start. Not a policy result; the direct start cannot be run with these offsets.
+

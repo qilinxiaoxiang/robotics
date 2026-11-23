@@ -1327,10 +1327,12 @@
      "id": "S2",
      "kind": "change",
      "status": "proposed",
-     "question": "Does the same from-scratch recipe on the current robot model, trained with the robot's measured gyro vibration noise, give a policy that stands, walks straight and turns in place on the robot?",
+     "question": "Does Pollen's recipe on the current robot model, trained with the robot's measured sensing and actuation conditions together (not one per stage), give a policy that stands, walks straight and turns in place on the robot? Two arms: a 1000-iteration continuation of S1's checkpoints (main) and a from-scratch run (insurance against a continuation that cannot adapt).",
      "why_now": "S1 walks in training and in the clean sim, and the deploy gate rejects it. The gate (deploy_policy.py check, the standing step before any robot copy) has carried the robot's measured sensor noise since 2026-11-22; in it both S1 seeds fall in 2 of 3 runs of the real walking cases where walk61 does not fall, with 2 to 2.7 times walk61's action jumps. Rerunning one gate case with each noise on and off (6 seeds): gyro noise alone 3 of 6 falls and 15-18 jumps per s; joint-velocity noise alone 0 of 6 and under 1 jump per s; walk61 with the gyro noise 0 of 3. The 5.1 cell (record only) says the same: 10 of 10 falls for both seeds, 1 of 10 without the gyro noise. That noise is a robot measurement (spread of tick-to-tick gyro differences over rms leg speed 0.32-0.49 in the walking logs of 11-02..11-22, both backpacks; per-sample sd about 0.23-0.35 x leg speed; training would use 0.3, the gate 0.35). The official recipe trains with +-0.03 rad/s only. What speaks against this stage: C2 (a fine-tune of walk61) trained with this noise and five more robot conditions, passed the sim checks and fell in 19 of 20 walks on the robot. Passing the gate has not yet meant walking on the robot.",
      "changes_vs_previous": [
-      "one change against S1: scratch_worker.py --conditions gyro adds the measured gyro noise (Gaussian per axis per tick, sd 0.3 x rms leg joint speed, on top of the stock +-0.03) to the actor's angular-velocity observation. The config test shows only that term differs from S1's config; the critic and the rewards read the true rate. Two seeds, from scratch, 4096 envs, 4000 iterations, one paired Kaggle session."
+      "against S1, one condition set instead of one condition: scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K drawn per environment in (0.15, 0.30) (measured 0.16-0.22; was a constant 0.3), servo read drops 4 % (robot 2.2-4.4 %), BAM friction scale (1.0, 1.5) (fit x1.25-1.4), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old. Critic and rewards unchanged.",
+      "arm A (main): continue S1's two checkpoints (model_3999.pt of bw-s1-cur-s1 and -s2) for 1000 iterations with --init-checkpoint: actor, critic, normaliser, optimiser, iteration and step counter restored, curricula stay at their final stage. Run names bw-s2r-a, bw-s2r-b.",
+      "arm B (insurance): the same conditions from scratch, two seeds, 4000 iterations, as S1 was run. Run names bw-s2-rob-s1, bw-s2-rob-s2."
      ],
      "depends_on": [
       "Y1",
@@ -1416,7 +1418,8 @@
        "verdict": "does not stop the launch: the best stand-still policy earns 0.68 (gyro) and 0.60 (robot) of the official walker's reward per second, under the 0.9 line; under the walk commands stand61 also falls 7-10 times per env-minute.",
        "also_read": "the gyro noise costs the S1 walker 11 % of its reward, raises its action rate 3.6 x (0.17 to 0.63) and its falls from 0.4 to 1.5 per env-minute; it does not fall within seconds in the training env, as in the nominal-plus-noise cell (5 of 10 late falls).",
        "evidence": "s2-audit-20261123/bw-s2-audit-{official,gyro,robot}.json"
-      }
+      },
+      "rerun_needed": "the 2026-11-23 audit used the constant 0.3 factor (ratios 0.675 gyro, 0.605 robot); rerun with the (0.15, 0.30) range into s2-audit-20261123b/ before launch. The noise only gets smaller, the 0.9 line is the same."
      },
      "pass": {
       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
@@ -1514,15 +1517,15 @@
       }
      },
      "kill": {
-      "condition": "training: a run whose speed along the forward command is under 0.02 m/s at iteration 2000 is stopped by the worker (--early-stop-iter 2000 --early-stop-speed 0.02: it learned to stand; S1's seeds read 0.127 and 0.144 there, and a slower gait under noise is not a reason to stop). The stage is dead in training when both seeds stop. Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screen.",
-      "then": "route review. If only arm G dies and arm R walks: robot conditions together are needed, not the gyro noise alone. If both arms stop at iteration 2000 as standers: the noise makes standing the cheaper optimum, and the next question is the deploy-side gyro low-pass on the S1 policy (no training) before any reward change. If S2 walks in training and still fails on the robot: the sim is missing something the robot has, and replay-based system identification becomes the next stage. No third attempt without the review."
+      "condition": "arm A: at its last save (iteration 4999) a seed whose speed along the forward command is under 0.02 m/s has become a stander and is dropped; arm A is dead when both seeds are standers or both are rejected by the clean nominal screen. Arm B: the worker stops a run under 0.02 m/s at iteration 2000 (--early-stop-iter 2000 --early-stop-speed 0.02). Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screens.",
+      "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review."
      },
      "budget": {
       "usd": 0,
-      "gpu_hours": 5.6,
+      "gpu_hours": 7.3,
       "wall_hours": 6,
       "max_attempts": 2,
-      "note": "Kaggle quota hours: one paired session (S1's pairs took 5.3-5.4 h) plus the smoke pair. 13.7 h of this week's quota were left on 2026-11-23 05:20 (24.5 read on the Kaggle page before S1, 10.8 used by S1); refresh 2026-11-28. About 8 h stay for the flight-pack stage."
+      "note": "Kaggle quota hours: arm A pair about 1.45 (S1 seed 1 ran 4.82 s per iteration; 1000 iterations plus 6 minutes of setup), arm B pair about 5.6 (S1's pairs took 5.3-5.4), smoke pairs about 0.2. 13.7 h were left on 2026-11-23 05:20; refresh 2026-11-28. About 6.4 h stay for the flight-pack stage. Arm A alone: 1.6 h."
      },
      "approval": {},
      "route_reviews": [],
@@ -1533,32 +1536,34 @@
      },
      "attempts": [],
      "launcher": {
-      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions gyro|robot (preset 'scratch' in kaggle_job.py)",
-      "config_check": "microduck_rl/tests/test_scratch_worker_cfg.py, 13 passed 2026-11-23: official unchanged from S1; gyro differs from official only in base_ang_vel (func and k); robot has 0 differences from make_cmu_velocity_env_cfg('current', robot_conditions=True)",
-      "push_args": "each job: --model current --seed 1|2 --conditions gyro --early-stop-iter 2000 --early-stop-speed 0.02",
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
+      "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- (the same with --seed 2 and bw-s1-cur-s2)",
+      "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
+      "code_state": "2026-11-23 14:30: --init-checkpoint written and tested (23 passed on the Mac mini), not committed; the per-environment gyro factor range, its tests and the audit rerun are in progress. No launch before both are committed and pushed to the team repo's main.",
       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
      },
      "mature_route_note": "Standard practice for sim-to-real legged policies is to train the actor with observation noise matched to the hardware while the critic reads clean state (asymmetric actor-critic; legged_gym-style noise tables). The recipe already has the actor/critic split; S2 only replaces one noise level with the measured one. Simpler route considered: a low-pass on the gyro at deploy time; not taken first because it adds lag to an observation the policy was trained to read fresh and walk61 never needed it. It is the first thing to try if S2 fails.",
      "known_unknowns": [
-      "Why walk61 tolerates this noise and S1 does not is not known. S1 steps faster (leg rms 2.0 against 1.3 rad/s), so it sees about 1.5 x the noise; walk61 was never run with the noise alone. Pollen's config history mentions a gyro noise of 0.2 that the current recipe no longer has.",
-      "The ablation was run on seed 1 only, and the noise is the dominant condition, not the only one (1 of 10 still falls without it).",
-      "The 5.1 cell is not a validated yardstick (C2: 11 of 120 in the cell, 19 of 20 on the robot).",
-      "Simpler route not available today: a low-pass on the gyro at deploy time would be new code in the robot's brain and in the sim tool (neither has one), and it adds lag to an observation the policy reads fresh. It is the first thing to build if S2 fails."
+      "Whether the continuation adapts in 1000 iterations: the observation normaliser has 3.9e8 samples and will weigh the new noisy samples about 20 % by the end; the action std starts at 0.18; the adaptive learning rate was at 1.7e-4. Arm B is the insurance.",
+      "The gate still injects gyro 0.35, 1.7 to 2.2 times the measured random part. It is left as it is: a stricter screen that only rejects, and changing it is Shawn's call.",
+      "No sim cell is a validated yardstick for 'walks on the robot': 9 of 9 forward 'walks' or 'passes' calls were refuted on the robot (BACKTEST-20261123.txt); the sim's 'falls' and 'stands' calls were confirmed.",
+      "C2 trained with the same six conditions (gyro at 0.3) as a 300-iteration warm start of walk61 and fell in 19 of 20 robot walks; its route review blamed the warm-start route, so it neither supports nor refutes this stage.",
+      "Why walk61 falls on the new backpack on the robot (3 of 3 walks, 6 of 7 stands) and not in any sim cell is open."
      ],
      "proposed": "2026-11-23 05:47",
      "not_run": [
       {
-       "what": "arm R, all six robot conditions from scratch (--conditions robot)",
-       "why": "C2 trained with the same six conditions (as a fine-tune) and failed on the robot, and a second pair would leave about 2.5 quota hours for the flight-pack stage before the 2026-11-28 refresh. The option stays in the worker and is tested; it needs its own sheet."
+       "what": "arm C, continuation with gyro noise only (--conditions gyro)",
+       "why": "it would only tell which condition matters if arm A fails; 1.45 quota hours; added on Shawn's word."
       }
      ],
      "launch_condition": {
-      "revised": "2026-11-23 06:50",
-      "now": "on Shawn's approval. The check that could fail in minutes has run and failed: the deploy gate rejected S1 (3 minutes, 2026-11-23 06:36), and the ablation names the one noise this stage adds to training. S2 has a pre-robot target S1 does not meet: pass the deploy gate.",
-      "s1_robot_trial": "no longer a precondition. S1 can be copied to the robot only with Shawn's words (deploy-despite-gate). If he gives them, the 10-minute checkup tests whether the sim's noise prediction is right for a from-scratch policy: predicted, jitter (8 or more jumps per s) and falls. If S1 passes the robot line instead, line W is done with S1, the gate's noise model is wrong for this robot, and a running S2 is stopped.",
-      "history": "2026-11-23 05:58 version waited for S1's robot trial (review finding 5); superseded when the gate result arrived at 06:40."
+      "revised": "2026-11-23 14:30",
+      "now": "on Shawn's approval of this revised sheet, after the code is committed and a fresh-context review of this revision has run. The earlier review (05:58) covered the gyro-only from-scratch sheet and does not cover this one.",
+      "s1_robot_trial": "independent of S2 and needs Shawn's words (the gate at gyro 0.35 rejected S1). What changed since the gate result: at the measured gyro level the full cell fells S1 in 1 of 6 runs, not 4 of 6. If S1 passes the robot line, line W is done with S1 and a running S2 is stopped.",
+      "history": "05:58 waited for S1's robot trial; 06:50 launch on approval after the gate rejection; 14:30 sheet rewritten after the gyro-signal, ablation, ledger and fall-anatomy results."
      },
-     "prediction_draft": "to be fixed in the attempt before launch: both seeds walk in training (speed along the command at least 0.08 m/s, episodes at least 15 s, no early stop); in the gate case vx0.25/direct with gyro noise only, at most 1 fall in 6 seeds and under 10 jumps per s (S1: 3 of 6, 15-18); the deploy gate passes for at least one seed. Robot: unknown; C2 is the one precedent and it failed.",
+     "prediction_draft": "to be fixed in the attempt before launch. Arm A: both seeds still walk at iteration 4999 (speed along the command at least 0.08 m/s); in the full gate cell at gyro 0.20 (factor ablation case M, 6 seeds) 0 falls and under 4 jumps per s (S1: 1 of 6 and 6.7; walk61: 0 of 6 and 1.8); in the gate's own cell (gyro 0.35) at most 1 fall of 6 on the vx0.25/direct case (S1: 4 of 6); the deploy gate passes for at least one seed. Arm B: both seeds walk in training without an early stop. Robot: not predicted as a pass. The sim's nine 'walks' calls on this robot were all wrong (BACKTEST-20261123.txt); what is predicted is the failure signature if it fails: agitated from the first seconds (8 or more jumps per s) means the noise set is still short; calm walking then a fall after 10 s or at key release means one of the 21 named risks.",
      "review": {
       "date": "2026-11-23 05:58",
       "by": "fresh-context reviewer (opus), read-only",
@@ -1578,14 +1583,31 @@
       "open": [
        "11 the Kaggle dataset ships the working tree with another session's uncommitted flight files; unused by the scratch worker, as in S1",
        "24.5 h quota before S1 has no file source (read on the Kaggle page on 2026-11-22); re-read before launch"
-      ]
+      ],
+      "superseded_note": "2026-11-23 14:30: the sheet was rewritten; a new fresh-context review is required before launch (items: one condition set instead of one change, by Shawn's words; the pass and kill numbers; whether arm A can pass while his goal fails)."
      },
-     "revised": "2026-11-23 06:50",
+     "revised": "2026-11-23 14:30",
      "early_gate_check": {
-      "what": "the deploy gate (deploy_policy.py check, 3 minutes on the Mac mini) on each seed's saved ONNX at iteration 1000 (about 1.3 h in) and again at 2000; the gate case vx0.25/direct with gyro noise only, 6 seeds, beside it",
-      "use": "record at 1000; at 2000 a seed that still falls in 3 or more of 6 gyro-only runs (S1's final save: 3 of 6) is reported to Shawn at once with the numbers, not at the end of the run",
-      "why": "S1 trained 5.4 h before the gate was run on it; the gate had carried the measured noise since 2026-11-22 and rejected S1 in 3 minutes."
-     }
+      "what": "arm A: the deploy gate and the full gate cell at gyro 0.20 (case M, 6 seeds) on each seed's first save (model_4250, about 25 minutes after start) and on the last; arm B: the same at iterations 1000 and 2000.",
+      "use": "a seed that at its second reading is no better than S1 in case M (1 of 6 falls, 6.7 jumps per s) is reported to Shawn at once with the numbers.",
+      "why": "S1 trained 5.4 h before the gate was run on it."
+     },
+     "why_now_update_20261123_pm": "Four checks of 2026-11-23 afternoon changed this sheet. (1) gyro-signal-20261123/summary.txt: the robot's gyro spread while walking is mostly real trunk motion; the random part is 0.21/0.20/0.16 x rms leg speed (roll/pitch/yaw), so the 0.3 this sheet trained with and the gate's 0.35 are 1.5 to 2 times too large; the robot's trunk also moves 1.8 x (pitch) and 2 x (yaw) more than the sim's, which no noise reproduces. (2) s1-sim-screen-20261123/factor_ablation_summary.txt (114 runs, record only): at gyro 0.20 S1 falls 0 of 6 (5.9 jumps/s; walk61 0.8); drop 0.036 alone 0 of 6; friction x1.25 alone 0 of 6; the full gate cell at 0.20 falls 1 of 6 for each S1 seed (6.7 and 6.6 jumps/s; walk61 0 of 6, 1.8 jumps/s); gyro 0.35 + drop + friction 5 of 6. Drop and friction add falls on top of gyro noise, so the conditions go in together. (3) condition-ledger-20261123/LEDGER.md: 47 conditions, 13 covered by training, 3 known harmful, 10 gaps untested, 13 never measured on the robot, 8 the sim cannot produce. (4) fall-anatomy-20261123/summary.txt: C1 and C2 robot falls are agitated from the first seconds like S1's simulated falls; walk61's falls on the new backpack are a different failure (calm walking for 12-16 s, 6 of 7 zero-command stands fell, 2 deg more backward lean) that training noise does not address. Shawn 2026-11-23: \"除了陀螺仪噪声，你看看还需要加什么东西？会不会这次加了陀螺仪噪声，下次又说：哎呀，我又忘了这一个\" and \"S2如果要训练，为什么不能基于S1，而是要从头重训呢？\"",
+     "not_in_this_stage": [
+      {
+       "what": "zero shift in the training model (ledger 1.9, known harmful in combination)",
+       "why": "the sim's shift model contradicts the robot: with --zero and a direct start the sim falls backward at 0.94 s in the opening stand before any policy runs (factor ablation case Q), while the robot stands with the shift on. Training on it would train on a model known to be wrong. Robot fallback already written in anchor_condition_note: the same policy with the shift off."
+      },
+      {
+       "what": "the 13 never-measured and 8 not-modelled conditions of LEDGER.md (IMU stalls up to 1.9 s, trunk pitch and yaw motion 1.8-2 x the sim's, loop at 46-48 Hz, backward lean on the new backpack, falls after the walk key is released (robot 8 of 11, sim 1 of 72), start after a zero-command pause (robot 4 of 4 fell), total mass and COM not measured, and the rest)",
+       "why": "training cannot add what the sim cannot produce or what was never measured. They are the named risks of this stage: a robot failure is first read against this list."
+      },
+      {
+       "what": "IMU age to 30 ms and turn commands to 1.25 rad/s (ledger gaps untested)",
+       "why": "one extra tick of sensor delay is not testable in the sim tool (the brain's 40 ms age gate refuses every tick); the pass line turns at 0.5 rad/s, inside the trained 1.0."
+      }
+     ],
+     "conditions_ledger": "condition-ledger-20261123/LEDGER.md"
     }
    ],
    "unavailable_routes": [
