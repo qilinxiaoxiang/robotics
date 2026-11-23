@@ -1,0 +1,62 @@
+Knee servos about 10 deg off their goal in the open-loop stand, 2026-11-23 (read-only analysis)
+
+Source: A7Z brain log duck_wired_log_app1123-nohip-165437.jsonl, two slices copied with tail (17:22:40-17:36:23 and
+17:27:13-17:40:54), analysed on the Mac. Running brain pid 1422: walk_wired.py, walk_brain.py and hold.py md5 equal
+the a7z-copy files; no --breakaway, so the logged goal_tick is the goal written to the servos.
+
+CAUSE: the goal was right. The knees sagged under gravity and stayed in the gearbox friction band. At KP 400 a
+116-tick error gives only about 0.05 N m, which is too little to lift the leaning body back.
+
+1. Trace (ids 2 right knee, 7 left knee; the log clock is about 1 min earlier than the times in the brief)
+   17:30:08 before the sweep: goal 2563/1533, pos 2536/1553 (err -27/+20 ticks), 28/-20 mA, kp 400, pitch +4.2.
+   17:30:08-17:30:22 the sweep moves the goals to 2461/1635. Pos follows within 20-30 ticks. Tip at d +9.7 deg,
+   pitch +34 to +43 at 17:30:22.5-23.
+   17:30:24.33 {"mode":"stand"}; the goals ramp back and reach exactly 2563/1533 at 17:30:26.0, then stay there.
+   Pos stays at 2421-2447 / 1667-1672, only 24 of 116 ticks back. Current rises to 146/-168 mA, then drifts to
+   128/-146 mA by 17:35:14. kp 400 the whole time; leashed [], hw_faults [], body upright (gb z -0.96, no leash).
+   17:35:19, held by hand: 2513-2534 / 1606 (id 2 back to -29 ticks; id 7 keeps +73 ticks, -60 mA), pitch +6.5 to +7.1.
+   Sign: both positions sit further toward knee-forward than the goal, the same direction gravity bends them.
+   That holds in every stand of the session: 0.3-2.7 deg of forward sag before every sweep.
+   The pitch fits a flat-footed robot with knees 10-12 deg too bent: 4.2 + about 11 = +15.5..15.9. The robot was
+   not tipped onto its toes.
+
+2. Control law
+   The BAM xl330 model (duty = err*kp/(256*885), vin 7.4 V, R 2.81, kt 0.366) gives at 116 ticks: duty 0.205,
+   0.54 A, 0.20 N m.
+   The robot draws 0.13-0.15 A. That matches its own table at KP 400 (walk_wired.py l.699-703: 60 ticks 60 mA,
+   100 ticks 130 mA, 220 ticks 440 mA).
+   Nothing in the path limits the current. Leash off. Hold gains not written (logged kp is the single 400; kp_leg
+   200 is only the estimator's record). No PWM or current-limit write in walk_wired.py. The relation stays the
+   same at 20 and at 116 ticks, so no clamp is acting.
+   Measured current is about 1/4 of what BAM predicts at these errors.
+
+3. Static balance. Per predict_tip.json "knee", 808 g sits above the knees, its COM 89.5 mm from the knee axis and
+   4.8 deg ahead of it at model pitch 0.38.
+   At pitch +4.2: offset 13 mm, gravity moment 0.053 N m per knee. The servo gives 0.007-0.011 N m (20-29 mA x 0.366).
+   At pitch +15.9: offset about 31 mm, 0.12 N m per knee. The servo gives 0.048-0.060 N m (130-165 mA).
+   In both cases the motor carries 15-50 % of the load and gearbox friction holds the rest, so the joint sits in
+   static balance.
+   Returning means beating gravity plus friction, more than about 0.12-0.15 N m (over 0.35-0.4 A). By the robot's
+   own table that needs about 200 ticks of error; 116-134 were available. The servo stays at its current position
+   indefinitely; no fault is involved.
+   One question is still open. BAM's 0.20 N m would have brought the knee back, so the robot's knee at KP 400 is
+   either weaker or stickier than the sim model. Separating check: run the as-built BAM sim from this state (stand
+   goal, knees 11 deg forward, pitch 15.9). If the sim knee returns, the sim overstates knee stiffness at KP 400.
+
+4. Tip-sweep validity. The stand pose depends on history: pitch0 tracks knee sag. The solve gives each tip one shared
+   D at its start posture, so the starts must match.
+   Starts with a leg joint 3 deg or more off its stand goal (1 s mean before t0):
+   - #1 ankle back 17:24:17: left ankle -3.9, left hip yaw -4.9.
+   - #8 hip_pitch fwd 17:35:26: left knee +6.4 (left over from this episode).
+   - #9 ankle back 17:37:45: left knee +6.5, right knee -3.5 (no tip).
+   - #10 ankle back 17:39:38: ankles +5.5/-6.9, aborted.
+   Sweeps #2-#7 start within 2.7 deg on every leg joint. Their pitch0 still spans 0.46-4.24 deg and follows knee sag
+   of 0.3-2.4 deg.
+
+What should change:
+(a) In tip_sweep.py preflight, refuse to start unless every leg joint is within about 35 ticks (3 deg) of its goal.
+    Write the start pos-goal errors into each results row. The owner resets by lifting the robot and setting it down.
+(b) Leave #1 and #8 out of the combined COM solve, or solve each with its own start D. Leave #9 and #10 out.
+(c) Stand mode needs a fix if it must restore its pose after a disturbance. Open-loop stand at KP 400 cannot: its
+    hysteresis band is about 11 deg at the knees. A higher stand KP, or a one-time over-goal push after a ramp, are
+    options for Shawn; neither was tried.

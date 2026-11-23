@@ -1962,6 +1962,36 @@
       "earlier": "2026-11-22 night (session ef0cfd60) he already asked that policies not be judged by falling alone; the agent then kept falls as the pass line with stability as a side report. That is what he rejects now.",
       "consequence": "S2's pass and kill lines are to be rewritten so that the deciding numbers measure steadiness (action jumps, yaw rate and turn input on straight walks, trunk sway), each with robot anchors (walk61 on the old backpack good; walk61 on the new backpack, S1 seeds bad); falls stay only as a necessary condition. Source for the anchors: straight-stability-20261123 (being computed from existing logs). No further robot test of bw-s1-cur-s2 is asked of him.",
       "routine_ask": "the fixed-routine ask of 2026-11-23 17:12 (robot_routine_prediction_20261123_evening) is withdrawn; its prediction stays on file unscored."
+     },
+     "com_tip_test_20261123": {
+      "owner_words": "如果要测重心，我觉得也很简单：你准备好，然后慢慢调一下舵机，看到哪一个角度的时候 ... 它倒了 ... 我帮你防护住。如果倒了，我就把它扶正，我们再测下一轮 (2026-11-23); 超过15度或者30度的倾倒就算倒了 ... 你可以从IMU上看; 把头换几个造型 ... 这样我们知道 ... 脖子和头的位置对重心的影响",
+      "method": "open-loop Fixed stand (KP 400), one joint pair stepped 0.5 or 1.0 deg every 1.5 s by com-tip-test-20261123/tip_sweep.py until the IMU pitch leaves the encoder-explained value by 15 deg; Shawn caught and righted the robot. Lean and joint angles are read from the logged positions, never from the goals (the joints stick and sag under load at this gain: knee_stuck.txt).",
+      "sweeps": "22 lines in com-tip-test-20261123/results.jsonl. Default head pose: ankle, knee, hip back and forward, all tipped (lines 1, 2, 4 to 8; line 3 ended early, no tip). Neck 25 deg forward with ankles 5 deg back: ankle back, hip back, ankle, knee, hip forward tipped (lines 11, 13 to 16). Neck 20 deg back and head 20 deg up with ankles 3 deg forward: hip back, ankle, knee, hip forward tipped (lines 19 to 22). Not obtained: knee back in either head pose (the knees did not move within 9 deg of goal), ankle back in the head-up pose (line 17 tipped as Shawn let go, rejected). Shawn was told no further sweeps will be asked for.",
+      "result_default_pose": "com-tip-test-20261123/com_solution.txt: the robot starts to fall backward when the 918 g model's centre of mass, posed with all 14 logged joints, is 6.25 mm ahead of the heel reference (5.9 to 6.6) and forward at 28.5 mm (28.42 to 28.57). Real minus model fore-aft centre of mass -0.7 mm (-1.9 to +0.4; positive = real further back). Height not determined (121 to 165 mm all fit). The real foot gives the centre of mass about 22 mm of fore-aft travel; a rigid model sole would give about 40 mm.",
+      "reading": "the 918 g model's fore-aft mass distribution matches the robot within about 2 mm; the gap is the foot contact, not the mass. A centre-of-mass offset in the training model would fake a mass error to cover a contact error. Inference until the MuJoCo replay of the sweeps confirms it (com-tip-test-20261123/sim-foot-contact/, in progress).",
+      "predictions_vs_measured": "predict_tip.json (written before the sweeps; sole edge 0.2 / 1 / 3 mm): ankle back -2.15/-3.15/-4.45 deg, measured joint change -2.4 to -3.2; knee back -3.05/-4.55/-6.45, measured about -4.8 (stick-slip); hip back -5.1/-7.65/-10.9, measured -3.6 to -4.2 (earlier than every prediction); ankle forward +2.0/+12.85/+21.55, measured +6.3 to +6.9; knee forward +2.9/+19.3/+33.85, measured +7.3 to +9.1; hip forward +4.7/+30.0/+52.35, measured about +11. Start pitch varied from +0.5 to +8.5 deg between sweeps, so joint offsets alone do not compare; the solve uses absolute posture.",
+      "agent_error": "line 1 (ankle back) did tip; the agent first told Shawn it had not, from the one sample the script captured at the stick-slip jump (pitch +0.5) without reading the next second (past 15 deg at onset +0.32 s, tip_traces.txt). His observation at the robot was right.",
+      "side_finding_stand_gain": "at KP 400 the knees can sit 10 to 11 deg off their stand goal under the body's weight at about 140 mA (knee_stuck.txt); the Fixed stand does not restore its pose after a disturbance until the robot is unloaded. Not changed.",
+      "head_poses": "pending: com-tip-test-20261123/com_solution_headposes.txt",
+      "evidence": [
+       "com-tip-test-20261123/results.jsonl",
+       "com-tip-test-20261123/com_solution.txt",
+       "com-tip-test-20261123/tip_traces.txt",
+       "com-tip-test-20261123/knee_stuck.txt",
+       "com-tip-test-20261123/predict_tip.json",
+       "com-tip-test-20261123/logs/duck_wired_log_app1123-nohip-165437.jsonl (335 MB, not committed)"
+      ]
+     },
+     "scan_20261123": {
+      "source": "scan-20261123/summary.txt (Scaniverse 2026-11-23 17:07; the robot was in walk mode at zero command, joints frozen, not the open-loop stand)",
+      "result": "trunk pitch from the backpack fit +2.0 +-2.5 deg against the IMU's +2.69 (supports the 4 deg trim); head about 10 mm forward, 7 mm lower and 11.6 deg further nose-down than the model at the logged neck and head angles (same as the 11-01 scan); both soles flat within the mesh; backpack within 3 to 4 mm.",
+      "reading": "with manifest masses the head offset alone would move the centre of mass +2.4 +-0.7 mm forward; the tip test's -0.7 mm (-1.9 to +0.4) does not show it. Whether the head's position or mass is off in the model is what the head-pose sweeps test."
+     },
+     "straight_walk_findings_20261123": {
+      "source": "straight-stability-20261123/summary.txt (existing robot logs and existing sim runs only)",
+      "result": "bw-s1-cur-s2 turns about twice as hard per unit of turn input as walk61 on the robot (72 to 74 against 35 deg/s per rad/s at 0.4 s lag; exact tracking would be 57); with the heading hold's gain 3.0 the loop sits near its oscillation limit (about 1.3 rad against 1.57; walk61 0.6). Its turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the 1.0 clamp on 18 to 22 % (walk61 good days: 14 % and 0). Slow yaw-rate sd 30.6 to 36.4 deg/s against walk61's 13.0; jumps per s over the first 3 s 12.3 to 13.3 against 2.84. The sim (case P form, 918 g) does not reproduce the swing: slow yaw sd 11.7, turn slope 41, no clamped stretch, jumps 6.33.",
+      "reading": "inference, not confirmed: the heading hold drives this policy into a 1 to 2 s left-right swing. The robot logs hold no stretch with a quiet heading term, so they cannot confirm or refute it. A sim replay of the logged evening turn input, or a straight walk with the heading hold off, would separate the policy's own swing from the loop's.",
+      "for_pass_lines": "measures that separate walk61 good presses from all 17 bad presses: turn input sd >= 0.40 (18 of 20 good kept), slow yaw sd >= 19.1 deg/s (17 of 20), whole-press jumps per s >= 5.68 (16 of 20). On the 650 mAh walk61 days only the jump lines hold (84 to 89 % kept); the yaw lines keep 46 to 51 %."
      }
     }
    ],

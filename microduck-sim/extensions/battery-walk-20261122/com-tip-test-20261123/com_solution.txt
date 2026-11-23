@@ -1,0 +1,68 @@
+MicroDuck fore-aft centre of mass from the 2026-11-23 tip sweeps (918 g model battery-v2m5-w918-20261123, manifest be3d2984)
+Read-only. Model kinematics ran on the Mac mini (~/comtip-20261123, ~/.venvs/flight-sim, mirror model); scripts and printouts in
+com-solution-work/ here. results.jsonl had 18 lines when this was written (line numbers below are its 1-based lines).
+
+RESULT
+1. The real robot starts to fall backward when the model, posed with all 14 logged joint angles, has its COM 6.25 mm ahead of
+   the heel (bracket 5.9 to 6.6). So the real COM sits D = 10.24 - 6.25 = 4.0 mm ahead of its backward tipping limit at the
+   model's stand pose (bracket 3.6 to 4.3). This number does not depend on any sole-edge definition.
+2. It falls forward at model COM 28.5 mm (bracket 28.42 to 28.57): the front limit is 18.3 mm ahead of the stand COM.
+   The real robot uses 22.2 mm of foot for its COM; the model foot's flat face is about 40 mm long.
+3. Real minus model, fore-aft, positive = real COM further back: -0.7 mm (range -1.9 to +0.4), i.e. the same within about 1 mm,
+   if the real robot really rolls onto its heel before the tip, as the IMU shows (point 6). Height Z is not determined.
+4. If instead the robot is treated as a rigid CAD foot lying on its flat face (what a MuJoCo run with the current foot mesh is
+   expected to do; kinematic estimate, no sim was run), the backward tips need the COM +4.3 mm further back (3.6 to 5.0) and the
+   forward tips need it about 14 mm further back. One COM offset cannot match both, so the gap is the foot contact
+   (the real robot rocks), not the mass. Do not put +4.3 mm into training as a COM fix.
+
+METHOD
+- Posture: every log row's 14 joint angles (q, model rad) set into the model; COM in predict_tip.py's sole frame (x from the
+  rearmost sole point, z up), computed in each foot's frame and averaged. Logged rows: scratchpad copies of the A7Z log
+  duck_wired_log_app1123-nohip-165437 (slice3.jsonl to t 1795472970.9, lines 1-5; stand2.jsonl to 1795473654.7, lines 6-10).
+  The model reproduces predict_tip.json at the stand pose (COM 10.24 / 134.88 mm).
+- Start posture varies: start pitch 0.46 to 8.45 and the IMU minus encoder-model pitch ("residual") at the start ranges -0.47
+  to +3.74 deg (line 1 +3.74, its legs disagree by 3.1 deg left vs right). Using full logged postures handles this; the
+  commanded offset and the swept pair alone are not used.
+- The IMU is used only to see when the body leaves what the encoders explain. Brief's 2 deg criterion is applied to the
+  full-joint encoder pitch plus each sweep's start residual.
+- Brackets per tip: held = last state whose residual change is within 2 deg and that stood still; tipped = first state of the
+  fall (IMU falling faster than 10 deg/s without recovery) or first beyond 2 deg, whichever is earlier.
+
+BACKWARD TIPS (model COM x at the tip, mm from heel; com-solution-work/analyse.txt)
+- line 2 ankle back (slow): held 6.60 at d -2.5 (stood 1 s, residual -2.57), creeping from 6.15, falling by 5.23 -> [5.2, 6.6]
+- line 5 hip back (slow): held 6.73 (row 1.0 s before onset; d -4.5 end 6.38, residual -2.51), falling by 5.88 -> [5.9, 6.7]
+- line 4 knee back (knee stuck, then slipped 3.1 deg in 0.5 s): held 11.42 at d -9.5, IMU left encoders at 3.1 -> [3.1, 11.4]
+- line 1 ankle back (ankle stuck to d -7.0, then jumped 6.6 deg): held 18.6, IMU left encoders at 3.0 -> [3.0, 18.6]
+- lines 11, 13 (neck -25 pose; no log copy, other joints taken from line 10's start): [4.5, 8.8], [5.7, 6.7]; consistent only.
+- Lines 3, 12, 18 ended "trunk not following" (knee stuck); line 9 hit the hard limit without a tip; line 10 aborted. None used.
+Agreement: all four logged backward tips contain one value; the two slow ones overlap on [5.9, 6.6]. The slips (1, 4) are
+dynamic and only confirm. One COM explains all backward tips.
+
+FORWARD TIPS (analyse2.txt)
+- line 6 ankle fwd: held 27.25 (d +6.5), onset 28.57; line 7 knee fwd: held 26.01 (d +8), tipping 29.52; line 8 hip fwd: held
+  28.42 (d +11), onset 28.95; line 9 (neck -25) stood at 27.98 without tipping. Overlap [28.42, 28.57].
+- Lines 14-16 (neck -25 pose, no log): start residuals -3.5 to +9.1 deg show their other joints differ from the assumed base
+  (knees sag up to about 12 deg, knee_stuck.txt); their cx (27.9, 20.1, 17.2) is not usable. Line 17 (neck +20) not analysed.
+
+MODEL FOOT (com-solution-work/profile.json)
+- The model sole is a flat face (rms 0.017 mm over x 12-44) tilted 2.14 deg toe-up in predict_tip.py's sole frame; it ends at
+  the heel at x 7.2 / 6.5 / 4.3 (0.1 / 0.2 / 1.0 mm above the face) and at the toe at 47.5 / 48.2 / 50.5.
+- IMU evidence: at both slow backward tips the residual held at -2.51 and -2.57, 2.1-2.2 deg below the face-flat starts
+  (-0.28, -0.47): the robot rolled off its face onto the heel before tipping. The residual then rises steadily with COM
+  (+1.0 at 14.8 mm, +2.4 to +2.9 at the front limit): the real robot rocks; a rigid flat face cannot.
+- Real minus model (positive = real further back): robot on its heel as the IMU shows, edge 6.24 (0.2 mm band) to 8.0 (lowest
+  point): -1.9 to +0.4; IMU-rotated world COM at the tip 6.1 (5.75-6.45) against face edge 6.5-7.2: -0.75 +-0.7.
+  Rigid foot flat on its face: +3.6 to +5.0 (back) and about +14 (front). predict_tip's 1.0 mm edge (4.27) would give +2.0.
+
+UNCERTAINTY, largest first
+1. Foot contact (rocking vs flat face): 5 mm swing in the model comparison. D itself (4.0) is unaffected.
+2. Rear edge definition within the rocking case: 6.24 to 8.0 = 1.8 mm.
+3. Stick-slip and creep resolution of the tip moment: +-0.35 mm back, +-0.08 mm front.
+4. Left vs right foot frame: half-difference 0.1-0.5 mm at the back tips (the scan also puts the left foot 4.7 mm back).
+5. Z: the two slow tips differ by 2.9 deg in trunk pitch, so their overlap allows Z from 121 to 165 mm; D uses the model Z.
+6. Joint zero errors move the COM about 2.3 mm per deg of pitch-chain error; they are inside D and inside the sim alike.
+The tip_sweep.py --solve result (D 5.79 mm, Z 127.5) used start-relative leans on the model stand and is superseded.
+
+CHECK THAT SETTLES POINT 4: run the line 5 hip-back sweep on the current model in MuJoCo (same commands, 1.5 s per step) and
+read the model COM x at the sim's tip. If the sim tips near 1.6-2.3 mm, the rigid foot is the gap (fix the foot contact);
+if it tips near 6.2, the model is right and no COM offset is needed.
