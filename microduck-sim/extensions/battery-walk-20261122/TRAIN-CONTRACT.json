@@ -301,7 +301,7 @@
      "status_note": "killed 2026-11-22 by the route review recorded under C2 (warm-start fine-tune route rejected for this line)",
      "route_reviews": [
       {
-       "date": "2026-11-22 23:10",
+       "date": "2026-11-22 22:40",
        "by": "Fable, takeover session ef0cfd60",
        "after_attempt": 1,
        "finding": "See stage C2 route review of the same date: C1 and C2 share the route and its faults. C1 on the robot: 3 of 3 balance-stand falls, 2 of 4 straight-walk falls.",
@@ -409,7 +409,7 @@
      ],
      "route_reviews": [
       {
-       "date": "2026-11-22 23:10",
+       "date": "2026-11-22 22:40",
        "by": "Fable, takeover session ef0cfd60",
        "after_attempt": 1,
        "finding": "C1 and C2 fail on the robot for a reason they share, and it is the route, not a missing sim condition. (1) The robot is 1034.8 g against Pollen's 737.2 g stock model (+40 %); walk61 was trained with mass x0.95-1.05 and trunk COM +-15 mm, walked on the 650 mAh robot at 960.5 g (+30 %) and falls at +40 % (trunk COM x at the -15 mm edge). Of walk61's 9 falls on the new backpack 8 had no IMU stall and no supply dip in the 2 s before. So the regression is the body leaving walk61's margin, and the answer is to train with this body as the nominal. (2) No run has done that with Pollen's recipe: C1 and C2 were 300-iteration warm starts from the ONNX actor alone (new critic trained 100 iterations, action std forced to 0.25 against 1.0, every curriculum collapsed to its last stage, 200 actor updates against about 3750 from scratch for walk61). Ten fine-tune families since 2026-10-16 have been on the robot; none walked on this backpack, and Pollen's recipe has never been trained from scratch by our code (docs/PET_ROBOT_LOG.md 2026-11-21 names this; the contract deferred it). (3) The sensor and friction gaps C2 trained on (gyro spread, joint velocity noise, read drops, friction x1.25) read the same on the 650 mAh days when walk61 walked, so they did not cause the regression; C2 changed six of them at once and under them standing still earns 1.12x walk61's reward. (4) The judge was a fitted cell (floor mu 0.4, IMU -2/-1 deg, friction x1.25, gyro noise) tuned to reproduce a fall count; it passed C2 seed 2 at 8 of 8 walks where the robot fell 3 of 3, and the replay of the robot's own commands gives 11 falls in 120 sim runs against 19 in 20 robot attempts.",
@@ -522,10 +522,10 @@
       "Y1",
       "B0"
      ],
-     "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session. It does not decide S1. It is read only if S1 fails on the robot: if the stock-model policy matches walk61 in the nominal sim (stock and 650 mAh models), our trainer reproduces Pollen and the fault is our model of this body; if it does not, the trainer or code version is the fault.",
+     "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session (run names bw-s1-stock-s1/s2; the current-model pair is bw-s1-cur-s1/s2). It never passes S1. It is read twice: during training, as the reference speed curve for the iteration-1000 kill check; and if S1 fails on the robot: a stock-model policy that matches walk61 in the nominal sim (stock and 650 mAh models) means our trainer reproduces Pollen and the fault is our model of this body; one that does not means the trainer or code version is the fault.",
      "pass": {
       "metric": "robot checkup (turn-load-20261121/robot-checkup/checkup.sh) with the S1 policy in the walk and stand slots, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per item",
-      "threshold": "robot: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 2 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each). Before the robot, a sim screen that only rejects: nominal current model, 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls.",
+      "threshold": "robot: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 2 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
       "measured_by": "checkup.sh results.jsonl and the brain log copied to the Mac; cmu/mac brain_sim_check.py --model asbuilt --manifest current for the screen",
       "anchors": [
        {
@@ -575,13 +575,13 @@
       ]
      },
      "kill": {
-      "condition": "training: at iteration 2000 both seeds move less than 0.03 m/s along the command (the recipe learns to stand on this body, as the 2026-11-12 from-scratch pair with the flight pack did); robot: 2 or more falls in the first 3 straight walks with both seeds",
+      "condition": "training: at iteration 1000 both current-model seeds move less than 0.03 m/s along the command while the stock-model control arm moves more than 0.10 m/s (the stander signature: the 2026-11-12 flight-pack pair fell to 0.002 m/s by iteration 300 and never recovered in 7400); if the control arm is not walking either, wait to iteration 2000 and judge both. Robot: 2 or more falls in the first 3 straight walks with both seeds",
       "then": "route review. Read the control arm first: trainer cannot reproduce Pollen, or the model of this body is wrong (masses are estimates, open-loop stand falls backward in the sim at 0.96 s where the robot holds). Only then does replay-based system identification become the next stage."
      },
      "budget": {
       "usd": 0,
       "gpu_hours": 12,
-      "wall_hours": 8,
+      "wall_hours": 12,
       "max_attempts": 2
      },
      "approval": {
@@ -596,7 +596,29 @@
       "evidence": "",
       "date": ""
      },
-     "attempts": []
+     "attempts": [],
+     "ranges_decision": {
+      "decision": "S1 keeps every official randomization and noise range; the robot's measured conditions are not added in this stage.",
+      "reason": "walk61 walked on the 650 mAh robot under the same measured gyro spread (0.36-0.46 x leg speed), friction (x1.25-1.4), read drops (2-4 %) and joint age (17 ms), so they did not cause the regression; C2 added six of them at once and standing still then earned 1.12x. If S1 walks on the robot and shakes, the next stage widens one official range toward the measured value, keeping the official range inside it.",
+      "c1_c2_data_use": "not an initialisation (their weights come from walk61's actor). Used as the exam: about 30 robot walk and stand attempts with known outcomes for judging any sim cell, and as the comparison routine for S1's robot trial.",
+      "owner_question": {
+       "date": "2026-11-22",
+       "words": "是只要在官方模型上简单加一个大电池包，然后开始走官方的全流程训练就行，还是要做很多我们本地化的适配",
+       "source": "session ef0cfd60"
+      },
+      "evidence": [
+       "GAP-AUDIT.md (gyro ratio 'old and new backpack alike')",
+       "docs/SIM-TO-REAL-GAPS.md section 4 (1.12x)",
+       "extensions/flight-20261110/train/kaggle/out/fk-scratch-s1/run_record.json (flight-pack body 1.70-2.10 kg)"
+      ]
+     },
+     "launcher": {
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py)",
+      "config_check": "microduck_rl/tests/test_scratch_worker_cfg.py, 7 passed 2026-11-22: stock arm has 0 differences from make_microduck_velocity_env_cfg(); current arm differs only in the robot spec (737.2 g to 1034.8 g over 13 bodies, ankle range 1.571 to 1.36 rad)",
+      "runner_differences": "seed, max_iterations 4000, run_name, tensorboard logger",
+      "not_yet_run": "the GPU path (stepping, metrics hook, ONNX save, early stop); a 64-env, 6-iteration smoke pair runs first, about 0.1 quota hours",
+      "kaggle": "one paired session runs two jobs for one quota (0.206 it/s each on 2026-10-18); 4000 iterations about 5.4 h, cap 5.8 h; two sessions about 11 h of quota"
+     }
     }
    ]
   }
