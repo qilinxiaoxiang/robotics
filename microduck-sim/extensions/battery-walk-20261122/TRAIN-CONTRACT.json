@@ -3,7 +3,10 @@
  "effort": "battery-walk-20261122",
  "overview_page": "OVERVIEW.html",
  "requirements": "REQUIREMENTS.json",
- "launch_roots": [],
+ "launch_roots": [
+  "../../microduck_rl/cmu/finetune/kaggle",
+  "../../microduck_rl/cmu/finetune/modal"
+ ],
  "remote_roots": [],
  "launch_patterns": [
   "^deploy_policy\\.py (check|deploy)\\b.*--name bw-",
@@ -272,7 +275,7 @@
        "started": "2026-11-22T19:35:00-05:00",
        "hypothesis": "walk61 is marginal on the heavier, further-back robot with the shift; training under that condition with read drops and low friction makes balance stand robust as walk61 was on the 650 mAh backpack.",
        "prediction": "two seeds of 300 iterations on Kaggle (paired T4, about 25 min): at least one seed's save has at most 1 of 10 balance-stand falls and 0 of 10 walking falls in the sim condition, with action jumps at or below walk61's.",
-       "command": "cmu/finetune/kaggle/kaggle_job.py push ... --run-name bw-c1-s1 --pair-run-name bw-c1-s2 (smoke first with --run-name bw-c1-smoke); scoring with repro_seeds.sh / repro_walk.sh on the Mac mini",
+       "command": "microduck_rl (team repo): python3 cmu/finetune/kaggle/kaggle_job.py push run --run-name bw-c1-s1 --pair-run-name bw-c1-s2 -- --delta batshift --cmu-config current --seed 1 --max-iters 300 --save-interval 50 --max-hours 1 -- (same, --seed 2); pushed 2026-11-22 ~19:58 EST as Kaggle kernel shawnxiang9527/microduck-bw-c1-s1 (both seeds, one T4 each). Delta batshift = battery-v2m5-20261121 masses + brain zero shift as the shifted default (metadata keeps walk61's default) + foot friction DR widened to (0.4, 1.3); rewards unchanged (Shawn's scope cut). Status: python3 cmu/finetune/kaggle/kaggle_job.py status bw-c1-s1 (from microduck_rl); fetch: ... fetch bw-c1-s1 -> cmu/finetune/kaggle/out/bw-c1-s1/runs/bw-c1-s{1,2}/ (bw-c1-s*.onnx, model_<it>.pt every 50, progress.csv, run_record.json; job_record.json lists both exits). Smoke bw-c1-smoke (64 envs, 5 iterations) COMPLETE: model_0 = walk61 (diff 0), penalties <= 0, no NaN, ONNX metadata default = walk61's. Scoring with repro_seeds.sh / repro_walk.sh on the Mac mini",
        "launch_match": [
         "kaggle_job\\.py\\b.*--run-name bw-c1-",
         "finetune_worker\\.py\\b.*--run-name bw-c1-",
