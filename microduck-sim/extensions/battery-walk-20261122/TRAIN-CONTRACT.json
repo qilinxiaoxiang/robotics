@@ -1882,6 +1882,34 @@
       "second_policy": "walk61 walking on the same robot and backpack reads -3.36 deg (3 segments, sd 0.22); noisy sim -2.82 (sd 0.05): the robot is 0.54 deg further BACK than the sim. The two policies' gaps have opposite signs, so one constant sensor offset does not explain both; a centre-of-mass error is not excluded (each policy balances its own way) and is not established.",
       "size_against_training": "INFERENCE: a 2.5 to 2.8 deg difference in balance posture corresponds to roughly 5 to 6 mm of fore-aft centre-of-mass position at a centre-of-mass height of about 0.12 m. The recipe randomises the trunk centre of mass by +-15 mm and the head's by +-10 mm (LEDGER.md, ENV:850-885), in S1 and in S2 alike. The gap is inside that range if it is a centre-of-mass error; it is not corrected in the nominal model.",
       "state": "open and stated: the body's total mass is measured; where its centre of mass sits is not. A scan of the robot with the new backpack (Shawn, optional) is the next source for it."
+     },
+     "review_20261123_evening": {
+      "by": "fresh-context reviewer (opus agent, read-only), 2026-11-23 about 17:00, on the sheet as committed in d29edd5a",
+      "verdict": "not launchable: one piece of new evidence is needed, a fore-aft centre-of-mass reading of the robot as built checked against the 918 g model. Everything else is text or number fixes.",
+      "blocks": [
+       "1. Centre of mass is a condition-of-evidence finding and may not be filed as a limitation. The sheet's 'inside the randomisation' inference is wrong in two numbers: the +-15 mm range is the trunk_base body's own centre of mass (microduck_velocity_env_cfg.py:414-422, 852-868; trunk_base is 370.4 of 918.0 g, so the whole-robot shift is at most +-6.0 mm, head bodies about +-3 mm more only if all draw the same way), and the whole-robot centre of mass sits about 0.14 m up, not 0.12 m (com-allocation-20261123: 113.3 mm above the ankle axis, 135.9 mm above the sole), so 2.5 to 2.8 deg is 5 to 7 mm, at or past the edge of what is trained. GAP-AUDIT.md:96-100: a -4 mm centre-of-mass shift felled every walk in the CPU sim.",
+       "2. Unblock: statics from existing logs (open-loop Fixed stand and zero-command stand: ankle torque against the 918 g model in the same pose, delta x = delta torque / (m g)); accept at |delta x| <= 2 mm, else move the model's centre of mass and rerun the case M anchors. Fallback: a toe/heel scale weighing in Fixed stand. The scan measures geometry, not mass distribution, and cannot locate the centre of mass."
+      ],
+      "fix_before_launch": [
+       "3. S1 is still 'running' and launch-ready although both seeds failed on the robot: close S1's attempt so S2 is the single active stage.",
+       "4. early_gate_check cannot show 'body did not load' (model_4000 is scored locally with --manifest current, and after one update the policy is S1 seed 2 either way); it only catches a broken load or export. Add a body check: run_record.json mass_manifest_sha256 equals be3d2984... and the kernel log prints 918.0 g.",
+       "5. Jump line has no speed floor in case M (only 0.02 m/s in training against seed 2's 0.11): add case M forward distance on the same 12 seeds with a floor anchored on walk61's case M distance. State the 12-seed standard error (about 0.3 jumps per s). Robot seed 2 figure is mixed: 11.5 is all presses, 13.3 straight presses. Label the 3-of-12 fall line a design constant.",
+       "6. Robot pass line has no speed or turn-rate requirement (marching in place passes), and the turn line (at most 1 fall in 6) is looser than line W's words; put both to Shawn in the approval ask.",
+       "8. Stale text: why_now_stale_note, robot_anchor_for_jumps (old body numbers), not_in_this_stage[0], review.open quota item, robot_trial_findings.what_changes[1] (seed 1), pre_launch_check.what (bw-s1-cur-s1), top-level revised vs launch_condition.revised, known_unknowns[0] and kill.then leaning on arm B, blocked_until entry 5, CURRENT-STATE walking_policy 'robot trial pending'.",
+       "9. Budget gpu_hours 7.3 covers arm B, which is not in the ask: cut to arm A plus smoke (about 1.6 h) unless Shawn adds B."
+      ],
+      "notes": [
+       "7. One designed change: the missing control matters only for attribution; the robot decides.",
+       "10. Launcher matches the sheet; checkpoint exists at cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt; saves at model_4000, 4250, 4500, 4750, 4999; --max-hours 2 leaves about 50 % headroom.",
+       "11. Numbers confirmed against their files: audit ratio 0.622; gate 3 of 18 and 2 of 18, 70 and 158, limit 105 (the 70 rests on one standing seed); guard case 1.51 and 1.02 rad; robot anchors 63/67, 33/35, 92/98.",
+       "Most likely way to pass every sim line and fail on the robot (reviewer's inference): calmer walking in sim, then a fall after the walk key is released or after a stop; seed 2 fell that way on the robot (1.64 s and 4.73 s after release; 8 of 11 on the robot against 1 of 72 in sim), and the only zero-command sim case runs without noise."
+      ],
+      "state": "recorded 2026-11-23 evening; S2 stays proposed and blocked on item 1. Work started the same evening: com-allocation-20261123 (done), a statics check from stand logs and a reviewed scale-weighing plan (running), and a robot trial of seed 2 with the hip zero shifts off and the new left thigh plate (log app1123-nohip-165437, being scored)."
+     },
+     "com_allocation_20261123": {
+      "source": "extensions/battery-walk-20261122/com-allocation-20261123/summary.txt (mujoco kinematics, STAND keyframe, no rollouts)",
+      "finding": "Whole-robot centre of mass of the 918 g model: 12.19 mm behind the ankle-axis midpoint, 113.33 mm above it (135.89 mm above the sole). 153.16 g of the 918 g (16.7 %) rests on estimated part masses: trunk 81.83 g, head and neck 65.58 g, legs 5.76 g. Re-allocating the unlocated 52.05 g: all from the trunk moves the centre of mass 1.68 mm forward (static lean 0.84 deg further back); all from head and neck 1.99 mm back (1.03 deg further forward); 80 % trunk / 20 % head 0.95 mm forward (0.48 deg back); the most extreme placement 2.59 mm (1.34 deg). 2.5 deg corresponds to 4.95 mm at this height.",
+      "reading": "INFERENCE: seed 2 standing 2.5 to 2.8 deg further forward on the robot would need the real centre of mass about 5 mm further BACK than the model's. Taking more of the 52 g from the trunk and less from the head (Shawn's question 2026-11-23) moves the model the other way; taking it all from the head closes at most 1.0 deg. Allocation of the 52 g alone cannot explain the gap."
      }
     }
    ],

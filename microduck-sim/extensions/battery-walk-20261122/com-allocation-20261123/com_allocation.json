@@ -1,0 +1,456 @@
+{
+ "about": "Centre-of-mass sensitivity to where the unlocated 52.05 g of the w918 mass correction sits (2026-11-23).\n\nRead only on the team repo: loads the current manifest (battery-v2m5-w918-20261123) and the old variant\n(battery-v2m5-20261121), rebuilds alternative allocations of the same residual in memory, and measures the whole-robot\ncentre of mass at the STAND keyframe (the HOME pose apply_masses.mass_and_com uses). Writes com_allocation.json here.\nRun with the microduck_rl venv: microduck_rl/.venv/bin/python com_allocation.py\n",
+ "frame": "world at the STAND keyframe (trunk_base level and at the origin of x): +x forward toward the head, z up; COM = subtree COM of trunk_base",
+ "residual_g": 52.046441759441905,
+ "factor": 0.7463750581631136,
+ "floor": 0.1,
+ "accounting": {
+  "trunk": {
+   "total_g": 370.37,
+   "estimated_g": 81.83,
+   "sourced_g": 288.54,
+   "n_estimated": 49,
+   "lost_of_residual_g": 27.81
+  },
+  "head_neck": {
+   "total_g": 268.79,
+   "estimated_g": 65.58,
+   "sourced_g": 203.21,
+   "n_estimated": 73,
+   "lost_of_residual_g": 22.28
+  },
+  "left_leg": {
+   "total_g": 139.58,
+   "estimated_g": 2.88,
+   "sourced_g": 136.71,
+   "n_estimated": 15,
+   "lost_of_residual_g": 0.98
+  },
+  "right_leg": {
+   "total_g": 139.25,
+   "estimated_g": 2.88,
+   "sourced_g": 136.37,
+   "n_estimated": 15,
+   "lost_of_residual_g": 0.98
+  }
+ },
+ "old_battery-v2m5-20261121": {
+  "total_g": 1034.756,
+  "com_world_mm": [
+   -11.185,
+   -0.004,
+   142.78
+  ],
+  "com_rel_ankle_mm": [
+   -11.201,
+   -0.004,
+   117.411
+  ],
+  "com_rel_sole_mm": [
+   -18.194,
+   0.027,
+   139.962
+  ],
+  "ankle_mid_mm": [
+   0.02,
+   0.0,
+   25.37
+  ],
+  "sole_mid_mm": [
+   7.01,
+   -0.03,
+   2.82
+  ],
+  "group_g": {
+   "trunk": 426.62,
+   "head_neck": 316.22,
+   "left_leg": 146.12,
+   "right_leg": 145.79
+  }
+ },
+ "variants": {
+  "A_proportional_all": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -12.176,
+    -0.226,
+    138.703
+   ],
+   "com_rel_ankle_mm": [
+    -12.192,
+    -0.226,
+    113.334
+   ],
+   "com_rel_sole_mm": [
+    -19.185,
+    -0.195,
+    135.885
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 370.37,
+    "head_neck": 268.79,
+    "left_leg": 139.58,
+    "right_leg": 139.25
+   },
+   "placed": {
+    "all": {
+     "placed_g": 52.046,
+     "hits_floor": false
+    }
+   },
+   "shift_from_A_mm": [
+    0.0,
+    0.0
+   ],
+   "balance_pitch_change_deg": -0.0,
+   "balance_direction": "none"
+  },
+  "B_trunk": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -10.496,
+    -0.34,
+    140.346
+   ],
+   "com_rel_ankle_mm": [
+    -10.512,
+    -0.34,
+    114.977
+   ],
+   "com_rel_sole_mm": [
+    -17.505,
+    -0.309,
+    137.528
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 346.14,
+    "head_neck": 291.08,
+    "left_leg": 140.56,
+    "right_leg": 140.23
+   },
+   "placed": {
+    "trunk": {
+     "wanted_g": 52.046,
+     "placed_g": 52.046,
+     "pool_orig_g": 109.643,
+     "hits_floor": false
+    }
+   },
+   "shift_from_A_mm": [
+    1.68,
+    1.643
+   ],
+   "balance_pitch_change_deg": -0.837,
+   "balance_direction": "leans further back"
+  },
+  "C_head_neck": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -14.162,
+    -0.103,
+    136.209
+   ],
+   "com_rel_ankle_mm": [
+    -14.178,
+    -0.103,
+    110.84
+   ],
+   "com_rel_sole_mm": [
+    -21.171,
+    -0.072,
+    133.391
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 398.18,
+    "head_neck": 239.03,
+    "left_leg": 140.56,
+    "right_leg": 140.23
+   },
+   "placed": {
+    "head_neck": {
+     "wanted_g": 52.046,
+     "placed_g": 52.046,
+     "pool_orig_g": 87.863,
+     "hits_floor": false
+    }
+   },
+   "shift_from_A_mm": [
+    -1.986,
+    -2.494
+   ],
+   "balance_pitch_change_deg": 1.026,
+   "balance_direction": "leans further forward"
+  },
+  "D_legs": {
+   "total_g": 963.113,
+   "com_world_mm": [
+    -12.298,
+    -0.012,
+    141.938
+   ],
+   "com_rel_ankle_mm": [
+    -12.315,
+    -0.012,
+    116.569
+   ],
+   "com_rel_sole_mm": [
+    -19.308,
+    0.018,
+    139.12
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 398.18,
+    "head_neck": 291.08,
+    "left_leg": 137.09,
+    "right_leg": 136.76
+   },
+   "placed": {
+    "left_leg": {
+     "wanted_g": 26.023,
+     "placed_g": 3.467,
+     "pool_orig_g": 3.852,
+     "hits_floor": true
+    },
+    "right_leg": {
+     "wanted_g": 26.023,
+     "placed_g": 3.467,
+     "pool_orig_g": 3.852,
+     "hits_floor": true
+    }
+   },
+   "shift_from_A_mm": [
+    -0.123,
+    3.235
+   ],
+   "balance_pitch_change_deg": 0.06,
+   "balance_direction": "leans further forward"
+  },
+  "E_80trunk_20head": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -11.229,
+    -0.293,
+    139.519
+   ],
+   "com_rel_ankle_mm": [
+    -11.245,
+    -0.293,
+    114.15
+   ],
+   "com_rel_sole_mm": [
+    -18.238,
+    -0.262,
+    136.701
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 356.55,
+    "head_neck": 280.67,
+    "left_leg": 140.56,
+    "right_leg": 140.23
+   },
+   "placed": {
+    "trunk": {
+     "wanted_g": 41.637,
+     "placed_g": 41.637,
+     "pool_orig_g": 109.643,
+     "hits_floor": false
+    },
+    "head_neck": {
+     "wanted_g": 10.409,
+     "placed_g": 10.409,
+     "pool_orig_g": 87.863,
+     "hits_floor": false
+    }
+   },
+   "shift_from_A_mm": [
+    0.947,
+    0.816
+   ],
+   "balance_pitch_change_deg": -0.475,
+   "balance_direction": "leans further back"
+  },
+  "F_80head_20trunk": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -13.429,
+    -0.15,
+    137.036
+   ],
+   "com_rel_ankle_mm": [
+    -13.445,
+    -0.15,
+    111.668
+   ],
+   "com_rel_sole_mm": [
+    -20.438,
+    -0.119,
+    134.218
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 387.77,
+    "head_neck": 249.44,
+    "left_leg": 140.56,
+    "right_leg": 140.23
+   },
+   "placed": {
+    "head_neck": {
+     "wanted_g": 41.637,
+     "placed_g": 41.637,
+     "pool_orig_g": 87.863,
+     "hits_floor": false
+    },
+    "trunk": {
+     "wanted_g": 10.409,
+     "placed_g": 10.409,
+     "pool_orig_g": 109.643,
+     "hits_floor": false
+    }
+   },
+   "shift_from_A_mm": [
+    -1.253,
+    -1.666
+   ],
+   "balance_pitch_change_deg": 0.643,
+   "balance_direction": "leans further forward"
+  }
+ },
+ "extremes": {
+  "most_forward_parts_removed": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -14.768,
+    -0.004,
+    136.337
+   ],
+   "com_rel_ankle_mm": [
+    -14.784,
+    -0.004,
+    110.968
+   ],
+   "com_rel_sole_mm": [
+    -21.777,
+    0.027,
+    133.519
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 396.35,
+    "head_neck": 244.42,
+    "left_leg": 138.78,
+    "right_leg": 138.45
+   },
+   "shift_from_A_mm": -2.592,
+   "balance_pitch_change_deg": 1.338,
+   "parts_touched": 43
+  },
+  "most_rearward_parts_removed": {
+   "total_g": 918.0,
+   "com_world_mm": [
+    -9.593,
+    -0.611,
+    140.521
+   ],
+   "com_rel_ankle_mm": [
+    -9.609,
+    -0.611,
+    115.152
+   ],
+   "com_rel_sole_mm": [
+    -16.602,
+    -0.58,
+    137.703
+   ],
+   "ankle_mid_mm": [
+    0.02,
+    0.0,
+    25.37
+   ],
+   "sole_mid_mm": [
+    7.01,
+    -0.03,
+    2.82
+   ],
+   "group_g": {
+    "trunk": 346.48,
+    "head_neck": 290.74,
+    "left_leg": 140.56,
+    "right_leg": 140.23
+   },
+   "shift_from_A_mm": 2.583,
+   "balance_pitch_change_deg": -1.285,
+   "parts_touched": 18
+  }
+ },
+ "dx_for_2p5deg_mm": 4.948,
+ "dx_for_2p8deg_mm": 5.543,
+ "com_height_above_ankle_A_mm": 113.334
+}

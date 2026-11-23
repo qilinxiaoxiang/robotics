@@ -1,0 +1,33 @@
+COM sensitivity to the unlocated 52.05 g of the w918 correction, 2026-11-23 (com_allocation.py, raw com_allocation.json)
+Arithmetic only on the team repo manifests (read only); MuJoCo 3.10 in the microduck_rl venv on the MacBook (a few compiles).
+Pose: STAND keyframe of scene.xml (apply_masses HOME_KEY; trunk level at z 120 mm). Frame: world, +x forward (head side), z up.
+Ankle reference = midpoint of the left/right ankle joint anchors (0.0, 0.0, 25.4 mm); sole reference = midpoint of the two
+foot-collision sole bottoms (7.0, 0.0, 2.8 mm). Estimated = the 152 parts scaled x0.7464; sourced = everything else (Pollen
+CAD bodies incl. servos, datasheet, listing, slicer, CAD-volume, and the CAD-inferred audit removals).
+
+1. Current 918 g model by group (total = sourced + estimated; lost = share of the 52.05 g)
+  trunk (trunk_base, backpack, A7Z, boards): 370.37 = 288.54 + 81.83 (49 parts); lost 27.81 g
+  head and neck (neck, neck_pitch, yaw_roll_motion, jaw_soft): 268.79 = 203.21 + 65.58 (73 parts); lost 22.28 g
+  left leg (hip yaw body to foot): 139.58 = 136.71 + 2.88 (15 parts); lost 0.98 g
+  right leg: 139.25 = 136.37 + 2.88 (15 parts); lost 0.98 g
+  whole: 918.00 = 764.83 + 153.16 estimated (16.7 %). The head's sourced 203 g includes Pollen's unidentified 23.0 g in
+  yaw_roll_motion and the CAD-inferred 19.66 g head-electronics removal; the trunk's includes the CAD-inferred -33.2 g NP-F970.
+
+2. Whole-robot COM, mm, x / z rel. ankle midpoint | rel. sole centre
+  old 1034.76 g: -11.20 / 117.41 | -18.19 / 139.96
+  A current 918 g: -12.19 / 113.33 | -19.19 / 135.89   (trunk frame -12.18, -0.23, +18.70 = build_result.json)
+
+3. Allocations of the same 52.05 g (floor 10 % of estimate). Pitch = atan(-dx / h); COM moved back needs forward lean.
+  A proportional: x -12.19 z 113.33; shift 0 / 0; 0
+  B all trunk: x -10.51 z 114.98; shift +1.68 / +1.64; -0.84 deg, trunk leans further back
+  C all head-neck: x -14.18 z 110.84; shift -1.99 / -2.49; +1.03 deg, trunk leans further forward
+  D all legs: HITS FLOOR, legs hold only 7.70 g of estimates, 6.93 g placed, total 963.11 g; x -12.32 z 116.57;
+    shift -0.12 / +3.24; +0.06 deg forward (not a valid 918 g model)
+  E 80 trunk / 20 head: x -11.25 z 114.15; shift +0.95 / +0.82; -0.48 deg, leans further back
+  F 80 head / 20 trunk: x -13.45 z 111.67; shift -1.25 / -1.67; +0.64 deg, leans further forward
+
+4. Direction (inference): the robot holds bw-s1-cur-s2 2.5 to 2.8 deg further forward than the sim, which a real COM further
+  back than the model would require. Head-weighted allocations (C, F) move the model that way; C gives +1.03 deg.
+5. Extremes (greedy by part x, floor 10 %): removing the 52.05 g from the most forward estimated parts (43 parts, head
+  mostly) gives dx -2.59 mm, +1.34 deg forward; from the most rearward (18 parts, trunk) +2.58 mm, -1.29 deg.
+  2.5 deg at h 113.3 mm is dx 4.95 mm (2.8 deg: 5.54 mm). No allocation of the 52.05 g alone reaches it (at most about half).
