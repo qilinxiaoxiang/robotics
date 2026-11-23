@@ -370,26 +370,99 @@
        "n": 1,
        "started": "2026-11-22T20:25:00-05:00",
        "hypothesis": "walk61 falls in the fitted cell because it never met the robot's gyro vibration (about 30x the training noise), its friction (x1.25-1.4) or its read drops: its hip pitch and knee follow the noise, and it shakes itself over in balance stand. Trained under those conditions from walk61, the policy learns to discount the noisy gyro and joint speed and holds balance stand.",
-      "prediction": "two seeds of 300 iterations on Kaggle (paired T4, about 30-40 min): at least one seed's best save has at most 1 of 10 balance-stand falls in the fitted cell, at most 5 of 10 walking falls and walking jumps per second at or below 10.02. If both seeds keep 3 or more of 10 stand falls, the kill line holds.",
-      "command": "microduck_rl (team repo): smoke python3 cmu/finetune/kaggle/kaggle_job.py push smoke --run-name bw-c2-smoke -- --delta batreal --cmu-config current --max-iters 5; then python3 cmu/finetune/kaggle/kaggle_job.py push run --run-name bw-c2-s1 --pair-run-name bw-c2-s2 -- --delta batreal --cmu-config current --seed 1 --max-iters 300 --save-interval 50 --max-hours 1 -- --delta batreal --cmu-config current --seed 2 --max-iters 300 --save-interval 50 --max-hours 1; pushed 2026-11-22 20:32 EST as Kaggle kernel shawnxiang9527/microduck-bw-c2-s1 (both seeds, one T4 each, dataset source digest 316f8418d6e42602, the same as the smoke's). Tests: cmu/finetune/modal/test_batreal.py 8/8 and test_batshift.py 8/8 on the Mac mini mirror. Smoke bw-c2-smoke (64 envs, 5 iterations) COMPLETE 20:31: model_0 = walk61 (mlp diff 0), no non-finite weights or progress values, nan_state terminations 0, only tracking/pose/upright/air-time terms positive (as C1's smoke), ONNX metadata (joint_names, default_joint_pos, action_scale, observation_names) = walk61's, run_record delta = batreal. Status: python3 cmu/finetune/kaggle/kaggle_job.py status bw-c2-s1; fetch: ... fetch bw-c2-s1 -> cmu/finetune/kaggle/out/bw-c2-s1/runs/bw-c2-s{1,2}/. Scoring: repro_cand_fit.sh --models <dir with walk61.onnx/stand61.onnx = the candidate> on the Mac mini",
-      "launch_match": [
-       "kaggle_job\\.py\\b.*--run-name bw-c2-",
-       "finetune_worker\\.py\\b.*--run-name bw-c2-",
-       "repro_(seeds|walk|cand)\\w*\\.sh\\b"
-      ],
-      "verdict": "running",
-      "sim_verdict": "Final saves (bw-c2-s1.onnx sha 847552433b215836, bw-c2-s2.onnx sha dcbb4ab24a6ba54e) in both walk61 and stand61 slots, rest of the set from c1s1b; scored 2026-11-22 21:06-21:12 on the Mac mini. Written fitted-cell line: stand falls 2/10 for each seed (limit 1/10) -> FAIL on the contract's count; walking falls 2/10 (walk61 5/10) and walking jumps/s 1.2 (s1) / 3.7 (s2) (walk61 10.02) -> pass. Kill line (3 or more of 10 stand falls in both seeds) not reached. Shawn's stand criterion (2026-11-22: steadiness, not whether it stays up) against gapcheck.py STEADY (jumps/s <= 1.0, leg rms <= 0.30 rad/s, still >= 60 %, settle <= 3 s): both seeds fail on leg rms (0.52 s1, 0.40 s2), while C1 (c1s1b) passes (0.24). Neither seed is steadier than C1 in balance stand; s2 is the better walker, s1 freezes in walk (see result). Pending robot.",
-      "result": "Training: both seeds rc 0, 300 iterations, no collapse: iterations 0-100 critic warm-up (reward 1-3, episode length 12-103), then s1 reward 58.8 -> 79.7, episode length 794 -> 864, track error 0.311 -> 0.300 (walk61 base 0.378), speed along command 0.050 -> 0.052 m/s (base -0.003), action std 0.244 -> 0.222; s2 66.5 -> 79.2, 915 -> 869, 0.311 -> 0.292, 0.051 -> 0.061 m/s, 0.248 -> 0.217. Fitted cell, medians of the seeds that stood (8 each) vs C1 c1s1b and walk61: balance stand jumps/s 0.97 / 0.67 (C1 0.33, walk61 11.8), leg rms dq 0.52 / 0.40 rad/s (C1 0.24, walk61 1.65), rms dq hip pitch/hip roll/knee/ankle s1 0.73/0.15/0.61/0.62, s2 0.52/0.12/0.54/0.39 (C1 0.29/0.11/0.26/0.34), pitch +1.1 sd 1.4 / +0.5 sd 1.1 deg (C1 -1.0 sd 0.9), roll +1.3 sd 1.3 / +0.3 sd 1.0 (C1 +1.1 sd 0.8), settle 1.4 / 1.1 s (C1 0.8), still 90 / 92 % (C1 94 %). Stand falls: seeds 0 and 5 for both C2 saves, at 0.78-0.90 s, during the start transient every seed shares (pitch +8 roll -11 deg at 0.2 s): C2 answers it with leg actions of 1.2-3.5 rad where C1 uses 0.6 and recovers; the same two seeds fall at the same time in the walk runs (before the walk command at 1 s). Walk (vx 0.25, 25 s), non-falling seeds: s1 bimodal, 4 of 8 freeze in place (dist_x 0.000-0.004 m, 0 jumps/s) and 4 walk 2.6-3.1 m; s2 all 8 walk 1.9-2.5 m (walk61 0.97-1.48 m in its 5 non-falling seeds, C1 0.07-2.1 m before falling). Walk pitch mean +2.5 (s1) / +1.7 (s2) deg (walk61 -3.5, C1 +0.4), drift over the walk +0.2 / +0.6 deg, yaw over the first 2 s median 0.0 / -3.0 deg (walk61 +2.8, C1 -13.0; s2 spread -36.5..+7.8). Old cell (repro_seeds.sh --conds both, repro_walk.sh --walk-s 25): stand 0/10 falls both seeds (max tilt 11.9-12.6, 0-3 action jumps); walk 0/10 falls both, but s1 freezes in all 10 (dist_x 0.000-0.002 m) while s2 walks 2.12-2.22 m (C1 3.99-4.09 m, walk61 5/10 falls). Reading: C2 removed most of walk61's stand shaking but not C1's level, falls at the stand hand-over in 2/10, and s1 learned to stand still under a walk command (the degenerate policy); s2 is the only candidate that both walks and stands.",
-      "evidence": "extensions/battery-walk-20261122/repro_cand_fit/{c2s1b,c2s2b}/summary.txt and repro_cand_fit/c2_card.txt (stand_walk_card.py deployed c1s1b c2s1b c2s2b; windows pinned to the cell's schedule) against repro_cand_fit/{deployed,c1s1b}; repro_seeds/{c2s1b,c2s2b}/summary.txt and repro_walk/{c2s1b_25s,c2s2b_25s}/summary.txt (c2s1b_25s both_s5 'no result' is a libc++ abort after its final JSON: no fall, dist_x 0.001) against repro_seeds/c1s1b, repro_walk/{c1s1b_25s,walk61_25s}; training microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/runs/bw-c2-s{1,2}/progress.csv; candidate sets microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/candidates/{c2s1b,c2s2b}"
+       "prediction": "two seeds of 300 iterations on Kaggle (paired T4, about 30-40 min): at least one seed's best save has at most 1 of 10 balance-stand falls in the fitted cell, at most 5 of 10 walking falls and walking jumps per second at or below 10.02. If both seeds keep 3 or more of 10 stand falls, the kill line holds.",
+       "command": "microduck_rl (team repo): smoke python3 cmu/finetune/kaggle/kaggle_job.py push smoke --run-name bw-c2-smoke -- --delta batreal --cmu-config current --max-iters 5; then python3 cmu/finetune/kaggle/kaggle_job.py push run --run-name bw-c2-s1 --pair-run-name bw-c2-s2 -- --delta batreal --cmu-config current --seed 1 --max-iters 300 --save-interval 50 --max-hours 1 -- --delta batreal --cmu-config current --seed 2 --max-iters 300 --save-interval 50 --max-hours 1; pushed 2026-11-22 20:32 EST as Kaggle kernel shawnxiang9527/microduck-bw-c2-s1 (both seeds, one T4 each, dataset source digest 316f8418d6e42602, the same as the smoke's). Tests: cmu/finetune/modal/test_batreal.py 8/8 and test_batshift.py 8/8 on the Mac mini mirror. Smoke bw-c2-smoke (64 envs, 5 iterations) COMPLETE 20:31: model_0 = walk61 (mlp diff 0), no non-finite weights or progress values, nan_state terminations 0, only tracking/pose/upright/air-time terms positive (as C1's smoke), ONNX metadata (joint_names, default_joint_pos, action_scale, observation_names) = walk61's, run_record delta = batreal. Status: python3 cmu/finetune/kaggle/kaggle_job.py status bw-c2-s1; fetch: ... fetch bw-c2-s1 -> cmu/finetune/kaggle/out/bw-c2-s1/runs/bw-c2-s{1,2}/. Scoring: repro_cand_fit.sh --models <dir with walk61.onnx/stand61.onnx = the candidate> on the Mac mini",
+       "launch_match": [
+        "kaggle_job\\.py\\b.*--run-name bw-c2-",
+        "finetune_worker\\.py\\b.*--run-name bw-c2-",
+        "repro_(seeds|walk|cand)\\w*\\.sh\\b"
+       ],
+       "verdict": "fail",
+       "sim_verdict": "Final saves (bw-c2-s1.onnx sha 847552433b215836, bw-c2-s2.onnx sha dcbb4ab24a6ba54e) in both walk61 and stand61 slots, rest of the set from c1s1b; scored 2026-11-22 21:06-21:12 on the Mac mini. Written fitted-cell line: stand falls 2/10 for each seed (limit 1/10) -> FAIL on the contract's count; walking falls 2/10 (walk61 5/10) and walking jumps/s 1.2 (s1) / 3.7 (s2) (walk61 10.02) -> pass. Kill line (3 or more of 10 stand falls in both seeds) not reached. Shawn's stand criterion (2026-11-22: steadiness, not whether it stays up) against gapcheck.py STEADY (jumps/s <= 1.0, leg rms <= 0.30 rad/s, still >= 60 %, settle <= 3 s): both seeds fail on leg rms (0.52 s1, 0.40 s2), while C1 (c1s1b) passes (0.24). Neither seed is steadier than C1 in balance stand; s2 is the better walker, s1 freezes in walk (see result). Pending robot.",
+       "result": "Training: both seeds rc 0, 300 iterations, no collapse: iterations 0-100 critic warm-up (reward 1-3, episode length 12-103), then s1 reward 58.8 -> 79.7, episode length 794 -> 864, track error 0.311 -> 0.300 (walk61 base 0.378), speed along command 0.050 -> 0.052 m/s (base -0.003), action std 0.244 -> 0.222; s2 66.5 -> 79.2, 915 -> 869, 0.311 -> 0.292, 0.051 -> 0.061 m/s, 0.248 -> 0.217. Fitted cell, medians of the seeds that stood (8 each) vs C1 c1s1b and walk61: balance stand jumps/s 0.97 / 0.67 (C1 0.33, walk61 11.8), leg rms dq 0.52 / 0.40 rad/s (C1 0.24, walk61 1.65), rms dq hip pitch/hip roll/knee/ankle s1 0.73/0.15/0.61/0.62, s2 0.52/0.12/0.54/0.39 (C1 0.29/0.11/0.26/0.34), pitch +1.1 sd 1.4 / +0.5 sd 1.1 deg (C1 -1.0 sd 0.9), roll +1.3 sd 1.3 / +0.3 sd 1.0 (C1 +1.1 sd 0.8), settle 1.4 / 1.1 s (C1 0.8), still 90 / 92 % (C1 94 %). Stand falls: seeds 0 and 5 for both C2 saves, at 0.78-0.90 s, during the start transient every seed shares (pitch +8 roll -11 deg at 0.2 s): C2 answers it with leg actions of 1.2-3.5 rad where C1 uses 0.6 and recovers; the same two seeds fall at the same time in the walk runs (before the walk command at 1 s). Walk (vx 0.25, 25 s), non-falling seeds: s1 bimodal, 4 of 8 freeze in place (dist_x 0.000-0.004 m, 0 jumps/s) and 4 walk 2.6-3.1 m; s2 all 8 walk 1.9-2.5 m (walk61 0.97-1.48 m in its 5 non-falling seeds, C1 0.07-2.1 m before falling). Walk pitch mean +2.5 (s1) / +1.7 (s2) deg (walk61 -3.5, C1 +0.4), drift over the walk +0.2 / +0.6 deg, yaw over the first 2 s median 0.0 / -3.0 deg (walk61 +2.8, C1 -13.0; s2 spread -36.5..+7.8). Old cell (repro_seeds.sh --conds both, repro_walk.sh --walk-s 25): stand 0/10 falls both seeds (max tilt 11.9-12.6, 0-3 action jumps); walk 0/10 falls both, but s1 freezes in all 10 (dist_x 0.000-0.002 m) while s2 walks 2.12-2.22 m (C1 3.99-4.09 m, walk61 5/10 falls). Reading: C2 removed most of walk61's stand shaking but not C1's level, falls at the stand hand-over in 2/10, and s1 learned to stand still under a walk command (the degenerate policy); s2 is the only candidate that both walks and stands.",
+       "evidence": "extensions/battery-walk-20261122/repro_cand_fit/{c2s1b,c2s2b}/summary.txt and repro_cand_fit/c2_card.txt (stand_walk_card.py deployed c1s1b c2s1b c2s2b; windows pinned to the cell's schedule) against repro_cand_fit/{deployed,c1s1b}; repro_seeds/{c2s1b,c2s2b}/summary.txt and repro_walk/{c2s1b_25s,c2s2b_25s}/summary.txt (c2s1b_25s both_s5 'no result' is a libc++ abort after its final JSON: no fall, dist_x 0.001) against repro_seeds/c1s1b, repro_walk/{c1s1b_25s,walk61_25s}; training microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/runs/bw-c2-s{1,2}/progress.csv; candidate sets microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/candidates/{c2s1b,c2s2b}",
+       "robot_result": "2026-11-22 21:05-21:51, counted by attempts (c1_robot_vs_sim.attempts, IMU tilt decides falls). bw-c2-s1b with the walking turn clamp 1.0: balance stands 4, none fell; straight vx 0.25 4 of 4 fell (plus 2 of 2 at 21:37); left turn in place 1 of 2 fell; right turn 0 of 3 fell, 1 froze (8 deg in 4.8 s). bw-c2-s2b: balance stands 2, none fell; straight 3 of 3 fell; left 2 of 2 fell; right 2 of 2 fell; turns look like skating (leg rms 1.4-2.0 rad/s). Robot pass line (3 of 3 walks without a fall) not met by either seed. Sim disagreed: fitted cell had s2b walking 8 of 8. Logs: robot-logs-20261122/duck_wired_log_{hdg1122,bat1122c,c2s2b1122}.jsonl, c1-robot/duck_wired_log_c2s1b-1122.slice.jsonl"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
      }
-    ],
-    "route_reviews": [],
-    "result": {
-     "number": "",
-     "evidence": "",
-     "date": ""
+    },
+    {
+     "id": "C3",
+     "kind": "change",
+     "status": "proposed",
+     "question": "Starting from C2 (the first set that walks on the robot), does a fine-tune that adds the robot's remaining measured conditions, starts episodes from the robot's real stand posture and pays walking over standing still, stand steadily at zero command and walk and turn without the falls C2 still has on the robot?",
+     "changes_vs_previous": [
+      "joint velocity noise scales with leg speed (robot 0.58-0.72 rad/s while walking) instead of a fixed sd 0.5",
+      "IMU pitch offset randomised over +-4 deg (robot stand reads +3 to +7 deg forward, sim -1); range to be replaced by the cause the stand-lean study finds",
+      "episodes start the two ways the robot starts: straight from the open-loop stand pose with the command on the first policy tick (3 of 4 C2 robot starts), and from a settled balance stand (stand61 at zero command) then a command; C2 freezes in sim after a settled balance stand (0/12 walked) and walks 12/12 from the direct start (start-sequence-20261122/, robotics 61d80862), so the settled-stand start must be trained; stand pose pitch -4 to +6 deg, roll +1 to +3.5 deg",
+      "smoothed (EMA) velocity reward from delta lowcmd: under batreal noise a stand-still policy earns 1.12x walk61's reward per second (Kaggle audit bw-c2-audit, microduck_rl/cmu/finetune/kaggle/out/bw-c2-audit/runs/bw-c2-audit/preflight.json), and the preflight refuses batreal without it",
+      "tracking guard on by default, with yaw tracking (microduck_rl 908aba26)",
+      "supply voltage drawn over the battery's range instead of a fixed 7.9 V",
+      "robot side, not training: the brain's walking turn input clamped 2.0 -> 1.0 with anti-windup; turns in place keep 1.25 because the policy steps in place only above about 1.0 (heading-clamp-20261122/sim/compare.txt: right turn in place -204 deg at 1.25, -12 deg at 1.0)",
+      "turn-in-place command range trained to +-1.25 (was +-1.0), so the brain's in-place turn input is inside the trained range",
+      "kept: C2's batreal conditions, masses (to be replaced by the weighed backpack), commands; warm start from bw-c2-s2"
+     ],
+     "depends_on": [
+      "C2"
+     ],
+     "blocked_on": [
+      "cause of the stand forward lean found by elimination in the sim (backpack mass, COM, friction, IMU mount, zero shift, voltage)",
+      "whole robot weighed by Shawn on a kitchen scale (no disassembly), compared with the sim model's total mass; the battery itself is the listing's 110 g (Crazepony B08LZ8L4YD), already in battery-v2m5-20261121.json",
+      "tagged robot round on C2 after the heading clamp (3 balance stands, 3 walks, 2 left and 2 right turns; held / pushed against / fell tagged) and walk61 on the same routine",
+      "deploy gate and gapcheck rank C2 above C1 and walk61-650 above both, as the robot does"
+     ],
+     "pass": {
+      "metric": "robot, same routine as the C2 round: balance stands judged by steadiness (gapcheck stand_steady: jumps <= 1/s, leg rms <= 0.3 rad/s, still >= 75 %, settled within 2 s), walks and turns without falls; sim: the fixed deploy gate",
+      "threshold": "provisional, reset from C2's tagged robot round: robot 2 of 3 balance stands steady by gapcheck stand_steady, at most 1 fall in 7 walks and turns (3 straight, 2 left, 2 right), and no turn with the heading input above 1.0",
+      "measured_by": "gapcheck.py on the robot brain logs; deploy_policy.py gate",
+      "anchors": [
+       {
+        "number": "3 of 3",
+        "measure": "falls in balance stand (walk mode, zero command) on the robot, from the brain log",
+        "robot_good": {
+         "policy": "walk61/stand61 on the 650 mAh backpack",
+         "value": "stood and walked: 63 of 67 walks upright 2026-11-02..11-06",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+        },
+        "robot_bad": {
+         "policy": "walk61/stand61 on the 3000 mAh backpack with the shift",
+         "value": "fell in every balance stand: 3.8 s (trim 4), 10.6 and 4.1 s (trim 6), 0.7 s (trim 8)",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+        },
+        "yardstick_stage": "Y1"
+       }
+      ],
+      "not_anchored": []
+     },
+     "kill": {
+      "condition": "provisional: 2 or more falls in the first 3 robot walks, or 0 of 3 balance stands steady",
+      "then": "route review"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 6,
+      "wall_hours": 6,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "",
+      "date": "",
+      "words": "",
+      "source": ""
+     },
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "attempts": []
     }
-   }
    ]
   }
  ]
