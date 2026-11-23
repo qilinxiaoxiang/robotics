@@ -895,6 +895,11 @@
           "when": "2026-11-22 21:08:02.4 EST, c1-robot/duck_wired_log_c2s1b-1122.slice.jsonl",
           "what": "imu_seq 33453 frozen 1.92 s (92 ticks) during a walk (vx 0.25, released to 0 inside the stall); policy skipped on all 92 ticks and the last goals held. Tilt 11 deg at the last sample, 21 at the first fresh one (first gyro 0.00, a fresh fusion start). Three policy ticks followed (mean |action| 1.74 against 0.3-0.5 before), then the control file switched to {\"mode\": \"stand\"} (KP 200 -> 400, see fall-on-switch-policy-stand-to-open-loop-stand), tilt passed 30 deg 0.45 s later and the robot fell forward.",
           "running": "C2 s1b policy, 3.25 A peak before, servo_v min 7.0, battery_dv 72-74"
+        },
+        {
+          "when": "2026-11-22 21:04:50.5 EST, A7Z log duck_wired_log_bat1122.jsonl (copied 21:5x)",
+          "what": "1.92 s in monitor mode, torque OFF, robot lying at 57 deg; stdout duck_wired_bat1122.out line 315-317 'BNO08x read failed (1): [Errno 22] Invalid argument', 'reports stale for 0.5 s, re-enabling (reset 1)'; kernel: TWI7 'wait_field_equ Timeout', 'bus state 0xf9, isn't idle', 'STOP failed', then 'Address + Read bit transmitted, ACK not received' (0x48) at 0x4a. Missing from the first scan (log not yet copied).",
+          "running": "0.00 A summed servo current, servo_v 7.6, battery_dv 76"
         }
       ],
       "scan_20261122": "Stalls (imu_seq not null, imu_age over 0.1 s, more than 3 ticks) in every new-pack log on the Mac: 8 in 66 min of 2026-11-22 18:48-21:16 (app1122-184800 2, c1s1-1122 2, c1s1b-1122 3, c2s1b-1122 1; none in c1s1b-1122b, app1122-192008, -192543, -noshift, -pitch6, -pitch8, -shift), 0 in 12 min of hdg1122 and bat1122c (21:31-21:43). Baseline: 0 in 126 min of eleven older logs (1019f, 1019m, app1022-193343/193550/195046, app1106-135049/140057/140704/154805/163250/pick). Falls: 1 inside a stall (#4), 1 within 0.5 s after one (#8, through the stand switch), 2 stalls began 0.2-0.3 s after a fall onset (#3, #5), 4 with no fall near. Supply: 24 low-voltage episodes (battery_dv <= 70 or servo_v <= 6.9) in the 11-22 logs, 2 with a stall within 1.5 s; 3 of 8 stalls at <= 0.43 A and 7.7-7.9 V, one with torque off. The c2s1b 6.7 V reading at 21:08:17 came 13 s after its stall with no stall of its own.",
@@ -907,12 +912,27 @@
         {
           "id": "H2-supply-sag",
           "claim": "A dip on the A7Z or BNO supply under servo load triggers the I2C error or a BNO reset.",
-          "status": "not necessary: #1, #2 and #7 came at rest with 0-0.23 A and 7.7-7.9 V (#2 with torque off), and 22 of 24 low-voltage episodes had no stall. #3 and #6 coincide with 3.9-4.7 A peaks, so load may add to it; the A7Z 5 V input is not measured."
+          "status": "refuted as the trigger for most: 4 of 9 stalls at 0-0.23 A with servo_v 7.6-7.9 (two with torque off, #2 and #9); 22 of 24 low-voltage episodes without a stall. Load may add to the two long 'Bus error' stalls. The BNO's own 3.3 V at the end of its lead is not measured."
         },
         {
           "id": "H3-new-on-20261122",
           "claim": "Something changed on 2026-11-22 (the 3000 mAh battery backpack and its leads, or the head/IMU lead disturbed while fitting it) makes the BNO bus fail; none of 126 min of 10-19..11-06 logs show a stall.",
-          "status": "open; the 11-02..11-06 imu_rate_hz source (fresh share 0.997-1.000) agrees with the baseline"
+          "status": "revised: the fault is older (7 stdout events 11-02..11-20, 5 kernel events 11-20/21), but its rate rose 5x on 11-22 with the new backpack (0.020 to 0.11 kernel events per brain-minute). What in the refit raised it is open (H5)."
+        },
+        {
+          "id": "H4-io-or-cpu-block",
+          "claim": "An agent's ssh copy or SD-card IO on the A7Z stalled the reader thread",
+          "status": "refuted: kernel I2C NACKs at each onset, normal brain loop timing inside every stall, CPU busy <= 33 %, no ssh within 60 s before any onset (not_io_or_cpu_20261122)"
+        },
+        {
+          "id": "H6-loose-xt30",
+          "claim": "The loose XT30 joint Shawn re-soldered about 20:15 caused the stalls",
+          "status": "refuted: 0.068 stalls/min before the re-solder, 0.092/min after; no whole-robot power loss between 20:31:48 and 21:51:33 (boots.txt)"
+        },
+        {
+          "id": "H5-bno-self-reset-at-its-lead",
+          "claim": "The BNO085 resets itself (it stops ACKing for 0.1 s, then answers but sends nothing until features are enabled again; the first gyro after return is 0.00, a fresh fusion start) because its 3.3 V, ground or a signal line drops for a moment at a marginal Dupont contact on the BNO lead or the A7Z header (pins 1, 3, 5, GND). It existed at a low rate; the 11-22 backpack refit disturbed the lead or added noise near it, raising the rate. Predicts: reset cause 1 (power-on reset) in the BNO's Product ID response after each stall, and a stall induced on demand by flexing the lead.",
+          "status": "open: the reset cause is not yet read (the old reader ignored the executable channel); the 11-22 rate does not depend on current, temperature (39-47 C) or time since boot (events from 315 s to 2175 s after boot)"
         }
       ],
       "tests": [
@@ -925,18 +945,42 @@
         {
           "id": "T2-duck-imu-journal",
           "what": "copy `journalctl -u duck-imu --since 2026-11-22` off the A7Z and match each 'read failed' / 're-enabling' line to the eight stalls (confirms H1 for #3-#8 and shows whether the 9-11 s ones are repeated re-enable failures)",
-          "status": "queued",
-          "blocker": "the A7Z is in use by the battery-walk robot session; run at its next idle moment"
+          "status": "run",
+          "result": "No duck-imu service on the A7Z (the reader runs inside walk_wired.py); the kernel journal (current boot) and the blackbox kmsg logs of every boot match all 9 stalls (20:37:03.255, 20:37:12.955, 20:39:34.370, 20:45:33.136, 20:45:56.775, 21:04:50.552, 21:08:02.503 in b0138; 18:50:07, 19:01:23 in b0132) and show 3 more kernel events without a stall over 1.5 s (19:24:05 no brain running, 20:45:41.7 cleared by the retry). Long stalls: 'Bus error' first, then repeated STOP failures for 2-4 s."
         },
         {
           "id": "T3-rest-test-with-and-without-backpack",
-          "what": "robot powered, torque off, still, 15 min each: on the backpack, then on the bench supply with the backpack unplugged; count BNO read errors in the duck-imu journal (H3, H2 at zero load)",
+          "what": "Induce at rest on the next power-on (needs the robot and Shawn; deploy the reset-cause reader first, T5): torque off, robot still, 30 min on the backpack, count stalls and read the logged reset cause; then 30 min with the A7Z fed from the charger pack or bench supply (servo side unchanged). At 0.1 events/min about 3 are expected per 30 min on the backpack (P(0) = 5 %).",
           "status": "queued",
-          "blocker": "needs the robot and Shawn to swap the supply"
+          "blocker": "the A7Z is powered off for charging (2026-11-22 21:56); runs at the next power-on while the robot is idle"
+        },
+        {
+          "id": "T4-io-block-check-20261122",
+          "what": "brain loop timing, blackbox CPU/iowait and this session's ssh times against the 9 stall onsets",
+          "status": "run",
+          "result": "see not_io_or_cpu_20261122"
+        },
+        {
+          "id": "T5-reset-cause-reader",
+          "what": "deploy the reader change (imu_reader.py: handles 'reset complete' on the executable channel, asks Product ID, logs 'BNO08x last reset cause: N'), then read the cause at the next stalls: 1 power-on = supply/contact at the BNO (H5), 4 external = its reset pin, 2/3 internal/watchdog = BNO firmware (then try 100 kHz on TWI7)",
+          "status": "queued",
+          "blocker": "the A7Z is powered off for charging; deploy when Shawn powers it and the robot is idle"
+        },
+        {
+          "id": "T6-lead-flex-induce",
+          "what": "with T5 deployed and the brain in monitor mode (torque off, live view open so Shawn sees each stall at once), Shawn flexes the BNO lead for 20 s each at the A7Z header end, along the neck and at the BNO end; a stall within a second of a flex with reset cause 1 names the contact; then 20 s of pressing on the backpack leads (DFR1202 corridor) as the control",
+          "status": "queued",
+          "blocker": "needs Shawn's hands on the robot and T5 deployed; the A7Z is off for charging"
         }
       ],
       "brain_behaviour_20261122": "walk_brain.py skips the policy and holds the last goals with torque on once imu_age exceeds MAX_AGE (40 ms); walk_wired.py prints 'IMU LOST' at 0.25 s and does nothing else (command not zeroed, no posture change). When samples return the policy resumes at once from its pre-stall history. imu_valid never goes false on the Mac in a stall: the Pi reader marks its snapshot invalid without changing its timestamp, and pi_imu_uart.py only sends a frame when the timestamp changes, so the invalid flag is never transmitted. The log's 'fresh' flag is servo-read freshness (walk_wired.py: every servo answered and no hardware fault) and says nothing about the IMU. In the 20:39:34 stall (556 ticks, imu_valid and fresh true on 555) the policy ran on 0 ticks and age_used was never set, so stale IMU data did not reach the policy; imu_age climbed to 11.35 s, so the IMU LOST print (keyed on imu_age > 0.25 s) fires (no stdout kept for that run to show it).",
-      "mitigations": [],
+      "mitigations": [
+        {
+          "what": "Prepared, not deployed (robotics repo): Pi reader stall ladder (invalid after 50 ms, set-feature re-enable without reset every 0.1 s from 0.1 s, full reset only after 0.6 s, immediate re-enable on the BNO's own 'reset complete') and valid=0 frames sent on the flag change (pi_imu_uart.frame_key, walk_wired._local_imu); brain guard (walk_brain IMU_STALE_S 60 ms: walk command zero and policy skipped; resumes after 0.1 s of fresh samples from a zero action history, fresh recurrent state and new heading reference; a switch to open-loop stand is held for 1 s after resume; walk_wired zeroes the command EMA while blind)",
+          "status": "prepared",
+          "note": "a mitigation: shortens the stall and keeps the robot from resuming at speed; does not remove the cause"
+        }
+      ],
       "recovery": {
         "self_recovers": false,
         "verified_by_induced_fault": false,
@@ -944,8 +988,12 @@
       },
       "cause": {
         "status": "open",
-        "summary": "Mechanism of the 1.9 s length known (H1: I2C read error, BNO silent, 0.5 s detection + 1.4 s re-enable); what makes the I2C read fail, and why it started on 2026-11-22, is not known."
-      }
+        "summary": "The IMU really stops: the BNO085 stops ACKing on I2C (kernel NACK at 0x4a), then sends nothing until its reports are enabled again, a self reset of the BNO; the 1.9 s is the reader's 0.5 s wait plus its own 1.4 s reset. Not IO/CPU, not current, not temperature, not the loose XT30. Present since at least 11-02 at about 0.01-0.02 per brain-minute; 5x more frequent since the 11-22 backpack refit. Separating test still needed: the BNO's reset cause (T5) and the lead-flex induce test (T6) at the next power-on."
+      },
+      "earlier_occurrences_20261102_20261121": "The fault is older than the new backpack. Brain stdout on the A7Z backup (~/Backups/a7z-duck-logs-local, 106 .out files, one status line per second = 765 brain-minutes from 11-02 to 11-21) has the same 'BNO08x read failed: [Errno 22]' + 're-enabling' pair 7 times: app1102-141013 (walking), app1104-105329, app1106-171828, app1111-135248, app1111-222923, app1112-214313 (stand), app1120-154633 (stand, 15:52:00). The blackbox kernel logs (b0001-b0131, Backups/a7z-duck-logs-local/blackbox) show TWI7 errors at 0x4a on 11-20 15:52:00, 17:08:54, 19:04:22, 19:31:24 (old Tattu 650 backpack, DFR1202) and 11-21 18:54:58 (charger pack, 62 s after a boot that followed the 18:53 power cut). The 126-min baseline in scan_20261122 missed them: its eleven logs held none, but the backup holds 765 min.",
+      "scan_20261122_rates": "Kernel TWI7 error events (journal and blackbox kmsg, clusters > 1 s apart) per brain-minute (status lines in the .out files): 11-17..11-21 (old battery backpack, then charger pack): 5 in 256 min = 0.020/min; 11-22 (Crazepony 3000 backpack, same DFR1202 and switch): 11 in 102 min = 0.11/min (5x; at the old rate 2 were expected, Poisson p about 1e-4). Brain stdout alone: 7 in 765 min (0.009/min) before, 9 in 102 min on 11-22. 11-22 before the XT30 re-solder (18:44-19:48, 29.5 brain-min): 3 kernel events (18:50:07, 19:01:23, 19:24:05), 2 stalls over 1.5 s = 0.068/min; after (20:31:48-21:51:33 boot b0138, 76 brain-min, 2.1 min of walk commands, 48 min stand, 22 min monitor): 8 kernel events, 7 stalls over 1.5 s (20:37:03, 20:37:12, 20:39:34, 20:45:33, 20:45:56, 21:04:50, 21:08:02) = 0.092/min. The re-solder did not change the rate. c2s2b1122 (21:44:40-21:51:33): no stall over 0.4 s, no read error.",
+      "not_io_or_cpu_20261122": "Asked by Shawn: did an agent copying data off the A7Z block the loop? No, the IMU really stopped. (1) Every stall's kernel log on the A7Z has TWI7 errors at 0x4a in the same 0.1 s: the BNO085 did not ACK its address (state 0x48) or the bus was not idle; a blocked process cannot make the I2C controller see a NACK. (2) Brain timing was normal inside every stall: loop_ms median 15.5-18.7 ms and read_ms median 10.1-10.3 ms during the stall against 16.0-19.1 / 10.1-10.2 in the 5 s before, 48-50 ticks/s, imu_seq frozen (all 9 stalls). (3) Blackbox 10 Hz snapshots (a7z-final-1122/blackbox b0132-b0138): CPU busy at most 16-33 % in the 2 s before and after each onset (whole-boot p95 26.5 %), load 2.0-4.7; iowait rises to 13-41 % only after the onset (the reader's and kernel's error lines are fsynced by the flight recorder), at most 3-20 % before. (4) No ssh/scp from this session or its subagents was issued within 60 s before any stall onset (transcript 803fcd02 and subagents: nearest were 18:48:49, 19:01:25 issued 2 s after the 19:01:23 onset, 20:33:45, 20:38:29, 20:44:23, 21:04:55 issued 5 s after, 21:07:19 SendMessage). The Errno 22 lines come from imu_reader inside walk_wired.py on the A7Z (--imu-bus 7); there is no duck-imu service on the A7Z.",
+      "bus_config": "TWI7 (2517000.twi, /dev/i2c-7) clock-frequency 0x61a80 = 400 kHz, twi_drv_used 0 (engine mode, zz-duck-twi7-engine.dtbo since 10-18, unchanged); one user of /dev/i2c-7 (walk_wired.py). Two error shapes: short stalls start with 'ACK not received' (0x48) or 'bus state 0xf9 not idle, STOP failed' and last 0.1 s in the kernel log, then the BNO is silent with the bus healthy until the reader's reset; the two long stalls (20:39:34, 20:45:33) start with 'Bus error' (a misplaced START/STOP on the lines) and log errors for 4.2 s and 2.0 s; both began within 0.3 s of a fall onset or a 4.66 A peak."
     },
     "a7z-card-full-brain-stops": {
       "symptom": "The brain (walk_wired.py) exits by itself in the middle of a session; its tick log ends at an exact multiple of the write buffer (36 MiB) and its .out file at 100 KiB cut mid-line; the servos keep their last goals and later commands are ignored. `df` on the A7Z shows 0 MB free.",
