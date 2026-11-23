@@ -765,14 +765,14 @@
         {
           "id": "H2-contact-jolt",
           "claim": "Cut 3: an intermittent contact jolted by the fall (XT30 inline switch, MR30 5 V plug, or pack leads in the foam-taped backpack) cut the A7Z with a full pack.",
-          "status": "favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall. 2026-11-22 on the 3000 mAh pack (15 A continuous rating): both cuts (19:15:02, 19:21:48) came during a fall at 0.2-0.35 A after 5 A peaks had passed, the servos lost power too, and the A7Z booted again by itself about 18 s later with nobody at the switch: the line shared by servos and A7Z drops for a moment at impact. Shawn argues against the XT30s and Dupont leads (on leads, on the back, nothing takes the impact); the rocker switch contacts and the split joint remain, and so does H5. T6 separates a jolted contact from an electrical transient."
+          "status": "confirmed by inspection for the 2026-11-22 cuts: Shawn found one XT30 connector on the backpack power path with a loose solder joint and re-soldered it (2026-11-22 about 20:15 EST: \"电源断的问题也找到了 其中一个xt30接头送了 重新焊了\", 送 = 松). Which XT30 he did not say. Fix applied, pending verification (T7). Whether the same joint also caused cut 3 (2026-11-20 17:01, Tattu pack in the old backpack) is not established. Earlier reasoning: favoured: the board survived 4 A here and 6.7-6.9 A peaks with rail dips to 6.1-6.3 V on 2026-11-11 (robot-runs-20261111-seepick run1/run2) and died at 0.19 A during the fall. 2026-11-22 on the 3000 mAh pack (15 A continuous rating): both cuts (19:15:02, 19:21:48) came during a fall at 0.2-0.35 A after 5 A peaks had passed, the servos lost power too, and the A7Z booted again by itself about 18 s later with nobody at the switch: the line shared by servos and A7Z drops for a moment at impact. Shawn argues against the XT30s and Dupont leads (on leads, on the back, nothing takes the impact); the rocker switch contacts and the split joint remain, and so does H5. T6 separates a jolted contact from an electrical transient."
         },
         {
           "id": "H5-impact-transient-on-shared-line",
           "claim": "At impact the stand-mode servos are back-driven and fight the landing; a current or regen spike shorter than one 20 ms row sags or kicks the shared pack line (pack-to-servo path 0.22-0.36 ohm) enough to reset both the servos and the DFR1202/A7Z, with no contact opening.",
           "for": "both 11-22 cuts came at or just before the robot hit the floor; the servos dropped too; the 1 Hz voltage readings cannot see a millisecond dip; Shawn's argument against the plugs",
           "against": "the pack is rated 15 A continuous and 5 A passed with the servo reading 6.8 V; a backward fall to 114 deg in the same log did not cut",
-          "status": "open, not separated from H2 (T6)"
+          "status": "not needed while T7 is pending: the loose XT30 joint found 2026-11-22 (H2) explains both 11-22 cuts; reopen if a cut recurs after the re-solder"
         },
         {
           "id": "H6-power-v2-cutoff-or-poweroff-hook",
@@ -804,8 +804,9 @@
         {
           "id": "T2-wiggle",
           "what": "A7Z booted on a fresh pack, robot lying still, blackbox running and a live 5 V readout visible to Shawn: flex and tap the XT30 switch, then the MR30 plug, then the pack leads; the part that drops the board is replaced or strain-relieved",
-          "status": "queued",
-          "blocker": "needs the robot on and Shawn at it; separates H2 from H3"
+          "status": "superseded",
+          "superseded_by": "Shawn's inspection 2026-11-22 found the loose XT30 joint (H2) and he re-soldered it; T7 checks the fix",
+          "blocker": "-"
         },
         {
           "id": "T3-floor-poweroff",
@@ -825,8 +826,15 @@
         {
           "id": "T6-unpowered-fall-vs-airborne-current",
           "what": "Separates H2 (contact jolted open) from H5 (electrical transient at impact). Same robot and pack, A7Z on, with a live heartbeat Shawn can see or hear (a quack or LED every second) so he knows the instant it dies. Arm A, impact without servo current: torque off, Shawn lets the robot fall backward from standing onto the same floor 10 times, then raps the backpack and rocker switch. Arm B, servo current without impact: robot held in the air, torque on, the stand-to-fall goal sequence from app1122-192008 replayed 10 times. A cut in A only means a contact (then tap the switch, the split joint and the pack leads one by one); a cut in B only means the electrical path (bulk capacitor at the DFR1202 input, or a separate feed for the A7Z); none in either means the fall needs both, and the run is repeated with a 1 kHz logger on the DFR1202 input.",
+          "status": "superseded",
+          "superseded_by": "Shawn's inspection 2026-11-22 found the loose XT30 joint (H2) and he re-soldered it; T7 checks the fix",
+          "blocker": "-"
+        },
+        {
+          "id": "T7-walk-and-falls-after-resolder",
+          "what": "Closing test for the re-soldered XT30 joint: on the Crazepony 2S 3000 pack with the battery guard armed and the blackbox running, a session of walking (vx 0.25 with turns and zero-command stops) that includes falls onto the floor, at least as many falls as the 2026-11-22 sessions in which both cuts came. Pass: no power cut (every brain log ends with a clean stop, no unexplained boot in the blackbox, servos keep torque through each landing). A cut means the joint was not the only cause: reopen H5 and run the T6 arms.",
           "status": "queued",
-          "blocker": "needs the robot on and Shawn at it"
+          "blocker": "needs the robot on and walked; the next walking session on the robot"
         }
       ],
       "mitigations": [
@@ -838,8 +846,9 @@
         "evidence": "Manual pack swap or switch cycle each time"
       },
       "cause": {
-        "status": "hypothesis",
-        "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1). Cut 3 and both 2026-11-22 cuts on the 3000 mAh pack: the line shared by servos and A7Z drops for a moment when the robot hits the floor, then comes back by itself; a jolted contact upstream of the split (H2: rocker switch, split joint) or an electrical transient at impact (H5), separated by T6. A sag at the logged current peaks (H3) and the Power V2 cutoff (H6) are rejected."
+        "status": "fix applied, pending verification",
+        "summary": "Cuts 1, 2, 4: battery guard leaves the A7Z running on a flat pack (H1; software fix T3 built, not yet on the robot). Both 2026-11-22 cuts on the 3000 mAh pack: a loose XT30 solder joint on the backpack power path (H2), found by Shawn's inspection and re-soldered 2026-11-22 about 20:15 EST (\"电源断的问题也找到了 其中一个xt30接头送了 重新焊了\", 送 = 松); the fall jolted it open for a moment, dropping the line shared by servos and A7Z. Which XT30 is not recorded; whether it also caused cut 3 is not established. The fault stays open until T7 (a walking session with falls on the robot, no power cut) passes; a cut after the re-solder reopens H5. A sag at the logged current peaks (H3) and the Power V2 cutoff (H6) are rejected.",
+        "fix": "XT30 joint re-soldered by Shawn 2026-11-22; T2 and T6 superseded; T7 is the closing test"
       }
     },
     "a7z-card-full-brain-stops": {
