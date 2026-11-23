@@ -622,11 +622,23 @@
        "command": "from microduck_rl/: smoke pair first (64 envs, 6 iterations, about 0.1 quota hours): python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s1-smoke-a --pair-run-name bw-s1-smoke-b -- --model current --seed 1 [smoke sizes] -- --model stock --seed 1 [smoke sizes]; then push scratch --run-name bw-s1-cur-s1 --pair-run-name bw-s1-cur-s2 -- --model current --seed 1 --early-stop-iter 0 -- --model current --seed 2 --early-stop-iter 0; and push scratch --run-name bw-s1-stock-s1 --pair-run-name bw-s1-stock-s2 -- --model stock --seed 1 --early-stop-iter 0 -- --model stock --seed 2 --early-stop-iter 0",
        "started": "2026-11-22 22:58",
        "launch_match": [
-        "kaggle_job\\.py\\b.*--run-name bw-s1-"
+        "kaggle_job\\.py\\b.*--run-name bw-s1-",
+        "brain_sim_check\\.py\\b.*bw-s1-"
        ],
        "verdict": "running",
        "result": "",
-       "evidence": ""
+       "evidence": "",
+       "launched": {
+        "smoke": "bw-s1-smoke-a/b (64 envs, 6 iterations) COMPLETE 2026-11-22 23:03, rc 0 both, checkpoints, ONNX and metrics written; current arm used manifest battery-v2m5-20261121 (sha 534b6135)",
+        "kernels": {
+         "current pair": "shawnxiang9527/microduck-bw-s1-cur-s1 (runs bw-s1-cur-s1, bw-s1-cur-s2), pushed 2026-11-22 23:04",
+         "stock pair": "shawnxiang9527/microduck-bw-s1-stock-s1 (runs bw-s1-stock-s1, bw-s1-stock-s2), pushed 2026-11-22 23:05"
+        },
+        "dataset": "shawnxiang9527/microduck-rl-src ca43820fd544d796 (working tree of microduck_rl at bbd140a9 plus other sessions' uncommitted flight edits)",
+        "heartbeat": "Kaggle kernel status (kaggle_job.py status <first run name>); per-run status.json and metrics.jsonl are readable only after the kernel ends (kaggle_job.py fetch)",
+        "watcher": "session cron in session ef0cfd60, every 30 minutes: status of both kernels, fetch and digest on COMPLETE or ERROR; it starts no run",
+        "note": "the training-time kill line can only be read after a kernel ends, so each run goes its full length (cap 5.8 h)"
+       }
       }
      ],
      "ranges_decision": {
@@ -672,6 +684,16 @@
       "not_accepted": [
        "budget 'about 21 GPU hours': that is compute time; the quota cost of two paired sessions is about 11 hours"
       ]
+     },
+     "stability_scorecard": {
+      "owner_words": {
+       "date": "2026-11-22",
+       "words": "我们是不是不能简单地用摔还是不摔来判断问题，还是要看走的稳定性和具体问题？如果它挣扎了十几秒，然后没摔，或者比如说走了，前几秒非常稳定，后面摔倒了。我觉得是不是还是后者要好一点？这个评价方式还是看二元的摔还是不摔吗？我们是不是还要看舵机的运行轨迹之类的？",
+       "source": "session ef0cfd60 (also his words to the old session: 我一直说要看稳定性、看舵机)"
+      },
+      "rule": "Falls stay the gate of the pass line (a policy that falls does not pass), but every robot attempt and every sim screen run is also scored on how it moves, and policies are ranked and diagnosed on those numbers: seconds upright, trunk pitch and roll spread, peak tilt, leg joint speed, action jumps per second, step frequency, yaw drift, speed along the command, with the first 5 s reported apart from the rest. A steady walk that falls late and a thrashing walk that survives are reported as different results, never as one fall count.",
+      "reference": "stability-scorecard-20261122/scorecard.json: the same measures on walk61 with the 650 mAh backpack (good) and on walk61, C1 and C2 with the 3000 mAh backpack (bad); being built 2026-11-22 night",
+      "status": "measures and reference values to be filled from the scorecard before the robot trial; the pass line's fall counts are unchanged"
      }
     }
    ]
