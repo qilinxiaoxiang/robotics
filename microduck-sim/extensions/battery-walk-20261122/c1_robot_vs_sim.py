@@ -33,6 +33,7 @@ Usage:
   python3 c1_robot_vs_sim.py                         fetch the robot log, compare
   python3 c1_robot_vs_sim.py --wait 40 --every 180   fetch every 3 min until >= 3 stand segments of >= 10 s and
                                                      >= 3 straight walks (or 40 min), then compare
+  python3 c1_robot_vs_sim.py --set c1s1b                     the bw-c1-s1b set (C1 save in both slots)
   python3 c1_robot_vs_sim.py --robot robot-logs-20261122/duck_wired_log_app1122-184800.jsonl --sim-tag deployed
 """
 import argparse
@@ -60,12 +61,16 @@ LOOKAHEAD_S = 2.5
 
 
 # ---------------------------------------------------------------- robot log copy (only tail/stat run on the A7Z)
+def a7z_log(set_name):
+    return f"/home/radxa/duck-logs/duck_wired_log_{set_name}-1122.jsonl"
+
+
 def ssh(cmd, out=None):
     return subprocess.run(["ssh", "-o", "ConnectTimeout=10", "a7z", cmd], stdout=out or subprocess.PIPE,
                           stderr=subprocess.PIPE, timeout=300, check=True)
 
 
-def fetch(local):
+def fetch(local, A7Z_LOG=A7Z_LOG):
     """Append the new bytes of the A7Z log to `local` (full lines only); state in local + '.offset'."""
     os.makedirs(os.path.dirname(local), exist_ok=True)
     off_p = local + ".offset"
@@ -165,7 +170,7 @@ def cls(r):
     return None
 
 
-def robot_segments(path):
+def robot_segments(path, keep_rows=False):
     segs, cur, key, last_t, fallen, pending = [], [], None, None, None, None
 
     def close(fall=None):
@@ -225,6 +230,8 @@ def robot_segments(path):
         m = metrics(s["rows"])
         m.update(cls=s["cls"], cmd=s["cmd"], fall=s["fall"], policy=max(set(pol), key=pol.count),
                  t0=s["rows"][0]["t"])
+        if keep_rows:
+            m["rows"] = s["rows"]
         out.append(m)
     return out
 
@@ -361,20 +368,26 @@ def counts(segs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--robot", help="local robot log instead of the A7Z copy")
-    ap.add_argument("--local", default=os.path.join(W, "c1-robot", "duck_wired_log_c1s1-1122.slice.jsonl"))
-    ap.add_argument("--sim-tag", default="c1s1")
+    ap.add_argument("--set", default="c1s1", help="policy set: A7Z log duck_wired_log_<set>-1122.jsonl, local slice "
+                    "c1-robot/duck_wired_log_<set>-1122.slice.jsonl, sim tag <set> (each overridable)")
+    ap.add_argument("--log", help="A7Z log path (default from --set)")
+    ap.add_argument("--local", help="local slice path (default from --set)")
+    ap.add_argument("--sim-tag", help="sim tag (default --set)")
     ap.add_argument("--ref", nargs="*", default=REF_LOGS, help="walk61 robot logs (relative to this folder)")
     ap.add_argument("--ref-sim-tag", default="deployed")
     ap.add_argument("--wait", type=float, default=0, help="minutes to poll for enough segments before comparing")
     ap.add_argument("--every", type=float, default=180, help="poll period, s")
     ap.add_argument("--min-stand", type=float, default=2.0, help="shortest stand segment in the summary, s")
     a = ap.parse_args()
+    a.log = a.log or a7z_log(a.set)
+    a.local = a.local or os.path.join(W, "c1-robot", f"duck_wired_log_{a.set}-1122.slice.jsonl")
+    a.sim_tag = a.sim_tag or a.set
     T0 = time.time()
     log = a.robot or a.local
     if not a.robot:
         deadline = time.time() + a.wait * 60
         while True:
-            n, dt = fetch(a.local)
+            n, dt = fetch(a.local, a.log)
             segs = robot_segments(a.local)
             ns, nw = counts(segs)
             print(f"{time.strftime('%H:%M:%S')} fetched {n / 1e6:.1f} MB in {dt:.1f}s; stand segments >= {NEED_STAND_S:.0f}s: "
