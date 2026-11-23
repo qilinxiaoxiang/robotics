@@ -4,8 +4,14 @@ one preview picture per plate).
 
     /tmp/microduck-cad-venv/bin/python guide/print/make_delivery_folder.py guide/print/release-V1.13
 
-Creates ~/Downloads/zhengxia_MicroDuck_<version>/ with
-  X1C/      the Bambu X1C .gcode.3mf files     (copy this folder onto the X1C SD card)
+Creates ~/Downloads/zhengxia_MicroDuck_<version>/ (or <--out-root>/zhengxia_MicroDuck_<version>/) with
+  X1C-TexturedPEI/  the Bambu X1C .gcode.3mf files sliced for the Textured PEI Plate (the pipeline's run/delivery files,
+                    renamed ..._Bambu-X1C-TexturedPEI_... so they stay distinct on the SD card) and their plate thumbnails
+  X1C-CoolPlate/    the Bambu X1C .gcode.3mf files sliced for the Cool Plate (make_x1c_coolplate.py, passing
+                    run-x1c-cool/<Colour>/result.json) and their plate thumbnails
+                    The club X1C's bed plate changes (Textured PEI 11-01, Cool Plate 11-12), so every delivery carries both
+                    (Shawn 2026-11-23: "切片为什么不出X1C的PEI垫子的"). The bed type is read from inside each file; a missing
+                    or mismatched variant fails the delivery (exit 2) and names it.
   Elegoo/   the Elegoo Centauri Carbon .gcode   (copy this folder onto the Centauri SD card)
   H2S/      the club Bambu H2S .gcode.3mf files and their plate thumbnails, from <release>/delivery-h2s/ (make_h2s.py; one per
             colour by default since Shawn 2026-11-01: "以后默认也切一个H2S好了"); each needs a passing run-h2s/<Colour>/result.json
@@ -26,6 +32,7 @@ import base64
 import hashlib
 import io
 import json
+import re
 import shutil
 import sys
 import tempfile
@@ -45,6 +52,54 @@ import make_parts_sheet as sheet  # noqa: E402  (part names, colours)
 FOLDERS = {'Bambu X1 Carbon': 'X1C', 'Elegoo Centauri Carbon': 'Elegoo'}
 H2S_MACHINE = 'Bambu H2S'   # make_h2s.py files; in the plate picture only when the delivery is a machine subset (--machines)
 MACHINE_SETS = ('X1C', 'Elegoo', 'H2S')
+PEI, COOL = 'Textured PEI Plate', 'Cool Plate'
+X1C_FOLDERS = {PEI: 'X1C-TexturedPEI', COOL: 'X1C-CoolPlate'}
+
+
+def bed_type(path: Path) -> str:
+    """The plate a Bambu .gcode.3mf was sliced for, read from the file itself (what the printer compares with its bed)."""
+    with zipfile.ZipFile(path) as z:
+        cfg = json.loads(z.read('Metadata/project_settings.config'))
+        g = z.read('Metadata/plate_1.gcode')
+    m = re.search(rb'^; curr_bed_type = (.+)$', g, re.M)
+    header = m.group(1).decode().strip() if m else None
+    assert header in (None, cfg['curr_bed_type']), (path, cfg['curr_bed_type'], header)
+    return cfg['curr_bed_type']
+
+
+def x1c_variants(rel: Path, index: dict) -> tuple[list[dict], list[tuple[Path, str]]]:
+    """Both X1C plate variants of every colour, or exit 2 naming each missing one. Paths are taken inside <rel>, so a copy of
+    a release is checked on its own files. Returns the machine files (folder set) and the thumbnails to copy (src, folder)."""
+    files, pngs, missing = [], [], []
+    for f in [f for f in index['files'] if f['machine'] == 'Bambu X1 Carbon']:
+        colour = f['color']
+        src = rel / 'run' / 'delivery' / f['filename']
+        if not src.is_file() or sha(src) != f['sha256']:
+            missing.append(f'{colour} X1C Textured PEI: {src} missing or not the released bytes (release_pipeline_v2.py package)')
+        elif bed_type(src) != PEI:
+            missing.append(f'{colour} X1C Textured PEI: {src} is sliced for {bed_type(src)!r}')
+        else:
+            name = f['filename'].replace('_Bambu-X1C_', '_Bambu-X1C-TexturedPEI_')
+            files.append(dict(f, path=str(src), filename=name, folder=X1C_FOLDERS[PEI], bed=PEI))
+            pngs.append((src, f'{colour}_X1C_TexturedPEI_plate.png'))
+        res_p = rel / 'run-x1c-cool' / colour / 'result.json'
+        res = json.loads(res_p.read_text()) if res_p.is_file() else {}
+        cool = rel / 'delivery-x1c-cool' / Path(res.get('delivered', {}).get('path', 'none')).name
+        if not (res.get('passed') is True and cool.is_file() and sha(cool) == res['delivered']['sha256']):
+            missing.append(f'{colour} X1C Cool Plate: no passing {res_p} with its file in {rel / "delivery-x1c-cool"} '
+                           f'(run {HERE / "make_x1c_coolplate.py"} {rel} {colour} under run_bounded_cad.py)')
+        elif bed_type(cool) != COOL:
+            missing.append(f'{colour} X1C Cool Plate: {cool} is sliced for {bed_type(cool)!r}')
+        else:
+            files.append(dict(color=colour, machine='Bambu X1 Carbon', path=str(cool), filename=cool.name,
+                              sha256=res['delivered']['sha256'], folder=X1C_FOLDERS[COOL], bed=COOL))
+            pngs.append((cool, f'{colour}_X1C_CoolPlate_plate.png'))
+    if not files and not missing:
+        missing.append('the release has no X1C file at all')
+    if missing:
+        print('DELIVERY FAILED, missing X1C variant(s):\n  ' + '\n  '.join(missing), file=sys.stderr)
+        sys.exit(2)
+    return files, pngs
 
 
 def sha(p: Path) -> str:
@@ -132,15 +187,16 @@ def elegoo_thumbnail(gcode: Path) -> Image.Image:
 
 
 def file_objects(files: list[dict]) -> dict:
-    """Per machine, object name -> where the machine file itself puts it: Bambu Metadata/plate_1.json bbox_objects (the
-    first-layer box, brim included) as (xmin, ymin, xmax, ymax), Elegoo EXCLUDE_OBJECT_DEFINE CENTER as (x, y)."""
+    """Per machine folder (both X1C plate variants are checked), object name -> where the machine file itself puts it: Bambu
+    Metadata/plate_1.json bbox_objects (the first-layer box, brim included) as (xmin, ymin, xmax, ymax), Elegoo
+    EXCLUDE_OBJECT_DEFINE CENTER as (x, y)."""
     out = {}
     for f in files:
         path = Path(f['path'])
         if f['machine'] == 'Bambu X1 Carbon':
             with zipfile.ZipFile(path) as z:
                 objs = json.loads(z.read('Metadata/plate_1.json'))['bbox_objects']
-            out['X1C'] = {o['name']: tuple(o['bbox']) for o in objs}
+            out[f.get('folder', 'X1C')] = {o['name']: tuple(o['bbox']) for o in objs}
         elif f['machine'] == H2S_MACHINE:   # back to the 256 mm plate frame of the Bambu row: minus make_h2s.py's shift
             with zipfile.ZipFile(path) as z:
                 objs = json.loads(z.read('Metadata/plate_1.json'))['bbox_objects']
@@ -190,7 +246,7 @@ def plate_picture(version: str, colour: str, parts: list[dict], files: list[dict
     d.text((pad, pad), f'MicroDuck {version} · {colour} plate · {(n := sum(p["quantity"] for p in parts))} part{"s" if n != 1 else ""}', fill=(29, 29, 31), font=font(40))
     y = pad + 58
     for f in files:
-        d.text((pad, y), f'{folder_of[f["machine"]]}/  {f["filename"]}', fill=(93, 93, 99), font=font(22)); y += 32
+        d.text((pad, y), f'{f.get("folder") or folder_of[f["machine"]]}/  {f["filename"]}', fill=(93, 93, 99), font=font(22)); y += 32
     d.text((pad, y + 8), 'Load this colour, print one file on one printer. Right: the parts on the bed. Below: each part.', fill=(93, 93, 99), font=font(22))
     bm, off = bed_map(prep, colour, **(bed_kw or {}))
     img.paste(bm, (W - pad - bm.size[0], pad))
@@ -222,8 +278,8 @@ def main() -> None:
                          'shown and checked there, and no separate H2S thumbnail is copied (V1.44: H2S only, the backpack pilots '
                          'are sized for the H2S)')
     ap.add_argument('--x1c-both-plates', action='store_true',
-                    help='with Cool Plate X1C slices present, deliver them in X1C-CoolPlate/ next to the Textured PEI files in X1C/ '
-                         'instead of replacing them (Shawn 2026-11-21: "X1C的两种不同的托盘也各切一个出来")')
+                    help='no effect: both X1C plate variants (X1C-TexturedPEI/ and X1C-CoolPlate/) are always delivered since '
+                         '2026-11-23; kept so older release scripts still run')
     a = ap.parse_args()
     sel = set(a.machines.split(',')); assert sel and sel <= set(MACHINE_SETS), a.machines
     full = sel == set(MACHINE_SETS)
@@ -232,16 +288,23 @@ def main() -> None:
     assert index['status'] == 'RELEASED', index['status']
     prep = json.loads((run / 'preparation.json').read_text())
     version = index['version']
-    index['files'] = [f for f in index['files'] if FOLDERS[f['machine']] in sel]
+    # X1C: both plate variants, checked before anything is written (exit 2 names a missing one); Elegoo: the pipeline file.
+    x1c_files, x1c_pngs = x1c_variants(rel, index) if 'X1C' in sel else ([], [])
+    other = [dict(f, path=str(run / 'delivery' / f['filename']), folder=FOLDERS[f['machine']])
+             for f in index['files'] if f['machine'] != 'Bambu X1 Carbon' and FOLDERS[f['machine']] in sel]
+    index['files'] = x1c_files + other
     out = a.out_root / f'zhengxia_MicroDuck_{version}'
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)   # an H2S-only delivery writes the plate picture before any machine subfolder
     names =sheet.INCREMENTAL_NAMES_BY_VERSION.get(version, {})
     written = []
-    # The club X1C prints on a Cool Plate (2026-11-12). When the release has Cool Plate X1C slices, they replace the
-    # Textured PEI X1C files everywhere: folder X1C-CoolPlate/, plate picture filename, thumbnail and footprint check.
     folder_of = dict(FOLDERS, **{H2S_MACHINE: 'H2S'})
+    for src, png in x1c_pngs:   # each X1C variant's own embedded plate thumbnail beside it
+        dst = out / X1C_FOLDERS[bed_type(src)] / png; dst.parent.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(src) as z:
+            dst.write_bytes(z.read('Metadata/plate_1.png'))
+        written.append(str(dst))
     h2s_files = []   # passing make_h2s.py files of this release
     if 'H2S' in sel and (rel / 'delivery-h2s').is_dir():
         for src in sorted((rel / 'delivery-h2s').glob('*.gcode.3mf')):
@@ -250,25 +313,12 @@ def main() -> None:
             assert res.get('passed') is True and res['delivered']['sha256'] == sha(src), src
             h2s_files.append(dict(machine=H2S_MACHINE, color=colour, path=str(src), filename=src.name, sha256=sha(src), shiftMm=res['shiftMm']))
     assert 'H2S' not in sel or h2s_files or full, 'H2S asked for but the release has no passing H2S file'
-    if 'X1C' in sel and (rel / 'delivery-x1c-cool').is_dir():
-        for f in [f for f in index['files'] if f['machine'] == 'Bambu X1 Carbon']:
-            res = json.loads((rel / 'run-x1c-cool' / f['color'] / 'result.json').read_text())
-            cool = Path(res['delivered']['path'])
-            assert res.get('passed') is True and cool.parent == rel / 'delivery-x1c-cool' and sha(cool) == res['delivered']['sha256'], cool
-            if a.x1c_both_plates:   # the Cool Plate file is the same project with only the plate type changed
-                dst = out / 'X1C-CoolPlate' / cool.name; dst.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(cool, dst); assert sha(dst) == res['delivered']['sha256'], dst; written.append(str(dst))
-            else:
-                f.update(path=str(cool), filename=cool.name, sha256=res['delivered']['sha256'])
-        if not a.x1c_both_plates:
-            folder_of['Bambu X1 Carbon'] = 'X1C-CoolPlate'
-        for png in sorted((rel / 'delivery-x1c-cool').glob('*.png')):
-            dst = out / 'X1C-CoolPlate' / png.name; dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(png, dst); written.append(str(dst))
     for f in index['files']:
         src = Path(f['path']); assert sha(src) == f['sha256'], src
-        dst = out / folder_of[f['machine']] / f['filename']; dst.parent.mkdir(parents=True, exist_ok=True)
+        dst = out / f['folder'] / f['filename']; dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(src, dst); assert sha(dst) == f['sha256'], dst; written.append(str(dst))
+        if f['machine'] == 'Bambu X1 Carbon':
+            assert bed_type(dst) == f['bed'], (dst, f['bed'])
     pictured = index['files'] + ([] if full else h2s_files)   # the default picture names the X1C and Elegoo files, as before
     for colour in sorted({f['color'] for f in pictured}):
         files = [f for f in pictured if f['color'] == colour]
@@ -276,7 +326,7 @@ def main() -> None:
         for f in files:
             if f['machine'] in ('Bambu X1 Carbon', H2S_MACHINE):
                 with zipfile.ZipFile(f['path']) as z:
-                    thumbs.append((f'{folder_of[f["machine"]].split("-")[0]} file thumbnail', Image.open(io.BytesIO(z.read('Metadata/plate_1.png')))))
+                    thumbs.append((f'{f.get("folder") or folder_of[f["machine"]]} thumbnail', Image.open(io.BytesIO(z.read('Metadata/plate_1.png')))))
             else:
                 thumbs.append(('Elegoo file thumbnail', elegoo_thumbnail(Path(f['path']))))
         check_footprints(prep, colour, files)
@@ -296,7 +346,8 @@ def main() -> None:
         shutil.copyfile(src, dst); assert sha(dst) == sha(src), dst; written.append(str(dst))
     extra = sorted(str(x.relative_to(out)) for x in out.rglob('*') if x.is_file() and str(x) not in written)
     assert not extra, f'unexpected files in the delivery folder: {extra}'
-    print(json.dumps({'out': str(out), 'files': written}, indent=1))
+    beds = {str(x.relative_to(out)): bed_type(x) for x in sorted(out.rglob('*.gcode.3mf'))}
+    print(json.dumps({'out': str(out), 'files': written, 'bedTypeInsideEachFile': beds}, indent=1))
 
 
 if __name__ == '__main__':

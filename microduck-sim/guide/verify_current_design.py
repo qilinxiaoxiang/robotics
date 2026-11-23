@@ -21,6 +21,7 @@ import json
 import re
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 
 import numpy as np
@@ -139,6 +140,23 @@ def main() -> int:
         x1c_sub = 'X1C-CoolPlate' if cools else 'X1C'
         want = sorted((f['filename'], f['sha256']) for f in index['files'] if not (cools and f['machine'] == 'Bambu X1 Carbon'))
         have = sorted((f.name, sha(f)) for sub in ('X1C', 'Elegoo') for f in (p / sub).glob('*') if f.is_file() and not f.name.startswith('.'))
+        # Since 2026-11-23 make_delivery_folder.py always delivers both X1C plates (Shawn: "切片为什么不出X1C的PEI垫子的"):
+        # X1C-TexturedPEI/ holds the pipeline's X1C file renamed ..._Bambu-X1C-TexturedPEI_... (same bytes) and its embedded
+        # plate thumbnail, next to X1C-CoolPlate/; such a release must list x1cCoolPlate.
+        if (p / 'X1C-TexturedPEI').is_dir():
+            if not cools:
+                fail('release', 'downloadsCopy_x1c_coolplate_missing', str(p))
+            x1c_sub = 'X1C-TexturedPEI'
+            exp = []
+            for f in [f for f in index['files'] if f['machine'] == 'Bambu X1 Carbon']:
+                with zipfile.ZipFile(f['path']) as z:
+                    exp += [(f['filename'].replace('_Bambu-X1C_', '_Bambu-X1C-TexturedPEI_'), f['sha256']),
+                            (f"{f['color']}_X1C_TexturedPEI_plate.png", hashlib.sha256(z.read('Metadata/plate_1.png')).hexdigest())]
+            got = sorted((f.name, sha(f)) for f in (p / 'X1C-TexturedPEI').glob('*') if f.is_file() and not f.name.startswith('.'))
+            c['downloadsX1CTexturedPEIFiles'] = len(got)
+            if got != sorted(exp):
+                fail('release', 'downloadsCopy_x1c_texturedpei', str(p / 'X1C-TexturedPEI'))
+            want = sorted((f['filename'], f['sha256']) for f in index['files'] if f['machine'] != 'Bambu X1 Carbon')
         if cools:
             exp = []; ok_ = True
             for h in cools:
@@ -153,10 +171,11 @@ def main() -> int:
         previews = sorted(f'{col}-plate.png' for col in {f['color'] for f in index['files']})   # make_delivery_folder.py
         # An extra-printer slice (V1.33 h2s: the club H2S, make_h2s.py) sits in its own H2S/ subfolder: its delivered file and
         # plate picture, byte for byte, from a passing result.
-        subs = sorted(['Elegoo', x1c_sub])
+        x1c_subs = ['X1C-TexturedPEI', 'X1C-CoolPlate'] if x1c_sub == 'X1C-TexturedPEI' else [x1c_sub]
+        subs = sorted(['Elegoo', *x1c_subs])
         # Since 2026-11-01 every release carries one H2S slice per colour, so h2s may be a list of such entries.
         if rel_.get('h2s'):
-            hs = rel_['h2s'] if isinstance(rel_['h2s'], list) else [rel_['h2s']]; subs = sorted(['Elegoo', 'H2S', x1c_sub]); exp = []; ok_ = True
+            hs = rel_['h2s'] if isinstance(rel_['h2s'], list) else [rel_['h2s']]; subs = sorted(['Elegoo', 'H2S', *x1c_subs]); exp = []; ok_ = True
             for h in hs:
                 src = rel(h['file']); res = json.loads(rel(h['result']).read_text())
                 exp += [(f.name, sha(f)) for f in (src, src.parent / f"{res['color']}_H2S_plate.png")]

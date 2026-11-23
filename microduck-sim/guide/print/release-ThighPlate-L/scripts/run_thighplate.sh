@@ -1,5 +1,5 @@
 #!/bin/zsh
-# ThighPlate-L: left thigh reinforcing plate B (community-22) reprinted unchanged, one Black plate, X1C (Cool Plate) + Elegoo + H2S.
+# ThighPlate-L: left thigh reinforcing plate B (community-22) reprinted unchanged, one Black plate, X1C Textured PEI + X1C Cool Plate + Elegoo + H2S.
 # From release-V1.27/scripts/run_v127.sh and release-V1.47/scripts/run_v147.sh. Every slicing job under the bounded runner.
 #   zsh scripts/run_thighplate.sh
 set -e
@@ -32,6 +32,6 @@ done
 job native-review 600 $REL $PY scripts/make_native_review.py
 job package 1600 $REL $PY $PIPE/release_pipeline_v2.py package $REL/run/preparation.json --native-review $REL/run/native-review.json
 job verify 1600 $PIPE $PY verify_release_v2.py $REL/run --output $REL/run/final-binding-check.json
-job x1c-coolplate 1600 $REL $PY scripts/make_x1c_coolplate.py $REL Black
+job x1c-coolplate 1600 $PRINT $PY make_x1c_coolplate.py $REL Black   # shared copy; the pipeline's X1C file is the Textured PEI one
 job h2s 1600 $PRINT $PY make_h2s.py $REL Black
-job delivery-downloads 1200 $PRINT $PY make_delivery_folder.py $REL    # ~/Downloads/zhengxia_MicroDuck_ThighPlate-L
+job delivery-downloads 1200 $PRINT $PY make_delivery_folder.py $REL    # ~/Downloads/zhengxia_MicroDuck_ThighPlate-L; exits 2 if an X1C plate variant is missing
