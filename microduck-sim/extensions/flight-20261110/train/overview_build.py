@@ -11,6 +11,7 @@ History does not live here: RUNLOG.md, the contract and the archived page hold i
 
 Usage: python3 train/overview_build.py            build, exit 1 with the list of violations if any
        python3 train/overview_build.py --check    validate only
+       python3 train/overview_build.py --dir DIR  the same for another effort's DIR/overview.json (optional "title")
 """
 import html
 import json
@@ -18,7 +19,10 @@ import pathlib
 import sys
 
 HERE = pathlib.Path(__file__).resolve().parent
+if "--dir" in sys.argv:  # another effort's folder: its overview.json in, its OVERVIEW.html out, same limits
+    HERE = pathlib.Path(sys.argv[sys.argv.index("--dir") + 1]).resolve()
 SRC, OUT = HERE / "overview.json", HERE / "OVERVIEW.html"
+DEFAULT_TITLE = "背包走路模型：一页总览"
 KINDS = {"robot": ("真机记录", "ok"), "robot_note": ("真机，只剩笔记", "warn"), "sim": ("仅仿真", "sim"), "guess": ("推测，未验证", "bad")}
 STATES = {"done": ("做到了", "ok"), "sim_only": ("仅仿真里做到", "sim"), "unknown": ("判不了", "warn"), "no": ("没开始", "bad")}
 LIMITS = {"gap": 4, "now": 3, "asks": 2, "fact_groups": 4, "fact_items": 4, "decided_groups": 4, "decided_items": 4,
@@ -140,7 +144,7 @@ def render(d):
     if d["asks"]:
         alarm.append(f"等你定 {len(d['asks'])} 件")
     p = []
-    p.append(f'<h1>背包走路模型：一页总览</h1><div class="stamp">更新于 {e(d["updated"])}。只放现状；经过在 RUNLOG.md，旧版页面在归档里。</div>')
+    p.append(f'<h1>{e(d.get("title", DEFAULT_TITLE))}</h1><div class="stamp">更新于 {e(d["updated"])}。只放现状；经过在 RUNLOG.md，旧版页面在归档里。</div>')
     p.append(f'<section class="goal {"okb" if g["reached"] else "badb"}"><div class="lab">你要的</div><p class="q">{e(g["words"])}</p>'
              f'<div class="src">{e(g["source"])}</div><p class="verdict"><b>达成了吗：{"达成" if g["reached"] else "没有"}。</b>{e(g["verdict"])}</p>'
              f'<p class="alarm">自检：{"；".join(alarm) if alarm else "没有要标红的"}。</p></section>')
@@ -181,7 +185,7 @@ def render(d):
         p.append(f'<div class="fg"><b>{e(grp["group"])}</b><ul>{items}</ul></div>')
     links = " · ".join(f'<a href="{e(href)}">{e(name)}</a>' for name, href in d.get("links", []))
     p.append(f'</section><section><h2>花费</h2><p>{e(d["cost"])}</p><p class="src">{links}</p></section>')
-    return PAGE.replace("@BODY@", "\n".join(p))
+    return PAGE.replace("@BODY@", "\n".join(p)).replace("<title>" + DEFAULT_TITLE, "<title>" + e(d.get("title", DEFAULT_TITLE)))
 
 
 PAGE = """<!doctype html>
