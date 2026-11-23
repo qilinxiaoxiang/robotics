@@ -1090,6 +1090,43 @@
          "no_deploy_side_filter": "walk_brain.py, walk_wired.py and brain_sim_check.py have no gyro low-pass or smoothing option; a deploy-time filter would be new robot code",
          "gate_condition_file": "cmu/robot-condition.json was a 2026-11-10 copy at 7.6 V; updated to 7.2 V from CURRENT-STATE.json (team repo 369f8114). Gate runs from here use 7.2 V.",
          "evidence": "s1-sim-screen-20261123/results.jsonl (kind gate_ablation_record_only, 33 rows), ga_out/, summary.txt"
+        },
+        "deploy_gate_72v_20261123": {
+         "date": "2026-11-23 14:25",
+         "where": "Mac mini, deploy_policy.py check, gate as it is now",
+         "flags": "--volt 7.2 --drop 0.036 --gyro-noise-dq 0.35 --vel-noise-dq 0.26 (from cmu/robot-condition.json)",
+         "six_real_walking_cases_falls_of_18": {
+          "bw-s1-cur-s1": 10,
+          "bw-s1-cur-s2": 10,
+          "walk61": 2
+         },
+         "per_case_falls_of_3": {
+          "order": "nominal, nominal/direct, vx0.25, vx0.25/direct, vx0.2, vx0.2/direct",
+          "bw-s1-cur-s1": [
+           3,
+           3,
+           2,
+           0,
+           1,
+           1
+          ],
+          "bw-s1-cur-s2": [
+           3,
+           3,
+           2,
+           1,
+           0,
+           1
+          ]
+         },
+         "action_jumps_vx025_direct_median": {
+          "bw-s1-cur-s1": 156,
+          "bw-s1-cur-s2": 168.5,
+          "walk61": 69
+         },
+         "verdict": "both seeds rejected ('candidate is worse than the reference on at least one real case'), as at 06:36 at 7.6 V (8 and 12 of 18; walk61 1 of 18)",
+         "notes": "walk61 itself fell 3 of 3 on imu_pitch4 at 7.2 V; the stand row runs stand61 for every policy and judges no walking policy",
+         "evidence": "s1-sim-screen-20261123/gate_72v_20261123.txt, gate72_out/rows.txt (06:36 rows kept in gate72_out/runs_0636/)"
         }
        },
        "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training."
@@ -1330,7 +1367,7 @@
      "question": "Does Pollen's recipe on the current robot model, trained with the robot's measured sensing and actuation conditions together (not one per stage), give a policy that stands, walks straight and turns in place on the robot? Two arms: a 1000-iteration continuation of S1's checkpoints (main) and a from-scratch run (insurance against a continuation that cannot adapt).",
      "why_now": "S1 walks in training and in the clean sim, and the deploy gate rejects it. The gate (deploy_policy.py check, the standing step before any robot copy) has carried the robot's measured sensor noise since 2026-11-22; in it both S1 seeds fall in 2 of 3 runs of the real walking cases where walk61 does not fall, with 2 to 2.7 times walk61's action jumps. Rerunning one gate case with each noise on and off (6 seeds): gyro noise alone 3 of 6 falls and 15-18 jumps per s; joint-velocity noise alone 0 of 6 and under 1 jump per s; walk61 with the gyro noise 0 of 3. The 5.1 cell (record only) says the same: 10 of 10 falls for both seeds, 1 of 10 without the gyro noise. That noise is a robot measurement (spread of tick-to-tick gyro differences over rms leg speed 0.32-0.49 in the walking logs of 11-02..11-22, both backpacks; per-sample sd about 0.23-0.35 x leg speed; training would use 0.3, the gate 0.35). The official recipe trains with +-0.03 rad/s only. What speaks against this stage: C2 (a fine-tune of walk61) trained with this noise and five more robot conditions, passed the sim checks and fell in 19 of 20 walks on the robot. Passing the gate has not yet meant walking on the robot.",
      "changes_vs_previous": [
-      "against S1, one condition set instead of one condition: scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K drawn per environment in (0.15, 0.30) (measured 0.16-0.22; was a constant 0.3), servo read drops 4 % (robot 2.2-4.4 %), BAM friction scale (1.0, 1.5) (fit x1.25-1.4), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old. Critic and rewards unchanged.",
+      "against S1, one condition set instead of one condition: scratch_worker.py --conditions robot = gyro white noise sd K x rms leg joint speed with K drawn per environment in (0.15, 0.30) (measured 0.16-0.22 on the old pack, roll 0.24 on the new one, single stretches 0.14-0.30; was a constant 0.3), servo read drops 4 % (robot 2.2-4.4 %), BAM friction scale (1.0, 1.5) (fit x1.25-1.4), joint velocity noise sd 0.5 rad/s, gravity noise +-0.02, joint position one tick old. Critic and rewards unchanged.",
       "arm A (main): continue S1's two checkpoints (model_3999.pt of bw-s1-cur-s1 and -s2) for 1000 iterations with --init-checkpoint: actor, critic, normaliser, optimiser, iteration and step counter restored, curricula stay at their final stage. Run names bw-s2r-a, bw-s2r-b.",
       "arm B (insurance): the same conditions from scratch, two seeds, 4000 iterations, as S1 was run. Run names bw-s2-rob-s1, bw-s2-rob-s2."
      ],
@@ -1419,7 +1456,7 @@
        "also_read": "the gyro noise costs the S1 walker 11 % of its reward, raises its action rate 3.6 x (0.17 to 0.63) and its falls from 0.4 to 1.5 per env-minute; it does not fall within seconds in the training env, as in the nominal-plus-noise cell (5 of 10 late falls).",
        "evidence": "s2-audit-20261123/bw-s2-audit-{official,gyro,robot}.json"
       },
-      "rerun_needed": "the 2026-11-23 audit used the constant 0.3 factor (ratios 0.675 gyro, 0.605 robot); rerun with the (0.15, 0.30) range into s2-audit-20261123b/ before launch. The noise only gets smaller, the 0.9 line is the same."
+      "rerun_needed": "rerun 1 done 2026-11-23 14:23 with the per-environment gyro factor range (0.15, 0.30), 16 envs x 500 steps, Mac mini: stand61 over the official walker 0.644 (gyro) and 0.682 (robot), under the 0.9 line; walker under robot conditions 6.511 reward/s, 0.118 m/s, action rate 0.49 (s2-audit-20261123b/). To be rerun once more after the zero-offset range and the IMU age are in the condition set (s2-audit-20261123c/)."
      },
      "pass": {
       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
@@ -1517,8 +1554,9 @@
       }
      },
      "kill": {
-      "condition": "arm A: at its last save (iteration 4999) a seed whose speed along the forward command is under 0.02 m/s has become a stander and is dropped; arm A is dead when both seeds are standers or both are rejected by the clean nominal screen. Arm B: the worker stops a run under 0.02 m/s at iteration 2000 (--early-stop-iter 2000 --early-stop-speed 0.02). Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screens.",
-      "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review."
+      "condition": "arm A, read on each seed's last save (model_4999) in the full gate cell at gyro 0.20 (factor ablation case M: 7.2 V, vx 0.25 direct start, 20 s, 6 seeds): the seed is dead unless it has 0 falls and at most 3.5 action jumps per s, and a speed along the forward command of at least 0.02 m/s in training (not a stander). The same reading on model_4250 is recorded and reported. Arm A is dead when both seeds are dead. Arm B: the worker stops a run under 0.02 m/s at iteration 2000 (--early-stop-iter 2000 --early-stop-speed 0.02); its last saves are read in case M the same way. Robot: 2 or more falls in the first 3 straight walks with every seed that passed the screens.",
+      "then": "route review. Arm A dead and arm B walking: the continuation could not adapt (normaliser, small action std); use arm B. Both arms standers: the condition set makes standing the cheaper optimum; back to Shawn before any reward change. Walks in training and fails on the robot: read the failure against the 21 named risks in LEDGER.md; replay-based system identification is the next stage. No third attempt without the review.",
+      "anchors_for_3p5": "action jumps per s in the first seconds of walking, robot logs: walk61 on the old backpack 2.05-2.33 (good); C1 10.3, C2 seed 1 6.1, C2 seed 2 14.3 (bad) (fall-anatomy-20261123/summary.txt). Case M reproduces walk61's robot rate (1.8 against 2.05-2.33); S1 reads 6.7 and 6.6 there. 3.5 lies between the good and the bad group. Case M is not a validated yardstick for 'walks'; it is used here only to reject, the direction in which the sim's calls have held (BACKTEST-20261123.txt)."
      },
      "budget": {
       "usd": 0,
@@ -1561,9 +1599,16 @@
       "revised": "2026-11-23 14:30",
       "now": "on Shawn's approval of this revised sheet, after the code is committed and a fresh-context review of this revision has run. The earlier review (05:58) covered the gyro-only from-scratch sheet and does not cover this one.",
       "s1_robot_trial": "independent of S2 and needs Shawn's words (the gate at gyro 0.35 rejected S1). What changed since the gate result: at the measured gyro level the full cell fells S1 in 1 of 6 runs, not 4 of 6. If S1 passes the robot line, line W is done with S1 and a running S2 is stopped.",
-      "history": "05:58 waited for S1's robot trial; 06:50 launch on approval after the gate rejection; 14:30 sheet rewritten after the gyro-signal, ablation, ledger and fall-anatomy results."
+      "history": "05:58 waited for S1's robot trial; 06:50 launch on approval after the gate rejection; 14:30 sheet rewritten after the gyro-signal, ablation, ledger and fall-anatomy results.",
+      "blocked_until": [
+       "done 2026-11-23 14:25: S1 and walk61 rerun on the deploy gate at 7.2 V (S1 10 of 18 for each seed, walk61 2 of 18); the prediction now cites these rows",
+       "zero-shift offset range and IMU age added to the condition set, tested, audited (review items 6, 7); the gyro floor (item 5) was measured and is covered by the stock +-0.03",
+       "--init-checkpoint and the condition code committed and pushed to the team repo's main",
+       "a second fresh-context read of the final sheet",
+       "Shawn's approval"
+      ]
      },
-     "prediction_draft": "to be fixed in the attempt before launch. Arm A: both seeds still walk at iteration 4999 (speed along the command at least 0.08 m/s); in the full gate cell at gyro 0.20 (factor ablation case M, 6 seeds) 0 falls and under 4 jumps per s (S1: 1 of 6 and 6.7; walk61: 0 of 6 and 1.8); in the gate's own cell (gyro 0.35) at most 1 fall of 6 on the vx0.25/direct case (S1: 4 of 6); the deploy gate passes for at least one seed. Arm B: both seeds walk in training without an early stop. Robot: not predicted as a pass. The sim's nine 'walks' calls on this robot were all wrong (BACKTEST-20261123.txt); what is predicted is the failure signature if it fails: agitated from the first seconds (8 or more jumps per s) means the noise set is still short; calm walking then a fall after 10 s or at key release means one of the 21 named risks.",
+     "prediction_draft": "to be fixed in the attempt before launch. Arm A: both seeds still walk at iteration 4999 (speed along the command at least 0.08 m/s); in the full gate cell at gyro 0.20 (factor ablation case M, 6 seeds) 0 falls and under 4 jumps per s (S1: 1 of 6 and 6.7; walk61: 0 of 6 and 1.8); on the deploy gate as it is now (7.2 V, gyro 0.35) at most 4 falls in the 18 runs of the six real walking cases and a median under 110 action jumps on vx0.25/direct (S1 at 7.2 V: 10 of 18 for each seed, 156 and 168.5 jumps; walk61: 2 of 18, 69 jumps; s1-sim-screen-20261123/gate_72v_20261123.txt); the deploy gate passes for at least one seed. Arm B: both seeds walk in training without an early stop. Robot: not predicted as a pass. The sim's nine 'walks' calls on this robot were all wrong (BACKTEST-20261123.txt); what is predicted is the failure signature if it fails: agitated from the first seconds (8 or more jumps per s) means the noise set is still short; calm walking then a fall after 10 s or at key release means one of the 21 named risks.",
      "review": {
       "date": "2026-11-23 05:58",
       "by": "fresh-context reviewer (opus), read-only",
@@ -1586,28 +1631,64 @@
       ],
       "superseded_note": "2026-11-23 14:30: the sheet was rewritten; a new fresh-context review is required before launch (items: one condition set instead of one change, by Shawn's words; the pass and kill numbers; whether arm A can pass while his goal fails)."
      },
-     "revised": "2026-11-23 14:30",
+     "revised": "2026-11-23 15:00",
      "early_gate_check": {
       "what": "arm A: the deploy gate and the full gate cell at gyro 0.20 (case M, 6 seeds) on each seed's first save (model_4250, about 25 minutes after start) and on the last; arm B: the same at iterations 1000 and 2000.",
       "use": "a seed that at its second reading is no better than S1 in case M (1 of 6 falls, 6.7 jumps per s) is reported to Shawn at once with the numbers.",
       "why": "S1 trained 5.4 h before the gate was run on it."
      },
-     "why_now_update_20261123_pm": "Four checks of 2026-11-23 afternoon changed this sheet. (1) gyro-signal-20261123/summary.txt: the robot's gyro spread while walking is mostly real trunk motion; the random part is 0.21/0.20/0.16 x rms leg speed (roll/pitch/yaw), so the 0.3 this sheet trained with and the gate's 0.35 are 1.5 to 2 times too large; the robot's trunk also moves 1.8 x (pitch) and 2 x (yaw) more than the sim's, which no noise reproduces. (2) s1-sim-screen-20261123/factor_ablation_summary.txt (114 runs, record only): at gyro 0.20 S1 falls 0 of 6 (5.9 jumps/s; walk61 0.8); drop 0.036 alone 0 of 6; friction x1.25 alone 0 of 6; the full gate cell at 0.20 falls 1 of 6 for each S1 seed (6.7 and 6.6 jumps/s; walk61 0 of 6, 1.8 jumps/s); gyro 0.35 + drop + friction 5 of 6. Drop and friction add falls on top of gyro noise, so the conditions go in together. (3) condition-ledger-20261123/LEDGER.md: 47 conditions, 13 covered by training, 3 known harmful, 10 gaps untested, 13 never measured on the robot, 8 the sim cannot produce. (4) fall-anatomy-20261123/summary.txt: C1 and C2 robot falls are agitated from the first seconds like S1's simulated falls; walk61's falls on the new backpack are a different failure (calm walking for 12-16 s, 6 of 7 zero-command stands fell, 2 deg more backward lean) that training noise does not address. Shawn 2026-11-23: \"除了陀螺仪噪声，你看看还需要加什么东西？会不会这次加了陀螺仪噪声，下次又说：哎呀，我又忘了这一个\" and \"S2如果要训练，为什么不能基于S1，而是要从头重训呢？\"",
+     "why_now_update_20261123_pm": "Four checks of 2026-11-23 afternoon changed this sheet. (1) gyro-signal-20261123/summary.txt: the robot's gyro spread while walking is mostly real trunk motion; the random part is 0.21/0.20/0.16 x rms leg speed (roll/pitch/yaw), so the 0.3 the first sheet trained with is 1.4 to 1.9 times too large and the gate's 0.35 1.7 to 2.2 times (old pack; on the new pack roll reads 0.24, single stretches 0.14-0.30); the robot's trunk also moves 1.8 x (pitch) and 2 x (yaw) more than the sim's, which no noise reproduces. (2) s1-sim-screen-20261123/factor_ablation_summary.txt (114 runs, record only): at gyro 0.20 S1 falls 0 of 6 (5.9 jumps/s; walk61 0.8); drop 0.036 alone 0 of 6; friction x1.25 alone 0 of 6; the full gate cell at 0.20 falls 1 of 6 for each S1 seed (6.7 and 6.6 jumps/s; walk61 0 of 6, 1.8 jumps/s); gyro 0.35 + drop + friction 5 of 6. Drop and friction add falls on top of gyro noise, so the conditions go in together. (3) condition-ledger-20261123/LEDGER.md: 47 conditions, 13 covered by training, 3 known harmful, 10 gaps untested, 13 never measured on the robot, 8 the sim cannot produce. (4) fall-anatomy-20261123/summary.txt: C1 and C2 seed 2 are agitated from the first seconds of walking (10.3 and 14.3 jumps/s in the first 3 s) like S1's simulated falls; C2 seed 1 less so (6.1 jumps/s, walk61 2.3). walk61 on the new backpack walks as calmly as on the old one in its first 3 s (2.3 jumps/s) and falls at 12-16 s; 6 of 7 zero-command stands fell; 2 deg more backward lean. In the 2 s before a fall every robot fall is agitated (walk61 too, 16.5-19.6 jumps/s), so only the first seconds of a walk tell the two failures apart. Shawn 2026-11-23: \"除了陀螺仪噪声，你看看还需要加什么东西？会不会这次加了陀螺仪噪声，下次又说：哎呀，我又忘了这一个\" and \"S2如果要训练，为什么不能基于S1，而是要从头重训呢？\"",
      "not_in_this_stage": [
-      {
-       "what": "zero shift in the training model (ledger 1.9, known harmful in combination)",
-       "why": "the sim's shift model contradicts the robot: with --zero and a direct start the sim falls backward at 0.94 s in the opening stand before any policy runs (factor ablation case Q), while the robot stands with the shift on. Training on it would train on a model known to be wrong. Robot fallback already written in anchor_condition_note: the same policy with the shift off."
-      },
       {
        "what": "the 13 never-measured and 8 not-modelled conditions of LEDGER.md (IMU stalls up to 1.9 s, trunk pitch and yaw motion 1.8-2 x the sim's, loop at 46-48 Hz, backward lean on the new backpack, falls after the walk key is released (robot 8 of 11, sim 1 of 72), start after a zero-command pause (robot 4 of 4 fell), total mass and COM not measured, and the rest)",
        "why": "training cannot add what the sim cannot produce or what was never measured. They are the named risks of this stage: a robot failure is first read against this list."
       },
       {
-       "what": "IMU age to 30 ms and turn commands to 1.25 rad/s (ledger gaps untested)",
-       "why": "one extra tick of sensor delay is not testable in the sim tool (the brain's 40 ms age gate refuses every tick); the pass line turns at 0.5 rad/s, inside the trained 1.0."
+       "what": "leg play (ledger 3.7), yaw drift when walking straight (3.13), heading-hold yaw command changing every tick (4.3), KP 400 to 200 hand-over at a direct start (4.6)",
+       "why": "each would add dynamics or commands whose robot size is not measured in a form the training env takes (a backlash model, rotational pushes, a per-tick command law, a gain schedule). Unvalidated additions are how C2 was built. Named risks; the flags to test them in the sim tool exist (LEDGER.md)."
       }
      ],
-     "conditions_ledger": "condition-ledger-20261123/LEDGER.md"
+     "conditions_ledger": "condition-ledger-20261123/LEDGER.md",
+     "why_now_stale_note": "why_now above is the 06:50 text and keeps its numbers as written then (per-sample sd 0.23-0.35, 'training would use 0.3', the gate result at 7.6 V); the afternoon update supersedes them.",
+     "to_add_before_launch": [
+      {
+       "what": "a floor on the gyro noise at zero command",
+       "why": "the noise is K x leg speed with no floor, so standing trains with almost none, while the robot's random part does not vanish at low leg speed (0.15-0.22 rad/s at leg rms 0.70). The 3 of 3 stand item would test a condition training lacks.",
+       "state": "measured 2026-11-23 15:05, not needed: over 90 zero-command and fixed stand stretches (3417 s, both backpacks) the gyro's random part is at the sensor's resolution, median 0.002/0.001/0.002 rad/s, 90th percentile 0.005/0.006/0.008 (roll/pitch/yaw). The recipe's stock +-0.03 rad/s uniform (sd 0.017) that the condition set keeps already covers that 2 to 3 times over. Fit over stands and walking: K 0.219/0.202/0.163, floor 0.012/0.000/0.005. The reviewer's 0.15-0.22 rad/s at leg rms 0.70 is slow walking, which K x leg speed covers. Source gyro-signal-20261123/stand_floor.txt. Not settled: stands that wobble (C1, 25 s) read about 0.3 x leg speed, inside the trained range's upper end.",
+       "decision": "no floor added"
+      },
+      {
+       "what": "the zero shift (ledger 1.9)",
+       "why": "the 14:30 reason for leaving it out was wrong: case Q's fall at 0.94 s is the open-loop stand with a direct start, not walk mode; in walk mode the sim runs the shift (5.1 cell, nominal + shift: 0 of 10 falls). The robot is tested with the shift on and S1 trained without it.",
+       "state": "to be added as a per-environment hip-roll zero offset whose range contains both 0 and the robot's shift (left +0.096 rad, right -0.061 rad), after reading how the env's encoder-bias term and C1's batshift apply it"
+      },
+      {
+       "what": "IMU age up to 2 ticks on the gyro and gravity observations (ledger 1.3)",
+       "why": "the 14:30 reason ('not testable in the sim tool') limits the gate, not training; robot median 21 ms, p95 29-30 ms against 0-20 ms trained.",
+       "state": "to be added to the condition set with a test"
+      }
+     ],
+     "open_for_shawn": [
+      {
+       "what": "turns in place: this sheet (and S1's approved sheet) allows at most 1 fall in 6 turns; line W's acceptance text says the checkup runs through with no fall",
+       "state": "not changed by the agent; put to Shawn"
+      }
+     ],
+     "review_20261123_1445": {
+      "by": "fresh-context reviewer (opus), read-only",
+      "verdict": "not launchable as written: 1 blocker, fixes before launch",
+      "items": [
+       "1 BLOCKS: the S1 gate numbers (4 of 6; 2 of 3) were taken at 7.6 V and 10 s walks; the gate now runs at 7.2 V. Accepted: rerun dispatched, prediction left open until it returns",
+       "2a-2e number and wording fixes (1.4-1.9 x and 1.7-2.2 x; measured range incl. new-pack roll 0.24; stale 06:50 text; C2 seed 1 at 6.1 jumps/s is under 8; walk61's falls are agitated in their last 2 s). Accepted and corrected",
+       "3 turn line looser than line W's text. Accepted as open_for_shawn; not changed by the agent",
+       "5 no gyro noise floor at zero command. Accepted: measure, then add",
+       "6 the reason for leaving out the zero shift does not hold. Accepted: to be added as an offset range",
+       "7 four cheap gaps without a reason, and IMU age wrongly excluded. Accepted: reasons written; IMU age to be added",
+       "8 arm A's kill line cannot see 'did not adapt'. Accepted: case M line, 0 falls and at most 3.5 jumps per s",
+       "9-10 notes: continuation mechanics and the per-environment draw look right",
+       "11 note: the reviewer favours the S1 robot trial plus arm A first, arm B only if arm A fails the sharper line or S1's robot failure is agitated from the start. Put to Shawn as the alternative to running both arms"
+      ]
+     }
     }
    ],
    "unavailable_routes": [

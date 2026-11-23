@@ -1,0 +1,43 @@
+Gyro white part at zero-command stands, and a floor + slope fit (2026-11-23; robot logs only, run on the Mac mini)
+Scripts: stand_floor.py -> stand_floor.json, stand_floor_run.txt; stand_quant.py (gyro resolution). Same white/smooth
+split as summary.txt. Stand stretch: zero command, torque on, tilt < 20 deg, >= 3 s after dropping 1 s at each end.
+Axes x/y/z = roll/pitch/yaw rate, rad/s.
+
+Data (seconds, stretches, mean rms leg speed rad/s, white sd x/y/z)
+- old 650 mAh, walk61/stand61 (11-04..11-06; the 11-02 logs were on the charger pack and are not in this folder):
+  balance stand (stand61 in walk mode) 352.0 s, 13, leg 0.02, white 0.002/0.002/0.004
+  walk61 at zero command 774.6 s, 22, leg 0.02, white 0.001/0.001/0.002
+  fixed stand (no policy, KP 400) 109.5 s, 14, leg 0.03, white 0.009/0.008/0.006
+- new 3000 mAh (11-22):
+  walk61/stand61 balance 3.9 s, 1, leg 0.03, white 0.005/0.010/0.012; fixed 417.8 s, 8, white 0.001/0.000/0.002
+  C1 balance 25.0 s, 3, leg 0.07, white 0.025/0.021/0.001; fixed 454.3 s, 11, white 0.002/0.002/0.001
+  C2-s1b fixed 983.3 s, 12, white 0.001/0.000/0.001 (no balance stand >= 3 s upright)
+  C2-s2b balance 4.0 s, 1, white 0.003/0.000/0.003; fixed 292.2 s, 5, white 0.001/0.000/0.001
+- walking (from summary.txt): old walk61 124.0 s, leg 1.62, white 0.347/0.322/0.256; new walk61 17.4 s, leg 1.79,
+  0.428/0.326/0.283; new s1b 12.3 s, leg 0.97, 0.274/0.228/0.193; new c2s2b 8.1 s, leg 2.07, 0.471/0.428/0.408.
+
+What a floor must cover (all stand stretches, 90 of them, 3417 s)
+- median 0.002/0.001/0.002, 90th percentile 0.005/0.006/0.008 rad/s.
+- Resolution: the logged gyro steps in 0.002 rad/s (one BNO085 count, 1/512 rad/s), and 45-80 % of stand readings
+  are exactly 0 on each axis. So at a still stand the gyro's random part is one count or less, at the limit of what
+  the sensor reports; a smaller real noise cannot be seen.
+
+Fit, white sd = sqrt(floor^2 + (K x leg rms)^2), duration-weighted over all stand and walking stretches
+- per axis: x floor 0.012, K 0.219; y floor 0.000, K 0.202; z floor 0.005, K 0.163.
+  Observed / fitted, 10th-50th-90th percentile: walking 0.86-1.02-1.28 / 0.85-1.09-1.27 / 0.86-1.00-1.25;
+  stands 0.04-0.13-0.34 / 0.00-0.28-1.20 / 0.00-0.42-1.39.
+- one floor for all axes: floor 0.007, K 0.219/0.202/0.163; same residual picture.
+- The walking stretches set K; the floor is not resolved by the fit (stands sit below it, and they are at the
+  sensor's resolution). One floor for all axes is adequate: the per-axis floors differ by about 0.01 rad/s, five
+  counts, and every axis's stand values are below 0.012 at the 90th percentile.
+
+Floor to train with: 0.02 rad/s per axis, one value for all axes. It covers the stand 90th percentile (0.008) about
+2.5 times, it is what the sim gate already uses (--gyro-noise 0.02), and at walking speeds it changes the noise by
+under 0.1 % (hypot(0.02, 0.2 x 1.6) = 0.3206 against 0.32). The data put the real stand noise below 0.01; any floor in
+0.01-0.02 fits it. A floor near 0.3 x a walking leg speed would be 30-100 times the measured stand noise.
+
+Not settled by the data
+- The real sensor noise below one count (0.002 rad/s), because the gyro does not report finer steps.
+- Balance stands that wobble: only C1 (25 s, leg 0.07) shows a white part, 0.025/0.021/0.001, about K 0.3-0.36 for
+  roll and pitch, so K x leg may extend to small leg speeds; three stretches cannot settle it.
+- New-pack balance stands with walk61/stand61 or C2: 3.9 s and 4.0 s upright (the rest fell or were under 3 s).

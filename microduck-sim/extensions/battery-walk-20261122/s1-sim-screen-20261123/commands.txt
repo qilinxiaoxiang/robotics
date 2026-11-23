@@ -66,3 +66,13 @@
 [macbook] scp run_gate_ablation.sh fa_summary.py mac-mini:.../s1-sim-screen-20261123/
 [mac-mini] cd $S && nohup zsh run_gate_ablation.sh L M N O P Q > fa2_run.log 2>&1 < /dev/null &
 [mac-mini] cd $S && ~/.venvs/flight-sim/bin/python fa_summary.py > factor_ablation_v2.jsonl; [macbook] the 36 new rows appended to factor_ablation.jsonl (old 78 identical)
+
+# Deploy gate rerun at the gate as it is now (robot-condition.json servo_rail_v 7.2), 2026-11-23 from 14:14, Mac mini.
+# check only, no deploy. Mirror checked identical first (no push, nothing copied; robot-condition.json already 7.2):
+[macbook] cd microduck_rl && for d in cmu/deploy cmu/simcheck cmu/mac cmu/model; do rsync -rcn --itemize-changes --exclude runs/ --exclude __pycache__/ $d/ mac-mini:code/flight-train-mirror/robotics/microduck-sim/microduck_rl/$d/; done; rsync -cn --itemize-changes cmu/robot-condition.json mac-mini:code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/robot-condition.json   (no lines: identical)
+# 06:36 rows kept before the check overwrote cmu/deploy/runs/bw-s1-cur-s{1,2}:
+[mac-mini] R=~/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/deploy/runs; mkdir -p "$S/gate72_out/runs_0636" && cp -Rp "$R/bw-s1-cur-s1" "$R/bw-s1-cur-s2" "$R/_walk61-5c52e2bf7287" "$S/gate72_out/runs_0636/"
+[mac-mini] cd ~/code/flight-train-mirror/robotics/microduck-sim/microduck_rl && nohup zsh ~/code/flight-train-mirror/robotics/microduck-sim/extensions/flight-20261110/train/mini_lock.sh run ~/.venvs/flight-sim/bin/python cmu/deploy/deploy_policy.py check cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s1/model_3999.onnx --name bw-s1-cur-s1 > $S/gate72_out/gate72_bw-s1-cur-s1.log 2>&1 < /dev/null &
+[mac-mini] cd ~/code/flight-train-mirror/robotics/microduck-sim/microduck_rl && nohup zsh ~/code/flight-train-mirror/robotics/microduck-sim/extensions/flight-20261110/train/mini_lock.sh run ~/.venvs/flight-sim/bin/python cmu/deploy/deploy_policy.py check cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.onnx --name bw-s1-cur-s2 > $S/gate72_out/gate72_bw-s1-cur-s2.log 2>&1 < /dev/null &
+# walk61 reference rows: computed by the first check into cmu/deploy/runs/_walk61-<sim_hash>/ (new hash, condition file changed).
+[macbook] rsync -a mac-mini:.../s1-sim-screen-20261123/gate72_out here; python3 gate72_summary.py LABEL suite-current.jsonl ... > rows in gate_72v_20261123.txt
