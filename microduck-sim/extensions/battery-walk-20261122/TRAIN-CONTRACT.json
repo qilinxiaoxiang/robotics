@@ -513,10 +513,10 @@
     {
      "id": "S1",
      "kind": "change",
-     "status": "proposed",
+     "status": "running",
      "question": "Does Pollen's unchanged walking recipe, trained from scratch by our code with the current robot (3000 mAh backpack, 1034.8 g) as its nominal model, stand at zero command, walk straight and turn in place on the robot?",
      "changes_vs_previous": [
-      "the robot model the recipe trains on: battery-v2m5-20261121 masses and as-built joint limits in place of Pollen's 737.2 g stock model. Everything else is the recipe that produced walk61: from scratch, 4096 envs, 4000 iterations, official curricula, randomization, noise, rewards and commands; no warm start, no fitted sensor or friction conditions, no zero shift in the sim."
+      "the robot model the recipe trains on: battery-v2m5-20261121 masses and the as-built ankle range (1.36 rad heel stop) in place of Pollen's 737.2 g stock model, built as make_cmu_velocity_env_cfg('current', robot_conditions=False). robot_conditions=False matters: the -CMU-Current task id turns the fitted C2 conditions on by default, and S1 does not use that id. Everything else is the upstream recipe as it stands in our tree (microduck_velocity_env_cfg.py identical to upstream/main): from scratch, 4096 envs, 4000 iterations, official curricula, randomization, noise, rewards and commands; no warm start, no fitted sensor or friction conditions."
      ],
      "depends_on": [
       "Y1",
@@ -524,21 +524,36 @@
      ],
      "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session (run names bw-s1-stock-s1/s2; the current-model pair is bw-s1-cur-s1/s2). It never passes S1. It is read twice: during training, as the reference speed curve for the iteration-1000 kill check; and if S1 fails on the robot: a stock-model policy that matches walk61 in the nominal sim (stock and 650 mAh models) means our trainer reproduces Pollen and the fault is our model of this body; one that does not means the trainer or code version is the fault.",
      "pass": {
-      "metric": "robot checkup (turn-load-20261121/robot-checkup/checkup.sh) with the S1 policy in the walk and stand slots, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per item",
-      "threshold": "robot: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 2 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
-      "measured_by": "checkup.sh results.jsonl and the brain log copied to the Mac; cmu/mac brain_sim_check.py --model asbuilt --manifest current for the screen",
+      "metric": "robot, walk mode, with the S1 policy in the walk slot and the stand slot unchanged (stand61), robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding",
+      "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
+      "measured_by": "brain log copied to the Mac, attempts() in c1_robot_vs_sim.py; turns by turn-load-20261121/robot-checkup/checkup.sh. checkup.py today has one 5 s stand and 2 s walks: the 15 s stand and 20 s walk items are added to it (with its tests) before the robot trial. Sim screen: cmu/mac brain_sim_check.py --model asbuilt --manifest current",
       "anchors": [
        {
-        "number": "3 of 3",
-        "measure": "falls in zero-command stands and in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
+        "number": "3 of 3 zero-command stands",
+        "measure": "falls in zero-command stands on the robot, from the brain log (IMU tilt decides)",
         "robot_good": {
          "policy": "walk61/stand61 on the 650 mAh backpack",
-         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06",
+         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
          "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
         },
         "robot_bad": {
          "policy": "walk61/stand61 on the 3000 mAh backpack",
-         "value": "3 of 3 walk attempts fell (12.2-15.6 s), 6 of 7 zero-command stands fell (0.8-10.6 s), 2026-11-22",
+         "value": "zero shift on, trim 4: 1 of 2 stands fell (3.8 s; the other held 6.9 s). All settings of 2026-11-22: 6 of 7 stands fell (0.8-10.6 s)",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+        },
+        "yardstick_stage": "Y1"
+       },
+       {
+        "number": "3 of 3 straight walks of 20 s",
+        "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
+        "robot_good": {
+         "policy": "walk61/stand61 on the 650 mAh backpack",
+         "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
+         "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+        },
+        "robot_bad": {
+         "policy": "walk61/stand61 on the 3000 mAh backpack",
+         "value": "zero shift on, trim 4: 3 of 3 walks fell, at 12.2, 14.0 and 15.6 s, so a 2 s walk does not separate it; 20 s does. 2026-11-22, logs app1122-184800 and app1122-192008",
          "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
         },
         "yardstick_stage": "Y1"
@@ -572,23 +587,26 @@
         "number": "0 falls",
         "reason": "sim screen on the nominal model only; a policy that falls on its own training model is not taken to the robot"
        }
-      ]
+      ],
+      "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off."
      },
      "kill": {
-      "condition": "training: at iteration 1000 both current-model seeds move less than 0.03 m/s along the command while the stock-model control arm moves more than 0.10 m/s (the stander signature: the 2026-11-12 flight-pack pair fell to 0.002 m/s by iteration 300 and never recovered in 7400); if the control arm is not walking either, wait to iteration 2000 and judge both. Robot: 2 or more falls in the first 3 straight walks with both seeds",
+      "condition": "training, judged against the stock-model control arm at the same iteration, never against a fixed speed (walk61 itself reads 0.025-0.032 m/s 'speed along cmd' on the current model in the reference env, where it falls 9 times per env-minute; a failed C2 save read 0.052): at iteration 2000 both current-model seeds have a mean episode length under half the control arm's and a forward-command speed under half the control arm's, while the control arm's mean episode length is above 10 s. The worker's own fixed-speed early stop is off (--early-stop-iter 0). Robot: 2 or more falls in the first 3 straight walks with both seeds",
       "then": "route review. Read the control arm first: trainer cannot reproduce Pollen, or the model of this body is wrong (masses are estimates, open-loop stand falls backward in the sim at 0.96 s where the robot holds). Only then does replay-based system identification become the next stage."
      },
      "budget": {
       "usd": 0,
       "gpu_hours": 12,
       "wall_hours": 12,
-      "max_attempts": 2
+      "max_attempts": 2,
+      "note": "gpu_hours counts Kaggle quota hours: one paired session runs two jobs, one per T4, for one quota (kaggle-gpu-jobs skill, 2026-10-18 bench). Two sessions of about 5.4 h are about 11 quota hours; the same four runs are about 21 T4-hours of compute."
      },
      "approval": {
-      "by": "",
-      "date": "",
-      "words": "",
-      "source": ""
+      "by": "Shawn",
+      "date": "2026-11-22",
+      "words": "新的授权我先给你。然后原来那个会话里面还有3个任务在后台跑，你看有必要吗？如果没有必要等它们的结果，就可以让它们直接停了。如果有必要等，那你就可以等它们给出反馈结果后，再看看是不是要做一些调整，再开跑。",
+      "source": "session ef0cfd60, reply to the S1 sheet",
+      "note": "The three old-session tasks were waiting shells (a hung 'ssh a7z poweroff' and two watchers of the Mac mini replay chain); stopped on his word. The replay chain itself stays running detached on the Mac mini; S1 does not depend on it."
      },
      "route_reviews": [],
      "result": {
@@ -596,7 +614,21 @@
       "evidence": "",
       "date": ""
      },
-     "attempts": [],
+     "attempts": [
+      {
+       "n": 1,
+       "hypothesis": "walk61 fails on this robot because the body left its training margin (+40 % mass, trunk COM at the edge of the randomization), so the same recipe trained with this body as its nominal model walks on it.",
+       "prediction": "Stock-model control arm: walks in training, forward-command speed above 0.15 m/s and mean episode length above 15 s by iteration 2000. Current-model seeds: at iteration 4000 speed at least 0.12 m/s and mean episode length at least 15 s, and at least one seed passes the sim screen. Named risk, about one in three: the heavier body learns to stand still (the 1.70-2.10 kg flight-pack run of 2026-11-12 did).",
+       "command": "from microduck_rl/: smoke pair first (64 envs, 6 iterations, about 0.1 quota hours): python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s1-smoke-a --pair-run-name bw-s1-smoke-b -- --model current --seed 1 [smoke sizes] -- --model stock --seed 1 [smoke sizes]; then push scratch --run-name bw-s1-cur-s1 --pair-run-name bw-s1-cur-s2 -- --model current --seed 1 --early-stop-iter 0 -- --model current --seed 2 --early-stop-iter 0; and push scratch --run-name bw-s1-stock-s1 --pair-run-name bw-s1-stock-s2 -- --model stock --seed 1 --early-stop-iter 0 -- --model stock --seed 2 --early-stop-iter 0",
+       "started": "2026-11-22 22:58",
+       "launch_match": [
+        "kaggle_job\\.py\\b.*--run-name bw-s1-"
+       ],
+       "verdict": "running",
+       "result": "",
+       "evidence": ""
+      }
+     ],
      "ranges_decision": {
       "decision": "S1 keeps every official randomization and noise range; the robot's measured conditions are not added in this stage.",
       "reason": "walk61 walked on the 650 mAh robot under the same measured gyro spread (0.36-0.46 x leg speed), friction (x1.25-1.4), read drops (2-4 %) and joint age (17 ms), so they did not cause the regression; C2 added six of them at once and standing still then earned 1.12x. If S1 walks on the robot and shakes, the next stage widens one official range toward the measured value, keeping the official range inside it.",
@@ -617,7 +649,29 @@
       "config_check": "microduck_rl/tests/test_scratch_worker_cfg.py, 7 passed 2026-11-22: stock arm has 0 differences from make_microduck_velocity_env_cfg(); current arm differs only in the robot spec (737.2 g to 1034.8 g over 13 bodies, ankle range 1.571 to 1.36 rad)",
       "runner_differences": "seed, max_iterations 4000, run_name, tensorboard logger",
       "not_yet_run": "the GPU path (stepping, metrics hook, ONNX save, early stop); a 64-env, 6-iteration smoke pair runs first, about 0.1 quota hours",
-      "kaggle": "one paired session runs two jobs for one quota (0.206 it/s each on 2026-10-18); 4000 iterations about 5.4 h, cap 5.8 h; two sessions about 11 h of quota"
+      "kaggle": "one paired session runs two jobs for one quota (0.206 it/s each on 2026-10-18); 4000 iterations about 5.4 h, cap 5.8 h; two sessions about 11 h of quota",
+      "push_args": "each job: --model current|stock --seed 1|2 --early-stop-iter 0"
+     },
+     "known_differences_not_changed_by_s1": [
+      "Recipe version: the commit that trained walk61 (wandb 441tzs6d, checkpoint 3750) is not recorded, and upstream changed the task after it (robot weights 2026-07-28, velocity2 merged 2026-08-25). S1 runs today's upstream recipe; the stock-model control arm is the check on that.",
+      "Zero shift: the robot runs a hip-roll and head zero shift hidden from the policy (left hip roll 5.5, right -3.5 deg; CURRENT-STATE imu_mount_trim), on Shawn's word, to put the left sole flat. The training model has no such shift: it models the robot as the shift is meant to leave it. walk61's 63 of 67 record (2026-11-02..06) was taken before the shift existed.",
+      "Stand slot: the robot's stand mode keeps stand61. S1 is judged in walk mode only, zero command included, which is how checkup.py's stand item runs.",
+      "Static stance: the sim's open-loop stand on this model falls backward at 0.96 s where the robot holds (cause_sweep_summary.txt). The model is not confirmed against the robot's stance; the scan is pending. S1's sim screen therefore only rejects and the robot decides.",
+      "Control arm joint limits: the stock model keeps Pollen's 1.571 rad ankle range (the heel stop is applied only with our mass parts)."
+     ],
+     "review": {
+      "date": "2026-11-22",
+      "by": "fresh-context reviewer (agent), findings checked against sources by the session",
+      "accepted": [
+       "task id would add C2 conditions (already avoided by the launcher, now written in changes)",
+       "pass line named 3 stands of 15 s that checkup.py does not run",
+       "fixed 0.03 m/s kill speed is not anchored",
+       "walk61 counts on the new backpack mixed robot settings",
+       "zero shift, stand slot, static stance and recipe version were not on the sheet"
+      ],
+      "not_accepted": [
+       "budget 'about 21 GPU hours': that is compute time; the quota cost of two paired sessions is about 11 hours"
+      ]
      }
     }
    ]
