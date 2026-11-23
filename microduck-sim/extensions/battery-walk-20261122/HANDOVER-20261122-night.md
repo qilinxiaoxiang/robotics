@@ -95,6 +95,11 @@ Read first: `TRAIN-CONTRACT.json` (this folder, goal sheet and stages), `/Users/
   - In every walking window, for both C2 and walk61-650, the sim trunk pitches backward against the robot by about 23 deg at 0.3 s.
   - Trunk pitch diverges first, at about 0.07 s, then the knee.
   - The good robot is tracked no better than the bad one, so this is a model or replay-initialisation error common to both.
-  - Inference from the agent: mass/COM layout or foot contact geometry. Not yet tested. Check replay initialisation in walking (stance-foot velocity reconstruction, action_replay.py:283) before fitting mass.
+  - **Correction after the S1 session's review:** this is most likely the replay's walking initialisation, not the model.
+    - The self-test is weak in walking: roll 8.6 deg at 0.3 s, and 8 of 10 windows pass 5 deg.
+    - Only the initial trunk pitch moves the walking error.
+    - walk61 walks closed-loop in this sim.
+    - Separating test, not run: sweep the initial trunk forward velocity and pitch on the walk61-650 windows.
+    - Use it only if S1 fails on the robot or Shawn asks.
 - **Feet-flat IMU offset:** pitch +7.6 deg (C2) and +5.0 deg (650), against the fitted cell's -2. It cannot be separated from ankle zero without Shawn's 3D scan.
 - **Actuator-network data:** `actuator_data.npz` (gitignored) holds 1.93 h at 50 Hz per joint, but only 16-29k moving samples per joint.
