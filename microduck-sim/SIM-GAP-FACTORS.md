@@ -21,6 +21,7 @@ The gap comes from the four parts of the sim model not matching the robot (split
    2. Dynamic response: wrong speed or timing
       - Gain [F E]
       - Lag [F E U]
+      - Friction level of the servo model (BAM friction budget), slowing and delaying the response [V E U]
    3. Operating conditions: same servo, different behaviour
       - Supply voltage [V E]
       - Temperature [V E U]
@@ -48,15 +49,28 @@ The gap comes from the four parts of the sim model not matching the robot (split
       - Contact stiffness and damping [V X]
       - Sole geometry [F X U]
 4. **Sensing and control: signals and timing differ from training** (split: the three stages a signal passes)
-   1. Sensor
-      - IMU mount offset [F X]
-      - Sensor latency [F X]
-      - IMU mount vibration [V X]
+   1. Sensor (split: what the reading gets wrong)
+      1. Offset
+         - IMU mount offset [F X]
+      2. Noise on each reading the policy uses (split: observation channel)
+         - Gyro noise driven by trunk and leg motion, IMU mount vibration included: grows with joint speed, so a
+           constant white floor does not reproduce it [V X]
+         - Joint velocity reading noise beyond the encoder's own position difference [V E]
+         - Gravity estimate noise [V X]
+         - Joint position quantisation [F E]
+      3. Age
+         - IMU sample age [F X]
+         - Joint reading age: the joint state is older than the control tick that uses it [F E]
    2. Communication
       - Dropped reads [V E]
    3. Computation
-      - Loop stalls [V E]
+      - Loop stalls and tick length off the trained period [V E]
       - Processing mismatch: filters and action scaling differ from training [F E]
+
+Each factor has two sides: the sim model used to judge a policy, and the training env the policy learned in. A factor
+measured and fitted in the judging sim can still be missing from training (MicroDuck 2026-11-22: gyro noise, friction,
+joint velocity noise, read drops and joint age; `extensions/battery-walk-20261122/GAP-AUDIT.md` gives the per-channel
+robot, sim and training numbers and the method: the same spread script on robot logs and on sim tick logs).
 
 ## Removal criterion
 
@@ -102,6 +116,9 @@ A factor leaves list 1 only for one of two reasons. Not having measured it is ne
    1. Sensor
       - IMU mount offset
       - IMU mount vibration
+      - Observation noise per channel (motion-driven gyro, joint velocity, gravity), in the training env as well as
+        the judging sim
+      - Joint reading age
    2. Computation
       - Loop stalls
       - Processing mismatch
@@ -181,6 +198,8 @@ of a sum that another method must split.
 | Sole geometry | | | | | | | | ● | | | | |
 | IMU mount offset | | ● | | | | | | | | | | |
 | IMU mount vibration | | | | | | ● | | | | | | |
+| Observation noise per channel | | | ● | | | | | | | | | |
+| Joint reading age | | | ● | | | | | | | | | |
 | Loop stalls | | | ● | | | | | | | | | |
 | Processing mismatch | | | | ● | | | | | | | | |
 
