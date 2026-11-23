@@ -16,7 +16,8 @@
   "^repro_\\w+\\.sh\\b"
  ],
  "readonly_patterns": [
-  "^deploy_policy\\.py status\\b"
+  "^deploy_policy\\.py status\\b",
+  "^test_standstill_guards\\.py\\b"
  ],
  "lines": [
   {
@@ -376,7 +377,10 @@
        "finetune_worker\\.py\\b.*--run-name bw-c2-",
        "repro_(seeds|walk|cand)\\w*\\.sh\\b"
       ],
-      "verdict": "running"
+      "verdict": "running",
+      "sim_verdict": "Final saves (bw-c2-s1.onnx sha 847552433b215836, bw-c2-s2.onnx sha dcbb4ab24a6ba54e) in both walk61 and stand61 slots, rest of the set from c1s1b; scored 2026-11-22 21:06-21:12 on the Mac mini. Written fitted-cell line: stand falls 2/10 for each seed (limit 1/10) -> FAIL on the contract's count; walking falls 2/10 (walk61 5/10) and walking jumps/s 1.2 (s1) / 3.7 (s2) (walk61 10.02) -> pass. Kill line (3 or more of 10 stand falls in both seeds) not reached. Shawn's stand criterion (2026-11-22: steadiness, not whether it stays up) against gapcheck.py STEADY (jumps/s <= 1.0, leg rms <= 0.30 rad/s, still >= 60 %, settle <= 3 s): both seeds fail on leg rms (0.52 s1, 0.40 s2), while C1 (c1s1b) passes (0.24). Neither seed is steadier than C1 in balance stand; s2 is the better walker, s1 freezes in walk (see result). Pending robot.",
+      "result": "Training: both seeds rc 0, 300 iterations, no collapse: iterations 0-100 critic warm-up (reward 1-3, episode length 12-103), then s1 reward 58.8 -> 79.7, episode length 794 -> 864, track error 0.311 -> 0.300 (walk61 base 0.378), speed along command 0.050 -> 0.052 m/s (base -0.003), action std 0.244 -> 0.222; s2 66.5 -> 79.2, 915 -> 869, 0.311 -> 0.292, 0.051 -> 0.061 m/s, 0.248 -> 0.217. Fitted cell, medians of the seeds that stood (8 each) vs C1 c1s1b and walk61: balance stand jumps/s 0.97 / 0.67 (C1 0.33, walk61 11.8), leg rms dq 0.52 / 0.40 rad/s (C1 0.24, walk61 1.65), rms dq hip pitch/hip roll/knee/ankle s1 0.73/0.15/0.61/0.62, s2 0.52/0.12/0.54/0.39 (C1 0.29/0.11/0.26/0.34), pitch +1.1 sd 1.4 / +0.5 sd 1.1 deg (C1 -1.0 sd 0.9), roll +1.3 sd 1.3 / +0.3 sd 1.0 (C1 +1.1 sd 0.8), settle 1.4 / 1.1 s (C1 0.8), still 90 / 92 % (C1 94 %). Stand falls: seeds 0 and 5 for both C2 saves, at 0.78-0.90 s, during the start transient every seed shares (pitch +8 roll -11 deg at 0.2 s): C2 answers it with leg actions of 1.2-3.5 rad where C1 uses 0.6 and recovers; the same two seeds fall at the same time in the walk runs (before the walk command at 1 s). Walk (vx 0.25, 25 s), non-falling seeds: s1 bimodal, 4 of 8 freeze in place (dist_x 0.000-0.004 m, 0 jumps/s) and 4 walk 2.6-3.1 m; s2 all 8 walk 1.9-2.5 m (walk61 0.97-1.48 m in its 5 non-falling seeds, C1 0.07-2.1 m before falling). Walk pitch mean +2.5 (s1) / +1.7 (s2) deg (walk61 -3.5, C1 +0.4), drift over the walk +0.2 / +0.6 deg, yaw over the first 2 s median 0.0 / -3.0 deg (walk61 +2.8, C1 -13.0; s2 spread -36.5..+7.8). Old cell (repro_seeds.sh --conds both, repro_walk.sh --walk-s 25): stand 0/10 falls both seeds (max tilt 11.9-12.6, 0-3 action jumps); walk 0/10 falls both, but s1 freezes in all 10 (dist_x 0.000-0.002 m) while s2 walks 2.12-2.22 m (C1 3.99-4.09 m, walk61 5/10 falls). Reading: C2 removed most of walk61's stand shaking but not C1's level, falls at the stand hand-over in 2/10, and s1 learned to stand still under a walk command (the degenerate policy); s2 is the only candidate that both walks and stands.",
+      "evidence": "extensions/battery-walk-20261122/repro_cand_fit/{c2s1b,c2s2b}/summary.txt and repro_cand_fit/c2_card.txt (stand_walk_card.py deployed c1s1b c2s1b c2s2b; windows pinned to the cell's schedule) against repro_cand_fit/{deployed,c1s1b}; repro_seeds/{c2s1b,c2s2b}/summary.txt and repro_walk/{c2s1b_25s,c2s2b_25s}/summary.txt (c2s1b_25s both_s5 'no result' is a libc++ abort after its final JSON: no fall, dist_x 0.001) against repro_seeds/c1s1b, repro_walk/{c1s1b_25s,walk61_25s}; training microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/runs/bw-c2-s{1,2}/progress.csv; candidate sets microduck_rl/cmu/finetune/kaggle/out/bw-c2-s1/candidates/{c2s1b,c2s2b}"
      }
     ],
     "route_reviews": [],
