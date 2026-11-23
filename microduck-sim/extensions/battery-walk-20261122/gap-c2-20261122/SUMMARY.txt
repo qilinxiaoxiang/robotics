@@ -1,0 +1,43 @@
+C2 sets on the robot (2026-11-22 21:05-21:51) against the fitted sim cell, attempt by attempt
+=========================================================================================
+
+Robot: 20 walk attempts (s1b 7 pre-clamp + 7 post-clamp, s2b 7), robot_attempts.py over c1-robot/
+duck_wired_log_c2s1b-1122.slice, robot-logs-20261122/duck_wired_log_{hdg1122,bat1122c,c2s2b1122}.
+Sim: each attempt replayed 6 seeds (gap_run.sh): fitted cell of repro_cand_fit.sh plus COM +3 mm (see below),
+6 s open-loop stand mode, then the robot's own control-file commands from its walk-mode entry (zero-command pauses
+included, the stand switch at the fall left out), its yaw trim at that moment (0.045-0.59 rad/s) and its supply median
+(6.9-7.5 V); pre-clamp attempts on walk_brain before 1cb4dfeb (turn clamp 2.0). Numbers robot / sim median.
+Files: compare_base2.txt (cell), compare_adel2.txt (test 1), compare_veln2.txt (test 2).
+
+Ranked mismatches (largest separation first)
+1. Falls. Robot 19/20 attempts; sim 11/120 runs. Direct-start straight 7/8 vs 1/48, turns in place 5/5 vs 2/30,
+   paused starts 4/4 vs 6/24 (all six sim falls during the zero-command pause, before any press; robot 0 there).
+2. Policy agitation while pressed (leg rms speed, action jumps, pitch sd; outside the 6-seed range in 75-81 % of
+   attempts). Straight: 1.83 / 1.31 rad/s, 9.9 / 5.1 jumps/s, pitch sd 3.2 / 2.2 deg. Left turn: 2.21 / 0.58,
+   19.1 / 1.1, 5.1 / 1.6. Right turn: 2.17 / 0.94, 17.8 / 3.8, 5.2 / 1.8. Hip-yaw rms 0.98 / 0.66.
+3. Start after a zero-command pause (2.8-7.1 s in walk mode, 4 attempts): the sim does not step at vx 0.25 in any
+   surviving run (leg rms 0.04, 0.2 Hz); the robot steps at 1.80 rad/s, 3.1 Hz and falls 4/4.
+4. Turn in place gait: robot steps 2.7 Hz left / 3.0 right, sim 0.56 / 2.3; yaw per unit hip-yaw speed (skate proxy,
+   turn_eff) 0.21 / 0.54: the robot moves its hip yaw ~2.5x more per degree gained. Turned share of the command is
+   close (left 0.45 / 0.50, right 0.71 / 0.84). Sim true foot slip in contact: 7 mm/s, 14 deg/s left; 19 mm/s,
+   33 deg/s right; 28 mm/s, 45 deg/s straight (robot has no direct measure).
+5. Falls after the release: 8 of 11 robot straight falls came 0.1-5.9 s after the press ended (zero command);
+   sim 1 of 72 straight runs.
+6. Straight yaw drift with the robot's own trim: robot -5.0 deg/s median (single presses -58, -66, -83 deg), sim -0.2.
+7. Fall direction: robot 9 left, 8 forward, 2 backward; sim 7-8 of its 11 falls forward, 2-3 left.
+8. Small: roll mean +1.3 / +0.5 deg (left lean, FAULTS H7); roll sd 3.4 / 3.7, pitch mean 2.8 / 2.5, straight step
+   rate 2.9 / 3.4 Hz match. Knee/ankle load ratio robot 192/68 mA (2.8) vs sim 0.279/0.117 N m (2.4).
+9. Start pose: with the robot offsets and COM 0 the sim's open-loop stand mode falls backward at 0.96 s (robot holds
+   it 5-15 s); COM +3 mm holds it at pitch -1.0 (robot -0.5..-1.1), used for every run here.
+
+Likely sim parameter and its test
+- 1, 2, 4, 5: control latency. Test 1 run: --action-delay 2 (+20 ms). Falls 105/120 (straight 46/48, turns 21/30,
+  robot 7/8, 5/5). Turns now match: leg rms 2.46 / 2.04 vs robot 2.21 / 2.17, jumps 17.9 / 13.4 vs 19.1 / 17.8,
+  turn_eff 0.40. Straight overshoots: jumps 21 vs 9.9, pitch sd 7.3 vs 3.2, step 1.6 vs 2.9 Hz. The robot's extra
+  latency sits between 0 and 20 ms: next a sub-tick actuator delay sweep (5, 10, 15 ms).
+- 2: joint velocity noise (GAP-AUDIT gap 3). Test 2 run: --vel-noise-dq 0.26 --vel-noise 0.02 (startcheck values):
+  falls 10/120, straight leg 1.37, jumps 5.4, turns unchanged, freeze stays. Ruled out at the audited size.
+- 3: not moved by either test. Candidate: low-speed friction (BAM Stribeck x1.25 lets the sim's legs settle still,
+  the robot's vibration does not): --stiction-scale 0.5 on the 4 paused attempts.
+- 4: floor friction (mu 0.4) on top of the latency fix: --floor-mu 0.3 and --sole-torsion on the 5 turn attempts.
+- 6: a yaw torque bias the sim lacks: --yaw-torque sweep on the straight attempts.
