@@ -247,13 +247,20 @@
    "sources_in_use": "Battery backpack per Shawn 2026-11-03. Charger backpack remains an alternative; neither its earlier bench setting nor older battery rail measurements prove the present runtime configuration."
   },
   "servo_rail_v": {
-   "value": 7.15,
+   "value": 7.2,
    "meaning": "Servo supply voltage while walking; sim_suite.sh passes it to brain_sim_check.py as --volt for the real cases (the sim holds the supply constant).",
    "no_load_v": null,
-   "verified_at": "2026-11-21",
-   "source": "servo-reported supply 7.1 to 7.2 V standing and turning on the charger pack, 2026-11-21: A7Z logs duck_wired_log_app1121-141245.jsonl and app1121-boost1 (servo_v), guide/firmware/mac/charger-pack-20261121/HANDOFF.md; walk_wired runs with --supply bench, so battery_dv is not logged and the run-ledger measure below does not apply while the charger pack is on",
+   "verified_at": "2026-11-23",
+   "source": "battery_dv over 4866 upright walk/turn ticks (tick and cmd mode walk, non-zero vx/vy/vtheta) of the 2026-11-22 Crazepony 2S 3000 mAh battery-backpack logs extensions/battery-walk-20261122/robot-logs-20261122/duck_wired_log_*.jsonl: pooled median 7.20 V, p5 6.80, p95 7.80; the pack ran down through the evening (per-log walking median 7.8 V at 18:48, 7.6 at 19:20, 7.1-7.2 in the three late runs, which hold most walk ticks); standing pooled median 7.40 V. Output extensions/battery-walk-20261122/s1-sim-screen-20261123/supply_1122.txt",
    "measure": "median of battery_dv in walk/turn actions of the newest run-ledger episodes (walk_wired --supply battery logs it every tick)",
    "superseded": [
+    {
+     "value": 7.15,
+     "until": "2026-11-22",
+     "verified_at": "2026-11-21",
+     "source": "servo-reported supply 7.1 to 7.2 V standing and turning on the charger pack, 2026-11-21 (A7Z logs app1121-141245 and app1121-boost1, servo_v; guide/firmware/mac/charger-pack-20261121/HANDOFF.md)",
+     "why": "charger-pack value; the Crazepony 2S 3000 mAh battery backpack replaced the charger pack on 2026-11-22"
+    },
     {
      "value": 7.6,
      "until": "2026-11-21",

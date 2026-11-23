@@ -51,3 +51,19 @@ and the action jumps from about 30/s to 1.4/s. Not a clean single cause: gyro no
 about 20 jumps/s), so the other conditions turn its late falls into falls within 2 s; removing any one of them alone does
 not prevent falls (B and C delay them most). walk61 under gyro noise in the full cell falls 7/10 with 12.7 jumps/s, so S1 is
 much more sensitive to gyro noise than walk61 (inference from these counts).
+
+Battery-supply rerun, 2026-11-23 06:17-06:32, Mac mini. Nominal cell as batch 1, seed 0 only (deterministic). Supply from the
+2026-11-22 battery-backpack logs (supply_1122.txt): walking battery_dv pooled median 7.20 V, p5 6.80, p95 7.80 (7.8 V on the
+fresh pack at 18:48, 7.1-7.2 V late). Rows in results.jsonl, kinds walk_v72/v78/v68, turn_left_v72/v78, turn_right_v72/v78,
+zero_v72/v78; tick logs v8_ticks/, outputs v8_out/. No run fell. Format: speed or yaw, max tilt, jumps/s, leg rms rad/s.
+Straight walk vx 0.25, 15 s (7.15 V batch-1 value in brackets):
+- bw-s1-cur-s1: 7.2 V 0.129 m/s, 7.2 deg, 0.00, 2.04 | 7.8 V 0.126, 6.8, 0.00, 2.15 | 6.8 V 0.134, 7.4, 0.00, 1.93  [0.130, 7.2, 0.00, 2.02]
+- bw-s1-cur-s2: 7.2 V 0.117, 7.5, 0.07, 1.93 | 7.8 V 0.120, 7.4, 0.27, 2.08 | 6.8 V 0.117, 7.5, 0.07, 1.83  [0.118, 7.4, 0.07, 1.92]
+- walk61:       7.2 V 0.068, 6.4, 0.00, 1.33 | 7.8 V 0.065, 6.1, 0.00, 1.41 | 6.8 V 0.071, 6.7, 0.00, 1.27  [0.069, 6.5, 0.00, 1.32]
+Turn in place, 6 s at vtheta +/-0.5 rad/s (commanded 171.9 deg); yaw turned deg:
+- bw-s1-cur-s1: left 176.0 (7.2 V) / 173.5 (7.8 V), right -172.5 / -175.2; max tilt 6.6-7.3; jumps 0-0.17/s; leg rms 1.25-1.50
+- bw-s1-cur-s2: left 169.7 / 173.7, right -171.0 / -176.6; max tilt 6.4-7.7; jumps 0-0.67/s; leg rms 1.21-1.54
+- walk61:       left 163.1 / 160.2, right -165.2 / -169.9; max tilt 8.3-10.0; jumps 0.17-0.33/s; leg rms 1.30-1.49
+Zero command, walk slot, 15 s (7.2 V / 7.8 V): bw-s1-cur-s1 drift 0.007 / 0.010 m back, yaw 6.8 / 6.2 deg, pitch mean -3.4 /
+-3.5, jumps 0.07 / 0.07, leg rms 0.22 / 0.23; bw-s1-cur-s2 drift 0.007 / 0.007 m back, yaw 7.8 / 7.4, pitch mean +0.3 / -0.2,
+jumps 0.07 / 0.00, leg rms 0.14 / 0.15.

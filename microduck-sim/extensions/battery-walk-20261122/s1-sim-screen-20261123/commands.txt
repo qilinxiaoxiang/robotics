@@ -36,3 +36,14 @@
 [mac-mini] zsh ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/run_ablation.sh bw-s1-cur-s1 G H I A B C D E F < /dev/null
 [mac-mini] zsh ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/run_ablation.sh bw-s1-ref-walk61 A < /dev/null
 [mac-mini] cd $S && ~/.venvs/flight-sim/bin/python metrics.py ab_out ab_ticks 1 25 > ab_raw.jsonl && ~/.venvs/flight-sim/bin/python ab_summary.py ab_raw.jsonl ab_rows.jsonl   (appended to results.jsonl)
+
+# Battery-supply rerun, 2026-11-23 06:17-06:32, Mac mini, nominal cell, seed 0, tool and models unchanged (md5 of
+# brain_sim_check.py / walk_brain.py / walk_wired.py identical on both hosts). Runs one at a time, each waiting while
+# another flight-sim/.venv python ran. Every exact command (25 runs) is in v8_out/commands_v8.txt.
+[macbook] rsync -c run_v8.sh run_v78.sh mac-mini:code/robotics/microduck-sim/extensions/battery-walk-20261122/s1-sim-screen-20261123/
+[mac-mini] cd $S && nohup zsh run_v8.sh 7.2 7.8 6.8 > v8_run.log 2>&1 < /dev/null    (a-d at 7.2 V; straight walk at 7.8 and 6.8 V)
+[mac-mini] cd $S && nohup zsh run_v78.sh > v78_run.log 2>&1 < /dev/null    (turns and zero at 7.8 V; then metrics.py per case dir into v8_out/rows.jsonl)
+#   flags: walk --walk-s 15 --vx 0.25; turn left --walk-s 6 --vx 0 --vtheta 0.5; turn right --vtheta -0.5;
+#   zero --walk-s 15 --vx 0 --vtheta-seq 0 0.002 --vtheta-seq 0.04 0; all --model asbuilt --manifest current --stand-s 6
+#   --walk-at 6 --after-walk 0 --seed 0 --volt V
+[macbook] rsync -a mac-mini:.../s1-sim-screen-20261123/{v8_out,v8_ticks,v8_run.log,v78_run.log} here; cat v8_out/rows.jsonl >> results.jsonl (25 rows)

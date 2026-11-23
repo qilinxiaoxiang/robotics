@@ -648,7 +648,8 @@
        "launch_match": [
         "kaggle_job\\.py\\b.*--run-name bw-s1-",
         "brain_sim_check\\.py\\b.*bw-s1-",
-        "scratch_audit\\.py\\b"
+        "scratch_audit\\.py\\b",
+        "deploy_policy\\.py\\b.*--name bw-s1-"
        ],
        "verdict": "running",
        "result": "training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
@@ -970,9 +971,66 @@
          "legend": "A no gyro noise, B no read drops, C no zero offsets, D IMU offsets 0, E servo friction x1.0, F floor mu default 1.0, G nominal, H nominal + gyro noise only, I nominal + zero offsets only",
          "reading": "The leg-speed-proportional gyro noise (0.35 x rms leg speed) is the one condition whose removal stops the falls (10 of 10 to 1 of 10, action jumps about 30 to 1.4 per s). Alone on the nominal model it gives 5 late falls of 10 (median 17.8 s); the other conditions turn those into falls within 2 s, and none of them causes a fall without it. walk61 in the full cell: 7 of 10 with 12.7 jumps per s, so the from-scratch policy is more sensitive to this noise than walk61. The official recipe S1 used does not train with it (robot_conditions=False).",
          "prediction_before_robot": "If the robot's gyro noise is what the cell assumes, S1 jitters (20 or more action jumps per s) and falls within seconds of a walk command. The cell was optimistic for C2 (11 of 120 falls against 19 of 20 on the robot), so it does not predict that S1 walks. The robot checkup decides."
+        },
+        "battery_voltage_rerun_20261123": {
+         "why": "review finding 2: the first screen ran at 7.15 V, the charger-pack value in the state file",
+         "supply_measured": "battery_dv over 4866 upright walk and turn ticks of the 2026-11-22 logs on the 3000 mAh backpack: pooled median 7.20 V, p5 6.80, p95 7.80; 7.8 V walking on the fresh pack at 18:48, 7.1-7.2 V in the late runs. CURRENT-STATE.json servo_rail_v set to 7.2 (7.15 superseded). The 8.1 V on record is the reading at rest.",
+         "runs": "nominal current model, one run per case (deterministic), at 7.2 and 7.8 V, straight walk also at 6.8 V; 25 runs, none fell",
+         "straight_walk_15s_vx025_m_per_s": {
+          "bw-s1-cur-s1": {
+           "6.8": 0.134,
+           "7.2": 0.129,
+           "7.8": 0.126
+          },
+          "bw-s1-cur-s2": {
+           "6.8": 0.117,
+           "7.2": 0.117,
+           "7.8": 0.12
+          },
+          "walk61": {
+           "6.8": 0.071,
+           "7.2": 0.068,
+           "7.8": 0.065
+          }
+         },
+         "turn_in_place_6s_vtheta05_deg_of_172": {
+          "bw-s1-cur-s1": {
+           "left": [
+            176.0,
+            173.5
+           ],
+           "right": [
+            -172.5,
+            -175.2
+           ]
+          },
+          "bw-s1-cur-s2": {
+           "left": [
+            169.7,
+            173.7
+           ],
+           "right": [
+            -171.0,
+            -176.6
+           ]
+          },
+          "walk61": {
+           "left": [
+            163.1,
+            160.2
+           ],
+           "right": [
+            -165.2,
+            -169.9
+           ]
+          }
+         },
+         "zero_command_15s_walk_slot": "both seeds: no fall, drift 0.007-0.010 m back, yaw 6.2-7.8 deg, leg rms 0.14-0.23 rad/s",
+         "reading": "the screen result does not depend on the supply between 6.8 and 7.8 V: every straight-walk number within 0.006 m/s and 0.4 deg of the 7.15 V batch. S1 also turns both ways and holds a zero command in the nominal sim. Still one deterministic run per case, and still reject-only.",
+         "evidence": "s1-sim-screen-20261123/results.jsonl (kinds walk_v72/v78/v68, turn_left_*, turn_right_*, zero_*), summary.txt, supply_1122.txt"
         }
        },
-       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit."
+       "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves)."
       }
      ],
      "ranges_decision": {
@@ -1220,7 +1278,82 @@
       "stops_the_launch_if": "under gyro or robot conditions a stand-still policy earns 0.9 or more of what the S1 walker earns under official conditions (then standing is the cheaper optimum and the question goes back to Shawn before any GPU hour).",
       "why": "2026-11-22 audit bw-c2-audit: under the fine-tune's robot noise stand61 earned 1.12 x walk61's reward per second; a noise change is an incentive change.",
       "then": "smoke pair for the new option (64 envs, 6 iterations, about 0.1 quota hours), then the one paired session.",
-      "also": "the noise grows with true leg speed, so it also rewards moving the legs less: the audit reads the walker's leg speed and reward under the noise, not only the standers'."
+      "also": "the noise grows with true leg speed, so it also rewards moving the legs less: the audit reads the walker's leg speed and reward under the noise, not only the standers'.",
+      "result": {
+       "date": "2026-11-23",
+       "where": "Mac mini CPU, scratch_audit.py at microduck_rl f113a934, walker bw-s1-cur-s1 model_3999.onnx",
+       "size": "16 envs x 500 steps (10 s) per policy = 2.7 env-minutes each; the planned 128 envs did not finish in the 10-minute limit. One fall moves falls per env-minute by 0.375, so the fall rates are rough.",
+       "tool_check": "under official the walker reads 0.139 m/s against 0.1345 in training: the policy loads correctly",
+       "by_condition": {
+        "official": {
+         "walker": {
+          "reward_per_s": 7.334,
+          "speed_along_cmd": 0.139,
+          "falls_per_env_minute": 0.375,
+          "action_rate_raw": 0.173
+         },
+         "stand61": {
+          "reward_per_s": 5.037,
+          "speed_along_cmd": 0.001,
+          "falls_per_env_minute": 8.25,
+          "action_rate_raw": 0.2251
+         },
+         "zero_action": {
+          "reward_per_s": 3.806,
+          "speed_along_cmd": -0.042,
+          "falls_per_env_minute": 70.5,
+          "action_rate_raw": -0.0
+         }
+        },
+        "gyro": {
+         "walker": {
+          "reward_per_s": 6.501,
+          "speed_along_cmd": 0.125,
+          "falls_per_env_minute": 1.5,
+          "action_rate_raw": 0.6294
+         },
+         "stand61": {
+          "reward_per_s": 4.952,
+          "speed_along_cmd": -0.038,
+          "falls_per_env_minute": 7.125,
+          "action_rate_raw": 0.3177
+         },
+         "zero_action": {
+          "reward_per_s": 3.8,
+          "speed_along_cmd": -0.064,
+          "falls_per_env_minute": 69.75,
+          "action_rate_raw": -0.0
+         }
+        },
+        "robot": {
+         "walker": {
+          "reward_per_s": 5.787,
+          "speed_along_cmd": 0.113,
+          "falls_per_env_minute": 3.75,
+          "action_rate_raw": 0.7796
+         },
+         "stand61": {
+          "reward_per_s": 4.435,
+          "speed_along_cmd": -0.046,
+          "falls_per_env_minute": 9.75,
+          "action_rate_raw": 0.4596
+         },
+         "zero_action": {
+          "reward_per_s": 3.823,
+          "speed_along_cmd": -0.083,
+          "falls_per_env_minute": 69.375,
+          "action_rate_raw": -0.0
+         }
+        }
+       },
+       "stand_still_over_official_walker": {
+        "gyro": 0.675,
+        "robot": 0.605
+       },
+       "verdict": "does not stop the launch: the best stand-still policy earns 0.68 (gyro) and 0.60 (robot) of the official walker's reward per second, under the 0.9 line; under the walk commands stand61 also falls 7-10 times per env-minute.",
+       "also_read": "the gyro noise costs the S1 walker 11 % of its reward, raises its action rate 3.6 x (0.17 to 0.63) and its falls from 0.4 to 1.5 per env-minute; it does not fall within seconds in the training env, as in the nominal-plus-noise cell (5 of 10 late falls).",
+       "evidence": "s2-audit-20261123/bw-s2-audit-{official,gyro,robot}.json"
+      }
      },
      "pass": {
       "metric": "robot, walk mode, with an S2 policy in the walk slot, robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding. The three zero-command stands run the walk slot (the checkup selects it with a short command nudge), so they test the new policy; stand61 is not what this stage changes.",
@@ -1367,7 +1500,7 @@
       "by": "fresh-context reviewer (opus), read-only",
       "accepted": [
        "1 stands tested stand61, not the new policy: stand items now select the walk slot (checkup change), for S1's trial and for S2",
-       "2 nominal screen ran at 7.15 V (charger pack): servo_rail_v is remeasured from the 11-22 battery logs and the screen rerun at that voltage",
+       "2 nominal screen ran at 7.15 V (charger pack): done 2026-11-23, walking supply on the battery measured 7.2 V median (6.8-7.8), S1 screen rerun at 6.8, 7.2 and 7.8 V with no change",
        "3 the 5.1 cell may not reject: record only",
        "4 fixed-speed early stop of 0.068 would kill a slower valid gait: stander-only stop at 0.02; the 0.10 m/s screen line dropped",
        "5 C2 trained with this noise and failed on the robot, and S1's robot trial is the 10-minute check: stated in why_now; S2 launches only after it",
