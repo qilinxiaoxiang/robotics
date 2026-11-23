@@ -1430,10 +1430,12 @@
     "scan_registration_complete": false,
     "physical_validation_complete": false,
     "masses_weighed": false,
-    "published_commit": "bce9ecf6d84860a63741bc497d580098c2746f28"
+    "published_commit": "bce9ecf6d84860a63741bc497d580098c2746f28",
+    "robot_mass_g_weighed": 918,
+    "robot_mass_weighed_note": "Shawn 2026-11-23 16:12: \"整机承重也已经称过了 918g连上电池包\" (whole robot with the fitted 3000 mAh battery backpack; scale and reading taken by him). The model's estimate 1034.76 g is 116.8 g (12.7 %) above the robot. Individual parts are still not weighed (masses_weighed stays false); which estimates carry the excess is being audited 2026-11-23 (extensions/battery-walk-20261122/mass-audit-20261123/). Until a corrected variant is made current, every sim and every policy trained on this model (S1 seeds 1 and 2) used a body 12.7 % heavier than the robot."
    },
    "meaning": "The sim's current robot (microduck_rl/cmu/model/current.json): the battery backpack with the Crazepony 2S 3000 mAh (frame and cap rev M5, print V1.47) in place of the V1.40/V1.41 backpack, V1.35 saddle kept. Made current 2026-11-22 at Shawn's word while the pack is being fitted (\"替换仿真里面的东西，因为今天或者明天我们就要装上了\"). Component-based estimate, not weighed. The key keeps its first name.",
-   "verified_at": "2026-11-22",
+   "verified_at": "2026-11-23",
    "source": "microduck_rl/cmu/model/variants/battery-v2m5-20261121.json (add-bv2-* parts from the rev M5 build, CAD volume x 1.24 g/cm3 x 0.851, battery 110 g listing); make_variants.py; tests/test_current_model.py, tests/test_cmu_asbuilt_cfg.py, cmu/deploy/test_deploy_policy.py (333 passed 2026-11-22).",
    "measure": "Check current.json names this manifest and its sha256; rerun make_variants.py and the three test files; weigh the fitted pack to replace the estimates.",
    "max_age_days": null,
