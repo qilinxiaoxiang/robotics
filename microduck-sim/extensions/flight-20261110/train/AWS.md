@@ -78,3 +78,18 @@ The private key `~/.ssh/microduck-train` exists only on the Mac mini. User-data 
   project); `--allow-on-demand` uses g5.xlarge on demand only after every spot candidate failed for capacity.
 - The T4 types are a capacity fallback and run slower; `--types g5.xlarge,g5.2xlarge` keeps a run on A10G.
 - Local record of every launch: `train/aws/launches.jsonl`.
+
+## Credit balance (read it with the CLI, never ask for a console sign-in)
+
+The account's credit is a 150 USD promotional credit from the 24-784 course, placed on the account on 2026-11-11
+(course announcement of 2026-11-13, cmu mailbox). It is not a Free Tier plan credit, so
+`aws freetier get-account-plan-state` reports 0 for it. The balance is the grant minus the credit records in Cost
+Explorer (one call, 0.01 USD; data lags about a day):
+
+```bash
+aws ce get-cost-and-usage --time-period Start=2026-11-01,End=<tomorrow> --granularity DAILY --metrics UnblendedCost --filter '{"Dimensions":{"Key":"RECORD_TYPE","Values":["Credit"]}}' --query 'ResultsByTime[].[TimePeriod.Start,Total.UnblendedCost.Amount]' --output text
+```
+
+Reading of 2026-11-22 23:40: 7.58 USD applied since 2026-11-07, so about 142.4 USD left. With no training the account
+uses about 0.70 USD a day (pocket-chords t4g.small and the stopped c3-carla instance's 200 GB disk, both other
+projects). The expiry date is not in the course mail and has no CLI call.
