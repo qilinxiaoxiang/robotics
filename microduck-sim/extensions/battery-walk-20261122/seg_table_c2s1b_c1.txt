@@ -1,6 +1,7 @@
-== duck_wired_log_c2s1b-1122.slice.jsonl: 16 walk-mode segments, 8 stand-mode stretches
-  stand         cmd 0.00/+0.00   7.0s pitch +4.0 drift -0.0 sd 1.6/1.0 roll +1.7 jumps  2.3/s leg rms 0.67 still 52% settle 2.9 
+== duck_wired_log_c2s1b-1122.slice.jsonl: 17 walk-mode segments, 8 stand-mode stretches
+  stand         cmd 0.00/+0.00   7.0s pitch +4.0 drift -0.0 sd 1.6/1.0 roll +1.7 jumps  2.3/s leg rms 0.67 still 52% settle 2.9 NOT steady: jumps 2.3, leg rms 0.7, still 52%, settle 2.9 
   walk          cmd 0.25/+0.00   2.8s pitch +2.7 drift -0.7 sd 2.3/3.3 roll +0.6 jumps  6.1/s yaw2s +28.1 
+  stand(walk61) cmd 0.00/+0.00   0.6s pitch +5.3 drift +1.6 sd 7.6/6.7 roll +3.4 jumps 34.9/s  FALL 0.6s left
   walk          cmd 0.25/+0.00   3.4s pitch +4.4 drift +7.1 sd 4.2/3.6 roll +1.2 jumps  9.9/s yaw2s -21.6 
   stand(walk61) cmd 0.00/+0.00   1.4s pitch +10.2 drift -0.3 sd 0.6/3.1 roll +4.8 jumps  1.5/s  FALL 1.8s left
   walk          cmd 0.25/+0.00   1.0s pitch +2.0 drift -1.0 sd 3.4/7.6 roll +5.1 jumps 24.3/s yaw2s -54.9 FALL 1.0s left
@@ -16,21 +17,31 @@
   stand(walk61) cmd 0.00/+0.00   0.9s pitch +2.9 drift +1.9 sd 3.8/2.0 roll +0.2 jumps 19.2/s  
   walk          cmd 0.25/+0.00   2.0s pitch +2.2 drift -3.8 sd 4.5/6.1 roll +5.3 jumps 17.7/s yaw2s +34.0 FALL 2.0s left
   -- medians per class
-  stand         n 1 falls 0 t_fall - dur 7.0 pitch +4.0 drift -0.0 pitch sd 1.6 roll sd 1.0 jumps 2.3 | >=2s n 1 leg rms 0.67 still 52%
-  stand(walk61) n 4 falls 1 t_fall 1.8 dur 1.2 pitch +4.1 drift +0.8 pitch sd 1.9 roll sd 2.3 jumps 2.8
+  stand         n 1 falls 0 t_fall - dur 7.0 pitch +4.0 drift -0.0 pitch sd 1.6 roll sd 1.0 jumps 2.3 | >=2s n 1 steady 0 (upper bound: props are not visible) leg rms 0.67 still 52%
+  stand(walk61) n 5 falls 2 t_fall 1.2 dur 1.1 pitch +4.1 drift +1.6 pitch sd 2.5 roll sd 2.6 jumps 4.2
   turn          n 6 falls 1 t_fall 1.4 dur 3.6 pitch +2.5 drift -0.7 pitch sd 1.1 roll sd 0.9 jumps 0.3 | L n 1 rate +16.7 stall 33% falls 0 | R n 5 rate -2.1 stall 88% falls 1
   walk          n 5 falls 2 t_fall 1.5 dur 2.4 pitch +2.7 drift -0.7 pitch sd 3.4 roll sd 3.6 jumps 9.9 yaw2s +18.8
+  -- attempts (the unit that passes or fails; IMU tilt decides falls)
+  stand 21:07:41   7.0s held    policy stand presses 0 max tilt 8
+  walk  21:07:48   3.4s fell    policy walk presses 1 max tilt 28 fall left at 3.4s
+  walk  21:07:59   5.2s fell    policy walk presses 1 max tilt 21 fall left at 5.2s (in a break)
+  walk  21:08:16   1.0s fell    policy walk presses 1 max tilt 22 fall left at 1.0s
+  walk  21:08:23  10.4s passed  policy walk presses 1 max tilt 11
+  stand 21:08:34   3.1s held    policy walk presses 0 max tilt 6
+  walk  21:08:37  17.8s fell    policy walk presses 5 max tilt 15 fall forward at 17.8s (in a break)
+  walk  21:09:01   9.3s fell    policy walk presses 2 max tilt 25 fall left at 9.3s
+  attempts: walk 1/6 passed (fell 5, passed 1) | stand61 1/1 held (held 1); a walk attempt merges presses less than 8 s apart and passes on a 8 s upright rest
   stand mode: n 8 falls 0 end pitch median -0.8 (range -3.8..+6.0) end roll +2.5
-== duck_wired_log_c1s1b-1122.slice.jsonl: 19 walk-mode segments, 14 stand-mode stretches
+== duck_wired_log_c1s1b-1122.slice.jsonl: 19 walk-mode segments, 13 stand-mode stretches
   stand         cmd 0.00/+0.00   1.5s pitch +3.8 drift +6.0 sd 4.1/3.5 roll +2.1 jumps 31.0/s  FALL 1.5s forward
-  stand         cmd 0.00/+0.00   6.0s pitch +5.1 drift +1.0 sd 0.5/0.2 roll +2.5 jumps  0.0/s leg rms 0.17 still 78% settle 1.1 FALL 8.1s forward
-  stand         cmd 0.00/+0.00   7.8s pitch +4.5 drift -0.9 sd 0.5/0.1 roll +3.0 jumps  0.0/s leg rms 0.05 still 97% settle 0.2 
+  stand         cmd 0.00/+0.00   6.0s pitch +5.1 drift +1.0 sd 0.5/0.2 roll +2.5 jumps  0.0/s leg rms 0.17 still 78% settle 1.1 NOT steady: ended in a fall FALL 8.1s forward
+  stand         cmd 0.00/+0.00   7.8s pitch +4.5 drift -0.9 sd 0.5/0.1 roll +3.0 jumps  0.0/s leg rms 0.05 still 97% settle 0.2 steady 
   stand(walk61) cmd 0.00/+0.00   6.6s pitch +4.9 drift +3.5 sd 1.9/1.5 roll +1.6 jumps  3.6/s  
   stand(walk61) cmd 0.00/+0.00   4.2s pitch +3.1 drift +2.4 sd 3.8/3.2 roll +0.7 jumps 19.2/s  
   stand(walk61) cmd 0.00/+0.00   0.9s pitch +3.4 drift +3.1 sd 6.9/3.9 roll +3.1 jumps 36.1/s  FALL 0.9s forward
-  stand         cmd 0.00/+0.00   3.8s pitch +3.1 drift -0.8 sd 2.3/1.6 roll +1.7 jumps 10.8/s leg rms 1.32 still 0% settle - 
-  stand         cmd 0.00/+0.00  12.1s pitch +5.0 drift +1.1 sd 1.5/0.8 roll +0.6 jumps  2.9/s leg rms 0.66 still 69% settle 3.4 
-  stand         cmd 0.00/+0.00  13.2s pitch +5.4 drift -0.6 sd 0.2/0.1 roll +1.5 jumps  0.0/s leg rms 0.04 still 98% settle 0.2 
+  stand         cmd 0.00/+0.00   3.8s pitch +3.1 drift -0.8 sd 2.3/1.6 roll +1.7 jumps 10.8/s leg rms 1.32 still 0% settle - NOT steady: jumps 10.8, leg rms 1.3, still 0%, never settles 
+  stand         cmd 0.00/+0.00  12.1s pitch +5.0 drift +1.1 sd 1.5/0.8 roll +0.6 jumps  2.9/s leg rms 0.66 still 69% settle 3.4 NOT steady: jumps 2.9, leg rms 0.7, still 69%, settle 3.4 
+  stand         cmd 0.00/+0.00  13.2s pitch +5.4 drift -0.6 sd 0.2/0.1 roll +1.5 jumps  0.0/s leg rms 0.04 still 98% settle 0.2 steady 
   walk          cmd 0.25/+0.00   2.0s pitch +3.1 drift -2.1 sd 1.8/3.2 roll +1.0 jumps 11.5/s yaw2s +14.5 
   stand(walk61) cmd 0.00/+0.00   4.0s pitch +3.6 drift +6.3 sd 3.5/3.2 roll +2.1 jumps 22.7/s  FALL 4.0s left
   walk          cmd 0.25/+0.00   1.8s pitch +1.8 drift -0.3 sd 3.6/4.3 roll +4.1 jumps 25.5/s yaw2s +17.7 FALL 1.8s left
@@ -42,20 +53,22 @@
   turn          cmd 0.00/-0.50   4.8s pitch +3.2 drift -2.8 sd 3.5/2.5 roll +1.2 jumps 16.4/s yaw rate -28.4 of -28.6 deg/s stall 11% 
   turn          cmd 0.00/-0.50   1.7s pitch +3.7 drift +7.1 sd 4.5/3.3 roll -0.4 jumps 20.6/s yaw rate -59.1 of -28.6 deg/s stall 0% FALL 1.7s forward
   -- medians per class
-  stand         n 6 falls 2 t_fall 4.8 dur 6.9 pitch +4.7 drift +0.2 pitch sd 1.0 roll sd 0.5 jumps 1.5 | >=2s n 5 leg rms 0.17 still 78%
+  stand         n 6 falls 2 t_fall 4.8 dur 6.9 pitch +4.7 drift +0.2 pitch sd 1.0 roll sd 0.5 jumps 1.5 | >=2s n 5 steady 2 (upper bound: props are not visible) leg rms 0.17 still 78%
   stand(walk61) n 5 falls 3 t_fall 3.1 dur 4.0 pitch +3.4 drift +3.1 pitch sd 3.8 roll sd 3.2 jumps 22.7
   turn          n 6 falls 2 t_fall 1.5 dur 2.2 pitch +2.7 drift -0.6 pitch sd 4.0 roll sd 3.1 jumps 18.0 | L n 3 rate +37.9 stall 11% falls 1 | R n 3 rate -28.4 stall 11% falls 1
   walk          n 2 falls 1 t_fall 1.8 dur 1.9 pitch +2.5 drift -1.2 pitch sd 2.7 roll sd 3.7 jumps 18.5 yaw2s +16.1
-  stand mode: n 14 falls 1 end pitch median +3.3 (range -2.6..+16.6) end roll +2.1
-== duck_wired_log_c1s1-1122.slice.jsonl: 7 walk-mode segments, 8 stand-mode stretches
-  stand         cmd 0.00/+0.00   0.9s pitch +2.6 drift +7.6 sd 7.5/5.4 roll +5.6 jumps 22.5/s  FALL 1.0s forward
-  stand         cmd 0.00/+0.00   1.8s pitch -0.2 drift +7.3 sd 5.3/2.5 roll +2.1 jumps 12.6/s  FALL 1.9s forward
-  stand         cmd 0.00/+0.00   6.7s pitch -1.5 drift -6.2 sd 5.5/3.1 roll +2.9 jumps 14.4/s leg rms 1.96 still 0% settle - FALL 6.7s backward
-  walk          cmd 0.25/+0.00   1.6s pitch +1.0 drift -2.9 sd 3.9/8.1 roll -1.7 jumps 30.6/s yaw2s +28.4 FALL 1.6s right
-  walk          cmd 0.25/+0.00   1.7s pitch +5.5 drift +4.6 sd 2.7/2.5 roll +1.8 jumps  4.8/s yaw2s +52.3 
-  walk          cmd 0.25/+0.00   1.9s pitch +4.8 drift +0.6 sd 2.0/2.5 roll +0.0 jumps  9.8/s yaw2s +7.8 
-  walk          cmd 0.25/+0.00   0.9s pitch +6.2 drift +6.5 sd 5.2/3.1 roll -0.1 jumps 16.0/s yaw2s +1.2 FALL 1.0s forward
-  -- medians per class
-  stand         n 3 falls 3 t_fall 1.9 dur 1.8 pitch -0.2 drift +7.3 pitch sd 5.5 roll sd 3.1 jumps 14.4 | >=2s n 1 leg rms 1.96 still 0%
-  walk          n 4 falls 2 t_fall 1.3 dur 1.6 pitch +5.2 drift +2.6 pitch sd 3.3 roll sd 2.8 jumps 12.9 yaw2s +18.1
-  stand mode: n 8 falls 0 end pitch median +0.5 (range -4.2..+5.8) end roll +1.9
+  -- attempts (the unit that passes or fails; IMU tilt decides falls)
+  stand 20:39:18   1.5s fell    policy stand presses 0 max tilt 25 fall forward at 1.5s
+  stand 20:39:26   8.1s fell    policy stand presses 0 max tilt 7 fall forward at 8.1s (in a break)
+  stand 20:39:48   7.8s held    policy stand presses 0 max tilt 10
+  walk  20:39:56  12.7s fell    policy walk presses 2 max tilt 23 held by hand fall forward at 12.7s
+  stand 20:40:20  22.3s held    policy stand presses 0 max tilt 10 held by hand
+  stand 20:43:50  13.2s held    policy stand presses 0 max tilt 7
+  walk  20:44:03   6.0s fell    policy walk presses 1 max tilt 24 fall left at 6.0s
+  walk  20:44:22   1.8s fell    policy walk presses 1 max tilt 15 fall left at 1.8s (in a break)
+  walk  20:45:30   5.8s caught  policy walk presses 2 max tilt 23 held by hand
+  walk  20:45:49   1.3s fell    policy walk presses 1 max tilt 21 fall forward at 1.3s
+  walk  20:46:03  10.4s fell    policy walk presses 2 max tilt 28 fall left at 10.4s
+  walk  20:46:22   6.6s fell    policy walk presses 2 max tilt 27 held by hand fall forward at 6.6s
+  attempts: walk 0/7 passed (caught 1, fell 6) | stand61 3/5 held (fell 2, held 3); a walk attempt merges presses less than 8 s apart and passes on a 8 s upright rest
+  stand mode: n 13 falls 1 end pitch median +3.7 (range -2.6..+16.6) end roll +2.1

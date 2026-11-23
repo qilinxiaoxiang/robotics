@@ -12,6 +12,7 @@ the stand-mode lean the walk mode starts from (pitch and roll over the last 0.5 
 import math
 import os
 import sys
+import time
 
 import numpy as np
 
@@ -48,6 +49,7 @@ def turn_stats(R, vt):
 
 def table(path):
     segs = C.robot_segments(path, keep_rows=True)
+    A = C.attempts(path)
     rows = []
     for s in segs:
         R = s["rows"]
@@ -55,6 +57,11 @@ def table(path):
         c = s["cls"]
         if c == "stand" and s["policy"] != "stand":
             c = "stand(walk61)"
+        flags = []
+        if c == "stand":
+            lab, flags = G.stand_label(s)
+            if lab != "balance":
+                c = f"stand({lab})"
         d = dict(cls=c, cmd=s["cmd"], dur=s["dur"], fall=s["fall"], pitch=s["pitch_mean"], pitch_sd=s["pitch_sd"],
                  roll=s["roll_mean"], roll_sd=s["roll_sd"], jumps=s["jumps_s"] or 0.0, drift=drift(R), t0=s["t0"])
         if c == "walk":
@@ -63,7 +70,10 @@ def table(path):
             d["rate"], d["stall"], d["cmd_rate"] = turn_stats(R, vt)
         if c == "stand" and s["dur"] >= 2.0:
             st = G.steady(R)
-            d.update(leg_rms=st["leg_rms"], still=st["still_frac"], settle=st["settle_s"])
+            att = [a for a in A if a["kind"] == "stand" and a["t0"] - 0.1 <= s["t0"] <= a["t1"]]
+            ok, why = G.seg_steady(dict(st, jumps_s=s["jumps_s"] or 0.0, fall=s["fall"], flags=flags,
+                                        attempt=att[0]["outcome"] if att else None))
+            d.update(leg_rms=st["leg_rms"], still=st["still_frac"], settle=st["settle_s"], steady=ok, why=why)
         rows.append(d)
     sm = []
     for s in G.standmode_segments(path):
@@ -94,7 +104,8 @@ def main():
                 ex = f"yaw rate {f(d['rate'])} of {f(d['cmd_rate'])} deg/s stall {d['stall']:.0%}" if d["stall"] is not None \
                     else f"yaw rate {f(d['rate'])}"
             if "leg_rms" in d:
-                ex = f"leg rms {d['leg_rms']:.2f} still {d['still'] or 0:.0%} settle {f(d['settle'], 1, False)}"
+                ex = (f"leg rms {d['leg_rms']:.2f} still {d['still'] or 0:.0%} settle {f(d['settle'], 1, False)} "
+                      + ("steady" if d["steady"] else "NOT steady: " + ", ".join(d["why"])))
             print(f"  {d['cls']:13s} cmd {d['cmd'][0]:.2f}/{d['cmd'][2]:+.2f} {d['dur']:5.1f}s pitch {f(d['pitch'])} "
                   f"drift {f(d['drift'])} sd {d['pitch_sd']:.1f}/{d['roll_sd']:.1f} roll {f(d['roll'])} "
                   f"jumps {d['jumps']:4.1f}/s {ex} {fl}")
@@ -118,9 +129,21 @@ def main():
             if c == "stand":
                 L = [d for d in D if "leg_rms" in d]
                 if L:
-                    line += (f" | >=2s n {len(L)} leg rms {np.median([d['leg_rms'] for d in L]):.2f} still "
+                    line += (f" | >=2s n {len(L)} steady {sum(d['steady'] for d in L)} (upper bound: props are not "
+                             f"visible) leg rms {np.median([d['leg_rms'] for d in L]):.2f} still "
                              f"{np.median([d['still'] or 0 for d in L]):.0%}")
             print(line)
+        A = C.attempts(path)
+        print("  -- attempts (the unit that passes or fails; IMU tilt decides falls)")
+        for a in A:
+            if a["outcome"] == "short":
+                continue
+            fl = f" fall {a['fall']['dir']} at {a['fall']['t']:.1f}s" + (" (in a break)" if a["fall"]["in_break"] else "") \
+                if a["fall"] else ""
+            print(f"  {a['kind']:5s} {time.strftime('%H:%M:%S', time.localtime(a['t0']))} {a['dur']:5.1f}s "
+                  f"{a['outcome']:7s} policy {a['policy']} presses {a['presses']} max tilt {a['max_tilt']:.0f}"
+                  f"{' held by hand' if a['held'] else ''}{fl}")
+        print("  " + G.attempt_line(A))
         if sm:
             print(f"  stand mode: n {len(sm)} falls {sum(1 for s in sm if s['fall'])} end pitch median "
                   f"{f(np.median([s['pitch_end'] for s in sm]))} (range {f(min(s['pitch_end'] for s in sm))}.."

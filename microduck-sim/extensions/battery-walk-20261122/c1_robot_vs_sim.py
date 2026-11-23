@@ -172,34 +172,157 @@ def cls(r):
     return None
 
 
-def robot_segments(path, keep_rows=False):
-    segs, cur, key, last_t, fallen, pending = [], [], None, None, None, None
+MIN_ROWS, MIN_FALL_ROWS = 40, 10    # a segment is kept from 40 ticks (0.8 s); one that ends in a fall from 10 (0.2 s)
+# Attempts (Shawn 2026-11-22: he presses the walk key on and off, so one walk that ends in a fall is several command
+# segments, and the early ones ended upright and were counted as successes). REST_S: zero-command gaps between presses
+# on the robot logs are 0.0-4.8 s (11-04..11-22, 650 mAh and 3000 mAh), then 6.6 s (C1 20:39:56 -> 20:40:03, one
+# attempt that fell 5.6 s after its last press) and 10.4 s and longer (650 mAh, separate attempts): REST_S 8 s.
+REST_S, STAND_MIN_S, START_TILT_DEG, RESTART_GAP_S = 8.0, 2.0, 15.0, 0.5
 
-    def close(fall=None):
-        nonlocal cur, pending
-        if len(cur) >= 40:
-            segs.append(dict(cls=key[0], cmd=key[1], rows=cur, fall=fall))
-            pending = segs[-1] if fall is None else None
+
+def attempts(path):
+    """Attempts in one robot log, found tick by tick; IMU tilt alone decides a fall.
+    walk:  from the first nonzero command with the trunk upright (tilt <= START_TILT_DEG) through zero-command gaps
+           shorter than REST_S; "passed" when the robot rests upright at zero command for REST_S after its last press,
+           "fell" on a tilt onset past FALL_DEG (a fall in a break counts too), "stopped" when walk mode is left (or a
+           hand holds it) for more than REST_S without a fall, "log end".
+    stand: walk mode at zero command before any press (or after a passed walk), upright at the start; ends "held" at
+           the first press or a long break when it lasted STAND_MIN_S without a fall, "fell", "short".
+    A break (another mode, a hold on the head pads or unloaded feet, an IMU or torque dropout) shorter than REST_S does
+    not end an attempt: pitch6 19:13:25 a hand held the stand for 4.1 s and it fell 0.6 s after the release. A log gap
+    over RESTART_GAP_S (brain restart) ends it."""
+    out, cur, brk, last_t, prev_tilt = [], None, None, None, 0.0
+
+    def finish(outcome, t_end, fall=None):
+        nonlocal cur, brk
+        a = cur
+        if a["kind"] == "walk" and a["held"] and outcome in ("passed", "stopped", "log end"):
+            outcome = "caught"     # a hand on the head pads or the feet lifted mid-walk: Shawn caught it
+        a.update(outcome=outcome, t1=t_end, dur=round(t_end - a["t0"], 2), fall=fall,
+                 policy=max(a["pol"], key=a["pol"].get) if a["pol"] else None)
+        out.append(a)
+        cur = brk = None
+
+    def stand_outcome(t_end):
+        return "held" if t_end - cur["t0"] >= STAND_MIN_S else "short"
+
+    def start(kind, t):
+        nonlocal cur
+        cur = dict(kind=kind, t0=t, last_press=t if kind == "walk" else None, presses=int(kind == "walk"), pol={},
+                   held=False,
+                   max_tilt=0.0)
+
+    for r in robot_rows(path):
+        t, gb = r["t"], r.get("gb")
+        tilt = p = ro = None
+        if gb:
+            p, ro = math.degrees(math.atan2(gb[0], -gb[2])), math.degrees(math.atan2(gb[1], -gb[2]))
+            tilt = math.hypot(p, ro)
+        live = gb and r.get("torque") and r.get("mode") not in ("monitor", "off")
+        onset = live and tilt > FALL_DEG >= prev_tilt
+        if live:
+            prev_tilt = tilt
+        gap = last_t is not None and t - last_t > RESTART_GAP_S
+        last_t = t
+        if cur is not None and gap:
+            finish("stopped" if cur["kind"] == "walk" else stand_outcome(brk["t"] if brk else t), brk["t"] if brk else t)
+        if cur is not None and onset:
+            if brk is not None and brk["why"] not in ("mode stand", "imu/torque"):
+                # tilting in a hand is being carried or caught, not a fall: a walk was caught, a stand that lasted
+                # STAND_MIN_S before the hand came was picked up (650 mAh 11-06: 98-130 s stands ended this way).
+                # A fall after the remote started another behaviour (groundpick, sit, kick) is that behaviour's.
+                # A fall in Fixed stand or an IMU/torque dropout right after the attempt stays the attempt's.
+                if brk["why"] == "hold":
+                    cur["held"] = True
+                finish(("caught" if brk["why"] == "hold" else "stopped") if cur["kind"] == "walk"
+                       else stand_outcome(brk["t"]), brk["t"])
+            else:
+                finish("fell", t, fall=dict(t=round(t - cur["t0"], 2), dir=fall_dir(p, ro), in_break=brk is not None))
+            continue
+        h = r.get("hold") or {}
+        held = h.get("s", 1.0) < 1.0 or bool(h.get("e", 0))
+        walk = r.get("mode") == "walk" and r.get("torque") and r.get("imu_valid") and gb
+        if cur is not None and (not walk or held):
+            if brk is None:
+                brk = dict(t=t, why="hold" if held and walk else "imu/torque" if r.get("mode") == "walk"
+                           else f"mode {r.get('mode')}")
+            cur["held"] |= held
+            if t - brk["t"] > max(REST_S, LOOKAHEAD_S):
+                finish("stopped" if cur["kind"] == "walk" else stand_outcome(brk["t"]), brk["t"])
+            continue
+        if not walk or held:
+            continue
+        brk = None                 # a short hold or pad touch ends nothing: a fall after the hand lets go counts
+                                   # (pitch6 19:13:29); pats on the head pads happen in free 650 mAh stands
+        c = r.get("cmd") or {}
+        nz = bool((c.get("vx") or 0) or (c.get("vy") or 0) or (c.get("vtheta") or 0))
+        if cur is not None:
+            cur["max_tilt"] = max(cur["max_tilt"], tilt)
+            if r.get("policy"):
+                cur["pol"][r["policy"]] = cur["pol"].get(r["policy"], 0) + 1
+        if nz:
+            if cur is not None and cur["kind"] == "stand":
+                finish(stand_outcome(t), t)
+            if cur is None and tilt <= START_TILT_DEG:
+                start("walk", t)
+            if cur is not None:
+                if cur["last_press"] is None or t - cur["last_press"] > 0.1:
+                    cur["presses"] += 1
+                cur["last_press"] = t
+        else:
+            if cur is not None and cur["kind"] == "walk" and t - cur["last_press"] >= REST_S:
+                finish("passed", t)
+            if cur is None and tilt <= START_TILT_DEG:
+                start("stand", t)
+    if cur is not None:
+        finish("log end" if cur["kind"] == "walk" else stand_outcome(last_t), last_t)
+    return out
+
+
+def _end_reason(r, gap):
+    if r is None:
+        return "log end"
+    h = r.get("hold") or {}
+    if gap:
+        return "gap"
+    if r.get("mode") != "walk":
+        return f"mode {r.get('mode')}"
+    if h.get("s", 1.0) < 1.0 or h.get("e", 0):
+        return "hold"          # the hold estimator took authority: a hand on the head pads or the feet unloaded
+    if not (r.get("torque") and r.get("imu_valid") and r.get("gb")):
+        return "imu/torque"
+    return "command"
+
+
+def robot_segments(path, keep_rows=False):
+    """Walk-mode segments with one command. Falls are found tick by tick (2026-11-22: the old 40-tick floor dropped a
+    0.8 s walk tap whose stop fell 0.08 s later, app1122-184800 18:49:59, and a 0.6 s fragment that fell after a hand
+    let go, pitch6 19:13:30): every tilt onset past FALL_DEG outside monitor mode goes to the segment that holds it,
+    else to the last segment that ended at most LOOKAHEAD_S before it. A segment that ends in a fall is kept from
+    MIN_FALL_ROWS ticks, others from MIN_ROWS. Each segment carries why it ended (end: hold, mode ..., command, gap)."""
+    segs, cur, key, last_t, fallen = [], [], None, None, None
+    onsets, prev_tilt = [], 0.0
+
+    def close(fall=None, why="command"):
+        nonlocal cur
+        if len(cur) >= MIN_FALL_ROWS:
+            segs.append(dict(cls=key[0], cmd=key[1], rows=cur, fall=fall, end="fall" if fall else why))
         cur = []
 
     for r in robot_rows(path):
         h = r.get("hold") or {}
+        if r.get("gb") and r.get("torque") and r.get("mode") not in ("monitor", "off"):
+            gb = r["gb"]
+            p_, r_ = math.degrees(math.atan2(gb[0], -gb[2])), math.degrees(math.atan2(gb[1], -gb[2]))
+            a_ = math.hypot(p_, r_)
+            if a_ > FALL_DEG >= prev_tilt:
+                # only walk mode and Fixed stand, not in a hand: a tilt while carried, or in a groundpick, sit or
+                # kick the remote started, is not this segment's fall (650 mAh 11-06 15:54, 11-17 19:25)
+                if r.get("mode") in ("walk", "stand") and h.get("s", 1.0) >= 1.0 and not h.get("e", 0):
+                    onsets.append((r["t"], fall_dir(p_, r_)))
+            prev_tilt = a_
         good = r.get("mode") == "walk" and r.get("torque") and r.get("imu_valid") and r.get("gb") and r.get("q") \
             and r.get("dq") and h.get("s", 1.0) >= 1.0 and not h.get("e", 0)
-        # fall look-ahead: a segment that ended on a mode exit, hold, stale IMU or gap (not on a new walk-mode
-        # command) and tilts past 30 deg within LOOKAHEAD_S fell; the brain's fall reaction leaves walk mode first
-        if pending is not None and r.get("gb"):
-            if good:
-                pending = None
-            elif r["t"] - pending["rows"][-1]["t"] > LOOKAHEAD_S:
-                pending = None
-            else:
-                gb = r["gb"]
-                p_, r_ = math.degrees(math.atan2(gb[0], -gb[2])), math.degrees(math.atan2(gb[1], -gb[2]))
-                if math.hypot(p_, r_) > FALL_DEG and r.get("mode") != "monitor":
-                    pending["fall"] = dict(t=round(r["t"] - pending["rows"][0]["t"], 2), dir=fall_dir(p_, r_),
-                                           after_exit=round(r["t"] - pending["rows"][-1]["t"], 2))
-                    pending = None
         k = cls(r) if good else None
         c = r.get("cmd") or {}
         kk = (k, (c.get("vx") or 0, c.get("vy") or 0, c.get("vtheta") or 0))
@@ -210,7 +333,7 @@ def robot_segments(path, keep_rows=False):
                 continue          # lying after a fall: wait for a new command or a gap
             fallen = None
         if k is None or kk != key or gap:
-            close()
+            close(why=_end_reason(r, gap))
             key = kk
         if k is None:
             continue
@@ -223,7 +346,16 @@ def robot_segments(path, keep_rows=False):
             fallen, key = kk, None
             continue
         cur.append(r)
-    close()
+    close(why="log end")
+    # tick-by-tick falls: an onset inside no kept segment goes to the last one that ended within LOOKAHEAD_S before it
+    for t, d in onsets:
+        if any(s["rows"][0]["t"] <= t <= s["rows"][-1]["t"] + 0.05 for s in segs if s["fall"]):
+            continue
+        before = [s for s in segs if s["rows"][-1]["t"] <= t]
+        if before and before[-1]["fall"] is None and t - before[-1]["rows"][-1]["t"] <= LOOKAHEAD_S:
+            s = before[-1]
+            s["fall"] = dict(t=round(t - s["rows"][0]["t"], 2), dir=d, after_exit=round(t - s["rows"][-1]["t"], 2))
+    segs = [s for s in segs if len(s["rows"]) >= MIN_ROWS or s["fall"]]
     out = []
     for s in segs:
         pol = [r.get("policy") for r in s["rows"] if r.get("policy")]
@@ -231,7 +363,7 @@ def robot_segments(path, keep_rows=False):
             continue            # walk mode with no policy tick (lying after a fall, IMU frozen)
         m = metrics(s["rows"])
         m.update(cls=s["cls"], cmd=s["cmd"], fall=s["fall"], policy=max(set(pol), key=pol.count),
-                 t0=s["rows"][0]["t"])
+                 t0=s["rows"][0]["t"], end=s["end"])
         if keep_rows:
             m["rows"] = s["rows"]
         out.append(m)

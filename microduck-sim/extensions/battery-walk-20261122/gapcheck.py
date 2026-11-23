@@ -40,7 +40,9 @@ segment: action jumps/s, leg joint rms speed, peak-to-peak (2-98 %) of hip pitch
 leg), trunk pitch/roll sd, sway frequency (peak of the pitch+roll spectrum, 0.3-15 Hz), time to settle (start of the
 first 1 s window where actions and joints are still) and the share of 1 s windows that are still. "stand steady"
 thresholds come from walk61/stand61 on the 650 mAh pack (11-04..11-17, steady on the robot) against tonight's
-stands; see STEADY below and stand_reference.json (stand_reference.py).
+stands; see STEADY below and stand_reference.json (stand_reference.py). Only balance stands are scored (stand61 on,
+trunk upright, IMU advancing: stand_label); one that falls in or just after the segment, or that is flagged possibly
+supported, is not steady. The logs cannot tell a stand propped on furniture from a free one.
 
 Known limits: the venv's patched bam package and the meshes are not in the condition hash; the cell starts walk mode
 from the stand pose (--stand-s 0), the stand-mode lead-in is scored in its own column.
@@ -116,6 +118,52 @@ STEADY = {"jumps_s": 1.0, "leg_rms": 0.30, "still_frac": 0.75, "settle_s": 2.0}
 # bw-c1-s1b: 3 of 5).
 STEADY_SHARE = 0.8
 
+# ---------------------------------------------------------------- balance-stand classifier
+# Shawn 2026-11-22 on bw-c1-s1b, counted 3 of 5 steady here: "C1每次都倒 ... 我印象里它没有任何一次站住的". A robot
+# stand segment (walk mode, zero command, torque on, IMU valid, >= 2 s, from robot_segments) is a balance stand only
+# when stand61 ran on >= POLICY_SHARE of its ticks, the trunk is upright (tilt <= UPRIGHT_DEG on >= 95 % of ticks) and
+# the IMU frame number advances on >= IMU_ADV of ticks: 2026-11-22 20:39:34 the IMU stopped for 10 s after a fall with
+# imu_valid and fresh still true, and a frozen IMU reads as a perfectly still stand. A balance stand that falls in the
+# segment or within LOOKAHEAD_S after it (the robot left it for Fixed stand or a hold) is never steady: C1 20:39:26
+# stood 6 s, went to Fixed stand and fell forward 2.1 s later, and was counted steady because falls were not counted.
+POLICY_SHARE, UPRIGHT_DEG, IMU_ADV = 0.9, 15.0, 0.9
+# The unit that passes or fails is the attempt (c1_robot_vs_sim.attempts): a stand segment is steady only when its stand
+# attempt "held" (no fall in it or in a break shorter than REST_S after it). Possibly supported: head pads engaged (hold
+# e >= hold.py GATE_LO 0.1) or the trunk turning at a hand's rate (hold.py: 0.25-1.0 rad/s in a hand) while the policy
+# is quiet. Not used: the feet load share (the 650 mAh free stands read 0.31-0.71 against its calibration) and a stand
+# ending in a hold (that is also how Shawn picks the robot up after a good stand, 650 mAh 11-06 eight of ten).
+# A sofa or wall the robot leans on, or a hand held still
+# on the body, cannot be seen: pads, gyro and currents read as in a free stand (650 mAh free stands and C1's quiet
+# stands both 0.001-0.02 rad/s, 100 % still), so a steady count is an upper bound until the operator tags the run.
+SUPPORT_E, HAND_GYRO = 0.1, 0.25
+
+
+def stand_label(s):
+    """(label, flags) of one robot stand segment from robot_segments(keep_rows=True). label is "balance" or why not:
+    "policy <name>", "tilted", "imu frozen"; flags are "possibly supported: ..." reasons."""
+    R = s["rows"]
+    pol = [r.get("policy") for r in R]
+    if sum(p == "stand" for p in pol) < POLICY_SHARE * len(R):
+        return f"policy {s.get('policy')}", []
+    P, Ro = C.angles(R)
+    if np.mean(np.hypot(P, Ro) <= UPRIGHT_DEG) < 0.95:
+        return "tilted", []
+    seq = [r.get("imu_seq") for r in R]
+    if any(x is not None for x in seq):
+        adv = sum(1 for a, b in zip(seq, seq[1:]) if a is not None and b != a) / max(1, len(seq) - 1)
+        if adv < IMU_ADV:
+            return "imu frozen", []
+    flags = []
+    H = [r.get("hold") or {} for r in R]
+    e = max((h.get("e") or 0.0) for h in H)
+    if e >= SUPPORT_E:
+        flags.append(f"possibly supported: head pads e {e:.2f}")
+    t = np.array([r["t"] for r in R], float)
+    g = np.array([r.get("gyro_body") or [0, 0, 0] for r in R], float)[t - t[0] >= 1.0]
+    if len(g) and float(np.sqrt((g ** 2).sum(1).mean())) >= HAND_GYRO and (s.get("jumps_s") or 0.0) <= STEADY["jumps_s"]:
+        flags.append(f"possibly supported: trunk rate {np.sqrt((g ** 2).sum(1).mean()):.2f} rad/s with a quiet policy")
+    return "balance", flags
+
 
 def steady(R):
     """Steadiness numbers of one stand stretch (rows in time order, walk mode, zero command)."""
@@ -169,6 +217,11 @@ def sway_hz(t, P, Ro):
 def seg_steady(s):
     """(steady, reasons) for one segment's steadiness dict."""
     bad = []
+    if s.get("fall"):
+        bad.append("ended in a fall")
+    elif s.get("attempt") not in (None, "held"):
+        bad.append(f"stand attempt {s['attempt']}")
+    bad += [f.replace("possibly supported: ", "supported? ") for f in s.get("flags") or []]
     for k, lim in STEADY.items():
         v = s.get(k)
         if k == "settle_s" and v is None:
@@ -470,12 +523,14 @@ def final_json(path):
 def robot_classes(path):
     segs = C.robot_segments(path, keep_rows=True)
     out = {k: [] for k, _ in COLS}
+    out["_stand_other"] = []
     other = 0
     for s in segs:
         c = s["cls"]
         vx, vy, vt = s["cmd"]
-        if c == "stand" and s["policy"] == "stand" and s["dur"] >= 2.0:
-            out["stand"].append(s)
+        if c == "stand" and s["dur"] >= 2.0:
+            s["label"], s["flags"] = stand_label(s)
+            (out["stand"] if s["label"] == "balance" else out["_stand_other"]).append(s)
         elif c == "walk" and abs(vx - WALK_VX) < 1e-6 and s["dur"] >= 0.8:
             out["walk"].append(s)
         elif c == "turn" and abs(abs(vt) - TURN_VT) < 1e-6:
@@ -483,7 +538,22 @@ def robot_classes(path):
         elif c in ("walk", "turn"):
             other += 1
     out["standmode"] = standmode_segments(path)
+    out["_attempts"] = A = C.attempts(path)
+    for s in out["stand"]:
+        a = [x for x in A if x["kind"] == "stand" and x["t0"] - 0.1 <= s["t0"] <= x["t1"]]
+        s["attempt"] = a[0]["outcome"] if a else None
     return out, other, segs
+
+
+def attempt_line(A):
+    """Attempt counts: walk passed/n, stand61 held/n (stand attempts whose policy is stand61)."""
+    W_ = [a for a in A if a["kind"] == "walk"]
+    S_ = [a for a in A if a["kind"] == "stand" and a["policy"] == "stand" and a["outcome"] != "short"]
+    ok_w = sum(a["outcome"] == "passed" for a in W_)
+    ok_s = sum(a["outcome"] == "held" for a in S_)
+    by = lambda L: ", ".join(f"{k} {sum(a['outcome'] == k for a in L)}" for k in sorted({a["outcome"] for a in L}))  # noqa
+    return (f"attempts: walk {ok_w}/{len(W_)} passed ({by(W_)}) | stand61 {ok_s}/{len(S_)} held ({by(S_)}); "
+            f"a walk attempt merges presses less than {C.REST_S:.0f} s apart and passes on a {C.REST_S:.0f} s upright rest")
 
 
 def standmode_segments(path):
@@ -584,7 +654,9 @@ def score(rob, sim):
             r_, s_ = med([m.get(k) for m in rm]), med([m.get(k) for m in sm])
             col[k] = (r_, s_, check(k, r_, s_))
         col["_H"] = H
-        col["_steady_r"] = [dict(m["steady"], fall=s.get("fall")) for m, s in zip(rm, rs)] if kind == "stand" else []
+        col["_steady_r"] = [dict(m["steady"], fall=s.get("fall"), flags=s.get("flags") or [], t0=s.get("t0"),
+                                 attempt=s.get("attempt"))
+                            for m, s in zip(rm, rs)] if kind == "stand" else []
         col["_steady_s"] = [m["steady"] for m in sm] if kind == "stand" else []
         card[kind] = col
     return card
@@ -752,7 +824,10 @@ def main():
            + (f" ({'; '.join(why_r)})" if st_r is False else "")
            + f" | sim {'-' if st_s is None else 'yes' if st_s else 'NO'}" + (f" ({'; '.join(why_s)})" if st_s is False else "")
            + " [steady segment: jumps <= {jumps_s}/s, leg rms <= {leg_rms} rad/s, still >= {sf:.0%}, settle <= {settle_s} s;"
-           " set: >= {sh:.0%} of segments; falls not counted]".format(sf=STEADY["still_frac"], sh=STEADY_SHARE, **STEADY),
+           " no fall in or within {la} s after it; not flagged possibly supported; set: >= {sh:.0%} of segments; robot count"
+           " is an upper bound: a stand propped on furniture reads as a free one]".format(
+               sf=STEADY["still_frac"], sh=STEADY_SHARE, la=C.LOOKAHEAD_S, **STEADY),
+           attempt_line(rob.get("_attempts", [])),
            f"set {name}  walk61 {sha['walk61'][:8]} stand61 {sha['stand61'][:8]} | robot {os.path.basename(path)} "
            + " ".join(f"{lab.split()[0]} {len(rob.get(k, []))}" for k, lab in COLS)
            + (f" (+{other} other commands, not compared)" if other else "")
@@ -767,7 +842,12 @@ def main():
         f"{lab.split()[0]} {card[k]['_H']:.1f}s" for k, lab in COLS if "_H" in card[k]))
     if sr:
         out.append("stand segments, robot (p2p in rad, worse leg):")
-        out += [steady_line(f"robot #{i + 1}", s) for i, s in enumerate(sr)]
+        out += [steady_line(f"robot #{i + 1}", s)
+                + (f" @{time.strftime('%H:%M:%S', time.localtime(s['t0']))}" if s.get("t0") else "")
+                for i, s in enumerate(sr)]
+    for s in rob.get("_stand_other", []):
+        out.append(f"  not a balance stand: {time.strftime('%H:%M:%S', time.localtime(s['t0']))} {s['dur']:.1f}s "
+                   f"({s['label']})")
     if ss:
         agg = {k: med([s.get(k) for s in ss]) for k in ss[0] if k != "fall"}
         agg["sway_hz"] = agg.get("sway_hz")
