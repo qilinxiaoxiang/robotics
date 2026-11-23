@@ -1824,6 +1824,12 @@
       "mass": "zero-command knee load robot/sim 0.85 to 0.90 against 0.887 expected for 918 g on a 1034.76 g model: agrees with the weighed mass. Zero-command ankle load 1.2 to 2.4 against 0.887: not explained by total mass. The pitch offset and the ankle remainder are the centre-of-mass question.",
       "limits": "load measure is servo position error (the sim logs no current); the sims had no gyro noise, so walking loads cannot test the mass; no quiet walk61 stand exists on the new backpack (3 struggling segments, 13 s); where the centre of mass is wrong was not separated.",
       "state_of_review_item_1": "not resolved: the model is wrong in total mass (918 g weighed) and shows a 3.5 to 4 deg pitch offset on a policy trained on it. Next: mass audit (mass-audit-20261123/) says whether the excess sits in one place; the corrected variant is then rechecked against these same numbers."
+     },
+     "w918_screen_20261123": {
+      "source": "extensions/battery-walk-20261122/w918-screen-20261123/summary.txt; mass-audit-20261123/summary.txt; team repo 4cc1397e (current model battery-v2m5-w918-20261123, 918.00 g)",
+      "posture": "S1 seed 2 at zero command: robot +3.79 deg, old body +0.29, 918 g body +0.38; walking: robot +2.08, old -2.00, 918 g -1.77. The mass correction does not close the 3.4 to 3.9 deg pitch gap; ankle load gap grows on the right (robot -70, old -29, 918 g 0).",
+      "walking_screen_case_P": "bw-s1-cur-s2, 6 seeds: old body 1 fall, first-3-s jumps median 6.34, whole walk 6.58; 918 g body 0 falls, 5.67, 6.83. About the same; still about 4 times walk61 (1.80).",
+      "reading": "total mass is not what makes S1 seed 2 agitated in sim, and it does not explain the posture gap. Review item 1: mass half closed (model = weighed robot); centre of mass open."
      }
     }
    ],

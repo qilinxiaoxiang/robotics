@@ -1,0 +1,30 @@
+w918 screen, 2026-11-23: S1 seed 2 (bw-s1-cur-s2) on the corrected body, now the current model. Sim only, Mac mini.
+
+Model switch (microduck_rl local main 4cc1397e, not pushed): current.json -> battery-v2m5-w918-20261123, manifest
+cmu/model/manifests/battery-v2m5-w918-20261123.json sha256 be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a
+(make_variants output byte-identical to the audit's file), total 918.00 g, COM at HOME x -12.18 z +18.70 mm
+(old 1034.76 g body: x -11.19 z +22.78). Every sim row here reports model variant battery-v2m5-w918-20261123, current true.
+Tests (Mac mini, uv run --with pytest): test_current_model, test_cmu_asbuilt_cfg, cmu/deploy/test_deploy_policy,
+cmu/model/test_visual: 68 passed.
+Deploy-gate baseline cache: deploy_policy.sim_hash() hashes every .py/.json under cmu/model (current.json and the
+manifests included), so the _walk61-<hash> baseline is rebuilt for the new body; no gate change needed.
+Not touched and will now fail: cmu/finetune/modal/test_batshift.py asserts the current manifest is battery-v2m5-20261121.
+
+Check 1 (run_w918.sh, replay2.sh form: zero shift, 7.6 V, drop 0.036, mu 1.0, wired guards, seeds 0 1; yard3.py):
+  zero command  robot pitch +3.79 (sd 0.78) | old body +0.29 (sd 0.15) | 918 g body +0.38 (sd 0.50)
+                knee R/L robot +142/-120 | old +163/-142 | 918 g +155/-95
+                ankle R/L robot -70/+60  | old -29/+30   | 918 g +0/+33
+  walking       robot pitch +2.08 (sd 0.48) | old -2.00 (sd 0.08) | 918 g -1.77 (sd 0.11)
+  Pitch offset robot - sim: zero command 3.50 -> 3.41 deg (0.09 removed), walking 4.08 -> 3.85 (0.23 removed).
+  Knee load moves toward the robot on the right (163 -> 155, robot 142) and past it on the left (-142 -> -95, robot -120).
+  Ankle remainder grows: right -29 -> 0 (robot -70), left +30 -> +33 (robot +60). The lighter body does not explain it.
+Check 2 (case P form: 7.2 V, gyro 0.20/0.02, drop 0.036, friction 1.25, vel noise 0.26/0.02, vx 0.25, 6 seeds; jumps_first3s.py):
+  old body (gate-guard-20261123/jumps_first3s.txt): falls 1/6 (seed 3 at 8.96 s); jumps/s first 3 s 6.0 5.0 6.67 17.19 5.33 7.33
+      median 6.34; whole walk 6.7 6.45 6.0 22.3 6.3 7.65 median 6.58
+  918 g body (jumps_w918.txt): falls 0/6; first 3 s 6.0 4.67 5.0 7.67 5.33 8.0 median 5.67; whole walk 6.4 6.8 6.65 7.6
+      6.85 7.75 median 6.83
+Reading: the 918 g body leaves the forward-pitch gap and the ankle remainder almost unchanged, so they are a centre-of-mass
+(position) question, not a total-mass one. S1 seed 2 is about the same on it: one fewer fall in 6 and the same jump rate
+(6.83 vs 6.58 jumps/s over the whole walk), still about 4x walk61's 1.80.
+Files: run_w918.sh, heartbeat.txt, sim/ and fa_out/ (.out/.err; tick logs stay on the Mac mini mirror), yardstick_pass3.txt,
+jumps_w918.py, jumps_w918.txt.
