@@ -1,0 +1,185 @@
+MicroDuck walking-stability scorecard (scorecard.py). Units: s, deg, rad/s, jumps/s, Hz, deg/s, mA.
+up_s upright seconds; tilt peak tilt before fall onset; met_s seconds of ticks the metrics use (walk:
+pressed ticks; stand: all); yaw/s yaw rate (+ left); speed along the command: no odometry in logs, empty.
+
+group        log                         # class    window outcome    up_s  tilt  met_s   p_sd   r_sd legrms  jmp/s stepHz  yaw/s cur_mA policy
+walk61_650   app1104-105329.jsonl        0 stand    all    held      195.6   5.6  195.6   0.20   0.17   0.02    0.0   0.00    0.0     18 walk
+walk61_650   app1104-105329.jsonl        1 stand    all    fell        1.4  25.3    1.3   6.24   2.91   2.26   21.6   1.87   11.0    124 stand
+walk61_650   app1104-105329.jsonl        2 stand    all    held        3.2   7.4    2.7   1.46   0.38   0.48    0.7   0.38   -1.7     21 stand
+walk61_650   app1104-105329.jsonl        3 stand    all    held       97.6  15.3   96.6   2.19   0.94   0.29    0.2   0.09    0.0     23 stand
+walk61_650   app1104-111127.jsonl        0 stand    all    short       1.9   3.4    1.9   0.40   0.16   0.10    0.0   0.26    1.0     19 stand
+walk61_650   app1104-111127.jsonl        1 straight all    fell        2.6  28.3    1.5   1.59   2.22   1.48    0.7   2.70    5.4     50 walk
+walk61_650   app1104-111127.jsonl        2 stand    all    short       1.2   4.0    1.2   0.97   0.54   0.28    0.0   0.40    2.4     28 stand
+walk61_650   app1104-111127.jsonl        3 mixed    all    fell       15.5  16.2    7.3   2.31   2.90   1.61    5.3   2.94    7.8     54 walk
+walk61_650   app1104-111127.jsonl        3 mixed    0-5s   fell       15.5  16.2    2.3   2.45   3.18   1.94    9.4   2.56   21.3     68 walk
+walk61_650   app1104-111127.jsonl        3 mixed    5s-end fell       15.5  16.2    5.0   2.21   2.68   1.42    3.4   2.96  -12.9     47 walk
+walk61_650   app1104-111127.jsonl        4 stand    all    held        3.4   5.0    3.4   1.11   0.17   0.10    0.0   0.15    0.3     20 stand
+walk61_650   app1104-111127.jsonl        5 mixed    all    passed     42.1  11.7   22.0   1.84   3.16   1.40    2.4   2.70    5.9     44 walk
+walk61_650   app1104-111127.jsonl        5 mixed    0-5s   passed     42.1  11.7    3.5   1.76   2.79   1.52    3.4   2.68    1.4     50 walk
+walk61_650   app1104-111127.jsonl        5 mixed    5s-end passed     42.1  11.7   18.4   1.81   3.18   1.38    2.2   2.72    8.0     43 walk
+walk61_650   app1104-111127.jsonl        6 stand    all    held       19.0   2.7   19.0   0.03   0.00   0.02    0.0   1.26    0.0     16 walk
+walk61_650   app1104-111127.jsonl        7 straight all    passed      8.3   3.7      -      -      -      -      -      -      -      - walk
+walk61_650   app1104-111127.jsonl        8 stand    all    short       0.1   2.3      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-135049.jsonl        0 mixed    all    passed     91.3  13.3   70.3   1.95   3.39   1.64    3.3   3.01    0.1     52 walk
+walk61_650   app1106-135049.jsonl        0 mixed    0-5s   passed     91.3  13.3    5.0   1.95   3.14   1.62    3.2   3.09   -0.3     53 walk
+walk61_650   app1106-135049.jsonl        0 mixed    5s-end passed     91.3  13.3   65.3   1.95   3.36   1.64    3.2   3.08    0.2     52 walk
+walk61_650   app1106-135049.jsonl        1 stand    all    held       13.8   3.8   13.8   0.39   0.07   0.02    0.0   3.25   -0.1     17 walk
+walk61_650   app1106-135049.jsonl        2 mixed    all    passed     40.5  13.9   28.9   2.05   2.97   1.64    3.6   2.87   -1.1     55 walk
+walk61_650   app1106-135049.jsonl        2 mixed    0-5s   passed     40.5  13.9    2.9   1.69   3.04   1.16    2.0   2.22   -2.7     39 walk
+walk61_650   app1106-135049.jsonl        2 mixed    5s-end passed     40.5  13.9   26.0   2.09   2.94   1.69    3.8   2.93   -0.9     57 walk
+walk61_650   app1106-135049.jsonl        3 stand    all    held        2.5   2.6    2.5   0.02   0.01   0.02    0.0   2.43    0.0     17 walk
+walk61_650   app1106-135049.jsonl        4 left     all    fell        2.2  28.2    1.4   2.68   3.24   1.60    7.3   1.09      -     47 walk
+walk61_650   app1106-135049.jsonl        5 straight all    passed     14.3   9.4    4.2   1.58   2.65   1.35    1.2   3.12    1.4     44 walk
+walk61_650   app1106-135049.jsonl        5 straight 0-5s   passed     14.3   9.4    2.8   1.62   2.50   1.25    1.4   3.24    3.6     42 walk
+walk61_650   app1106-135049.jsonl        5 straight 5s-end passed     14.3   9.4    1.3   1.48   2.89   1.54    0.8   3.36   -3.2     49 walk
+walk61_650   app1106-135049.jsonl        6 stand    all    held       40.0   2.9   40.0   0.02   0.02   0.02    0.0   9.80    0.0     16 walk
+walk61_650   app1106-135049.jsonl        7 straight all    fell        5.8  29.5    4.9   2.58   3.75   1.69    4.9   2.97    2.2     64 walk
+walk61_650   app1106-135049.jsonl        8 straight all    fell        1.9  25.9    1.6   2.69   5.59   1.41   10.2      -  -30.0     58 walk
+walk61_650   app1106-135049.jsonl        9 stand    all    short       1.6   5.0    1.6   1.25   0.10   0.13    0.0   0.31    0.6     20 stand
+walk61_650   app1106-135049.jsonl       10 straight all    fell        1.8  27.2    1.2   1.55   5.05   1.17    7.6   2.25   -7.6     45 walk
+walk61_650   app1106-140057.jsonl        0 stand    all    short       1.1   3.2    1.1   0.59   0.23   0.10    0.0   0.43    1.6     17 stand
+walk61_650   app1106-140057.jsonl        1 straight all    stopped   189.8   2.8      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-140057.jsonl        2 straight all    passed      9.5  26.0    1.4   2.84   4.15   1.69    5.1   2.22   -1.8     61 walk
+walk61_650   app1106-140057.jsonl        2 straight 0-5s   passed      9.5  26.0    1.4   2.84   4.15   1.69    5.1   2.22   -1.8     61 walk
+walk61_650   app1106-140057.jsonl        2 straight 5s-end passed      9.5  26.0      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-140057.jsonl        3 stand    all    held        2.7   3.2    2.7   0.03   0.00   0.02    0.0   5.35    0.0     22 walk
+walk61_650   app1106-140057.jsonl        4 straight all    passed     13.2  10.5    5.2   1.83   2.90   1.54    2.3   3.14    0.4     54 walk
+walk61_650   app1106-140057.jsonl        4 straight 0-5s   passed     13.2  10.5    5.0   1.84   2.84   1.54    2.4   3.10   -0.3     55 walk
+walk61_650   app1106-140057.jsonl        4 straight 5s-end passed     13.2  10.5      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-140057.jsonl        5 stand    all    held        8.9   3.5    8.8   0.83   0.41   0.03    0.0   0.23    0.7     20 walk
+walk61_650   app1106-140057.jsonl        6 stand    all    short       2.0   4.6    2.0   0.36   0.14   0.04    0.0   4.55   -0.1     19 walk
+walk61_650   app1106-140057.jsonl        7 straight all    passed     24.9  13.2   12.8   2.16   3.28   1.86    4.5   2.57   -0.6     58 walk
+walk61_650   app1106-140057.jsonl        7 straight 0-5s   passed     24.9  13.2    3.1   1.87   3.08   1.64    5.5   2.41    0.4     53 walk
+walk61_650   app1106-140057.jsonl        7 straight 5s-end passed     24.9  13.2    9.7   2.25   3.30   1.92    4.2   2.67   -0.6     59 walk
+walk61_650   app1106-140057.jsonl        8 stand    all    held        9.3   1.6    9.3   0.01   0.01   0.02    0.0   0.86   -0.0     18 walk
+walk61_650   app1106-140057.jsonl        9 stand    all    held        8.2   8.9    8.2   2.43   1.82   1.12    2.1   0.55    6.3     33 walk
+walk61_650   app1106-140057.jsonl       10 stand    all    held        2.2   5.2    2.2   1.15   0.88   0.27    0.0   0.46   -4.2     26 stand
+walk61_650   app1106-140057.jsonl       11 straight all    passed     14.2  14.2    2.7   1.29   2.61   0.99    1.8   2.21    1.0     38 walk
+walk61_650   app1106-140057.jsonl       11 straight 0-5s   passed     14.2  14.2    1.8   1.40   2.41   1.01    1.6   2.21    0.4     38 walk
+walk61_650   app1106-140057.jsonl       11 straight 5s-end passed     14.2  14.2      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-140057.jsonl       12 stand    all    held        4.0   3.1    4.1   0.00   0.02   0.02    0.0   4.55    0.0     17 walk
+walk61_650   app1106-140704.jsonl        0 stand    all    short       0.9   2.8      -      -      -      -      -      -      -      - stand
+walk61_650   app1106-140704.jsonl        1 straight all    stopped   274.8  12.0    2.5   2.31   3.64   1.32    1.6   2.03   -3.9     49 walk
+walk61_650   app1106-140704.jsonl        1 straight 0-5s   stopped   274.8  12.0    2.5   2.31   3.66   1.32    1.6   2.03   -3.9     49 walk
+walk61_650   app1106-140704.jsonl        1 straight 5s-end stopped   274.8  12.0      -      -      -      -      -      -      -      - walk
+walk61_650   app1106-140704.jsonl        2 mixed    all    fell       53.2  29.2   39.0   2.33   3.67   1.55    4.0   2.60   -2.2     55 walk
+walk61_650   app1106-140704.jsonl        2 mixed    0-5s   fell       53.2  29.2    4.8   1.60   2.81   1.52    2.9   2.72   -0.7     52 walk
+walk61_650   app1106-140704.jsonl        2 mixed    5s-end fell       53.2  29.2   34.2   2.42   3.77   1.56    4.1   2.60   -2.5     56 walk
+walk61_650   app1106-154805.jsonl        0 stand    all    held       11.9   9.0   11.9   2.93   0.62   0.26    0.2   0.17    0.3     21 stand
+walk61_650   app1106-154805.jsonl        1 mixed    all    stopped    11.9  13.3    4.9   1.77   2.89   1.22    1.8   2.63    0.2     43 walk
+walk61_650   app1106-154805.jsonl        1 mixed    0-5s   stopped    11.9  13.3    2.7   1.39   2.90   1.33    1.8   2.76    0.2     48 walk
+walk61_650   app1106-154805.jsonl        1 mixed    5s-end stopped    11.9  13.3    2.2   1.23   2.78   1.07    1.8   2.50      -     37 walk
+walk61_650   app1106-154805.jsonl        2 stand    all    held        6.0   9.7    6.0   2.12   1.21   0.81    3.5   0.59  -24.4     57 stand
+walk61_650   app1106-154805.jsonl        3 stand    all    held      127.7   5.0  127.7   0.30   0.16   0.02    0.0   0.00    0.0     41 stand
+walk61_650   app1106-154805.jsonl        4 stand    all    held      112.0   3.7  112.0   0.04   0.03   0.02    0.0  10.04    0.0     21 stand
+walk61_650   app1106-154805.jsonl        5 stand    all    held       98.9   2.6   99.0   0.56   0.14   0.02    0.0   0.00   -0.0     29 stand
+walk61_650   app1111-210301.jsonl        0 straight all    caught      3.0  12.4    1.4   3.03   2.66   1.56    4.3   3.26   -2.2     53 walk
+walk61_650   app1111-210301.jsonl        1 straight all    fell        5.8  29.8    5.6   2.42   4.07   1.94    7.3   3.10    1.9     66 walk
+walk61_650   app1117-163111.jsonl        0 mixed    all    passed     23.4   6.8   14.2   1.50   3.35   1.40    1.7   3.62    1.0     44 walk
+walk61_650   app1117-163111.jsonl        0 mixed    0-5s   passed     23.4   6.8    4.9   1.61   3.09   1.46    2.5   3.48    0.4     46 walk
+walk61_650   app1117-163111.jsonl        0 mixed    5s-end passed     23.4   6.8    9.3   1.35   3.42   1.36    1.3   3.47    1.6     43 walk
+walk61_650   app1117-163111.jsonl        1 stand    all    held       38.9   1.7   39.0   0.01   0.03   0.01    0.0   0.08    0.0     16 walk
+walk61_650   app1117-163111.jsonl        2 mixed    all    passed     27.4   9.0   12.4   1.66   3.11   1.52    3.7   2.95    2.1     49 walk
+walk61_650   app1117-163111.jsonl        2 mixed    0-5s   passed     27.4   9.0    4.9   1.59   3.31   1.69    4.9   3.17    2.5     57 walk
+walk61_650   app1117-163111.jsonl        2 mixed    5s-end passed     27.4   9.0    7.5   1.36   2.95   1.40    3.0   2.72    1.6     43 walk
+walk61_650   app1117-163111.jsonl        3 stand    all    held      491.6   2.6  491.6   0.25   0.05   0.02    0.0   0.00   -0.0     19 walk
+walk61_650   app1117-192353.jsonl        0 stand    all    short       1.1   2.1    1.1   0.07   0.07   0.08    0.0   0.46    0.5     17 stand
+walk61_650   app1117-192353.jsonl        1 left     all    passed     14.8   9.2    5.8   1.35   3.06   1.23    2.4   2.23      -     41 walk
+walk61_650   app1117-192353.jsonl        1 left     0-5s   passed     14.8   9.2    4.2   1.45   3.15   1.28    2.2   3.00      -     43 walk
+walk61_650   app1117-192353.jsonl        1 left     5s-end passed     14.8   9.2    1.6   1.01   2.80   1.09    3.1   1.45      -     36 walk
+walk61_650   app1117-192353.jsonl        2 stand    all    held        3.8   1.2    3.8   0.01   0.02   0.01    0.0  12.11    0.0     23 walk
+walk61_650   app1117-192353.jsonl        3 stand    all    held        7.5   2.6    7.5   0.06   0.06   0.02    0.0   4.33    0.0     19 stand
+walk61_650   app1117-192353.jsonl        4 stand    all    held      142.8   4.2  142.8   0.24   0.04   0.02    0.0   3.94    0.0     23 stand
+walk61_650   app1117-192353.jsonl        5 left     all    passed     13.4   7.9    5.2   1.11   3.10   1.26    1.9   3.20      -     41 walk
+walk61_650   app1117-192353.jsonl        5 left     0-5s   passed     13.4   7.9    5.0   1.13   3.11   1.25    2.0   3.09      -     42 walk
+walk61_650   app1117-192353.jsonl        5 left     5s-end passed     13.4   7.9      -      -      -      -      -      -      -      - walk
+walk61_650   app1117-192353.jsonl        6 stand    all    held      351.8   1.1  351.8   0.04   0.04   0.02    0.0   0.23    0.0     18 walk
+walk61_3000  app1122-184800.jsonl        0 stand    all    fell        3.8  22.7    3.8   4.13   3.44   1.82   13.7   2.51   25.0     82 stand
+walk61_3000  app1122-184800.jsonl        1 stand    all    held        6.9   5.9    6.9   0.95   0.94   0.41    0.4   0.43   -2.9     28 stand
+walk61_3000  app1122-184800.jsonl        2 straight all    fell       14.0  29.9    9.1   2.79   4.75   2.01    9.6   2.96    3.2     72 walk
+walk61_3000  app1122-184800.jsonl        2 straight 0-5s   fell       14.0  29.9    5.0   1.90   3.31   1.57    4.4   3.40   -8.0     53 walk
+walk61_3000  app1122-184800.jsonl        2 straight 5s-end fell       14.0  29.9    4.1   3.53   5.70   2.44   15.9   3.04   16.4     95 walk
+walk61_3000  app1122-192008.jsonl        0 straight all    fell       12.2  28.3   12.2   2.42   4.27   1.76    6.8   3.61    2.2     57 walk
+walk61_3000  app1122-192008.jsonl        0 straight 0-5s   fell       12.2  28.3    5.0   1.53   3.36   1.44    2.2   3.50    0.1     44 walk
+walk61_3000  app1122-192008.jsonl        0 straight 5s-end fell       12.2  28.3    7.2   2.83   4.76   1.95    9.9   3.56    3.6     67 walk
+walk61_3000  app1122-192008.jsonl        1 mixed    all    fell       15.6  29.6   12.3   3.41   3.41   1.94   11.4   3.16   -5.5     78 walk
+walk61_3000  app1122-192008.jsonl        1 mixed    0-5s   fell       15.6  29.6    4.4   1.43   3.08   1.35    3.9   3.09   -5.3     47 walk
+walk61_3000  app1122-192008.jsonl        1 mixed    5s-end fell       15.6  29.6    7.9   4.12   3.55   2.20   15.6   3.16   -5.5     96 walk
+walk61_3000  app1122-noshift.jsonl       0 stand    all    fell        1.6  24.8    1.7   5.57   5.33   2.52   29.3   2.10  106.1    149 stand
+walk61_3000  app1122-pitch6.jsonl        0 stand    all    fell       10.6  26.8   10.6   5.48   4.32   1.17    6.2   0.52    7.2     46 stand
+walk61_3000  app1122-pitch6.jsonl        1 stand    all    fell        4.2  27.8    4.2   5.48   3.32   1.73   17.3   2.88   34.8     93 stand
+walk61_3000  app1122-pitch8.jsonl        0 stand    all    fell        1.2  27.9    1.2   4.51   5.00   1.91   17.5   3.75   19.9     99 stand
+walk61_3000  app1122-pitch8.jsonl        1 stand    all    fell        0.8  26.0      -      -      -      -      -      -      -      - stand
+C1           c1s1-1122.slice.jsonl       0 stand    all    fell        0.9  29.5      -      -      -      -      -      -      -      - stand
+C1           c1s1-1122.slice.jsonl       1 stand    all    fell        1.8  27.1    1.8   5.25   2.47   1.43   12.6   2.46   21.3     73 stand
+C1           c1s1-1122.slice.jsonl       2 stand    all    fell        6.7  29.9    6.7   5.46   3.11   1.97   14.4   2.93   -6.2     87 stand
+C1           c1s1-1122.slice.jsonl       3 straight all    fell        1.6  28.9    1.7   3.89   8.62   2.84   30.1   2.71   18.6    151 walk
+C1           c1s1-1122.slice.jsonl       4 straight all    fell        3.2   9.9    2.2   2.92   2.22   1.56    3.6   2.05   -3.4     61 walk
+C1           c1s1-1122.slice.jsonl       5 mixed    all    fell        3.1  18.2    3.0   3.37   2.68   2.06   12.1   3.35    2.6     97 walk
+C2_seed1     c2s1b-1122.slice.jsonl      0 stand    all    held        7.0   8.1    7.0   1.64   0.96   0.67    2.3   0.92    4.4     44 stand
+C2_seed1     c2s1b-1122.slice.jsonl      1 straight all    fell        3.4  27.9    2.8   2.27   3.27   1.54    6.1   1.79   13.2     64 walk
+C2_seed1     c2s1b-1122.slice.jsonl      2 straight all    fell        5.2  20.6    3.4   4.22   3.59   1.93    9.9   2.47   -4.1     90 walk
+C2_seed1     c2s1b-1122.slice.jsonl      3 straight all    fell        1.0  22.4    1.0   3.36   7.58   2.26   24.3   2.43  -56.3    108 walk
+C2_seed1     c2s1b-1122.slice.jsonl      4 straight all    passed     10.4  11.4    2.4   1.58   3.15   1.19    2.1   2.74   10.3     52 walk
+C2_seed1     c2s1b-1122.slice.jsonl      4 straight 0-5s   passed     10.4  11.4    2.4   1.58   3.15   1.19    2.1   2.74   10.3     52 walk
+C2_seed1     c2s1b-1122.slice.jsonl      4 straight 5s-end passed     10.4  11.4      -      -      -      -      -      -      -      - walk
+C2_seed1     c2s1b-1122.slice.jsonl      5 stand    all    held        3.1   6.2    3.2   1.02   0.07   0.12    0.0   3.00   -0.1     36 walk
+C2_seed1     c2s1b-1122.slice.jsonl      6 mixed    all    fell       17.8  15.2   15.7   1.78   1.39   0.81    2.3   0.12      -     39 walk
+C2_seed1     c2s1b-1122.slice.jsonl      6 mixed    0-5s   fell       17.8  15.2    4.9   1.48   1.50   0.87    0.6   0.92      -     44 walk
+C2_seed1     c2s1b-1122.slice.jsonl      6 mixed    5s-end fell       17.8  15.2   10.8   1.74   1.30   0.79    3.0   0.06      -     36 walk
+C2_seed1     c2s1b-1122.slice.jsonl      7 mixed    all    fell        9.3  25.1    8.4   2.78   4.50   1.51    6.1   3.52   17.9     67 walk
+C2_seed1     c2s1b-1122.slice.jsonl      7 mixed    0-5s   fell        9.3  25.1    5.0   1.59   3.48   1.13    2.0   2.50      -     49 walk
+C2_seed1     c2s1b-1122.slice.jsonl      7 mixed    5s-end fell        9.3  25.1    3.4   3.93   5.45   1.95   12.2   3.96   17.9     94 walk
+C2_seed1     hdg1122.jsonl               0 straight all    fell        4.6  12.3    4.5   2.68   2.90   1.63    8.3   3.71   -0.5     78 walk
+C2_seed1     hdg1122.jsonl               1 straight all    fell        5.1  24.3    4.5   2.67   3.42   1.47    6.0   2.75  -18.3     69 walk
+C2_seed1     bat1122c.jsonl              0 stand    all    held        4.2   8.4    4.2   0.71   0.20   0.10    0.0   0.12    0.5     45 stand
+C2_seed1     bat1122c.jsonl              1 stand    all    held       16.1  11.7   11.5   1.04   0.21   0.19    0.2   0.09   -0.7     40 stand
+C2_seed1     bat1122c.jsonl              2 straight all    fell        3.1  22.1    3.1   4.80   2.90   2.12   15.6   2.54    8.6    102 walk
+C2_seed1     bat1122c.jsonl              3 straight all    fell        1.3  25.9    1.3   6.31   3.52   1.98   15.8   3.94  -40.6    106 walk
+C2_seed1     bat1122c.jsonl              4 stand    all    held        2.8   6.5    2.8   1.02   0.12   0.12    0.0   0.90    0.2     44 stand
+C2_seed1     bat1122c.jsonl              5 straight all    fell        5.6  27.2    5.0   2.64   3.04   1.53    6.6   3.88  -13.1     71 walk
+C2_seed1     bat1122c.jsonl              6 stand    all    short       1.1   8.8    1.1   1.32   0.08   0.23    0.0   0.46    1.8     47 stand
+C2_seed1     bat1122c.jsonl              7 left     all    fell        2.9  28.3    3.0   4.41   5.41   2.35   19.3   2.70      -    110 walk
+C2_seed1     bat1122c.jsonl              8 mixed    all    fell       32.1  25.5   21.1   2.10   2.84   1.04    2.6   2.40   -5.1     51 walk
+C2_seed1     bat1122c.jsonl              8 mixed    0-5s   fell       32.1  25.5    5.0   1.42   2.96   0.96    1.0   3.29      -     49 walk
+C2_seed1     bat1122c.jsonl              8 mixed    5s-end fell       32.1  25.5   16.1   2.23   2.80   1.07    3.1   2.40   -5.1     52 walk
+C2_seed2     c2s2b1122.jsonl             0 stand    all    held        3.4   8.9    3.4   2.19   1.45   0.82    3.8   1.47    9.4     57 stand
+C2_seed2     c2s2b1122.jsonl             1 stand    all    held       15.0  12.2   10.1   1.25   0.38   0.26    0.3   0.40   -1.0     42 stand
+C2_seed2     c2s2b1122.jsonl             2 straight all    fell        3.5  18.4    2.5   3.79   3.58   2.07   16.0   3.60   -5.4     96 walk
+C2_seed2     c2s2b1122.jsonl             3 straight all    fell        7.7  12.8    4.5   2.94   2.78   1.73   10.0   3.10   -5.8     74 walk
+C2_seed2     c2s2b1122.jsonl             4 straight all    fell       11.3  13.9    5.4   3.45   3.38   1.98   13.5   3.23    2.9     97 walk
+C2_seed2     c2s2b1122.jsonl             4 straight 0-5s   fell       11.3  13.9    5.0   3.53   3.33   2.00   14.2   3.20    9.6     99 walk
+C2_seed2     c2s2b1122.jsonl             4 straight 5s-end fell       11.3  13.9      -      -      -      -      -      -      -      - walk
+C2_seed2     c2s2b1122.jsonl             5 left     all    fell        4.4  25.7    4.3   5.05   4.12   1.76   12.4   2.90      -     87 walk
+C2_seed2     c2s2b1122.jsonl             6 left     all    fell        3.2  23.7    3.1   6.20   4.38   2.21   19.1   1.27      -    124 walk
+C2_seed2     c2s2b1122.jsonl             7 right    all    fell        3.2  16.5    3.2   4.89   2.76   2.27   19.7   3.44      -    120 walk
+C2_seed2     c2s2b1122.jsonl             8 right    all    fell        5.8  22.8    5.8   5.47   4.69   2.07   15.9   2.50      -    110 walk
+
+Group summary: median [min..max] over attempts (straight walks: window all)
+
+walk61_650: 59 attempts, 9 fell (all classes: left 3/1f, mixed 8/2f, stand 34/1f, straight 14/5f)
+  straight n=14 fell=5; upright_s 8.93 [1.84..274.82]; peak_tilt 13.70 [2.80..29.80]; pitch_sd 2.24 [1.29..3.03]; roll_sd 3.46 [2.22..5.59]; leg_rms 1.51 [0.99..1.94]; jumps_s 4.44 [0.68..10.19]; step_hz 2.70 [2.03..3.26]; drift_dps -0.10 [-30.00..5.40]; leg_cur_ma 53.50 [38.00..66.00]
+    walks > 8 s (n=6) first5: pitch_sd 1.85; leg_rms 1.43; jumps_s 2.02
+    walks > 8 s (n=6) rest: pitch_sd 1.86; leg_rms 1.73; jumps_s 2.48
+  stand    n=34 fell=1; upright_s 6.73 [0.12..491.57]; peak_tilt 3.45 [1.10..25.30]; pitch_sd 0.33 [0.00..6.24]; roll_sd 0.12 [0.00..2.91]; leg_rms 0.02 [0.01..2.26]; jumps_s 0.00 [0.00..21.64]; step_hz 0.46 [0.00..12.11]; drift_dps 0.00 [-24.40..11.00]; leg_cur_ma 20.00 [16.00..124.00]
+
+walk61_3000: 10 attempts, 9 fell (all classes: mixed 1/1f, stand 7/6f, straight 2/2f)
+  straight n=2 fell=2; upright_s 13.09 [12.18..14.00]; peak_tilt 29.10 [28.30..29.90]; pitch_sd 2.60 [2.42..2.79]; roll_sd 4.51 [4.27..4.75]; leg_rms 1.89 [1.76..2.01]; jumps_s 8.20 [6.81..9.58]; step_hz 3.29 [2.96..3.61]; drift_dps 2.70 [2.20..3.20]; leg_cur_ma 64.50 [57.00..72.00]
+    walks > 8 s (n=2) first5: pitch_sd 1.71; leg_rms 1.51; jumps_s 3.30
+    walks > 8 s (n=2) rest: pitch_sd 3.18; leg_rms 2.19; jumps_s 12.91
+  stand    n=7 fell=6; upright_s 3.77 [0.78..10.56]; peak_tilt 26.00 [5.90..27.90]; pitch_sd 5.00 [0.95..5.57]; roll_sd 3.88 [0.94..5.33]; leg_rms 1.78 [0.41..2.52]; jumps_s 15.50 [0.43..29.34]; step_hz 2.30 [0.43..3.75]; drift_dps 22.45 [-2.90..106.10]; leg_cur_ma 87.50 [28.00..149.00]
+
+C1: 6 attempts, 6 fell (all classes: mixed 1/1f, stand 3/3f, straight 2/2f)
+  straight n=2 fell=2; upright_s 2.40 [1.64..3.16]; peak_tilt 19.40 [9.90..28.90]; pitch_sd 3.41 [2.92..3.89]; roll_sd 5.42 [2.22..8.62]; leg_rms 2.20 [1.56..2.84]; jumps_s 16.89 [3.65..30.12]; step_hz 2.38 [2.05..2.71]; drift_dps 7.60 [-3.40..18.60]; leg_cur_ma 106.00 [61.00..151.00]
+  stand    n=3 fell=3; upright_s 1.84 [0.94..6.65]; peak_tilt 29.50 [27.10..29.90]; pitch_sd 5.36 [5.25..5.46]; roll_sd 2.79 [2.47..3.11]; leg_rms 1.70 [1.43..1.97]; jumps_s 13.49 [12.57..14.41]; step_hz 2.70 [2.46..2.93]; drift_dps 7.55 [-6.20..21.30]; leg_cur_ma 80.00 [73.00..87.00]
+
+C2_seed1: 19 attempts, 12 fell (all classes: left 1/1f, mixed 3/3f, stand 6/0f, straight 9/8f)
+  straight n=9 fell=8; upright_s 4.58 [1.03..10.36]; peak_tilt 22.40 [11.40..27.90]; pitch_sd 2.68 [1.58..6.31]; roll_sd 3.27 [2.90..7.58]; leg_rms 1.63 [1.19..2.26]; jumps_s 8.31 [2.11..24.27]; step_hz 2.74 [1.79..3.94]; drift_dps -4.10 [-56.30..13.20]; leg_cur_ma 78.00 [52.00..108.00]
+    walks > 8 s (n=1) first5: pitch_sd 1.58; leg_rms 1.19; jumps_s 2.11
+  stand    n=6 fell=0; upright_s 3.68 [1.06..16.11]; peak_tilt 8.25 [6.20..11.70]; pitch_sd 1.03 [0.71..1.64]; roll_sd 0.16 [0.07..0.96]; leg_rms 0.16 [0.10..0.67]; jumps_s 0.00 [0.00..2.27]; step_hz 0.68 [0.09..3.00]; drift_dps 0.35 [-0.70..4.40]; leg_cur_ma 44.00 [36.00..47.00]
+
+C2_seed2: 9 attempts, 7 fell (all classes: left 2/2f, right 2/2f, stand 2/0f, straight 3/3f)
+  straight n=3 fell=3; upright_s 7.65 [3.49..11.35]; peak_tilt 13.90 [12.80..18.40]; pitch_sd 3.45 [2.94..3.79]; roll_sd 3.38 [2.78..3.58]; leg_rms 1.98 [1.73..2.07]; jumps_s 13.49 [9.98..16.00]; step_hz 3.23 [3.10..3.60]; drift_dps -5.40 [-5.80..2.90]; leg_cur_ma 96.00 [74.00..97.00]
+    walks > 8 s (n=1) first5: pitch_sd 3.53; leg_rms 2.00; jumps_s 14.20
+  stand    n=2 fell=0; upright_s 9.21 [3.41..15.01]; peak_tilt 10.55 [8.90..12.20]; pitch_sd 1.72 [1.25..2.19]; roll_sd 0.92 [0.38..1.45]; leg_rms 0.54 [0.26..0.82]; jumps_s 2.06 [0.30..3.81]; step_hz 0.94 [0.40..1.47]; drift_dps 4.20 [-1.00..9.40]; leg_cur_ma 49.50 [42.00..57.00]
+

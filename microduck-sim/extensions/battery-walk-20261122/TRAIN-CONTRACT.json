@@ -692,8 +692,160 @@
        "source": "session ef0cfd60 (also his words to the old session: 我一直说要看稳定性、看舵机)"
       },
       "rule": "Falls stay the gate of the pass line (a policy that falls does not pass), but every robot attempt and every sim screen run is also scored on how it moves, and policies are ranked and diagnosed on those numbers: seconds upright, trunk pitch and roll spread, peak tilt, leg joint speed, action jumps per second, step frequency, yaw drift, speed along the command, with the first 5 s reported apart from the rest. A steady walk that falls late and a thrashing walk that survives are reported as different results, never as one fall count.",
-      "reference": "stability-scorecard-20261122/scorecard.json: the same measures on walk61 with the 650 mAh backpack (good) and on walk61, C1 and C2 with the 3000 mAh backpack (bad); being built 2026-11-22 night",
-      "status": "measures and reference values to be filled from the scorecard before the robot trial; the pass line's fall counts are unchanged"
+      "reference": "stability-scorecard-20261122/scorecard.json: one row per robot attempt, built by stability-scorecard-20261122/scorecard.py, which reuses attempts() and gap_metrics.attempt_metrics on the copied robot logs.",
+      "status": "reference values recorded 2026-11-22",
+      "reference_values": {
+       "units": "medians over attempts (window all) from scorecard.txt; s, jumps/s, mA, rad/s, deg, Hz, deg/s",
+       "straight_walks": {
+        "walk61_650": {
+         "n": 14,
+         "fell": 5,
+         "median_upright_s": 8.93,
+         "action_jumps_per_s": 4.44,
+         "mean_leg_current_ma": 53.5,
+         "leg_speed_rms": 1.51,
+         "pitch_sd_deg": 2.24,
+         "roll_sd_deg": 3.46,
+         "step_hz": 2.7,
+         "yaw_drift_dps": -0.1
+        },
+        "walk61_3000": {
+         "n": 2,
+         "fell": 2,
+         "median_upright_s": 13.09,
+         "action_jumps_per_s": 8.2,
+         "mean_leg_current_ma": 64.5,
+         "leg_speed_rms": 1.89,
+         "pitch_sd_deg": 2.6,
+         "roll_sd_deg": 4.51,
+         "step_hz": 3.29,
+         "yaw_drift_dps": 2.7
+        },
+        "C1": {
+         "n": 2,
+         "fell": 2,
+         "median_upright_s": 2.4,
+         "action_jumps_per_s": 16.89,
+         "mean_leg_current_ma": 106.0,
+         "leg_speed_rms": 2.2,
+         "pitch_sd_deg": 3.41,
+         "roll_sd_deg": 5.42,
+         "step_hz": 2.38,
+         "yaw_drift_dps": 7.6
+        },
+        "C2_seed1": {
+         "n": 9,
+         "fell": 8,
+         "median_upright_s": 4.58,
+         "action_jumps_per_s": 8.31,
+         "mean_leg_current_ma": 78.0,
+         "leg_speed_rms": 1.63,
+         "pitch_sd_deg": 2.68,
+         "roll_sd_deg": 3.27,
+         "step_hz": 2.74,
+         "yaw_drift_dps": -4.1
+        },
+        "C2_seed2": {
+         "n": 3,
+         "fell": 3,
+         "median_upright_s": 7.65,
+         "action_jumps_per_s": 13.49,
+         "mean_leg_current_ma": 96.0,
+         "leg_speed_rms": 1.98,
+         "pitch_sd_deg": 3.45,
+         "roll_sd_deg": 3.38,
+         "step_hz": 3.23,
+         "yaw_drift_dps": -5.4
+        }
+       },
+       "stands": {
+        "walk61_650": {
+         "n": 34,
+         "fell": 1,
+         "median_upright_s": 6.73,
+         "action_jumps_per_s": 0.0,
+         "mean_leg_current_ma": 20.0,
+         "leg_speed_rms": 0.02,
+         "pitch_sd_deg": 0.33,
+         "roll_sd_deg": 0.12,
+         "step_hz": 0.46,
+         "yaw_drift_dps": 0.0
+        },
+        "walk61_3000": {
+         "n": 7,
+         "fell": 6,
+         "median_upright_s": 3.77,
+         "action_jumps_per_s": 15.5,
+         "mean_leg_current_ma": 87.5,
+         "leg_speed_rms": 1.78,
+         "pitch_sd_deg": 5.0,
+         "roll_sd_deg": 3.88,
+         "step_hz": 2.3,
+         "yaw_drift_dps": 22.45
+        },
+        "C1": {
+         "n": 3,
+         "fell": 3,
+         "median_upright_s": 1.84,
+         "action_jumps_per_s": 13.49,
+         "mean_leg_current_ma": 80.0,
+         "leg_speed_rms": 1.7,
+         "pitch_sd_deg": 5.36,
+         "roll_sd_deg": 2.79,
+         "step_hz": 2.7,
+         "yaw_drift_dps": 7.55
+        },
+        "C2_seed1": {
+         "n": 6,
+         "fell": 0,
+         "median_upright_s": 3.68,
+         "action_jumps_per_s": 0.0,
+         "mean_leg_current_ma": 44.0,
+         "leg_speed_rms": 0.16,
+         "pitch_sd_deg": 1.03,
+         "roll_sd_deg": 0.16,
+         "step_hz": 0.68,
+         "yaw_drift_dps": 0.35
+        },
+        "C2_seed2": {
+         "n": 2,
+         "fell": 0,
+         "median_upright_s": 9.21,
+         "action_jumps_per_s": 2.06,
+         "mean_leg_current_ma": 49.5,
+         "leg_speed_rms": 0.54,
+         "pitch_sd_deg": 1.72,
+         "roll_sd_deg": 0.92,
+         "step_hz": 0.94,
+         "yaw_drift_dps": 4.2
+        }
+       }
+      },
+      "separators": [
+       "action jumps per second: 4.4 on the good reference against 8.2 to 16.9 on every bad group",
+       "mean leg current: 54 mA against 65 to 106 mA",
+       "first 5 s against the rest: on the 650 mAh backpack jumps go 2.0 to 2.5 per s, on walk61 with the 3000 mAh backpack 3.3 to 12.9 per s"
+      ],
+      "caveats": [
+       "the good reference is not clean: by attempts 5 of its 14 straight walks fell, 3 of them in one log (app1106-135049); the state file's 63 of 67 is a different count",
+       "no odometry in the logs, so speed along the command is empty",
+       "the 650 mAh stands are split between walk61 at zero command after walking (16 of 34) and stand61 (18 of 34), the 3000 mAh stands are all stand61 runs in trim experiments (7 of 7), so stands are not like for like",
+       "walk61 on the 3000 mAh backpack has 2 pure straight walks (fell at 12.2 and 14.0 s) and one mixed walk with turns (fell at 15.6 s)"
+      ],
+      "good_reference_at_pass_line": {
+       "straight_walks_20s": {
+        "n": 14,
+        "upright_at_least_20s": 3,
+        "fell_before_20s": 5,
+        "ended_before_20s_without_fall": 6
+       },
+       "stands_15s": {
+        "n": 34,
+        "upright_at_least_15s": 11,
+        "fell_before_15s": 1,
+        "ended_before_15s_without_fall": 22
+       }
+      }
      }
     }
    ]
