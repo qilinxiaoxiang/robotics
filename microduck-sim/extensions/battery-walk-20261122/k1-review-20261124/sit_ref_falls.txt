@@ -1,0 +1,154 @@
+Where the sitstand61 falls in the sit read come from (bw-k1-reads-j, 2026-11-24 08:25 read)
+
+Answer first. Every fall in both official-body cases is a backward flop to about 60-70 deg of tilt that never comes
+back under 20 deg. None is a forward fall and none is a forehead rest. The falls come from three sources, and all three
+are things the read copies from Pollen's training env that his robot never meets:
+- 8-9 falls happen under the stand flag in the first 2 s, from the teleported standing spawn with its up to 8 deg of
+  random tilt. Those envs start leaned back.
+- 8 of the 9 sit-window falls under official conditions happen once the seat is complete (from 3.96 s), when the
+  training env's seated back-kicks and head jerks switch on. 7 of those 8 show a kick signature. Pollen's own doc
+  says his policy does not recover from those kicks.
+- 17-18 falls are backward falls during the rise, starting from an upright seat, with random head commands up to
+  +-1.1 rad and pushes up to +-0.2 m/s active. These data cannot separate the triggers.
+Robot conditions add 8 backward falls during the descent (2.8-3.6 s), against 1 under official conditions. As it
+stands the read measures sitstand61 against Pollen's training stress set, not against how the robot uses it. It is not
+yet a valid exam for new sit policies.
+
+Data: reads-j/ (copied from mac-mini ~/code/microduck-train-aws/bw-k1-reads-j/out/runs/bw-k1-reads-j/reads/).
+File naming: sit_ref_official = Pollen body + ROBOT conditions (json "conditions": "robot", 43 falls, 31 hand-off
+cycles); sit_ref_official_offcond = Pollen body + OFFICIAL conditions (35 falls, 47 hand-off cycles); sit_ref_current =
+CMU current body + robot conditions (100 falls, 89 of them in 0-2 s). Scripts: sit_ref_falls.py (per-fall table, full
+output in sit_ref_falls_digest.txt), sit_ref_stand0.py (first stand window), sit_ref_rise.py (rise window). Run with
+~/.venvs/microduck-dyn/bin/python. Fall = first tick with tilt > 60 deg (skill_reads.py:242). Signed pitch + = nose
+down / forward (retarget.txt:15-18). "State 0.3 s before" = mean |knee| at that tick: seated >= 1.0, standing <= 0.35,
+between otherwise (the read's own thresholds, skill_reads.py:13-14).
+
+
+1. Falls by time window, direction and prior state
+
+Official body, official conditions (35 falls)
+- First stand, 0-2 s (flag 0): 8 falls at 0.84-1.82 s, all backward. Before the fall 7 of 8 folded the knees past
+  0.6 rad under the stand flag, reaching a median of 1.40 rad, the depth of a seat. State 0.3 s before: 4 seated,
+  2 between, 2 standing; knees folding in all 8. These envs start leaned back: median pitch at 0.02 s is -5.8 deg,
+  against +0.1 deg for the other 92 (spawn range +-8 deg). No env that stayed up folded its knees in this window
+  (0 of 65).
+- Sit window, 2-6 s: 9 falls, all backward, all seated 0.3 s before. 1 falls at 3.46 s, before the seated mask
+  (alpha >= 0.98 is reached at 3.96 s). 8 fall at 4.10-5.98 s. 7 of those 8 show an abrupt backward pitch-rate step of
+  at least 70 deg/s in one tick, after 3.96 s and before the fall. That is the signature of a seated_tip kick
+  (1.5-3.25 rad/s = 86-186 deg/s). The detector also fires in 27 envs that stayed up, which fits kicks at p = 0.5
+  where most envs survive.
+- Rise window, 6-12 s (flag 0): 18 falls, all backward. 14 come within 2 s of the flag flip (median 1.22 s after it)
+  and 4 come later (8.66-10.88 s). 17 of the 18 were seated at 6.0 s. Their pitch at 6.0 s (median +0.8 deg) matches
+  the seated envs that rose (+0.6 deg); only 1 started leaned back past -15 deg. Their pitch typically goes forward to
+  +5 to +14 deg, then the trunk tips backward past 60 deg. State 0.3 s before: 8 standing (knees already straight,
+  trunk going over backward), 5 between, 5 seated. 4 of the 18 also had a kick signature in the sit window.
+- Totals: stand0 8 / sit 9 / rise 18; forward 0 / backward 35; none recovers.
+
+Official body, robot conditions (43 falls)
+- First stand, 0-2 s: 9 falls at 0.66-0.94 s, all backward. Knees fold to a median of 1.31 rad and the knee target
+  rises to 1.16 rad in the first 0.5 s. Start pitch median -4.7 deg against +0.8 deg for the rest. State 0.3 s before:
+  7 standing, 1 between, 1 seated.
+- Sit window: 17 falls, all backward, all seated 0.3 s before. 8 come before 3.96 s, at 2.80-3.58 s: during or right
+  after the descent, when the seated events cannot fire. Official conditions had 1 such fall. 9 come after 3.96 s; 4 of
+  them show the kick signature.
+- Rise window: 17 falls, all backward, 13 within 2 s of the flip (median 1.30 s). 14 were seated at 6 s, with pitch at
+  6 s median -2.8 deg (1 below -15). State 0.3 s before: 5 standing, 10 between, 2 seated. 5 of the 17 had a kick
+  signature in the sit window.
+- Totals: stand0 9 / sit 17 / rise 17; forward 0 / backward 43; none recovers.
+
+Current CMU body (context only): 89 of 100 fall backward in 0-2 s under the stand flag, 54 of them after folding the
+knees past 0.6 rad. The policy cannot hold a stand on that body at all.
+
+
+2. Read against training (and robot) differences, with sources
+
+Same as training (inherited by the read on purpose, skill_reads.py:4-7 "its curricula at the read's step, its events,
+pushes and DR kept"; curricula at iteration 2250 = step 54000, skill_reads.py:118 and 216):
+- Seated back-kick: seated_tip fires every 3-6 s, p = 0.5, with |w| 1.5-3.25 rad/s at step >= 48000
+  (microduck_sitstand_env_cfg.py:705-714, 946-956; kick in mdp.py:7072-7078). It is gated on the sit flag with
+  alpha >= 0.98 (mdp.py:7001-7002), and alpha slews 1/2 s per s (mdp.py:6699-6702), so in the read it is live from
+  3.96 to 6.0 s. Pollen's doc: "Recovery from a hard tip kick was still ~0 at 2000" (sitstand_policy.md:85) and "+ tip
+  kicks, time leaned back 21%" (sitstand_policy.md:82). The cfg comment says kicks of 4 rad/s and up "flop to ~65 deg on
+  the back" (microduck_sitstand_env_cfg.py:153-154). That is the end tilt of these falls (62-71 deg).
+- Seated head jerk: every 0.3-0.8 s, p = 0.4 at step >= 48000, sign flip or fresh full-range sample
+  (microduck_sitstand_env_cfg.py:699-704, 935-944; mdp.py:7029-7040).
+- Random head command: the read writes only obs slots 48-50 (skill_reads.py:221-223). Slots 51-54 keep the env's
+  head_pose command, resampled every 2-5 s (microduck_velocity_env_cfg.py:49) over the full range at step >= 48000:
+  +-1.10 neck/head pitch, +-1.40 yaw, +-0.31 roll (microduck_sitstand_env_cfg.py:813-824). This applies in every window,
+  including the first stand and the rise.
+- Pushes: velocity kicks every 3-6 s; the timer restarts at reset, so the first comes at 3-6 s and the second in the
+  rise window (microduck_sitstand_env_cfg.py:73, 681-694; mjlab event_manager.py:224-232). The magnitude at step
+  >= 48000 is +-0.20 m/s (microduck_sitstand_env_cfg.py:866-870).
+- Standing spawn: z 0.11-0.12 m with pitch and roll up to +-8 deg (microduck_sitstand_env_cfg.py:663, 666-667;
+  mdp.py set_random_ground_state, standing branch uses sitting_tilt_max). DR, obs noise and IMU delays: cfg lines 52-79
+  and 524-567.
+- Command observation: the raw 0/1 flag in slot 48 in both (mdp.py:6675-6677; skill_reads.py:222).
+
+Different from training:
+- Start state: the read always spawns standing (skill_reads.py:111-112, sitting_prob 0, standing_prob 1). Training
+  spawns 50 % seated and 50 % standing (microduck_sitstand_env_cfg.py:653-668).
+- Command timing: the read uses fixed 2 s stand, 4 s sit, 6 s stand (skill_reads.py:132; retarget.txt:21). Training
+  holds each flag for 3.5-6.5 s (POSTURE_DWELL_S, microduck_sitstand_env_cfg.py:87), with a 50 % chance at each resample
+  to keep the same flag (cfg:90). The read's first switch at 2.0 s comes earlier than any training switch after a reset
+  (at least 3.5 s). The 4 s sit and 6 s rise hold fall inside or above the trained range. The env's own posture
+  resample still fires inside step() (mdp.py:6675-6677, command_manager.compute runs before the interval events,
+  manager_based_rl_env.py:449-454), so on one tick it can flip the flag the events see before the read rewrites it.
+  Inference: this effect is negligible (alpha moves 0.01).
+- Episode length: the read uses 120 s with every termination except nan_state removed (skill_reads.py:107-110). Training
+  uses a 12 s episode (cfg:83) with no fall termination (cfg:620-628). The policy sees no time input, so this changes
+  bookkeeping only (inference).
+- Fall criterion: the read records tilt > 60 deg as a fall and lets the env run (skill_reads.py:6, 242). Training has
+  no fall test at all ("No fall termination: wobbles/tips during transitions must play out", cfg:621-622). The head may
+  serve as a third support ("Using the head as a third support point during transitions is explicitly allowed",
+  cfg:224-226). Every fall here is backward, so the head-support allowance does not apply to them.
+- Robot conditions (the sit_ref_official case only; apply_skill_conditions, cmu_skill_env_cfg.py:112-127). Joint
+  friction scale 1.0-1.5 against 0.9-1.1, joint_vel noise sd 0.5, 4 % servo drop, gravity noise 0.02, joint_pos lag 1,
+  per-env gyro leg-speed noise 0.15-0.30 (robot_conditions.py:40-41, 50), hidden zero shifts on left/right hip roll,
+  head roll and head yaw up to 5.5 deg (robot_conditions.py:61-62), IMU lag 0-2 ticks against 0-1 (robot_conditions.py:65;
+  cfg:526-531). The policy never trained under any of these.
+- Body: the official cases use Pollen's own cfg with no body swap (skill_reads.py:39-53, 99-100), so the body matches
+  training. sit_ref_current swaps in the CMU body.
+
+Different from the robot (walk_brain.py):
+- On the robot the head command eases back to the default during a sit (walk_brain.py:1094). The robot has no seated
+  kicks, head jerks or pushes, enters the sit from an established stand after 0.8 s of stand flag (walk_brain.py:164-167),
+  and never starts from a teleported, tilted spawn.
+
+
+3. Which differences explain the falls
+
+Explained, with the timing as evidence:
+- Sit window after 3.96 s: the seated_tip kick, plus head jerks, both inherited from training. 7 of the 8 official
+  falls after 3.96 s carry the kick signature, none comes before the seated mask opens bar one, and the end state (on
+  the back at about 65 deg, no recovery) is the one Pollen's cfg and doc describe. The 4-of-9 share under robot
+  conditions is lower, so some of those may be head jerks or descent damage (inference). These perturbations are
+  training stress, not robot use. On the robot the policy was validated without them (sitstand_policy.md:8-9,
+  85-86 "The real-robot head-move symptom was gone at 2250 regardless").
+- First stand, 0-2 s: the tilted standing spawn. Fallers start about 5-6 deg more nose-up than survivors, then squat to
+  seat depth under the stand flag and tip over backward. The spawn is the training spawn, so in-sim this is a weakness of
+  the policy itself. It is not a read artefact against training, but the robot never meets it. Inference: a random head
+  command at reset may add to the lean. The ticks carry no head angles, so this is not checked.
+- Descent falls under robot conditions (8 at 2.80-3.58 s, against 1 under official conditions): the robot-condition
+  set, which the policy never trained under. The timing excludes the seated events, which cannot fire before 3.96 s.
+
+Not separable with these data:
+- Rise-window falls (18 official, 17 robot): they start from an ordinary upright seat, so a leaned-back start is
+  excluded for 17 of 18. A prior kick covers at most 4-5 of each set. The remaining candidates are the training-level
+  head commands (+-1.1 rad, resampled every 2-5 s), the second push (lands at 6-12 s), and a backward overshoot in the
+  rise itself. The ticks hold neither head angles nor push times, so they cannot tell these apart. walk_brain.py:169-172
+  already records that sitstand61's rise is marginal on the as-built model. Pollen's body was not tested there.
+- The early first switch (2.0 s against at least 3.5 s in training) cannot explain any fall. The first-stand falls
+  happen before it, at 0.66-1.82 s, and the sit-window falls cluster after the seat is complete (inference from timing).
+
+Consequence for the exam (inference): the read's fall and hand-off counts mix policy quality with the training stress
+set (kicks, head jerks, full-range head commands, pushes, tilted spawn), which sitstand61 was never meant to survive. To
+make it an exam, run a variant that matches robot use: head command zero, seated_tip, seated_head_jerk and push_robot
+off, spawn tilt 0, and an entry from a settled stand. Then check that sitstand61 on Pollen's body scores near zero
+falls there before using it to judge new policies. That needs a new sim run, which this task did not do.
+
+
+4. Per-tick data for stood / resting on the forehead / fell
+Partly available. All three cases have per-tick pitch, roll, tilt, command and hip/knee/ankle angles, enough to tell
+stood from fell and backward from forward. They have no trunk z, no head or neck angles, no mouth or head site height
+and no contacts, so a forehead rest cannot be classified per tick. z exists only at the end of each window in the
+episode rows. For these falls the question does not arise: all are backward.

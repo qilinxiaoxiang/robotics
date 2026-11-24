@@ -1,0 +1,68 @@
+Michael Lin's rcn030_w918 against walk61, b2 and S3: steadiness numbers from the robot's own brain logs
+Computed 2026-11-24 from logs only (no robot, no sim). Script compare.py in this folder (run on the Mac mini mirror,
+MacBook swap was 86 % used); raw output compare_raw.txt, per-window records compare.json; inventory_rcn030.txt.
+
+1. What his log holds
+- Source: branch origin/step-runs of microduck_rl, commit cdcaad20, folder cmu/step/robot-runs/20261124-170747, copied
+  into logs/. No newer brain log on this Mac (/tmp has none; robot-logs-20261124 ends 13:13).
+- duck_wired_log_steprcn030-1124-170111.jsonl.gz: his policy. The meta line shows model sha e77abb228c975be2 in both the
+  walk61.onnx and stand61.onnx slots of ~/dock-stage/step-rcn030_w918; the arm record (steplook trace) names
+  models/rcn030_w918.onnx with the same sha. 389 s logged, 384 s in walk mode, no fall (peak tilt 15.9 deg over the
+  whole log; the meta's "90 deg, 1 fall" comes from the first 5 s of monitor rows with no IMU, gb = (0, -1, 0)).
+- duck_wired_log_stepwalk61-1124-165843.jsonl.gz: walk61 on today's 918 g body, fell forward within 4 s of Balance
+  stand (score sheet). Not used below.
+- How it was driven: walk mode with ordinary velocity commands, in timed bursts from steplook.py (cmd field for_s),
+  not a discrete "step" mode. Between bursts the command is zero and the policy stands in walk mode.
+  Commands: vx 0.25 with a heading correction 7 bursts (vtheta -0.134 .. +0.109; 1.3 s x 5, 1.0 s, 0.8 s; 8.2 s in all);
+  vx 0.25 with vtheta -0.3 1 burst of 1.3 s (manual); turn in place vtheta -0.3 1 press of 2.0 s (manual);
+  zero command 372 s (10 runs). No backward command, no turn at 0.5, no press of 2 s or more at vx 0.25.
+- Consequence: walk_measures.py and turn_press.py find nothing in his log (they drop the first 1.0 s of a press and keep
+  presses >= 2 s, turns at |vtheta| 0.5 only). So every number below is recomputed on one burst window for all four
+  policies: the first 1.3 s of each vx 0.25 press (|vtheta| <= 0.15) that starts from rest, i.e. start-up included.
+
+2. Side by side (median over bursts, range in brackets; walk61 = 13 good logs 11-17..11-21 on the lighter body)
+Straight burst, first 1.3 s from rest, vx 0.25
+- data: rcn030 7 bursts 8.2 s; S3 5 bursts 6.5 s; b2 5 bursts 6.5 s; walk61 16 bursts 20.3 s
+- action jumps per s: rcn030 2.29 (0.77..3.08); S3 6.84 (5.35..9.92); b2 4.56 (2.30..6.07); walk61 2.29 (0.76..20.47)
+- slow yaw-rate sd, deg/s: rcn030 8.7 (2.9..15.3); S3 17.1 (6.1..23.3); b2 17.2 (8.7..21.1); walk61 8.6 (2.4..51.5)
+- toe-out, hip yaw L / R deg (L - and R + = toe out): rcn030 -0.4 / -0.2; S3 -12.9 / +12.2; b2 -8.6 / +10.6; walk61 -2.4 / +2.9
+- swing time ms (swings): rcn030 265 (30); S3 225 (26); b2 238 (20); walk61 286 (70)
+- swings per s per foot: rcn030 1.92; S3 1.92; b2 1.54; walk61 1.92
+- step length mm, foot relative to trunk: rcn030 22.5; S3 27.3; b2 26.9; walk61 21.6
+- leg-odometry speed m/s (no slip, under-reads; ratios only): rcn030 0.076; S3 0.101; b2 0.082; walk61 0.074.
+  Camera truth for his bursts (score sheet): 16.6 to 23.0 cm per 1.3 s burst; odometry read 9.8 to 11.9 cm.
+- peak tilt deg: rcn030 8.7 (max 10.5); S3 8.9 (max 9.4); b2 8.3 (max 9.3); walk61 6.9 (max 11.8)
+- pitch sd / roll sd deg: rcn030 1.60 / 2.62; S3 2.08 / 2.19; b2 1.60 / 1.64; walk61 1.56 / 2.69
+- mean pitch deg (+ = nose down): rcn030 +4.1; S3 +3.8; b2 +3.6; walk61 -0.2 (his 6 deg trained trim)
+Settle, 1.5 s after a burst stops (zero command)
+- data: rcn030 7 (10.3 s); b2 3 (4.4 s); walk61 14 (20.5 s); S3 none (its presses run into each other)
+- jumps per s 0.00 / 0.67 / 0.00; peak tilt 8.9 / 7.2 / 6.5 deg; swings per s per foot 0.68 / 0.68 / 0.51
+Zero command in walk mode (more than 1.5 s after the last command)
+- data: rcn030 357 s; b2 265 s; S3 2.5 s; walk61 2444 s. All four stand still: 0 jumps, swings 0.00 to 0.20 per s,
+  peak tilt 3.3 / 2.3 / 2.3 / 3.2 deg.
+Full straight presses (ours only; window press start + 0.5 s to end, presses >= 2.5 s)
+- S3 4 presses 19.3 s: jumps 5.08/s, slow yaw sd 11.7, toe-out -17.8 / +15.9, odometry 0.106 m/s (backing.py 0.110)
+- b2 4 presses 17.2 s: jumps 6.83/s, slow yaw sd 26.0, toe-out -11.6 / +14.6, odometry 0.119 m/s (backing.py 0.119)
+- walk61 15 presses 61.4 s: jumps 3.11/s, slow yaw sd 14.6, toe-out -3.8 / +1.1, odometry 0.110 m/s
+- rcn030: none. Earlier full-press results for ours stay as in walk-measures-20261124/walk_measures.txt.
+Turn in place (first 2.0 s of each press)
+- rcn030 1 press at -0.3 rad/s (2.0 s): 0.57 of the command, yaw-rate sd 0.45 rad/s, 1 stall of 0.62 s, score 0.79
+- S3 7 presses at 0.5 (12.0 s): 0.90 of command, sd 0.75, 3 stalls (2.5 per 10 s), score 0.64
+- b2 6 presses at 0.5 (11.4 s): 0.95, sd 0.81, 3 stalls (2.6 per 10 s), score 0.57
+- walk61 22 presses at 0.5 (40.5 s): 0.79, sd 0.54, 8 stalls (2.0 per 10 s), score 0.63
+Falls: rcn030 0 in 384 s walk mode; S3 0 in 84 s; b2 0 in 342 s (cuts as in walk_measures). Self stops: none in any.
+Backward: no backward command in his log, so no comparison.
+
+3. Not computable for his log, and why
+- Any measure on presses >= 2 s (steady walking after start-up, per-press step rate over 2 s, full-press jumps and slow
+  yaw sd): his longest vx 0.25 press is 1.32 s.
+- Backward travel: no backward command. Turn at 0.5 rad/s: none; one press at 0.3 only, so its turn numbers are one
+  sample at a different command (the score and stall threshold scale with the command).
+
+4. Reading
+- In the same start-up window his walk has a third of S3's action jumps (2.3 against 6.8 per s), half its slow yaw
+  sd (8.7 against 17.1 deg/s), no toe-out (hip yaw near 0 against about 13 deg each side), longer swings (265 against
+  225 ms) and shorter steps: on all four it matches walk61 on the lighter body, on the 918 g body, without a fall.
+- Peak tilt, pitch and roll sd, and stepping rate are about the same as S3; he leans nose-down like S3 (+4 deg).
+- Not comparable: steady walking beyond 1.3 s, backward walking and 0.5 rad/s turns, because his session never
+  commanded them; his 8.2 s of bursts are a small sample.
