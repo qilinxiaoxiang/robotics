@@ -180,10 +180,17 @@
    ]
   },
   "walking_policy": {
-   "value": "no policy has passed the S2 line on the 3000 mAh battery backpack yet (2026-11-23). bw-s2c-b2 (S2 arm B seed 2) ran on the robot 22:58 to 23:02: no fall in 2 walks (77.9 s, 17.5 s) and 2 zero-command stands (18.8 s, 56.9 s); straight presses median jumps 6.59/s, slow yaw sd 17.6 deg/s, turn sd 0.389 (contract S2 robot_trial_b2_20261123). Since 2026-11-23 23:06 ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-a1 (S2 arm A seed 1, model_4999, gate passed, --slots walk61,stand61; walk61.onnx = stand61.onnx sha256 8cbd0c2a...). The brain was restarted 2026-11-23 23:06 (pid 1762, log duck_wired_log_deploy1123-230623.jsonl) and runs bw-s2c-a1; the robot stayed standing (IMU upright, feet loaded). Robot order for S2: b2 (done), a1, a2, b1.",
+   "value": "no policy has passed the S2 line on the 3000 mAh battery backpack yet (2026-11-23). Robot trials that evening, no fall in either: bw-s2c-b2 (straight medians jumps 6.59/s, slow yaw sd 17.6, turn sd 0.389) and bw-s2c-a1 (8.19 / 30.4 / 0.556; killed on the robot line, first-3 slow yaw sd 31.6); contract S2 robot_trial_b2_20261123 and robot_trial_a1_20261123. Since 2026-11-23 23:14 ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-a2 (S2 arm A seed 2, model_4999, gate passed, --slots walk61,stand61) and the brain restarted by deploy_policy.py --restart runs it (log duck_wired_log_deploy1123-231414.jsonl). Remaining in the S2 order: a2, then b1.",
    "verified_at": "2026-11-23",
-   "source": "pgrep and brain .out on the A7Z 2026-11-23 23:06 (this session); deploy_policy.py read-back 23:06; contract S2 robot_trial_b2_20261123",
+   "source": "deploy_policy.py deploy --restart output and pgrep on the A7Z 2026-11-23 23:14 (this session); contract S2 robot trial entries",
    "superseded": [
+    {
+     "value": "no policy has passed the S2 line on the 3000 mAh battery backpack yet (2026-11-23). bw-s2c-b2 (S2 arm B seed 2) ran on the robot 22:58 to 23:02: no fall in 2 walks (77.9 s, 17.5 s) and 2 zero-command stands (18.8 s, 56.9 s); straight presses median jumps 6.59/s, slow yaw sd 17.6 deg/s, turn sd 0.389 (contract S2 robot_trial_b2_20261123). Since 2026-11-23 23:06 ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-a1 (S2 arm A seed 1, model_4999, gate passed, --slots walk61,stand61; walk61.onnx = stand61.onnx sha256 8cbd0c2a...). The brain was restarted 2026-11-23 23:06 (pid 1762, log duck_wired_log_deploy1123-230623.jsonl) and runs bw-s2c-a1; the robot stayed standing (IMU upright, feet loaded). Robot order for S2: b2 (done), a1, a2, b1.",
+     "verified_at": "2026-11-23",
+     "source": "pgrep and brain .out on the A7Z 2026-11-23 23:06 (this session); deploy_policy.py read-back 23:06; contract S2 robot_trial_b2_20261123",
+     "until": "2026-11-23",
+     "why": "bw-s2c-a2 deployed and brain restarted 23:14"
+    },
     {
      "value": "no policy has passed the S2 line on the 3000 mAh battery backpack yet (2026-11-23). bw-s2c-b2 (S2 arm B seed 2) ran on the robot 22:58 to 23:02: no fall in 2 walks (77.9 s, 17.5 s) and 2 zero-command stands (18.8 s, 56.9 s); straight presses median jumps 6.59/s, slow yaw sd 17.6 deg/s, turn sd 0.389 (contract S2 robot_trial_b2_20261123). Since 2026-11-23 23:06 ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-a1 (S2 arm A seed 1, model_4999, gate passed, --slots walk61,stand61; walk61.onnx = stand61.onnx sha256 8cbd0c2a...). The brain started 22:58 (pid 1204) still runs bw-s2c-b2 until it restarts; a restart keeps servo torque (brain_restart_keeps_torque), and deploy_policy.py --restart restarts only when the command mode is monitor or off. Robot order for S2: b2, a1, a2, b1.",
      "verified_at": "2026-11-23",
