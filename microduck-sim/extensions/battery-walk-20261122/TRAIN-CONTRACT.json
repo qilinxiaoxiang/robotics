@@ -1850,7 +1850,8 @@
         "brain_sim_check\\.py\\b.*bw-s2c-",
         "deploy_policy\\.py\\b.*--name bw-s2c-",
         "noisy_check\\.py\\b.*bw-s2c-",
-        "s2c_screens\\.sh\\b"
+        "s2c_screens\\.sh\\b",
+        "s2c_gate_walkslot\\.sh\\b"
        ],
        "kaggle_quota_at_launch": "GPU 16.38 h used, 13.62 h remaining of 30, resets 2026-11-28 (kaggle_job.py quota, 2026-11-23 19:52)",
        "preflight": "2026-11-23 19:45, CPU, 64 envs, 400 steps, arm B command law with the S1 seed 2 actor (model_3999.onnx): the first arm B smoke had 77 % of hold ticks at the clamp. Cause: mjlab resamples commands at an episode reset before sim.forward(), so the hold target was the ended episode's heading. Repaired in heading_hold.py (target taken after forward) with a test that failed before (error up to 2.88 rad) and passes after; after the repair 4.3 % of hold ticks at the clamp, mean abs turn input 0.27, hold share 0.187. Team repo commit 9a87915b. Then a read-only code review by GPT 6.2 Astra (s2-launch-20261123/gpt62astra_code_review_answer.md), asked for by Shawn's 2026-11-23 words '你有什么不确定的话，可以找GPT astra6.2商量一下': the reset repair is correct; one more defect of the same family: a resample in the middle of an episode refilled the heading history with the current yaw, so the target was the true heading where the brain latches the aged IMU yaw. Repaired (history kept across resamples, target from the age slot), test added, team repo commit da091d56. Rerun of the check (s2-launch-20261123/hold_clamp_check.py, 600 steps = 12 s, timed resamples included): 5.0 % of hold ticks at the clamp, mean abs turn input 0.278 (trim alone gives about 0.175, so the feedback is acting), hold share 0.146. Reviewer notes kept for the judging: compare the two arms on the same source digest and on the last save (iteration 4999; a wall-cap stop can end early); the expected hold share per draw is 0.20 x 0.85 x 0.75 = 0.1275 of all envs, not 0.20. Smoke gates for arm B taken from the review: block when hold_share is under 0.03 or over 0.30, hold_clamp_share over 0.50, or hold_abs_wz under 0.05 or over 0.90.",
@@ -1912,12 +1913,38 @@
          "falls_in_real_walking_cases": "none for the four",
          "action_jumps_real_cases": "a1 5 to 16, a2 11 to 27, b1 16 to 35, b2 12 to 30 (bw-s1-cur-s2 121 to 201.5; walk61 43 to 81)",
          "flags_not_rejections": [
-          "all four freeze after a settled balance stand in the paused start at vx 0.2 (3 of 3); bw-s2c-a2 also at vx 0.25 (2 of 3). The gate labels it a known defect, not a failure: the direct start (the robot's main start) walks 3 of 3 in every case. bw-s1-cur-s2 does not freeze. Watch on the robot: a press after a long stand may not start.",
-          "bw-s2c-b1 reaches a largest action of 4.03 to 4.26 rad in the noisy cases nominal, nominal/direct, vx0.25/direct, vx0.2/direct (the other three policies stay under 1.4 rad). The brain stops a walk at 3 rad; the guard case runs without noise and reads 1.09. On the robot b1 may trip the brain's action stop."
-         ]
+          "start after the candidate's own settled zero-command stand (two-slot paused start): at vx 0.2 all four do not start (3 of 3); at vx 0.25 a2 does not start in 2 of 3, a1, b1, b2 start 3 of 3 (b2 covers the most ground). This is the candidate's behaviour, not an artifact: it shows only when the candidate does the standing. In the walk-slot-only run the stand before the command is stand61, which never settles, so the case is not exercised there. The robot routine's stands run the candidate (walk slot after the nudge, checkup.py profile s1) and its presses are at vx 0.25, so the routine exercises it. The direct start walks 3 of 3 everywhere. bw-s1-cur-s2 does not freeze.",
+          "largest action over the brain's 3 rad stop: bw-s2c-b1 4.02 to 4.26 rad in nominal/direct, vx0.25/direct, vx0.2, vx0.2/direct (real cases, both configurations), 3.01 in imu_pitch4 and 4.26 in imu_pitch4/direct; bw-s2c-a2 3.05 in imu_pitch4 (walk-slot-only run) and 4.29 in imu_pitch4/direct (stress, both runs). bw-s2c-a1 and bw-s2c-b2 stay at or under 1.81 in every real case. The guarded case (no noise) reads 0.94 to 1.22 for all four. On the robot b1, and less so a2, may trip the brain's action stop. Corrects the earlier note that named only b1."
+         ],
+         "configuration": "TWO SLOTS: --slots walk61,stand61, the candidate in the walk slot and in the stand slot (the first run, 21:51 to 22:06)",
+         "stand_case_two_slots": "the candidate itself stands: steady 3 of 3 for all four; jumps 0.0 to 0.21 per s (limit 1.0), leg rms 0.085 to 0.155 rad/s (limit 0.30), still 97 % (limit 75 %), settles in 0.3 to 0.4 s (limit 2.0), drift 1 to 3 mm (check/rows/*/suite-current.jsonl)",
+         "paused_start_vx025_two_slots": "start at vx 0.25 after the candidate's own settled stand, 10 s: a1 walks 3/3 (0.605 m), a2 freezes 2 of 3, b1 walks 3/3 (0.518 m), b2 walks 3/3 (0.955 m); at vx 0.2 all four freeze 3/3"
         },
-        "reject_lines": "none of the four is rejected: 0 of 12 falls (line 6), yaw signs right, deploy gate and guard case pass",
-        "sim_steadiness_note": "in the sim arm A and arm B are equally calm and both far calmer than bw-s1-cur-s2; these numbers never accept or reject (Y2 failed). The stage's question (does heading hold in training matter) is answered on the robot only."
+        "reject_lines": "none of the four is rejected in the configuration that goes to the robot (two slots): 0 of 12 falls (line 6), yaw signs right, deploy gate and guard case pass. With the walk slot only the deploy gate says 'worse' for all four on the stand61 stand case alone (C_walk_slot_only_rerun); that configuration is not deployed.",
+        "sim_steadiness_note": "in the sim arm A and arm B are equally calm and both far calmer than bw-s1-cur-s2; these numbers never accept or reject (Y2 failed). The stage's question (does heading hold in training matter) is answered on the robot only.",
+        "C_condition_finding": "2026-11-23 22:15 (found; rerun 22:19 to 22:23): screen C was run with --slots walk61,stand61 (the agent's brief copied the flight gate's form), which also puts the candidate in the stand slot; the robot routine puts it in the walk slot only and the earlier gate runs of this effort used the default. Screens A and B used the deployed stand61 and are unaffected. Screen C is rerun with the default slots (s2c_gate_walkslot.sh); the freeze-after-stand flag is not relied on until then.",
+        "C_walk_slot_only_rerun": {
+         "run": "2026-11-23 22:19 to 22:23 EST on the Mac mini, s2-screens-20261123/s2c_gate_walkslot.sh (detached, heartbeat_walkslot.txt DONE): deploy_policy.py check with the default --slots walk61, the candidate in the walk slot only, stand61 = the deployed Pollen stand policy. This is how bw-s1-cur-s1 and bw-s1-cur-s2 were deployed (MANIFEST slots ['walk61']).",
+         "evidence": [
+          "s2-screens-20261123/check_walkslot/",
+          "s2-screens-20261123/heartbeat_walkslot.txt"
+         ],
+         "verdict": "all four: 'candidate is worse than the reference on at least one real case', on exactly one case, stand: 'struggling stand (3/3 struggled): jumps_s 5.57 (limit 1.0), leg_rms 1.01 (limit 0.3), still_frac 0.0 (limit 0.75), never settles; reference struggled too', drift 0.689 m backwards. That case runs stand61 (not the candidate); its row is identical for all four candidates and for the S1 seed 2 set. It reproduces the robot record: stand61 on this backpack fell in 6 of 7 zero-command stands on 2026-11-22 (CURRENT-STATE.json walking_policy).",
+         "walking_cases": "every real walking case matches or beats the reference for all four, both starts walk 3 of 3 (no freeze label: the stand before the command is stand61, which never settles); action jumps 7 to 35 (walk61 on this body 43 to 81); max tilt 6.2 to 8.7 deg; 10 s at vx 0.25 covers 0.86 to 1.10 m (walk61 on this body: 0.09 to 0.26 m, 2 falls in 3 direct starts). imu_pitch4 paused: 1 fall in 3 for each of the four (walk61 3 of 3), counted as matching the reference.",
+         "walk_zero_walk_guard": "no brain stop, no fall; largest action a1 0.94, a2 0.96, b1 1.09, b2 1.22 rad (the same numbers as in the two-slot run)",
+         "reference_policy": "bw-s2c-ref-s1s2 (S1 seed 2) is rejected on walking cases as before (jumps 133 to 208.5, tilt up to 16.7, 1 fall in 3 on nominal and nominal/direct) and on the same stand case"
+        },
+        "slot_configuration_for_the_robot": {
+         "facts": [
+          "walk_brain.py: in walk mode a zero command before the first step runs the stand slot; once the robot has stepped a zero command stays on the walk slot (policy = 'walk' if stepped else 'stand'). The stand slot also serves the get-up rise and the hand-back after sit and pick skills.",
+          "checkup.py profile s1: each 15 s stand is opened by a nudge so that it runs the walk slot, and a stand counts only with policy_slot 'walk'. The S2 pass line's stands and presses therefore read the S2 policy in either configuration.",
+          "walk slot only: the gate's verdict is 'worse' for any candidate on this body, because the stand case tests stand61, which the candidate does not replace. Two slots: the gate passes for all four on its own cases, and the stand before the first step is the candidate's (steady 3 of 3 in sim)."
+         ],
+         "decision": "the S2 policies go to the robot with --slots walk61,stand61 (the configuration whose gate passes). No --deploy-despite-gate is used and the gate is not changed. The agent's call (reversible with deploy_policy.py rollback); told to Shawn 2026-11-23 night with the walk-slot-only verdict stated, his to overrule.",
+         "disclosed": "the slot configuration was chosen after both gate results were known. The reason is the cause of the one failing case (stand61 on this body), not the verdict: with stand61 left in place the robot's stand before the first step is the one that fell 6 of 7 on 2026-11-22.",
+         "not_covered": "the get-up rise and the sit and pick hand-backs with an S2 policy in the stand slot are untested in sim and on the robot; the fixed routine uses none of them.",
+         "planned_command": "from microduck_rl/: python cmu/deploy/deploy_policy.py deploy cmu/finetune/kaggle/out/<job>/runs/<run>/model_4999.onnx --name <run> --slots walk61,stand61 (order bw-s2c-b2, bw-s2c-a1, bw-s2c-a2, bw-s2c-b1); nothing is copied until Shawn powers the robot on"
+        }
        }
       }
      ],

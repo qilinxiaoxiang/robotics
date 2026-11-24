@@ -1,0 +1,45 @@
+sim_suite: models /Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/deploy/runs/bw-s2c-a1-walkslot/models, variant current = battery-v2m5-w918-20261123, walk 10.0 s, base flags from /Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/robot-condition.json: --volt 7.2 --drop 0.036 --gyro-noise-dq 0.35 --vel-noise-dq 0.26 --gyro-noise 0.02 --vel-noise 0.02 --bam-friction-scale 1.25
+sensor noise and friction on every case: --gyro-noise-dq 0.35 --vel-noise-dq 0.26 --gyro-noise 0.02 --vel-noise 0.02 --bam-friction-scale 1.25; real cases on seeds 0, 1, 2 (verdict on the median), 4 sims at once
+real walk cases run two starts: <name> paused (stand61 at zero command before the command), <name>/direct direct (--stand-s 6.0 --walk-at 6.0: the command on the first policy tick)
+walk_zero_walk_guard: walk_wired.py's stops on (--wired-guards), walk 8 s / zero 6 s / walk 6 s at vx 0.25, no noise, drop 0, friction 1.0, seed 0; fails on a brain stop or a fall
+real   nominal            outcome=walked  dist_x=0.968  fell_at=None  fall_dir=None  max_tilt=7.3  action_jumps=16.0  max_action=1.18  counts={'walked': 3}
+real   nominal/direct     outcome=walked  dist_x=0.988  fell_at=None  fall_dir=None  max_tilt=6.4  action_jumps=16.0  max_action=1.11  counts={'walked': 3}
+real   vx0.25             outcome=walked  dist_x=0.86  fell_at=None  fall_dir=None  max_tilt=7.9  action_jumps=11.0  max_action=1.18  counts={'walked': 3}
+real   vx0.25/direct      outcome=walked  dist_x=0.875  fell_at=None  fall_dir=None  max_tilt=6.2  action_jumps=10.0  max_action=1.07  counts={'walked': 3}
+real   vx0.2              outcome=walked  dist_x=0.779  fell_at=None  fall_dir=None  max_tilt=7.8  action_jumps=10.0  max_action=1.18  counts={'walked': 3}
+real   vx0.2/direct       outcome=walked  dist_x=0.791  fell_at=None  fall_dir=None  max_tilt=6.4  action_jumps=7.0  max_action=1.03  counts={'walked': 3}
+stress com+5              outcome=walked  dist_x=1.418  fell_at=None  fall_dir=None  max_tilt=8.1  action_jumps=40.0  max_action=1.37  counts={'walked': 1}
+real   imu_pitch4         outcome=walked  dist_x=0.668  fell_at=None  fall_dir=None  max_tilt=8.05  action_jumps=19.0  max_action=1.805  counts={'fell': 1, 'walked': 2}
+stress imu_pitch4/direct  outcome=walked  dist_x=0.939  fell_at=None  fall_dir=None  max_tilt=5.8  action_jumps=19.0  max_action=0.93  counts={'walked': 1}
+real   stand              outcome=struggled  dist_x=-0.689  fell_at=None  fall_dir=None  max_tilt=10.2  action_jumps=78.0  max_action=1.51  counts={'struggled': 3}
+stress volt6.3            outcome=fell  dist_x=None  fell_at=5.12  fall_dir=forward  max_tilt=None  action_jumps=None  max_action=None  counts={'fell': 1}
+stress drop8_imu35        outcome=walked  dist_x=1.01  fell_at=None  fall_dir=None  max_tilt=8.8  action_jumps=38.0  max_action=1.31  counts={'walked': 1}
+stress drop8_imu35_s1     outcome=fell  dist_x=None  fell_at=2.94  fall_dir=backward  max_tilt=None  action_jumps=None  max_action=None  counts={'fell': 1}
+stress floor_mu_bare      outcome=fell  dist_x=None  fell_at=3.96  fall_dir=forward  max_tilt=None  action_jumps=None  max_action=None  counts={'fell': 1}
+stress floor_mu_sole      outcome=walked  dist_x=0.87  fell_at=None  fall_dir=None  max_tilt=7.5  action_jumps=13.0  max_action=1.08  counts={'walked': 1}
+real   walk_zero_walk_guard outcome=walked  dist_x=1.49  fell_at=None  fall_dir=None  max_tilt=6.8  action_jumps=1.0  max_action=0.94  counts={'walked': 1}
+
+start labels per real walk case (direct = the robot's main start, must walk):
+  nominal         direct: walked (3/3 walked)   paused: walked (3/3 walked)
+  vx0.25          direct: walked (3/3 walked)   paused: walked (3/3 walked)
+  vx0.2           direct: walked (3/3 walked)   paused: walked (3/3 walked)
+  imu_pitch4      direct: walked (1/1 walked)   paused: walked (1/3 fell, 2/3 walked)
+
+verdict against /Users/shawnxiang/code/flight-train-mirror/robotics/microduck-sim/microduck_rl/cmu/deploy/runs/_walk61-a4360145e3ab/suite-current.jsonl (real cases only):
+  nominal            matches or beats the reference
+  nominal/direct     matches or beats the reference
+  vx0.25             matches or beats the reference
+  vx0.25/direct      matches or beats the reference
+  vx0.2              matches or beats the reference
+  vx0.2/direct       matches or beats the reference
+  com+5              stress, report only
+  imu_pitch4         matches or beats the reference
+  imu_pitch4/direct  stress, report only
+  stand              worse: struggling stand (3/3 struggled): jumps_s 5.57 (limit 1.0), leg_rms 1.01 (limit 0.3), still_frac 0.0 (limit 0.75), never settles; reference struggled too
+  volt6.3            stress, report only
+  drop8_imu35        stress, report only
+  drop8_imu35_s1     stress, report only
+  floor_mu_bare      stress, report only
+  floor_mu_sole      stress, report only
+  walk_zero_walk_guard no brain stop, no fall, largest action 0.94 rad
+verdict: candidate is worse than the reference on at least one real case
