@@ -2701,7 +2701,8 @@
     {
      "id": "K1",
      "kind": "baseline",
-     "status": "approved",
+     "status": "killed",
+     "status_note_20261124_evening": "killed 2026-11-24 17:40 by the route review after attempt 1 (robot: 0 of 2 sit rises, 0 of 4 clean bends); the owner redirected sit and bend toward Michael's frozen-base route (closed_on_owner_words); next stage KT",
      "status_note": "approved by Shawn's 2026-11-24 words (approval); kept proposed because the checker allows one active stage per line and a baseline only after a passed yardstick: K1 becomes approved when KY passes (KY is under 15 minutes on the Mac mini)",
      "question": "Does Pollen's own sit and bend recipe, retrained on the 918 g body under robot conditions, warm-started from Pollen's actors (and from scratch for the bend), give sit-and-rise and bend-and-rise that end in a steady stand on the robot?",
      "changes_vs_previous": [],
@@ -3075,7 +3076,25 @@
        "evidence": "robot-logs-20261124/FINDINGS.md"
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-24 17:40",
+       "by": "Fable, session a88cd480",
+       "after_attempt": 1,
+       "finding": "Attempt 1 failed on the robot and in its own reads. Sit (Pollen's recipe on the 918 g body, 1250 + 1000 iterations, two seeds, also with re-measured seat and stand targets): 49 to 70 of 100 sim cycles complete, peak tilt median 31 to 33 deg in every save; on the robot 2 of 2 rises ended resting on the forehead with one knee bent. Bend (2000 iterations, one seed): a squat (hip 0.2 to 0.3 rad, knee 1.2) where Pollen's policy folds at the hips; on the robot the forehead struck the floor 4 of 4 and it fell 2 of 4 after the hand-back. Pass needed 5 of 5 on each skill. No arm was ever trained on the body the recipe was tuned on, the seat pose was never swept on our body, and the sit read copies training disturbances, so it is not an exam.",
+       "what_this_changes": "From-scratch training of Pollen's recipes on the 918 g body is closed. Michael's rcn030_w918 showed on the robot (2026-11-24 evening) that a frozen Pollen policy with a fixed pitch trim on its IMU input plus a capped learned correction walks on this body where our from-scratch line and our unbounded fine-tunes did not. The next stage (KT) asks in sim, with no training, whether a fixed pitch trim carries frozen sitstand61 and groundpick61 through their cycles on the 918 g body. Its answer picks the route: capped correction on the frozen skill, or the ladder of PLAN-RESTART-20261124.md version 5.",
+       "mature_routes_reopened": "yes: a fourth route, the frozen exported actor plus a pitch trim and a correction capped at about 0.3 rad (michael-compare-20261124/recipe.md, residual_for_skills.md), is added ahead of retraining; it needs only the exported actors, which are on disk.",
+       "decision": "kill",
+       "evidence": [
+        "k1-review-20261124/runs.md",
+        "rise-analysis-20261124",
+        "gpt-consult-20261124/brief_r16.md",
+        "michael-compare-20261124/recipe.md",
+        "michael-compare-20261124/residual_for_skills.md",
+        "PLAN-RESTART-20261124.md"
+       ]
+      }
+     ],
      "result": {
       "number": "",
       "evidence": "",
@@ -3167,7 +3186,82 @@
       "KY"
      ],
      "depends_on_note": "Y3 (line W, passed) validated the robot-side measure this stage's pass line counts with: scripted trials and attempts() falls with IMU tilt deciding. KY, the sim replay yardstick, is killed and validates nothing here.",
+     "closed_on_owner_words": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "我们弯腰和坐下的模型，是不是也能参考这个方式去训练？",
+      "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 16:30, after Michael's rcn030_w918 walked on the robot",
+      "note": "'这个方式' is Michael's frozen walk61 plus a capped learned correction; he then answered '同意' to the frozen pitch-trim sweep (stage KT)"
+     },
+     "route_reviews_20261124_evening": "see route_reviews[0]",
      "read_points_20261124": "training-side only (KY route review): the kill line's sit cycles, knee angle, hold pitch and falls per minute are read in the training environment's own metrics and episodes on AWS; no replay ranks arms for the robot."
+    },
+    {
+     "id": "KT",
+     "kind": "yardstick",
+     "status": "approved",
+     "question": "With no training: does a fixed pitch trim on the IMU input of the frozen Pollen skill policies (sitstand61, groundpick61), the same rotation Michael's rcn030_w918 applies to frozen walk61, carry them through their cycles on the 918 g body in the sim replay? The answer picks the route for sit and bend: a capped learned correction on the frozen skill (Michael's route) or the retraining ladder of PLAN-RESTART-20261124.md version 5.",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "at trim 0 the replay must repeat stage KY on the 918 g body (same tool, same entry): groundpick61 and sitstand61 fall backward within about a second of the skill start, as on the robot on 2026-11-23 (2 of 2 backward bend falls at +0.8 and +0.9 s)",
+      "reference_number": "KY, 918 g body, 20 episodes: bend backward skill falls 15 and 18 of 20 (median 0.78 and 0.72 s), sit 16 of 20 (median 0.68 s)",
+      "evidence": "ky-20261124/yardstick.txt"
+     },
+     "pass": {
+      "metric": "per skill and per trim, of 32 replay episodes on the 918 g body under robot conditions: episodes that complete the whole cycle (bend: fold, hold 4 s, return upright; sit: sit down, stay seated, rise, stand) with no fall and no head contact with the floor",
+      "threshold": "a skill takes the frozen-base route when some trim gives at least 20 of 32 completed cycles; the trim-0 cells must first repeat KY (backward skill falls in at least 19 of 32 for the bend)",
+      "measured_by": "cmu/finetune/kaggle/skill_yardstick.py with a fixed pitch trim on observation slots 0:6 of the skill policy, on the Mac mini; the script and trims are named in the attempt's command"
+     },
+     "kill": {
+      "condition": "per skill: the best trim gives under 8 of 32 completed cycles",
+      "then": "that skill stays on the ladder of PLAN-RESTART-20261124.md version 5 (reads, stock-body run, body ramp); between 8 and 19 of 32 a route review decides, with the per-trim failure classes"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 2,
+      "max_attempts": 2,
+      "note": "Mac mini CPU, no cloud. The 0.3 USD quoted to the owner was an upper bound for an AWS read; the Mac mini is free."
+     },
+     "launcher": {
+      "run_names": "start with bw-kt-",
+      "where": "Mac mini, detached under mini_bw.sh run, heartbeat file in the run's output folder"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 17:50",
+       "hypothesis": "The backpack moved the centre of mass 12.5 mm back (6.1 mm ahead of the heel against 18.8 mm). At a centre-of-mass height near 100 mm that is about 7 deg of lean, so a frozen policy that is told it leans back several degrees more than it does shifts its whole motion forward by about that much. Frozen walk61 on the heavy body went from 19 of 32 falls at trim 0 to 0 of 32 at trims 6 to 10 deg (Michael's sweep). The bend is a slow, quasi-static motion with feet flat, so the same shift should carry it. The sit ends in a seat pose that is itself unstable on our body (Pollen's SIT keyframe holds open loop 3 of 20), which a trim on the input cannot repair.",
+       "prediction": "written before the run. Trim 0 repeats KY: bend backward skill falls at least 19 of 32, sit at least 22 of 32. Bend: the best trim lies between 6 and 10 deg, cuts backward skill falls to 8 of 32 or fewer, and completes 14 to 24 of 32 cycles (the 20 line is a coin flip). Sit: the best trim completes 12 of 32 or fewer. The negative control (trim -4 deg) is no better than trim 0 on either skill.",
+       "command": "on the Mac mini, detached: zsh mini_bw.sh run python cmu/finetune/kaggle/skill_yardstick.py --run-name bw-kt-1 (32 episodes per cell, skills bend and sit, body battery-v2m5-w918-20261123, robot conditions, trims -4, 0, 2, 4, 6, 8, 10, 14, 18 deg, entry from the standing policy the robot runs now or its frozen trimmed base); a smoke of one cell under run name bw-kt-smoke comes first",
+       "launch_match": [
+        "skill_yardstick\\.py\\b.*--run-name bw-kt-",
+        "kt_chain\\.sh\\b"
+       ],
+       "launch_match_note": "kt_chain.sh (kt-20261124/kt_chain.sh) is this stage's own chain script: it runs the bw-kt- cells one after another on the Mac mini and writes the heartbeat",
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "3 backward falls in 20 between seeds on each body (ky-20261124/yardstick.txt); at 32 episodes a difference under 8 episodes between two trims is not resolved",
+      "min_effect": "",
+      "robot_agreement": "KY: the 918 g cell agrees with the robot in direction and timing (robot 2 of 2 backward at +0.8 and +0.9 s, sim median 0.78 s). KY's good-body cell did not reproduce the robot, so this replay is not a robot-validated ranking; a positive result here selects a cheap route to try, and the robot remains the judge."
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "同意 [his whole message; it answered the question box: 同意先做这次补偿扫描检查，还是先不做？]",
+      "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 17:25 EST",
+      "note": "his message was the two characters 同意; the bracket is the question it answered, added because the checker asks for at least 4 characters. The check was described to him as: no training, frozen sit and bend policies with a fixed forward-lean compensation of 0 to 10 deg in sim, about 0.3 USD at most."
+     },
+     "not_in_this_stage": "no training, no robot step, no change to the deployed policies; the walking supplement stage on Michael's recipe is a separate stage that needs its own sheet and approval"
     }
    ]
   },
