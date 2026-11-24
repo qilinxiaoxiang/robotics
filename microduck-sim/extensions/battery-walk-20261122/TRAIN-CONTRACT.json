@@ -1574,7 +1574,8 @@
        "verdict": "pass",
        "result": "medians good / bad 11-22 / bw-s1-cur-s2 morning / evening: turn-input sd 0.24 / 0.61 / 0.56 / 0.47; slow yaw-rate sd 13.0 / 30.4 / 36.4 / 30.6 deg/s; jumps per s over the first 3 s 2.84 / 6.57 / 13.3 / 12.3. Single lines per press: turn-input sd >= 0.40 keeps 18 of 20 good and catches 17 of 17 bad; slow yaw sd >= 19.1 keeps 17 of 20 and catches 17 of 17. Jumps separate the group medians but not single presses (good range 1.34 to 13.3, bad 2.33 to 20.4).",
        "evidence": [
-        "straight-stability-20261123/summary.txt"
+        "straight-stability-20261123/summary.txt",
+        "straight-stability-20261123/anchor_conditions.txt"
        ]
       }
      ],
@@ -1589,7 +1590,7 @@
       "min_effect": "between group medians the smallest gap seen is 0.24 against 0.47 (turn-input sd), 13.0 against 30.4 (slow yaw sd), 2.84 against 6.57 (jumps); S2's lines (0.40, 19, 6.5) sit at or inside the bad groups' best values",
       "robot_agreement": "the order is Shawn's own at the robot; the measures are computed on the robot's logs, no sim is involved"
      },
-     "limits": "20 good presses come from 13 logs of one policy on the old backpack; the bad groups are 5, 7 and 5 presses. Forward speed is not in the robot logs. Jumps decide only as a median."
+     "limits": "20 good presses come from 13 logs of one policy on the old backpack; the bad groups are 5, 7 and 5 presses. Forward speed is not in the robot logs. Jumps decide only as a median. Added after the fresh-context review (anchor_conditions.txt): the good presses were logged at turn clamp 2.0 (4 of 20 beyond 1.0; clipped medians unchanged). A second set of walk61 presses on the old backpack, 2026-11-04 to 11-06 (37 presses, 21 beyond 1.0), has medians 0.43 / 18.6 / 2.66: the turn-input and yaw lines keep only 17 of those 37 presses, so the lines describe walk61's best week, not every day it walked. Net heading change per second: 3.2 good, 1.6 on 11-04 to 11-06, 5.1 / 7.1 / 8.8 bad."
     },
     {
      "id": "S2",
@@ -1698,7 +1699,7 @@
      },
      "pass": {
       "metric": "robot, walk mode, an S2 policy in the walk slot, robot as it is on the day. From the brain log with straight-stability-20261123's scripts: per straight press at vx 0.25 held at least 5 s, action jumps per s over the first 3 s, slow yaw-rate sd (0.6 s windows), turn-input sd and share of ticks at the 1.0 clamp. Falls by attempts() with IMU tilt deciding.",
-      "threshold": "over 5 straight presses: median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall, and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
+      "threshold": "over 5 straight presses of 5 s each (measures computed as in Y3: a press counts when held at least 1 s and is cut 0.4 s before a fall onset): median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp, median net heading change at most 4.5 deg/s. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall and without walking off (Shawn's eyes; the log holds no position), and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
       "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the current model and cmu/deploy/deploy_policy.py check.",
       "anchors": [
        {
@@ -1714,7 +1715,8 @@
          "value": "13.3 and 12.3; 6.57",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y3"
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52)."
        },
        {
         "number": "19 deg/s",
@@ -1729,7 +1731,8 @@
          "value": "36.4 and 30.6; 30.4",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y3"
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52)."
        },
        {
         "number": "0.40 rad/s",
@@ -1744,14 +1747,27 @@
          "value": "0.56 and 0.47 with 18 to 22 % at the clamp; 0.61 with 19 %",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y3"
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52)."
+       },
+       {
+        "number": "4.5 deg/s",
+        "measure": "net heading change over a straight press divided by its length, absolute value, median over presses",
+        "robot_good": {
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "3.2 deg/s (9.1 deg per press); 1.6 on 2026-11-04 to 11-06 (37 presses)",
+         "source": "straight-stability-20261123/anchor_conditions.txt"
+        },
+        "robot_bad": {
+         "policy": "walk61 on the new backpack (2026-11-22) and bw-s1-cur-s2 (2026-11-23 morning and evening)",
+         "value": "5.1; 7.1 and 8.8 deg/s (19.2; 20.4 and 27.6 deg per press)",
+         "source": "straight-stability-20261123/anchor_conditions.txt"
+        },
+        "yardstick_stage": "Y3",
+        "condition": "added 2026-11-23 evening after the fresh-context review: the three steadiness lines can be met by a policy that drifts at a constant yaw rate; the veer is what Shawn saw on the evening presses (+49.5, +30.4, +27.6 deg)."
        }
       ],
       "not_anchored": [
-       {
-        "number": "5 straight presses",
-        "reason": "design constant: the number of presses the fixed robot routine takes; the medians are over these"
-       },
        {
         "number": "3 of 3",
         "reason": "necessary condition in Shawn's words (stands at zero command), a fall count, not a steadiness measure"
@@ -1775,8 +1791,25 @@
        {
         "number": "20 s",
         "reason": "design constant: length of the sim screen's walk, the length Y2 used"
+       },
+       {
+        "number": "5 straight presses of 5 s",
+        "reason": "design constants of the fixed robot routine; walk61's good presses have a median length of 4.97 s"
+       },
+       {
+        "number": "1 s",
+        "reason": "Y3's rule for counting a press"
+       },
+       {
+        "number": "0.4 s",
+        "reason": "Y3's cut before a fall onset"
+       },
+       {
+        "number": "3 s",
+        "reason": "window of the jump count, as in Y3"
        }
-      ]
+      ],
+      "borderline": "the lines are walk61's best week. On 2026-11-04 to 11-06 (37 presses, same policy, old backpack, 21 of them beyond the 1.0 clamp) walk61's own medians were turn-input sd 0.43 (0.41 clipped), slow yaw sd 18.6, jumps 2.66: it would miss the 0.40 line itself. A policy that misses only the turn-input line and stays at or under 0.43 is not a pass; it is reported to Shawn as 'at walk61's 2026-11-04 to 11-06 level' and he decides. Jumps 6.5 sits 0.07 under walk61's bad-day median (6.57): a result between 5.7 and 6.5 is reported with that margin stated."
      },
      "kill": {
       "condition": "per arm, read on each run's last save: a run is dead when the sim screens reject it, or the worker's body check fails, or its training forward speed is under 0.02 m/s (a stander). An arm is dead when both its runs are dead. Robot: a policy is dead when 2 of its first 3 straight presses fall or its first 3 presses have a median slow yaw-rate sd above 30 deg/s (bw-s1-cur-s2's own level).",
@@ -1803,10 +1836,11 @@
      },
      "attempts": [],
      "launcher": {
-      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
-      "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2   (both runs continue S1 seed 2; revised 2026-11-23 15:40, was one run from each S1 seed)",
-      "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
-      "code_state": "2026-11-23 16:48: team repo main cad9853c == origin/main (robot conditions cc5bd6c7, gate guard case c9b93749, current model w918 4cc1397e); 68 model and deploy tests and 21 deploy tests passed on the Mac mini today.",
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py), run from microduck_rl/",
+      "smoke_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-smoke-a --pair-run-name bw-s2c-smoke-b -- [arm A flags, seed 1, 64 envs, 6 iterations] -- [arm B flags, seed 1, 64 envs, 6 iterations]",
+      "arm_A_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-a1 --pair-run-name bw-s2c-a2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a",
+      "arm_B_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-b1 --pair-run-name bw-s2c-b2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6",
+      "difference_between_arms": "--heading-hold 0.5 --heading-hold-gain 3 6, nothing else",
       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
      },
      "mature_route_note": "Standard practice for sim-to-real legged policies is to train the actor with observation noise matched to the hardware while the critic reads clean state (asymmetric actor-critic; legged_gym-style noise tables). The recipe already has the actor/critic split; S2 only replaces one noise level with the measured one. Simpler route considered: a low-pass on the gyro at deploy time; not taken first because it adds lag to an observation the policy was trained to read fresh and walk61 never needed it. It is the first thing to try if S2 fails.",
@@ -2378,6 +2412,55 @@
       "words": "可以，原地转改成不摔，校验完就启动",
       "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the stage sheet sent in chat (two arms from S1 seed 2, 1000 iterations, steadiness pass lines against walk61, about 3 Kaggle hours, 0 USD)",
       "condition": "launch only after yardstick Y2 has ended (校验完就启动); the turn line is no fall (his decision on open_for_shawn[0])"
+     },
+     "launcher_before_20261123_evening": {
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py --conditions robot, --init-checkpoint for arm A (preset 'scratch' in kaggle_job.py)",
+      "arm_A_push": "kaggle_job.py push scratch --run-name bw-s2r-a --pair-run-name bw-s2r-b -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2   (both runs continue S1 seed 2; revised 2026-11-23 15:40, was one run from each S1 seed)",
+      "arm_B_push": "each job: --model current --seed 1|2 --conditions robot --early-stop-iter 2000 --early-stop-speed 0.02",
+      "code_state": "2026-11-23 16:48: team repo main cad9853c == origin/main (robot conditions cc5bd6c7, gate guard case c9b93749, current model w918 4cc1397e); 68 model and deploy tests and 21 deploy tests passed on the Mac mini today.",
+      "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
+     },
+     "review_fresh_20261123_evening": {
+      "by": "fresh-context reviewer (agent, read-only), 2026-11-23 evening, on the option-one sheet",
+      "verdict": "BLOCK on two findings; both repaired before launch",
+      "findings": [
+       {
+        "n": 1,
+        "finding": "launcher.arm_B_push was a leftover of an earlier sheet: no heading-hold flags, no --init-checkpoint, a different early stop; run names bw-s2r-* against bw-s2c-*",
+        "state": "repaired: launcher rewritten, arm B = arm A plus the two flags (launcher.difference_between_arms)"
+       },
+       {
+        "n": 2,
+        "finding": "walk61's good days were logged at turn clamp 2.0, S2 runs at 1.0: the clamp-share anchor was not the same condition",
+        "state": "repaired: recomputed clipped and on the presses that stayed within 1.0 (anchor_conditions.txt); the medians do not move, so the lines stand"
+       },
+       {
+        "n": 3,
+        "finding": "on walk61's 2026-11-04 to 11-06 presses the turn and yaw lines keep only 46 to 51 %: S2 could fail a policy as good as walk61 was then",
+        "state": "kept as pass.borderline: the lines are not loosened; such a result goes to Shawn with the comparison"
+       },
+       {
+        "n": 4,
+        "finding": "a policy with a constant yaw drift that ignores small turn inputs could meet all three lines",
+        "state": "repaired: fourth line, median net heading change at most 4.5 deg/s, anchored on the same presses"
+       },
+       {
+        "n": 5,
+        "finding": "stands: 'without walking off' from acceptance_on_robot was missing; turns are not compared with walk61's turn rate",
+        "state": "walking off added (Shawn's eyes). Turns stay 'no fall, commanded direction' by Shawn's decision 2026-11-23 (原地转改成不摔); turn rate is reported"
+       },
+       {
+        "n": 6,
+        "finding": "pass line read presses of at least 5 s, anchors presses of at least 1 s",
+        "state": "repaired: same counting rule as Y3, routine presses of 5 s; anchors recomputed on presses of at least 4 s"
+       },
+       {
+        "n": 7,
+        "finding": "jumps line 6.5 is 0.07 from walk61's bad-day median 6.57; turn-input line 0.40 equals the evening minimum",
+        "state": "stated in pass.borderline; lines unchanged (approved)"
+       }
+      ],
+      "numbers_checked": "every number of Y3's result and of S2's anchors was found in straight-stability-20261123/summary.txt by the reviewer; the gain arithmetic (72 to 74 over 40.6 = 1.77 to 1.82; 3.0 x 1.8 = 5.4) holds"
      }
     }
    ],
