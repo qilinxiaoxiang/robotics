@@ -1849,7 +1849,8 @@
         "kaggle_job\\.py\\b.*--run-name bw-s2c-",
         "brain_sim_check\\.py\\b.*bw-s2c-",
         "deploy_policy\\.py\\b.*--name bw-s2c-",
-        "noisy_check\\.py\\b.*bw-s2c-"
+        "noisy_check\\.py\\b.*bw-s2c-",
+        "s2c_screens\\.sh\\b"
        ],
        "kaggle_quota_at_launch": "GPU 16.38 h used, 13.62 h remaining of 30, resets 2026-11-28 (kaggle_job.py quota, 2026-11-23 19:52)",
        "preflight": "2026-11-23 19:45, CPU, 64 envs, 400 steps, arm B command law with the S1 seed 2 actor (model_3999.onnx): the first arm B smoke had 77 % of hold ticks at the clamp. Cause: mjlab resamples commands at an episode reset before sim.forward(), so the hold target was the ended episode's heading. Repaired in heading_hold.py (target taken after forward) with a test that failed before (error up to 2.88 rad) and passes after; after the repair 4.3 % of hold ticks at the clamp, mean abs turn input 0.27, hold share 0.187. Team repo commit 9a87915b. Then a read-only code review by GPT 6.2 Astra (s2-launch-20261123/gpt62astra_code_review_answer.md), asked for by Shawn's 2026-11-23 words '你有什么不确定的话，可以找GPT astra6.2商量一下': the reset repair is correct; one more defect of the same family: a resample in the middle of an episode refilled the heading history with the current yaw, so the target was the true heading where the brain latches the aged IMU yaw. Repaired (history kept across resamples, target from the age slot), test added, team repo commit da091d56. Rerun of the check (s2-launch-20261123/hold_clamp_check.py, 600 steps = 12 s, timed resamples included): 5.0 % of hold ticks at the clamp, mean abs turn input 0.278 (trim alone gives about 0.175, so the feedback is acting), hold share 0.146. Reviewer notes kept for the judging: compare the two arms on the same source digest and on the last save (iteration 4999; a wall-cap stop can end early); the expected hold share per draw is 0.20 x 0.85 x 0.75 = 0.1275 of all envs, not 0.20. Smoke gates for arm B taken from the review: block when hold_share is under 0.03 or over 0.30, hold_clamp_share over 0.50, or hold_abs_wz under 0.05 or over 0.90.",
@@ -1861,6 +1862,34 @@
         "source_digest": "7994c20ad3659273 for the smoke and both arms (dataset not re-uploaded between pushes); team repo main da091d56",
         "expected_end": "about 21:40 EST (1000 iterations at about 0.206 it/s plus setup); each job capped at 2 h of training",
         "watcher": "session cron every 10 minutes: reads both sessions' status, fetches and reports at the end, never starts a run"
+       },
+       "training_result": {
+        "read": "2026-11-23 21:47 EST, cmu/finetune/kaggle/out/bw-s2c-a1 and bw-s2c-b1 (job_record.json, runs/*/metrics.jsonl, run_record.json)",
+        "all_four": "rc 0, STATUS 'DONE max_iters reached', last save model_4999, body 918.0 g sha be3d2984, source digest 7994c20ad3659273 for both sessions; arm A 01:13:32 to 02:35:52 UTC, arm B 01:13:40 to 02:41:41 UTC",
+        "speed_along_fwd_cmd_last_100_iters": {
+         "bw-s2c-a1": [
+          0.073,
+          0.071
+         ],
+         "bw-s2c-a2": [
+          0.075,
+          0.077
+         ],
+         "bw-s2c-b1": [
+          0.074,
+          0.079
+         ],
+         "bw-s2c-b2": [
+          0.075,
+          0.075
+         ]
+        },
+        "arm_B_hold_last_100_iters": {
+         "bw-s2c-b1": "hold_share 0.13, hold_clamp_share 0.06, hold_abs_wz 0.36, hold_sd_wz 0.45",
+         "bw-s2c-b2": "hold_share 0.12 to 0.13, hold_clamp_share 0.07, hold_abs_wz 0.37, hold_sd_wz 0.47"
+        },
+        "kill_line": "training forward speed under 0.02 m/s: none of the four (0.071 to 0.079)",
+        "prediction_check": "the prediction 'at least 0.10 m/s over the last 100 iterations' missed in all four runs (0.071 to 0.079). The metric was 0.073 to 0.077 from iteration 4050 on in every run and did not fall during training; the 0.10 figure was taken from S1's command mix (no 0.25 m/s bucket) and was not recomputed for this one."
        }
       }
      ],
