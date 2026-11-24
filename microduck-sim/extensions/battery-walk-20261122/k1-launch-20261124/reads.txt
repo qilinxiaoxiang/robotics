@@ -73,3 +73,24 @@ Bend clause as written in the contract (kill.bend_clause_reading_20261124): from
   - At 0.33, from the heel: 918 g +23.0 mm, 650 mAh pack +30.0, Pollen +38.9 (foot 50.6 mm)
   - Static torques are at most 0.233 N m against 0.538
 (bw-k1-bend4-s1 stopped by the coordinator at it 350; its replacement bw-k1-bend4-s1b trains with the guard in observe mode)
+08:05 bw-k1-reads-g (spot, 8 min, about 0.11 USD): official sit recipe continued 1250 to 2249, 100 episodes each, seed 7
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-g/out/runs/bw-k1-reads-g/reads/sit_s{1,2}r_{1750,2000,2249}.json (+ _episodes.json, _ticks.npz)
+  per save: hand-off cycles / under the 30, 40, 55 deg guard / never sat / sat never rose / falls / seated time leaned back
+  - s1r 1750: 56 / 9, 55, 56 / 11 / 23 / 7 / 0.3 %
+  - s1r 2000: 49 / 15, 48, 49 / 19 / 16 / 13 / 0.3 %
+  - s1r 2249: 52 / 10, 49, 52 / 30 / 10 / 7 / 0.3 %
+  - s2r 1750: 70 / 17, 70, 70 / 10 / 16 / 4 / 0.0 %
+  - s2r 2000: 68 / 20, 63, 68 / 10 / 12 / 6 / 0.1 %
+  - s2r 2249: 69 / 6, 68, 69 / 7 / 11 / 8 / 0.2 %
+  - peak tilt on hand-off cycles: median 31.6 to 33.2 deg, p90 35.0 to 38.9 in all six (sitstand61 on the old body: 10.3 to 11.4, walk_wired.py:833)
+  - rise-end knee medians within 0.2 rad of straight on both legs; seed 1's asymmetric +29 deg landing at 1250 is gone
+  - line 90 of 100 hand-offs: not reached by any save; best 70 (s2r 1750). Under the firmware's 30 deg guard at most 20.
+  - predictions: takeover plan said s2r never-sat stays >= 50 and hand-offs < 30 at 2249: wrong (7 and 69).
+    answer_r10 said never-sat 25 (seed 1) and 60 (seed 2) at 2249: 30 and 7.
+  - what is left of 100 at s2r 2249: 11 sat and never rose, 7 never sat, 8 fell, 5 rose but failed the hand-off check
+08:17 bw-k1-reads-h (spot, 7 min, about 0.09 USD): official bend recipe from scratch (bw-k1-bend-p1), 60 episodes, training schedule
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-h/out/runs/bw-k1-reads-h/reads/bend_p1_{1000,1500}_training.json (+ _ticks.npz)
+  - model_1000: 1 fall; 139 descents, 44 completed bends, 25 of 60 episodes with one; low phase knee 1.151 rad, pitch 19.1 deg, mouth 0.0327 m
+  - model_1500: 0 falls; 142 descents, 37 completed bends, 26 of 60 episodes with one; low phase knee 0.924 rad, pitch 25.2 deg, mouth 0.0341 m
+  - prediction (bend_p1_go): at least 20 of 60 completed or the squat signature: completed line met, no squat. answer_r10 said 3 completed and 45 falls.
+  - the miss on the other descents is depth (median 3.3 to 3.4 cm against the 3 cm line), not balance; the run continues to 2000

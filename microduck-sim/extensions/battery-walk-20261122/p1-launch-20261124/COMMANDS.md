@@ -67,3 +67,61 @@ and falls; the training default ceiling 1.75 A):
 
 Result: `~/code/pack-thrust-mirror/p1screen/out/reads_full1_5500.json` (fields walk_upright_and_ge_0p25m, stand_falls,
 walk_falls, walk_dist_median_m); the reference is bf-b4-off-1_5250 at 13 of 20 upright and 7 walk falls.
+
+### Brain rehearsal of a pack walking candidate (prepared, not run)
+
+Candidate: `mac-mini:/Users/shawnxiang/code/microduck-train-aws/bf-b4-full-3/out/runs/bf-b4-full-3/model_5500.onnx`
+(input obs [1, 61], output actions [1, 14], action_scale 1.0, observation and joint names equal to walk61's; metadata
+read 2026-11-24). The rehearsal runs the team repo's `cmu/mac/brain_sim_check.py`, which drives `walk_brain.Brain`
+(the team copy `cmu/mac/walk_brain.py`; it differs from `guide/firmware/mac/walk_brain.py` only by the IMU-stall guard
+and the yaw-trim file write, neither of which acts in the sim with a fresh IMU sample every tick) on the pack body.
+
+How the body is chosen: `--model asbuilt --manifest cmu/model/manifests/flightpack-v1-w918-20261124.json`. That manifest
+carries `"visual_variant": "battery-v2m5-w918-20261123"`, the variant in `cmu/model/current.json`, so
+`resolve_model` (brain_sim_check.py:1029-1053, visual.py:92-93) accepts it as the current robot and no
+`--historical-model` is needed. Manifest sha256 1eca4b94...0d15 on both the MacBook and the mirror.
+
+Why the candidate goes in both slots: walk_brain runs `stand61.onnx` for a zero walk command until the first non-zero
+command and `walk61.onnx` from then on, also at zero command (walk_brain.py:1102-1103). With the pack the old stand61
+cannot stand, so the models directory holds the candidate as both files, as `deploy_policy.py --slots walk61,stand61`
+builds it (deploy_policy.py:132-140). The policy runs from the first tick (`--stand-s 0`): the open-loop stand pose
+cannot carry the pack (sim_suite.py payload_flags, 237-262); on the robot Shawn's hand holds it through fixed stand.
+
+Supply and servo limit: `--volt 7.2` (CURRENT-STATE.json servo_rail_v) is given explicitly because the mirror has no
+`../CURRENT-STATE.json` for the default lookup (brain_sim_check.py:2041-2044). The mirror's brain_sim_check.py is older
+than the MacBook's and has no `--current-limit`, and the mirror's asbuilt.config.json still says 1.47 A (0.538 N m);
+the MacBook copy says 1.75 A (0.6405 N m), the training env and robot-log value (CURRENT-STATE.json leg_torque_limit).
+Step 0 syncs the one script so the runs can pass `--current-limit 1.75`; without step 0, drop that flag and the run is
+at 1.47 A (harsher than the robot).
+
+Step 0, preparation (copies only, no simulation):
+
+    rsync -a /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl/cmu/mac/brain_sim_check.py mac-mini:code/pack-thrust-mirror/after/microduck_rl/cmu/mac/brain_sim_check.py
+    ssh mac-mini 'mkdir -p ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3 && cp /Users/shawnxiang/code/microduck-train-aws/bf-b4-full-3/out/runs/bf-b4-full-3/model_5500.onnx ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3/walk61.onnx && cp /Users/shawnxiang/code/microduck-train-aws/bf-b4-full-3/out/runs/bf-b4-full-3/model_5500.onnx ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3/stand61.onnx'
+
+(a) Stand 10 s unaided on the candidate (stand61 slot, zero command throughout):
+
+    ssh mac-mini 'cd ~/code/pack-thrust-mirror/after/microduck_rl && OMP_NUM_THREADS=4 zsh ~/code/pack-thrust-mirror/p1screen/mini_bw.sh run ~/code/pack-thrust-mirror/venv/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest cmu/model/manifests/flightpack-v1-w918-20261124.json --models ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3 --wired-guards --volt 7.2 --current-limit 1.75 --stand-s 0 --walk-at 0 --walk-s 10 --vx 0 --after-walk 0 > ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_a_stand10.json 2> ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_a_stand10.err < /dev/null'
+
+(b) Stand 3 s (stand61 slot), walk 4 s at vx 0.25 (walk61 slot), zero command 6 s (walk61 slot):
+
+    ssh mac-mini 'cd ~/code/pack-thrust-mirror/after/microduck_rl && OMP_NUM_THREADS=4 zsh ~/code/pack-thrust-mirror/p1screen/mini_bw.sh run ~/code/pack-thrust-mirror/venv/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest cmu/model/manifests/flightpack-v1-w918-20261124.json --models ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3 --wired-guards --volt 7.2 --current-limit 1.75 --stand-s 0 --walk-at 3 --walk-s 4 --vx 0.25 --after-walk 6 > ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_b_walk4.json 2> ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_b_walk4.err < /dev/null'
+
+(c) walk_zero_walk_guard shape with a 6 s stand first: zero command 6 s (stand61 slot), then the gate's schedule
+`cmu/simcheck/schedule-walk-zero-walk.json` (walk 8 s at 0.25, zero 6 s, walk 6 s) from 6 s; `--after-walk 0` because
+the replay keeps its last command (vx 0.25) for any time after the window:
+
+    ssh mac-mini 'cd ~/code/pack-thrust-mirror/after/microduck_rl && OMP_NUM_THREADS=4 zsh ~/code/pack-thrust-mirror/p1screen/mini_bw.sh run ~/code/pack-thrust-mirror/venv/bin/python cmu/mac/brain_sim_check.py --model asbuilt --manifest cmu/model/manifests/flightpack-v1-w918-20261124.json --models ~/code/pack-thrust-mirror/p1screen/models-bf-b4-full-3 --wired-guards --volt 7.2 --current-limit 1.75 --stand-s 0 --walk-at 6 --walk-s 20 --vx 0.25 --cmd-replay cmu/simcheck/schedule-walk-zero-walk.json --after-walk 0 > ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_c_wzw_guard.json 2> ~/code/pack-thrust-mirror/p1screen/out/brain_bf-b4-full-3_c_wzw_guard.err < /dev/null'
+
+Output: Brain prints go to stdout first; the last line of each .json file is the result row. The .err file starts with
+the model line (no HISTORICAL line expected). Pass criteria, on that row:
+- (a): fell_at null, guard_stop_at null, end_mode "walk", max_tilt under 30; dist_x is reported as drift (standing).
+- (b): as (a), plus dist_x at least 0.25 m (the frozen screen's walking line).
+- (c): fell_at null and guard_stop_at null (sim_suite's own rule for this case, sim_suite.py:45-54), end_mode "walk";
+  max_tilt and dist_x reported. guard_why names the stop if there is one.
+- All three: model.current true, volt 7.2, current_limit 1.75 (or null if step 0 was skipped), first_policy_tick_s near 0.
+
+`deploy_policy.py check` cannot gate this candidate on the pack: with `--payload-manifest` on this manifest
+`sim_suite.payload_flags` exits because the manifest's "build" string starts with `flightpack-v1-w918-20261124 (`, not
+with the current variant name (sim_suite.py:256-261), and without it the gate runs the bare 918 g robot against
+walk61, which says nothing about the pack.

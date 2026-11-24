@@ -203,10 +203,45 @@ python3 aws_bw.py launch --run bw-k1-reads-h --market on-demand --dollars 0.3 --
 
 ### bw-k1-sit-rt-s1 / bw-k1-sit-rt-s2 (Pollen's sit recipe from scratch, targets re-measured on our body, cap 2.6 USD each)
 
+LAUNCHED 07:44 (seed 1, i-071c9278f398c7224, us-east-1a) with the flags below changed after the reads-f hold test
+(contract K1, reads_20261124.sit_rt_go_20261124): `--stand-z 0.1125 --sit-z 0.061 --sit-spawn-z 0.061:0.076`, and
+`--sit-upright-pitch-deg` dropped (the full seat settles at +3.7 deg powered, not the rigid-body +14.75). The lines
+below are the 07:25 preparation, kept for the record; the launched command is them with those three values and
+without the upright flag.
+
 Identical to bw-k1-sit-s1 except the target flags and --max-iters 2250 (iterations 0 to 2249, Pollen's total). The
 --stand-z 0.114 and --sit-z 0.058 are kinematic (retarget.json z minus about 1 mm of foot sink) and are replaced by the
 reads-f settled z values before launch. Config hash with these flags: 8371f36f…; with no flag the cfg is unchanged (9c3b44eb…).
 ```
 python3 aws_bw.py launch --run bw-k1-sit-rt-s1 --market on-demand --dollars 2.6 --hours 2.5 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 2250 --sit-pose left_hip_pitch=-0.4879,left_ankle=-0.3572,right_hip_pitch=0.4879,right_ankle=0.3572 --stand-pose left_hip_pitch=-0.2554,left_ankle=0.2501,right_hip_pitch=0.2554,right_ankle=-0.2501 --stand-z 0.114 --sit-z 0.058 --sit-spawn-z 0.058:0.073 --sit-upright-pitch-deg 14.75'
 python3 aws_bw.py launch --run bw-k1-sit-rt-s2 --market on-demand --dollars 2.6 --hours 2.5 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 2 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 2250 --sit-pose left_hip_pitch=-0.4879,left_ankle=-0.3572,right_hip_pitch=0.4879,right_ankle=0.3572 --stand-pose left_hip_pitch=-0.2554,left_ankle=0.2501,right_hip_pitch=0.2554,right_ankle=-0.2501 --stand-z 0.114 --sit-z 0.058 --sit-spawn-z 0.058:0.073 --sit-upright-pitch-deg 14.75'
+```
+
+### bw-k1-reads-i (sit re-target reads at 1250, cap 0.3 USD)
+
+skill_reads.py sit block on model_1250 of bw-k1-sit-rt-s1 and bw-k1-sit-rt-s2, 100 episodes, seed 7, with the
+launched target flags (`--sit-pose`, `--stand-pose`, `--stand-z 0.1125 --sit-z 0.061 --sit-spawn-z 0.061:0.076`), so
+the env is the one the runs trained in. The read's scores use fixed knee, height and tilt thresholds; the target flags
+change only reward terms, the command's reward blend and the seated spawn, which the read does not use (it always
+starts standing), so they are recorded in the output as `sit_targets` and do not move the scores.
+```
+cd /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-reads-i
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-rt-s1/out/runs/bw-k1-sit-rt-s1/model_1250.onnx sit-rt-s1_model_1250.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-rt-s2/out/runs/bw-k1-sit-rt-s2/model_1250.onnx sit-rt-s2_model_1250.onnx
+```
+```
+python3 aws_bw.py launch --run bw-k1-reads-i --market spot --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-i/commands.json --parallel 2 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-i/sit-rt-s1_model_1250.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-i/sit-rt-s2_model_1250.onnx'
+```
+
+### bw-k1-reads-j (reference policy on the sit read, cap 0.3 USD)
+
+Pollen's sitstand61.onnx (runtime-overlay/models, sha256 c6c40e35...99bc8, copied into the folder) on the same sit read
+as bw-k1-reads-g: 100 episodes, seed 7, `--iteration 2250`, robot conditions. `sit-ref-official` runs on Pollen's own
+737.2 g body (`skill_reads.py --model pollen`: his task cfg with no CMU body swap; observations, actions, terminations,
+curricula, events, rewards and commands are identical to the current cfg, only the robot differs); `sit-ref-current`
+runs on the current 918 g body (`--model current`, the default). The official result says whether the read's
+90-of-100 hand-off line is one the reference itself reaches and gives its peak tilt; the current result is its
+counterpart on our body.
+```
+python3 aws_bw.py launch --run bw-k1-reads-j --market spot --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-j/commands.json --parallel 2 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-j/sitstand61.onnx'
 ```
