@@ -1,0 +1,22 @@
+KY yardstick bw-ky-1 (2026-11-24 03:16): Pollen groundpick61 / sitstand61, entry stand61 zero command then skill, conditions robot
+bend battery-20261104         960 g s1: stand-phase falls 2, skill falls 15/20 (back 15), all falls back 17 fwd 0 side 0; skill fall t median 0.96 s range [0.66, 2.22]; hold reached 3, held 4 s 3
+bend battery-v2m5-w918-2026   918 g s1: stand-phase falls 5, skill falls 15/20 (back 15), all falls back 20 fwd 0 side 0; skill fall t median 0.78 s range [0.64, 1.24]; hold reached 1, held 4 s 0
+sit  battery-20261104         960 g s1: stand-phase falls 0, skill falls 18/20 (back 18), all falls back 18 fwd 0 side 0; skill fall t median 1.02 s range [0.5, 5.68]; seated 9, rose 2
+sit  battery-v2m5-w918-2026   918 g s1: stand-phase falls 4, skill falls 16/20 (back 16), all falls back 20 fwd 0 side 0; skill fall t median 0.68 s range [0.46, 5.08]; seated 1, rose 0
+bend battery-20261104         960 g s2: stand-phase falls 0, skill falls 12/20 (back 12), all falls back 12 fwd 0 side 0; skill fall t median 1.04 s range [0.68, 1.8]; hold reached 9, held 4 s 7
+bend battery-v2m5-w918-2026   918 g s2: stand-phase falls 1, skill falls 19/20 (back 18), all falls back 19 fwd 0 side 1; skill fall t median 0.72 s range [0.28, 1.82]; hold reached 0, held 4 s 0
+pass line: backward bend falls on 918 g 15/20 (need >= 10) and on battery-20261104 15/20 (need <= 4) -> KILL
+repeat spread bend battery-20261104: backward by seed {1: 15, 2: 12} -> spread 3
+repeat spread bend battery-v2m5-w918-20261123: backward by seed {1: 15, 2: 18} -> spread 3
+verdict per seed: {1: 'KILL', 2: 'KILL'}
+Controls (seed 1, not part of the pass line; files in controls/):
+bend Pollen 737 g body, same entry, robot conditions: 0/20 falls, held 4 s 20/20 (the replay harness reproduces Pollen's bend)
+bend Pollen 737 g body, no stand phase: 0/20 falls, held 4 s 20/20
+bend battery-20261104, no stand phase: 16/20 backward skill falls, held 4 s 3
+bend battery-20261104, official conditions: 11/20 backward skill falls, held 4 s 9
+sit  Pollen 737 g body, robot conditions: 2/20 backward falls, seated 19, rose 17
+Reading: in the sim both battery bodies fall backward in the bend; the 2026-11-04 model (960 g estimate, not weighed)
+does not reproduce the held bend of 2026-11-01. The yardstick separates Pollen's body from ours but not the two battery
+bodies, so K1 cannot rank skill runs by sim bend falls alone (contract kill clause).
+Entry used: stand61 at zero command 2 s, then the skill; on 2026-11-24 the robot entered from walk mode (bend 1) and
+from the open-loop stand (bend 2, both sits), which no sim policy reproduces exactly.

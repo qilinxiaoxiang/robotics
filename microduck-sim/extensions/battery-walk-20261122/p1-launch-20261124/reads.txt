@@ -1,0 +1,10 @@
+# P1 reads at full load (pack_full, 20 envs, stand 10 s then walk 5 s at vx 0.25, robot conditions, pushes off)
+# kill: after full load two reads with >=4/20 falls in either test or median speed < 0.03 m/s; during ramp: speed < 0.02 m/s at iteration 5500 (500 from fork)
+bf-b4-off-1 it 5250 [ramp on in training (fraction 0.50)]: stand falls 0/20, walk falls 7/20, median dist +0.366 m, median speed +0.0732 m/s
+bf-b4-off-1 it 5500 [ramp end]: stand falls 0/20, walk falls 0/20, median dist +0.004 m, median speed +0.0008 m/s KILL (ramp-end speed < 0.02)
+bf-b4-off-1 it 6000 [full load]: stand falls 0/20, walk falls 0/20, median dist +0.000 m, median speed +0.0000 m/s BAD read 1
+bf-b4-off-2 it 5250 [ramp on in training (fraction 0.50)]: stand falls 0/20, walk falls 6/20, median dist +0.162 m, median speed +0.0324 m/s
+bf-b4-off-2 it 5500 [ramp end]: stand falls 0/20, walk falls 0/20, median dist +0.005 m, median speed +0.0010 m/s KILL (ramp-end speed < 0.02)
+bf-b4-off-2 it 6000 [full load]: stand falls 0/20, walk falls 0/20, median dist +0.000 m, median speed +0.0000 m/s BAD read 1
+bf-b4-off-1: 1 bad full-load reads
+bf-b4-off-2: 1 bad full-load reads

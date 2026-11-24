@@ -1,0 +1,17 @@
+P1 incentive read, training env itself: pack_full, robot conditions, P1 heading-hold and press flags, pushes on,
+env command sampling, curricula at iteration 6000; 32 envs, one 20 s episode each; reward = manager rate per s (raw x weight), first episode only; fwd = ticks with command vx >= 0.15
+bw-s2c-b2: per s all +3.808, fwd +1.753; episode return +8.2; falls 32/32; alive 0.11; speed in fwd +0.009 m/s
+bf-b4-off-1_5750: per s all +6.419, fwd +5.880; episode return +123.5; falls 3/32; alive 0.96; speed in fwd -0.007 m/s
+bf-b4-off-1_5750 zero-command: per s all +6.285, fwd +5.746; episode return +120.6; falls 2/32; alive 0.96; speed in fwd -0.004 m/s
+bf-b4-off-1_5750 minus bw-s2c-b2, per s all: action_rate_l2 +0.728, upright +0.574, track_angular_velocity +0.471, head_pose_tracking +0.336, pose +0.301
+  same, fwd ticks: action_rate_l2 +0.962, upright +0.957, track_angular_velocity +0.920, head_pose_tracking +0.441, pose +0.430
+bf-b4-off-1_5750 zero-command minus bw-s2c-b2, per s all: action_rate_l2 +0.748, upright +0.563, track_angular_velocity +0.395, head_pose_tracking +0.347, pose +0.266
+  same, fwd ticks: action_rate_l2 +1.002, upright +0.905, track_angular_velocity +0.831, head_pose_tracking +0.459, air_time -0.440
+bw-s2c-b2 fwd ticks, tracking/termination terms: track_linear_velocity +0.619, track_angular_velocity +0.271, head_pose_tracking +1.411, body_pose_tracking +0.000
+bf-b4-off-1_5750 fwd ticks, tracking/termination terms: track_linear_velocity +0.789, track_angular_velocity +1.192, head_pose_tracking +1.852, body_pose_tracking +0.000
+bf-b4-off-1_5750 zero-command fwd ticks, tracking/termination terms: track_linear_velocity +0.783, track_angular_velocity +1.102, head_pose_tracking +1.870, body_pose_tracking +0.000
+No termination term in the reward (16 terms, none for a fall): a fall costs only the reward it no longer collects.
+Whole-episode linear tracking per s: b2 +1.342 (walks then falls), save +1.337, save on zero command +1.311: standing still
+loses 0.03/s of linear tracking against walking, while upright (+0.56), action rate (+0.75), angular tracking and pose
+pay the stander more. Return over 20 s: stand 120.6 against b2 8.2 (b2 alive 11 % of the episode, 32 of 32 fell).
+Reading: at full pack the env pays standing over walking; the gradient points to the stander the seeds became.

@@ -1,0 +1,12 @@
+K1 reads (2026-11-24). Sources: metrics.jsonl and job.log [bend-guard] lines pulled to mac-mini:~/code/microduck-train-aws/<run>/ (k1_reads.py), cycle counts from skill_reads.py on AWS.
+Sit: ep_len is fixed at 600 steps (the sit env has no fall termination), so the early clause rests on the task terms; posture_composite is the rest-quality composite, posture_pose_legs the largest positive term.
+Bend: one guard window = 250 iterations; window 0 (iterations 0 to 250) is the falls reference for warm arms; from-scratch arms also carry the clause "by 1500 no episode reaches the hold phase".
+
+04:48 bw-k1-sit-s1 it 250: posture_composite 0.688/s, posture_pose_legs 3.641/s, ep_len 600, mean reward 94.1; first read, no clause yet; alive
+04:48 bw-k1-sit-s2 it 250: posture_composite 0.735/s, posture_pose_legs 3.642/s, ep_len 600, mean reward 104.3; first read, no clause yet; alive
+04:48 bw-k1-bend4-s1 it 250 (window 0, guard in stop mode): hold knee median 0.362 rad, hold pitch mean -4.2 deg, mouth 19.3 cm, falls 116.0/env-min, hand-back falls 12.8/stander-min; window outside the knee/pitch bounds (pitch under 20), first such window; alive
+Early sit clause as written in the contract (kill.early_clause_reading_20261124): deciders are mean episode reward and posture_composite; dead early only when neither rises from the 500 read to the 1000 read. posture_pose_legs and ep_len are recorded only. (250 reads: mean reward sit-s1 94.07, sit-s2 104.27.)
+04:59 bw-k1-sit-s1 it 500: mean reward 96.85 (94.07 at 250), posture_composite 0.795/s (0.688); posture_pose_legs 3.583/s, ep_len 600; clause decides at 1000; alive
+04:59 bw-k1-sit-s2 it 500: mean reward 99.41 (104.27 at 250), posture_composite 0.891/s (0.735); posture_pose_legs 3.601/s, ep_len 600; clause decides at 1000; alive
+05:02 bw-k1-bend4-s1b it 250 (window 0, guard observe): hold knee median 0.419 rad, hold pitch mean 1.5 deg, falls 123.2/env-min; outside the knee/pitch bounds (pitch under 20), first such window; from-scratch hold clause decides at 1500; alive
+(bw-k1-bend4-s1 stopped by the coordinator at it 350; its replacement bw-k1-bend4-s1b trains with the guard in observe mode)

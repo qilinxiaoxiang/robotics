@@ -1,0 +1,16 @@
+P1 torque read: 5 s walk at vx 0.25 after a 10 s stand, 20 envs, robot conditions, pushes off; ticks before a
+walk fall only. sat = share of joint-ticks with |actuator force| >= 0.95 x limit; peak |force|; err = mean
+(target - actual) joint position, rad, signed and |abs|.
+limit (N m, per group): {"hip_yaw": [1.068], "hip_roll": [1.068], "hip_pitch": [1.068], "knee": [1.068], "ankle": [1.068]}; source: env.sim.model.actuator_forcerange (built env, per env)
+bf-b4-off-1_6000 on pack_full (1768-1886 g): stand falls 0/20, walk falls 0/20, median +0.000 m
+  hip_yaw sat 0.000 pk 0.06 err -0.009|0.025; hip_roll sat 0.000 pk 0.41 err +0.018|0.552; hip_pitch sat 0.000 pk 0.28 err -0.022|0.206; knee sat 0.000 pk 0.33 err +0.019|0.315; ankle sat 0.000 pk 0.17 err -0.004|0.064
+bf-b4-off-2_6000 on pack_full (1768-1886 g): stand falls 0/20, walk falls 0/20, median +0.000 m
+  hip_yaw sat 0.000 pk 0.07 err -0.003|0.023; hip_roll sat 0.000 pk 0.38 err +0.022|0.518; hip_pitch sat 0.000 pk 0.25 err -0.020|0.173; knee sat 0.000 pk 0.34 err +0.022|0.330; ankle sat 0.000 pk 0.19 err -0.015|0.085
+bw-s2c-b2 on pack_full (1768-1886 g): stand falls 7/20, walk falls 17/20, median +0.098 m
+  hip_yaw sat 0.000 pk 0.64 err -0.018|0.141; hip_roll sat 0.000 pk 0.64 err +0.055|0.241; hip_pitch sat 0.000 pk 0.64 err +0.009|0.397; knee sat 0.000 pk 0.64 err +0.132|0.826; ankle sat 0.000 pk 0.64 err -0.015|0.305
+bw-s2c-b2 on pack_ramp0.5 (1335-1411 g): stand falls 1/20, walk falls 4/20, median +0.386 m
+  hip_yaw sat 0.000 pk 0.64 err -0.013|0.098; hip_roll sat 0.000 pk 0.64 err +0.020|0.186; hip_pitch sat 0.000 pk 0.64 err -0.013|0.208; knee sat 0.000 pk 0.64 err +0.065|0.507; ankle sat 0.000 pk 0.64 err -0.025|0.205
+Caution: forcerange is 1.068 N m, but b2's peak is 0.64 N m in every group on both bodies, so the actuator output
+(BAM voltage model) appears capped near 0.64 N m before forcerange; sat against 1.068 therefore reads 0 and does not
+measure saturation. The share of ticks at that 0.64 ceiling was not measured (a rerun is not covered by the contract).
+b2's knee error doubles from half to full pack (|err| 0.51 -> 0.83 rad, mean +0.13 rad = knee folding under load).

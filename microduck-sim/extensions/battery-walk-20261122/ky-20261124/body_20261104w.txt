@@ -1,0 +1,42 @@
+Body battery-20261104-w-20261124 (2026-11-24): the 2026-11-04 robot (650 mAh Tattu backpack, V1.40 frame, V1.41 cap
+and hatch, D-037 bars) with the corrections the weighed 918 g body got, same order, same rules. Never weighed.
+Built by ky-20261124/build_body_20261104w.py (ledger: body_20261104w_build.json); measured by measure_bodies.py
+(body_20261104w_measure.json). Masses were set by the rules below before any bw-ky-2 cell ran.
+
+Variant  microduck_rl/cmu/model/variants/battery-20261104-w-20261124.json
+Manifest microduck_rl/cmu/model/manifests/battery-20261104-w-20261124.json (make_variants.py --only), sha256
+         0c44fd2e4d4651d33e084412b2c06064a5cdeecda37095ce92081d188cf54966
+
+Mass and centre of mass. Trunk frame: whole-robot COM at HOME (STAND keyframe = NEUTRAL_POSE, the stand61 and
+groundpick61 default pose) in trunk_base, mm, x forward z up. Foot: same pose, sole-aligned frame of
+com-scale-plan-20261123/stand_geometry.py, heel line = rearmost foot contact, toe line = foremost, contact 50.6 mm long.
+  battery-20261104 (estimate)        960.45 g  COM x -7.63 y +0.31 z +25.31  heel +10.6 mm, toe 40.0 mm, height 140.8
+  battery-20261104-w-20261124 (new)  839.78 g  COM x -8.04 y +0.26 z +21.50  heel +10.2 mm, toe 40.4 mm, height 137.0
+  battery-v2m5-w918-20261123 (918 g) 918.00 g  COM x -12.18 y -0.23 z +18.70 heel  +6.0 mm, toe 44.6 mm, height 134.2
+  trunk_base body: 352.32 / 292.15 / 370.37 g.
+Reading: the rebuilt body is 120.7 g lighter than the old estimate and 78.2 g lighter than the weighed robot (the 650 mAh
+pack and its smaller frame against the 3000 mAh pack); its COM sits 4.2 mm further forward over the heel than the 918 g
+body's and 0.4 mm behind the old estimate's.
+
+Changes against battery-20261104 (step 1 sourced, step 2 factor):
+ a. NP-F970 rest in Pollen's trunk: -33.198 g (audit upper bound 123.198 g minus the 90 g already removed; CAD inference)
+ b. Pollen head electronics rest in jaw_soft: -19.66 g split over the five existing removals (Pi Zero 2 W -7.864,
+    lens -2.949, robot hat PCB -5.308, M12 holder -1.769, speaker -1.769; official_residual.py, CAD inference)
+ c. thigh rigidity plates: -5.562 g per upper leg (Pollen's implied 6.43 g plate -> ours 0.87 g, ThighPlate-L slicer)
+ d. slicer grams, common parts: jaw_frame 29.495 -> 20.763 (V1.9), head_bottom 27.139 -> 30.394 (V1.36),
+    jaw ring 0.728 -> 0.718 (V1.37)
+ d'. slicer grams, 650 mAh pack (mass-audit-20261123/slicer_objects.json, model grams, support not counted):
+    frame 16.197 -> 16.500 (V1.40 Orange Elegoo), cap 9.761 -> 10.870 (V1.41), hatch 1.774 -> 1.837 (V1.41)
+ kept: Tattu 2S 650 43 g (listing, as w918 kept the Crazepony 110 g listing), speaker 2.3 g and amplifier 1.2 g
+    (datasheet), every datasheet/slicer/listing part of the base (OpenRB, IMU, X3P cables, rear pack, saddle, mics, XIAO)
+ step 2: x0.746375, the factor measured on the weighed 918 g robot (mass-audit-20261123/build_result.json), carried
+    over, not re-measured: 144 parts that are in the w918 estimate pool and on this body (same ids), and 14 parts
+    only on this body with no sourced figure found: switch 14 -> 10.449, DFR1202 6 -> 4.478, plug 1 3 -> 2.239,
+    balance plug 1 -> 0.746, leads 6 -> 4.478, hatch foam tape 0.2 -> 0.149, bars 0.642 -> 0.479, 4 bar screws
+    0.208 -> 0.155, 3 cap screws 0.247 -> 0.185.
+ No source found for the 14 pack parts above: CURRENT-STATE.json parts_* and power facts give no weighed figure, the
+    variant's estimation notes give plan values only, and no release G-code holds the D-037 bars.
+Not changed: positions and centres of every part; collision and visual geometry (the variant is not in
+    cmu_asbuilt._VISUAL_VARIANTS, so sims draw the legacy look; masses and contacts are unaffected).
+Checks: Mac mini, tests/test_cmu_asbuilt_cfg.py, tests/test_current_model.py, tests/test_foot_contact_training.py,
+    cmu/model/test_visual.py: 55 passed.

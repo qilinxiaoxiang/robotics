@@ -1,0 +1,11 @@
+P1 frozen screen 2026-11-24 03:35:04 (Mac mini CPU, 20 envs per cell, robot conditions, pushes off)
+pack manifest cmu/model/manifests/flightpack-v1-w918-20261124.json sha256 1eca4b944388
+test: stand 10 s at zero command, then walk 5 s at vx 0.25; fall = termination (not time-out)
+bw-s2c-b2  current       902-936 g: stand falls 0/20, walk falls 0/20, walk median +0.398 m, upright and >=0.25 m 18/20
+bw-s2c-b2  pack_full     1768-1886 g: stand falls 7/20, walk falls 17/20, walk median +0.098 m, upright and >=0.25 m 1/20
+bw-s2c-b2  pack_ramp0.5  1335-1411 g: stand falls 1/20, walk falls 4/20, walk median +0.386 m, upright and >=0.25 m 11/20
+b2d_250    current       902-936 g: stand falls 3/20, walk falls 11/20, walk median +0.051 m, upright and >=0.25 m 2/20
+b2d_250    pack_full     1768-1886 g: stand falls 1/20, walk falls 2/20, walk median +0.009 m, upright and >=0.25 m 0/20
+b2d_250    pack_ramp0.5  1335-1411 g: stand falls 2/20, walk falls 4/20, walk median +0.141 m, upright and >=0.25 m 2/20
+b2d_250 onnx /Users/shawnxiang/code/pack-thrust-mirror/p1screen/b2d_250.onnx input [1, 61] output [1, 14]
+ramp rule: not met: ramp stays (--pack-ramp-iters 500) (b2 full load: stood 13/20, walked 1/20)

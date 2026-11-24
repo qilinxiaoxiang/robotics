@@ -1,0 +1,25 @@
+S3 arm W0 kill-line reads, 2026-11-24. Runs finished ~03:55 (status done, last save model_5999).
+Sim: s2c_screens.sh cells, 12 seeds each, noisy_check.py (7.2 V, gyro 0.20/0.02, vel 0.26/0.02, drop 0.036, BAM x1.25,
+stand 6 s, walk 20 s, --model asbuilt --manifest current), policy in BOTH slots. A = straight vx 0.25; B+/B- = vx 0.25 vtheta +-0.3.
+Primary: AWS bw-s3-screen-w0b (s3-launch-20261124/AWS-SCREEN.md). [Mac mini rerun, same seeds, in brackets.]
+j3 = median action jumps per s over the walk's first 3 s; sd = median slow yaw-rate sd (deg/s); spd = training
+speed_along_fwd_cmd, mean of the rows in the last 100 it before the save.
+
+frozen bw-s2c-b2: A falls 0/12 j3 1.00 [0.83] sd 7.17 [7.43] | B+ 0/12 | B- 0/12
+w0-1 5750: spd 0.076 | A 0/12 j3 1.00 [1.00] sd 7.09 [6.84] | B+ 0/12 | B- 0/12   (b2 1.00 / 7.17)
+w0-1 5999: spd 0.076 | A 0/12 j3 0.83 [1.00] sd 6.74 [7.06] | B+ 0/12 | B- 0/12   (b2 1.00 / 7.17)
+w0-2 5750: spd 0.079 | A 0/12 j3 1.50 [1.50] sd 7.76 [7.38] | B+ 0/12 | B- 0/12   (b2 1.00 / 7.17)
+w0-2 5999: spd 0.079 | A 0/12 j3 1.50 [1.67] sd 7.70 [7.38] | B+ 0/12 | B- 0/12   (b2 1.00 / 7.17)
+Turn yaw rate, mean deg/s B+/B-: b2 17.06/-17.53; w0-1 5750 16.74/-17.30, 5999 16.93/-17.33; w0-2 5750 16.56/-17.65, 5999 16.82/-17.38
+5250 and 5500 not screened: no 5750 or 5999 read showed 2 or more falls in 12.
+Last metric row 5950: w0-1 press_share 0.067 hold_share 0.129 hold_abs_wz 0.358 hold_sd_wz 0.453 hold_clamp_share 0.063;
+  w0-2 0.067 / 0.130 / 0.349 / 0.448 / 0.061. No settled fields (W0 adds no settled-start flag).
+
+Kill clauses (S3 kill.condition): speed under 0.02 m/s at the last save; 2+ falls in 12 on two consecutive 250-it reads;
+straight-walk action jumps above twice frozen b2's on the same test (2 x 1.00 = 2.00 AWS, 1.66 Mac mini).
+bw-s3-w0-1: ALIVE. Speed 0.076, falls 0/12 in every cell at 5750 and 5999, straight j3 0.83 (5999) under 2.00.
+bw-s3-w0-2: ALIVE on the primary read. Speed 0.079, falls 0/12 in every cell, straight j3 1.50 (5999) under 2.00.
+  Borderline: on the Mac mini rerun its 5999 reads 1.67 against 2 x 0.83 = 1.66, 0.01 over (5750 reads 1.50, under).
+Robot pick by S2's rule ("read on each run's last save", S2 kill.condition, TRAIN-CONTRACT.json): model_5999 of each.
+Between the two, w0-1 model_5999 has the lower straight jumps (0.83 vs 1.50) and yaw sd (6.74 vs 7.70).
+Not a sim measure here: robot starts from a quiet stand (S3 pass line, robot only).

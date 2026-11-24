@@ -1,0 +1,50 @@
+Why some tip-sweep groups of 2026-11-23 had joints that did not reach their goal (read-only, 2026-11-24)
+Sources: results.jsonl (group N = line N); brain log logs/duck_wired_log_app1123-nohip-165437.jsonl, fields pos_tick,
+goal_tick, cur_ma, kp, battery_dv, servo_v, hw_faults, torque, leashed, mean of the last 0.4 s of each 1.5 s step (step i
+ends at t0+(i+1)*1.5). lag = pos-goal, + = ahead of goal on gravity side; cur = cur_ma, same sign, - = pushing against.
+
+ANSWER: not strength. Every lagging joint pushed with at most 136 mA of a 1470 mA current limit (9 %), at 7.2-7.4 V, no
+fault, torque on, kp 400. Stand mode is a soft P-only servo (about 5 mN m per deg of error) and the geared XL330 needs
+far more torque to lift the body than to hold it: a lift move builds 4-11 deg of error before the motor beats gravity
+plus gear friction, then the joint jumps the whole way at once.
+
+1. Groups: 22 run, 10 with a joint >= 3 deg off its goal, all "back" sweeps (the move that lifts the body).
+   Max lag L/R deg at step d, cur mA:
+   G1 ankle back 10.6/6.1 at d-7.0, -135/-63, jumped 6.6 deg at d-7.25, tipped | G3 knee back 3.8/3.6 at d-2.0, -36/-39
+   G4 knee back 10.7/7.9 at d-10, -135/-95, jumped, tipped | G9 ankle back (neck-25) 6.5/5.8 at d-6.0, -70/-59, jumped
+   G10 ankle back 6.9/5.5 before step 1 (left from G9), aborted | G11 ankle back 3.9/2.8 at d-3.5, -38/-27, then tipped
+   G12 knee back 11.1/8.9 at d-9.0, -136/-112, no tip | G13 hip_pitch back 5.3/3.8 at d-5.5, -57/-31, tipped d-12.5
+   G18 knee back (head+20) 11.0/10.2 at d-9.0, -136/-136, moved 0.22 deg in 9 deg of goal | G19 hip back 3.5/2.6 at d-3.0
+   Tracked: back G2 ankle (lag <= 1.3) and G5 hip (<= 0.6), both from pitch0 0.5-0.9 (little gravity torque); G17 tipped
+   on step 1. Forward sweeps (G6-8, 14-16, 20-22) sag 0.1-2.6 deg ahead (G20 L d+4.5); hip fwd lags <= 3.1 (G22 L, 2.3 at
+   start). In every stuck step the lag grew 0.48-0.50 deg per 0.5 deg step with the joint still (moved 0.00-0.05).
+
+2. Causes
+   (a) Torque limit: ruled out. 136 mA x 0.366 N m/A (BAM kt, knee_stuck.txt 2) = 0.050 N m vs 0.538 (CURRENT-STATE
+       leg_torque_limit). Model stand gravity torque knee 0.018-0.068, ankle 0.017-0.056, hip 0.030-0.062 N m
+       (ky-20261124/torque.txt lines 2-3): 3-13 % of the limit.
+   (b) P droop alone: ruled out. Current rose 1.17 mA/tick of error (G4 L 24->135 mA over 26->121 ticks; G18 L 28->136
+       over 34->126; G1 L ankle 1.29): about 5 mN m/deg at kp 400. Pure droop under 0.018-0.068 N m = 3.6-13.6 deg in
+       BOTH directions; measured 0.1-2.6 deg forward, 3.5-11.1 back, same joint and pose (knee G4/G7, G18/G21).
+   Fits: P servo + load-dependent gear friction (hysteresis). Holding a sag takes 15-30 mA (gravity back-drives the
+       gearbox, which resists); lifting takes 126-136 mA at the knees, 59-135 ankles, 23-57 hips. Band (136-25)/1.17 =
+       95 ticks = 8.3 deg at the knee, as in G4/G12/G18. Unloaded the same joints break away at <= 16 ticks
+       (CURRENT-STATE leg_joint_friction_unloaded), so the band comes with the body load. After breakaway lag fell to
+       0.4-0.8 deg in one step (G1 step 28, G4 step 20): the stored error throws the trunk back, so back sweeps tip abruptly.
+   (c) Stop or cable: ruled out. Joints stuck at whatever angle each group started (knee q0 1.5-2.3, ankle 18.5-27.6 deg),
+       then reached goals 5-15 deg beyond with lag < 1 deg. (d) Software clamp: ruled out. goal_tick followed every
+       command (lag grew exactly with d), leashed [] throughout. (e) Supply/overload: ruled out. battery_dv 72-74,
+       servo_v 7.2-7.5, hw_faults [] and torque true in every window.
+   Side finding: BAM at kp 400 predicts ~4x this current per tick (knee_stuck.txt 2): the sim stand servo is too stiff.
+
+3. Not settled: the gravity vs gear-friction split of the 0.05 N m (cur_ma->torque assumes BAM kt), and whether higher kp
+   shrinks the band in proportion. Robot check, ~10 min, owner near the robot: restart the brain with --kp-stand 800,
+   then 1200, rerun tip_sweep.py knee back --step 0.5 at each; read lag at breakaway. Predicted 4.2 and 2.8 deg.
+
+4. Fixes by cost
+   1. Raise stand gain: walk_wired.py --kp-stand (default 400), brain restart, no code; ~halves the band at 800 (watch jitter, warmth).
+   2. COM result stands: the solve uses measured angles (moved), not goals. Drop/flag G1 and G10 (start lag >= 3 deg)
+      and add the preflight lag check proposed in knee_stuck.txt 4.
+   3. Tip backward with hip_pitch (least lift current; G5/G19 tracked best) or smaller lift steps with a pause.
+   4. Not useful: higher rail voltage (9 % of the current limit), mechanical change (no stop). Position I gain would
+      remove the band but winds up and overshoots; only after 1.

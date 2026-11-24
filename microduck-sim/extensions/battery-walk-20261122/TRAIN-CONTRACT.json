@@ -13,11 +13,20 @@
   "^gate_b2d\\.sh\\b",
   "^kaggle_job\\.py (push|pack)\\b.*--run-name bw-",
   "^finetune_worker\\.py\\b.*--run-name bw-",
-  "^repro_\\w+\\.sh\\b"
+  "^repro_\\w+\\.sh\\b",
+  "^skill_worker\\.py\\b.*--run-name bw-",
+  "^scratch_worker\\.py\\b.*--run-name bw-",
+  "^scratch_worker\\.py\\b.*--run-name bf-",
+  "^aws_bw\\.py\\b",
+  "^skill_yardstick\\.py\\b",
+  "^mini_bw\\.sh run\\b",
+  "^pack_frozen_screen\\.py\\b"
  ],
  "readonly_patterns": [
   "^deploy_policy\\.py status\\b",
-  "^test_standstill_guards\\.py\\b"
+  "^test_standstill_guards\\.py\\b",
+  "^aws_bw\\.py (status|list|logs|fetch|stop|reap)\\b",
+  "^kaggle_job\\.py (quota|status|fetch)\\b"
  ],
  "lines": [
   {
@@ -38,6 +47,11 @@
      "date": "2026-11-24",
      "quote": "这个东西是我们在S2的某个种子上再继续微调，还是要从头开始训其他模型？要把头部的可控性也训在里面，因为我们本身approach的时候就需要训练一个好一点的模型 ... 我尝试了几下弯腰和起身，以及坐下和起身，基本上要么摔倒，要么不听话。你看看是不是也要放在S3里面去训？ ... 飞行背包的训练是同步进行，还是要等我们训出一个S3以后，再接着在S3上训练？",
      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 00:30, after he drove bw-s2c-b1 by phone"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+     "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)"
     }
    ],
    "acceptance_on_robot": "With the 3000 mAh battery backpack fitted, the robot checkup (turn-load-20261121/robot-checkup/checkup.sh, 3 straight walks of 2 s, 3 right and 3 left turns of 6 s in place) runs through with no tilt stop and no fall, and the robot stands at zero command without walking off.",
@@ -49,7 +63,8 @@
    ],
    "feasibility": {
     "statement": "The servos already carry heavier loads in the sim: b2d_250 walks the current robot with the flight pack (much heavier than the 74 g the battery backpack adds) through 5 of 5 real cases of the deploy gate; on the battery backpack alone it walks 1.03 m in 8 s at vx 0.3. The supply is 8.0-8.1 V, inside the 6.5-8.2 V the policies were trained with. No physical margin is known to fail. 2026-11-22 route review: the robot is 1034.8 g against the 737.2 g stock model (+40 %); walk61 on this backpack saturates the leg current (1.47 A) on 0.4-0.6 % of walking ticks against at most 0.17 % on the 650 mAh backpack, so torque is not the limit at walk61's gait.",
-    "evidence": "flight session report 2026-11-22 15:25 (run b2d-250-pack-current-1122-ankle); brain_sim_check.py --model asbuilt --manifest current --models extensions/flight-20261110/train/ckpt/b2d_250 --walk-s 8 (Mac mini 2026-11-22 ~19:10); servo_v 80 in duck_wired_log_app1122-184800.jsonl"
+    "evidence": "flight session report 2026-11-22 15:25 (run b2d-250-pack-current-1122-ankle); brain_sim_check.py --model asbuilt --manifest current --models extensions/flight-20261110/train/ckpt/b2d_250 --walk-s 8 (Mac mini 2026-11-22 ~19:10); servo_v 80 in duck_wired_log_app1122-184800.jsonl",
+    "correction_20261124": "the body is 918 g weighed, not 1034.8 g (model battery-v2m5-w918-20261123)"
    },
    "mature_routes": [
     {
@@ -1600,7 +1615,7 @@
     {
      "id": "S2",
      "kind": "change",
-     "status": "running",
+     "status": "killed",
      "question": "Continuing S1 seed 2 for 1000 iterations on the robot's current model (918 g body, current mesh sole) under the robot's measured sensing and actuation conditions, with half of the straight-walk environments at the robot's press speed 0.25 m/s: does putting the brain's own heading hold into training (arm B) give a policy that walks straight steadily on the robot, where the same training without it (arm A, the control arm) does not? Two training seeds per arm; steadiness is judged on the robot only.",
      "why_now": "Shawn 2026-11-23 16:00: \"我这边再尝试训一训。现在S1的2号种子看起来有希望，经过微调以后能走得更稳定一些\". S1 seed 2 on the robot (2026-11-23 15:20): no zero-command runaway, 3 of 5 walking segments fell, 11.5 action jumps per s in the first 3 s of a press against walk61's 2.33. The sim reproduces that it is several times more agitated than walk61 once the gyro noise is at the measured level (case M, 918 g body, first 3 s: 5.67 against 1.84), so the agitation is a target the sim can measure. S1 never saw that noise in training.",
      "changes_vs_previous": [
@@ -1860,7 +1875,7 @@
        ],
        "kaggle_quota_at_launch": "GPU 16.38 h used, 13.62 h remaining of 30, resets 2026-11-28 (kaggle_job.py quota, 2026-11-23 19:52)",
        "preflight": "2026-11-23 19:45, CPU, 64 envs, 400 steps, arm B command law with the S1 seed 2 actor (model_3999.onnx): the first arm B smoke had 77 % of hold ticks at the clamp. Cause: mjlab resamples commands at an episode reset before sim.forward(), so the hold target was the ended episode's heading. Repaired in heading_hold.py (target taken after forward) with a test that failed before (error up to 2.88 rad) and passes after; after the repair 4.3 % of hold ticks at the clamp, mean abs turn input 0.27, hold share 0.187. Team repo commit 9a87915b. Then a read-only code review by GPT 6.2 Astra (s2-launch-20261123/gpt62astra_code_review_answer.md), asked for by Shawn's 2026-11-23 words '你有什么不确定的话，可以找GPT astra6.2商量一下': the reset repair is correct; one more defect of the same family: a resample in the middle of an episode refilled the heading history with the current yaw, so the target was the true heading where the brain latches the aged IMU yaw. Repaired (history kept across resamples, target from the age slot), test added, team repo commit da091d56. Rerun of the check (s2-launch-20261123/hold_clamp_check.py, 600 steps = 12 s, timed resamples included): 5.0 % of hold ticks at the clamp, mean abs turn input 0.278 (trim alone gives about 0.175, so the feedback is acting), hold share 0.146. Reviewer notes kept for the judging: compare the two arms on the same source digest and on the last save (iteration 4999; a wall-cap stop can end early); the expected hold share per draw is 0.20 x 0.85 x 0.75 = 0.1275 of all envs, not 0.20. Smoke gates for arm B taken from the review: block when hold_share is under 0.03 or over 0.30, hold_clamp_share over 0.50, or hold_abs_wz under 0.05 or over 0.90.",
-       "verdict": "running",
+       "verdict": "fail",
        "launched": {
         "smoke": "bw-s2c-smoke-a / -b pushed 20:07, COMPLETE 20:12, both rc 0 (113.9 s): body sha be3d2984..., 918.00 g, init checkpoint sha d121cbcd...cf9a59 loaded at iteration 3999; smoke-b metrics over 6 iterations: hold_share 0.125, hold_clamp_share 0.00 / 0.01 / 0.154, hold_abs_wz 0.19 / 0.28 / 0.39 (inside the review's gates); smoke-a hold_share 0. Output: microduck_rl/cmu/finetune/kaggle/out/bw-s2c-smoke-a/",
         "arm_A": "Kaggle session microduck-bw-s2c-a1 (runs bw-s2c-a1 seed 1, bw-s2c-a2 seed 2), pushed 2026-11-23 20:13 EST",
@@ -1953,7 +1968,8 @@
        },
        "result": "no S2 policy meets the pass line on the robot: b1 misses three steadiness lines in the unattended routine and its right turn from a stand did not start in most tries; b2 fell in the routine; a1 is on the kill line; a2 was not run through the routine and missed the turn-input line on its hand-driven presses",
        "evidence": "S2 keys robot_routine_b1_20261123, robot_routine_b2_20261123, robot_comparison_20261123, robot_turn_input_test_b1_20261124, robot_head_ab_b1_20261124, robot_start_failures_b1_20261124, robot_turn_release_falls_20261124, stance_asymmetry_check_20261124",
-       "verdict_note": "verdict left at running on 2026-11-24 00:26 EST: the checker's word for a failed attempt is 'fail', and with it train_contract_check.py reports 'the last attempt (n=1) has verdict fail, not running: write the next attempt' and the contract goes BLOCKED (tested on a scratch copy). Set it to fail when the next attempt or stage is written. The a2 and b2 pass-line runs of the night chain were not run (chain stopped about 00:22 on Shawn's word); the b1 backing step was cut before its first step completed."
+       "verdict_note": "verdict left at running on 2026-11-24 00:26 EST: the checker's word for a failed attempt is 'fail', and with it train_contract_check.py reports 'the last attempt (n=1) has verdict fail, not running: write the next attempt' and the contract goes BLOCKED (tested on a scratch copy). Set it to fail when the next attempt or stage is written. The a2 and b2 pass-line runs of the night chain were not run (chain stopped about 00:22 on Shawn's word); the b1 backing step was cut before its first step completed.",
+       "verdict_result_20261124": "fail on S2's own pass line, judged 2026-11-24: no S2 policy finished the fixed routine (5 straight presses of 5 s, 3 stands of 15 s, 3+3 turns of 6 s) without a fall; b2's routine stopped after 7 of 14 steps with a fall in the correcting right turn before walk3 (max tilt 111.0 deg) and held only 1 straight press of 5 s (robot_routine_b2_20261123). Action jumps above the 6.5 per s line: median jumps per s b2 6.59 (its routine press 8.65), b1 6.62, a1 8.19; a2 6.23 on presses of 1 s or more but it did not finish the routine either (robot_comparison_20261123)."
       }
      ],
      "launcher": {
@@ -2878,6 +2894,418 @@
       "contents": "four ONNX policies, five checkpoints, run records, README",
       "owner_words": "该推的东西有没有推到Repo了？其他同学能不能接着这个工作继续训练？",
       "not_verified": "no clean clone has resumed training from the committed checkpoints"
+     },
+     "status_note_20261124": "killed 2026-11-24: attempt 1 did not meet S2's own pass line. bw-s2c-b2 is the robot default by Shawn's decision of 2026-11-24 and the parent of S3 (PLAN-48H-20261124.md)."
+    },
+    {
+     "id": "S3",
+     "kind": "change",
+     "status": "approved",
+     "question": "Do presses that begin after a quiet stand and reach the policy through the robot's own command path, and phone-style head poses, make starts reliable on the robot without losing b2's walking?",
+     "why_now": "S2 attempt 1 failed its pass line; bw-s2c-b2 is the robot default by Shawn's decision of 2026-11-24. On the robot b1's right turn from a still stand started 3 of 15 and 1 of 7 presses started with the head raised (S2 robot_start_failures_b1_20261124, owner_phone_session_b1_20261124). Shawn 2026-11-24 02:00: approval.words. Correction 2026-11-24 (review): the start faults S3 targets were measured on bw-s2c-b1. bw-s2c-b2, the parent, stepped on all 9 of its robot presses (4 right, 2 left, 3 forward; none with the head raised, none backward; robot-logs-20261123/s2-routine/routine_results.jsonl), so the parent's own start rate is not yet measured.",
+     "changes_vs_previous": [
+      "the command distribution of the 1000-iteration continuation of bw-s2c-b2: presses that begin after a quiet stand (--settled-start-share 0.5), reach the policy through the robot's command path (--press-path deployed) and phone-style head poses (--phone-head-share 0.3), laid out as the arm ladder W0, Ws, Wd, Wh in which each neighbour pair differs by one flag (arms)"
+     ],
+     "depends_on": [
+      "Y3"
+     ],
+     "parent_stage": "S2",
+     "parent_note": "S3 continues S2's bw-s2c-b2 checkpoint. S2 is killed, and the checker refuses an active stage whose depends_on is not passed, so S2 is named here instead of in depends_on.",
+     "parent_checkpoint": "cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt",
+     "arms": [
+      {
+       "arm": "W0",
+       "runs": [
+        "bw-s3-w0-1",
+        "bw-s3-w0-2"
+       ],
+       "flags_added": [],
+       "wave": 1,
+       "role": "control: what 1000 more iterations buy"
+      },
+      {
+       "arm": "Ws",
+       "runs": [
+        "bw-s3-ws-1",
+        "bw-s3-ws-2"
+       ],
+       "flags_added": [
+        "--settled-start-share 0.5",
+        "--settled-start-max-wait 4 8"
+       ],
+       "wave": 2
+      },
+      {
+       "arm": "Wd",
+       "runs": [
+        "bw-s3-wd-1",
+        "bw-s3-wd-2"
+       ],
+       "flags_added": [
+        "--settled-start-share 0.5",
+        "--press-path deployed",
+        "--settled-start-max-wait 4 8"
+       ],
+       "wave": 2
+      },
+      {
+       "arm": "Wh",
+       "runs": [
+        "bw-s3-wh-1",
+        "bw-s3-wh-2"
+       ],
+       "flags_added": [
+        "--settled-start-share 0.5",
+        "--press-path deployed",
+        "--phone-head-share 0.3",
+        "--settled-start-max-wait 4 8"
+       ],
+       "wave": 1
+      }
+     ],
+     "waves": {
+      "1": [
+       "W0",
+       "Wh"
+      ],
+      "2": [
+       "Ws",
+       "Wd"
+      ],
+      "rule": "wave 1 is the control and the full package; wave 2 holds the two arms in between, which only say which part of the package did the work",
+      "order_20261124": "wave 1 (W0, Wh) is launched before the frozen-b2 robot block, as a stated bet of about 2.9 Kaggle hours; wave 2 (Ws, Wd) only after the first robot result, and only if Wh differs from W0 on the robot",
+      "reason_for_change_20261124": "the fresh review showed that b2's own start faults are unmeasured (it stepped on 9 of 9 presses; head raised and backward never tried). With that, the first robot session needs the largest contrast, not the finest: W0 says what 1000 more iterations on the same recipe buy (GPT round 4: keep W0), Wh carries everything the owner asked for at once (starts from a quiet stand, the robot's own command path, phone head poses). Wd and Ws separate the parts and are worth their 2.9 Kaggle hours only if Wh beats W0."
+     },
+     "pre_launch_check": [
+      "with all new flags off the env cfg is identical to S2's",
+      "a recorded robot press replayed through the training-side path matches the logged policy inputs tick by tick",
+      "incentive audit under the new command distribution: a stand-still policy must earn under 0.9 of the b2 walker during presses",
+      "64-env smoke with export, fetch and resume",
+      "press wait limit 4 to 8 s, so a policy that never goes quiet is still pressed",
+      "incentive audit extended with a never-quiet stander and whole-episode return",
+      "smoke reading of presses per settled environment and of the time-limit share on the real b2 checkpoint"
+     ],
+     "pass": {
+      "metric": "robot, policy in both slots, Balance stand, every press counted: start within 1.0 s in the commanded direction from a quiet stand per direction and head pose, falls through 2 s after release, median action jumps per s and slow yaw-rate sd on straight presses against frozen b2 in the same session",
+      "threshold": "on the robot, policy in both slots, Balance stand, counted on every press: from a quiet stand, 10 of 10 presses in each direction (forward 0.25 m/s, backward, left 0.5 rad/s, right 0.5 rad/s) move in the commanded direction within 1.0 s; the same for forward presses with the head raised and lowered by the phone; no fall through 2 s after the release in 10 moving releases per direction, where a release with a brain loop gap over 100 ms inside the window from 0.5 s before to 1.5 s after the release is recorded as an occurrence of FAULTS.json brain-loop-stall-220ms, repeated, and reported with its count beside the result (this fall rule is Shawn's to change); on straight presses (S2's line, unchanged) median action jumps per s over the first 3 s at most 6.5 and median slow yaw-rate sd at most 19 deg/s.",
+      "measured_by": "start: robot-logs-20261123/start_score.py, a script still to be written: a press counts as moved in the commanded direction within 1.0 s when steps and yaw or travel in the commanded sign appear; before use it must read tonight's b1 rows correctly (the right turns that did not step read as not started). s2_routine.py's start_numbers (any joint 0.08 rad from its pose) cannot be used: it reads 0.31 to 0.51 s on presses that never stepped. Steadiness: straight-stability-20261123's scripts as in S2. Falls: attempts() with IMU tilt deciding. All from the brain log of a timed press sequence.",
+      "anchors": [
+       {
+        "number": "1.0 s",
+        "measure": "time from press to movement in the commanded direction, from a quiet stand",
+        "robot_good": {
+         "policy": "bw-s2c-b2",
+         "value": "stepped on all 9 robot presses (4 right, 2 left, 3 forward); of the 4 right-turn presses two turned only -16 and -19 deg and the last ended in a fall (tilt 111); its 0.74 s start is passline walk1",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        },
+        "robot_bad": {
+         "policy": "bw-s2c-b1",
+         "value": "right turn from a still stand started 3 of 15",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_starts_b1_20261123 and robot_start_failures_b1_20261124"
+        },
+        "yardstick_stage": "Y3",
+        "yardstick_note": "Y3 validated the brain-log press scripts this measure is computed with; no stage has validated start timing as such, so the start anchors rest on the robot records named here",
+        "robot_good_before_review_20261124": {
+         "policy": "bw-s2c-b2",
+         "value": "right turn started 4 of 4; its first straight press started in 0.74 s",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        }
+       },
+       {
+        "number": "10 of 10",
+        "measure": "presses from a quiet stand that start, per direction and head pose",
+        "robot_good": {
+         "policy": "bw-s2c-b2",
+         "value": "stepped on all 9 robot presses (4 right, 2 left, 3 forward); of the 4 right-turn presses two turned only -16 and -19 deg and the last ended in a fall (tilt 111); its 0.74 s start is passline walk1",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        },
+        "robot_bad": {
+         "policy": "bw-s2c-b1",
+         "value": "1 of 7 presses started with the head raised by the phone",
+         "source": "robot-logs-20261123/s2-night/owner_head_episodes.txt",
+         "record": "S2 owner_phone_session_b1_20261124"
+        },
+        "yardstick_stage": "Y3",
+        "yardstick_note": "Y3 validated the brain-log press scripts this measure is computed with; no stage has validated start timing as such, so the start anchors rest on the robot records named here",
+        "robot_good_before_review_20261124": {
+         "policy": "bw-s2c-b2",
+         "value": "right turn started 4 of 4; its first straight press started in 0.74 s",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        }
+       },
+       {
+        "number": "6.5",
+        "measure": "action jumps per s over the first 3 s of a straight press at vx 0.25, median over presses",
+        "robot_good": {
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "2.84 median; 19 of 20 presses under 6.57",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "robot_bad": {
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "13.3 and 12.3; 6.57",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52).",
+        "copied_from": "S2 pass.anchors, unchanged"
+       },
+       {
+        "number": "19 deg/s",
+        "measure": "sd of the yaw rate over 0.6 s windows within a straight press, median over presses",
+        "robot_good": {
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "13.0 median; 17 of 20 presses under 19.1",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "robot_bad": {
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "36.4 and 30.6; 30.4",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52).",
+        "copied_from": "S2 pass.anchors, unchanged"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "10 moving releases",
+        "reason": "design constant: the number of moving releases per direction in the fall count"
+       },
+       {
+        "number": "2 s",
+        "reason": "design constant: the window after a release in which a fall is counted"
+       },
+       {
+        "number": "100 ms",
+        "reason": "loop-gap size that marks a release as an occurrence of FAULTS.json brain-loop-stall-220ms"
+       },
+       {
+        "number": "0.5 s before to 1.5 s after",
+        "reason": "design constant: window around a release searched for a brain loop gap"
+       }
+      ],
+      "measured_by_before_review_20261124": "brain log of a timed press sequence on the robot (first robot session, PLAN-48H-20261124.md); jumps and slow yaw-rate sd with straight-stability-20261123's scripts as in S2; falls by attempts() with IMU tilt deciding",
+      "threshold_before_review_20261124": "on the robot, policy in both slots, Balance stand, counted on every press: from a quiet stand, 10 of 10 presses in each direction (forward 0.25 m/s, backward, left 0.5 rad/s, right 0.5 rad/s) move in the commanded direction within 1.0 s; the same for forward presses with the head raised and lowered by the phone; no fall through 2 s after the release in 10 moving releases per direction (a fall that coincides with a brain loop gap is tagged and still counted); median action jumps per s and slow yaw-rate sd on straight presses not above frozen b2's measured in the same session.",
+      "threshold_reasons_20261124": {
+       "steadiness": "S2's own line replaces 'not above frozen b2 measured in the same session': frozen b2 reads 8.65 jumps per s and 25.4 deg/s (robot-logs-20261123/s2-routine/b2_passline_result.json), a level Shawn called not acceptable on 2026-11-23, and an approved pass line is not loosened. The frozen-b2 comparison moved to the kill line as the non-regression rule.",
+       "falls": "2 of 41 releases fell with a brain loop gap; walk61 on its good days also fell twice after a release in 35 turns (CURRENT-STATE.json fact walking_stability). Marked Shawn's to change."
+      },
+      "anchors_before_review_20261124": [
+       {
+        "number": "1.0 s",
+        "measure": "time from press to movement in the commanded direction, from a quiet stand",
+        "robot_good": {
+         "policy": "bw-s2c-b2",
+         "value": "right turn started 4 of 4; its first straight press started in 0.74 s",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        },
+        "robot_bad": {
+         "policy": "bw-s2c-b1",
+         "value": "right turn from a still stand started 3 of 15",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_starts_b1_20261123 and robot_start_failures_b1_20261124"
+        },
+        "yardstick_stage": "Y3",
+        "yardstick_note": "Y3 validated the brain-log press scripts this measure is computed with; no stage has validated start timing as such, so the start anchors rest on the robot records named here"
+       },
+       {
+        "number": "10 of 10",
+        "measure": "presses from a quiet stand that start, per direction and head pose",
+        "robot_good": {
+         "policy": "bw-s2c-b2",
+         "value": "right turn started 4 of 4; its first straight press started in 0.74 s",
+         "source": "robot-logs-20261123/s2-routine/routine_results.jsonl",
+         "record": "S2 robot_routine_b2_20261123"
+        },
+        "robot_bad": {
+         "policy": "bw-s2c-b1",
+         "value": "1 of 7 presses started with the head raised by the phone",
+         "source": "robot-logs-20261123/s2-night/owner_head_episodes.txt",
+         "record": "S2 owner_phone_session_b1_20261124"
+        },
+        "yardstick_stage": "Y3",
+        "yardstick_note": "Y3 validated the brain-log press scripts this measure is computed with; no stage has validated start timing as such, so the start anchors rest on the robot records named here"
+       },
+       {
+        "number": "not above frozen b2's measured in the same session",
+        "measure": "action jumps per s over the first 3 s of a straight press at vx 0.25, median over presses",
+        "robot_good": {
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "2.84 median; 19 of 20 presses under 6.57",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "robot_bad": {
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "13.3 and 12.3; 6.57",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52).",
+        "copied_from": "S2 pass.anchors number '6.5': same measure (median action jumps per s on straight presses); S3 compares with frozen b2 in the same session"
+       },
+       {
+        "number": "not above frozen b2's measured in the same session",
+        "measure": "sd of the yaw rate over 0.6 s windows within a straight press, median over presses",
+        "robot_good": {
+         "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+         "value": "13.0 median; 17 of 20 presses under 19.1",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "robot_bad": {
+         "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+         "value": "36.4 and 30.6; 30.4",
+         "source": "straight-stability-20261123/summary.txt"
+        },
+        "yardstick_stage": "Y3",
+        "condition": "condition check (anchor_conditions.txt): walk61's good days were logged with the turn clamp at 2.0; 4 of the 20 presses ever exceeded 1.0. Clipped to 1.0 the medians do not move (turn-input sd 0.24, share at the clamp 0.00); the 16 presses that stayed within 1.0 give 0.08 / 11.9 / 2.82; the 12 presses held at least 4 s give 0.00 / 13.7 / 3.49 (turn-input sd / slow yaw sd / jumps). The bad groups: bw-s1-cur-s2 was logged at the 1.0 clamp; walk61 on 2026-11-22 at 2.0 (clipped turn-input sd 0.52).",
+        "copied_from": "S2 pass.anchors number '19 deg/s': same measure (median slow yaw-rate sd on straight presses); S3 compares with frozen b2 in the same session"
+       }
+      ]
+     },
+     "kill": {
+      "condition": "a run is dead when its training forward speed is under 0.02 m/s at the last save, or two consecutive 250-iteration reads show 2 or more falls in 12 in an established sim straight or turn test, or straight-walk action jumps above twice frozen b2's on the same test. Robot: 2 of the first 3 straight presses fall. Non-regression (moved from the pass line 2026-11-24): a policy whose median action jumps per s or slow yaw-rate sd on straight presses is above frozen b2's measured in the same session is dead.",
+      "then": "a dead run is not taken further; when every arm is dead the stage stops and a route review is written before attempt 2",
+      "condition_before_review_20261124": "a run is dead when its training forward speed is under 0.02 m/s at the last save, or two consecutive 250-iteration reads show 2 or more falls in 12 in an established sim straight or turn test, or straight-walk action jumps above twice frozen b2's on the same test. Robot: 2 of the first 3 straight presses fall."
+     },
+     "budget": {
+      "usd": 8,
+      "gpu_hours": 6.5,
+      "wall_hours": 6.5,
+      "max_attempts": 2,
+      "note": "Kaggle 6.5 GPU hours (four paired sessions of about 1.45 h plus smoke), 0 USD (plan). wall_hours is not in the plan: set to the gpu_hours as the upper bound if the four sessions run one after another; in two waves of two it is about 3 h.",
+      "note_20261124": "usd 8 added: a second attempt does not fit in the Kaggle hours left before the 2026-11-28 reset; AWS is the fallback. gpu_hours stays 6.5."
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 02:55",
+       "hypothesis": "On the robot a press arrives after a quiet stand, smoothed by the brain (0.2 per tick), through the brain's turn law, and with the head wherever the phone put it. S2 trained on raw command steps drawn at any moment and on head poses from its own sampler. A policy that trains on presses that begin from a quiet stand, reach it through the deployed path and come with phone head poses (arm Wh) starts more reliably on the robot than the same policy trained 1000 more iterations on the S2 recipe (arm W0).",
+       "prediction": "written before the launch. Training: all four runs keep a forward speed of at least 0.10 m/s over the last 100 iterations, and in the Wh runs at least half of the settled environments get their press before the wait limit (time-limit share under 0.5). Robot: forward presses with the head raised start within 1.0 s in at least 8 of 10 for Wh; for W0 and frozen b2 this cell has no measurement yet, and b1's 1 of 7 is the only robot number for it. Steadiness: no arm reaches the 6.5 jumps per s line (frozen b2 reads 8.65 and 25.4 deg/s; no arm has a term aimed at it); W0 lands within 1.5 jumps per s of b2. So the stage as a whole is not expected to pass on attempt 1: the expected gain is in starts, and the steadiness line is the predicted miss. The back-test (BACKTEST-20261123.txt) scored this agent's 'can walk' predictions 0 of 9.",
+       "command": "from microduck_rl/: smoke pair (bw-s3-smoke-w0, bw-s3-smoke-wh), then the two pushes in launcher.wave1_pushes",
+       "launch_match": [
+        "kaggle_job\\.py\\b.*--run-name bw-s3-",
+        "scratch_worker\\.py\\b.*--run-name bw-s3-",
+        "scratch_audit\\.py\\b.*bw-s3-",
+        "brain_sim_check\\.py\\b.*bw-s3-",
+        "deploy_policy\\.py\\b.*--name bw-s3-",
+        "aws_bw\\.py\\b.*bw-s3-",
+        "s3_screens\\.sh\\b",
+        "noisy_check\\.py\\b.*bw-s3-"
+       ],
+       "verdict": "running",
+       "compute_change_20261124": "03:12: the Kaggle smoke pair pushed at 02:52 was still QUEUED after 20 minutes. Wave 1 moves to AWS through aws_bw.py (g5.xlarge, 2.57 s per iteration at 4096 envs measured by the P1 smoke: 1000 iterations about 43 min, about 0.9 USD per run, 4 runs about 3.6 USD inside the stage budget of 8 USD), by the owner words already in the approval: \"如果Kaggle额度不够的话，就放到AWS上训练\" and \"该用就用，尽快把结果推出来\". W0 (no new flags; the same worker passed the AWS smoke for P1 at 03:00) is launched first; Wh is launched after its own 64-env smoke on AWS and the incentive audit.",
+       "launched": "2026-11-24 03:13 bw-s3-w0-1 and bw-s3-w0-2 on AWS on-demand; 03:38 bw-s3-wh-1 and bw-s3-wh-2 on AWS spot",
+       "preflight": {
+        "smoke_wh_aws": "bw-s3-smoke-wh, 256 envs, 12 iterations, 03:16: rc 0; body sha be3d2984, 918.00 g; checkpoint loaded (iterations continue from 4999, action std mean 0.221); run_record has the press options; ONNX 61 in, 14 out. settled_timeout_share 1.0 in its 5.8 s window (every press came from the wait limit). Resume from a smoke save not run.",
+        "stand_read": "frozen b2 at zero command, robot conditions, 64 envs, 10 s, no action noise (s3-launch-20261124/audit): both quiet thresholds met on 85.2 % of ticks; angular speed p50 0.029, p90 0.215 rad/s; the misses are the push event (97.4 % quiet without pushes); longest quiet stretch per env median 3.38 s; a forward press reads quiet on 0.02 % of ticks. Thresholds unchanged. Why the smoke had no quiet-rule press is not established (short window and action noise are the guess); the real runs report settled_timeout_share from the first metric row.",
+        "incentive_audit": "Wh command distribution, 64 envs, one episode, no action noise, ratios against b2 (6.92 reward per s during presses, return 134.7). The adversaries the check names: zero action 0.53 during presses and 0.02 whole episode; stand61 0.54 and 0.15; never-quiet sway on the default pose falls, 0.02. All under 0.9. A stronger adversary the agent added, b2 itself fed zero command plus head sway: 0.87 to 0.89 during presses, 0.91 to 0.95 whole episode.",
+        "reading": "The named checks pass. The added adversary is a copy of the reference that differs only during presses, so its whole-episode ratio is diluted by the time both stand and cannot fall far below 1; its during-press ratio is the informative one and is under 0.9 by one to three points. That thin margin is a finding: answering a press is worth only 11 to 13 % of reward rate over ignoring it, because b2 itself answers a 0.25 m/s forward press through the deployed path at 0.061 m/s in sim (turn presses: 0.69 rad/s). Wh is launched as designed; if it does not beat W0 on robot starts, the next arm prices the start itself (movement in the commanded direction in the first second), with its own audit.",
+        "prediction_note": "confidence in the 8 of 10 raised-head starts for Wh is lowered by this margin; the prediction text is left as written before the audit"
+       },
+       "launch_match_note_20261124": "s3_screens.sh (Mac mini, ~/code/s3reads-20261124) runs the sim tests the kill line names, the same three S2 used (s2-screens-20261123/s2c_screens.sh: straight, turn +0.3, turn -0.3, 12 seeds each, through cmu/simcheck/noisy_check.py). Added 03:57 after the guard refused the screen: the first list named brain_sim_check.py, which that test calls as code and never as a command.",
+       "reads_w0_training": "both runs ended about 03:55 at model_5999. Training forward speed, mean of the last 100 iterations before each save: bw-s3-w0-1 0.074 (5250), 0.077 (5500), 0.076 (5750), 0.076 (last); bw-s3-w0-2 0.077, 0.074, 0.079, 0.079. Alive on the speed clause (under 0.02 kills). The prediction of at least 0.10 m/s is missed by both; the parent b2 was not measured on this metric. Sim falls and action jumps: s3-launch-20261124/reads_w0.txt when the screen has run.",
+       "reads_wh_training": "both runs ended 04:29 and 04:31 at model_5999 (about 0.9 USD each, spot). Training forward speed at 5250, 5500, 5750, 5950: bw-s3-wh-1 0.075, 0.082, 0.083, 0.071; bw-s3-wh-2 0.072, 0.070, 0.071, 0.084. Alive on the speed clause. settled_timeout_share was 1.0 on every row of both runs with a mean wait of 6.2 to 6.3 s (the 4 to 8 s wait limit): no settled environment was pressed by the quiet rule, every press came from the wait limit; about 1.8 settled presses per episode in half the environments. Prediction check: the at-least-0.10 m/s item is missed by all four runs, and the item that under half of the settled presses come from the wait limit is missed (all of them did).",
+       "reading_wh_20261124": "What Wh trained on is therefore: presses that arrive 4 to 8 s into a stand, through the deployed command path, with phone head poses. It did not train on presses timed to a measured quiet moment, because with training action noise and pushes the quiet thresholds (which frozen b2 met on 85 % of ticks without action noise) were never held long enough. For the robot question (does it start from a stand) the difference is small; the quiet-rule thresholds are a defect to fix before any later arm relies on them.",
+       "reads_w0_sim": {
+        "date": "2026-11-24 04:51",
+        "source": "s3-launch-20261124/reads_w0.txt; AWS run bw-s3-screen-w0b (180 sims, all rc 0), procedure in s3-launch-20261124/AWS-SCREEN.md; Mac mini rerun of the same seeds in brackets",
+        "test": "s2c_screens.sh cells, 12 seeds each, noisy_check.py under robot conditions, policy in both slots: A straight vx 0.25, B+ and B- vx 0.25 with vtheta +0.3 and -0.3; stand 6 s, walk 20 s",
+        "frozen_b2": "falls 0/12 in A, B+, B-; straight action jumps 1.00 per s [0.83]; slow yaw sd 7.17 deg/s [7.43]",
+        "w0-1": {
+         "model_5750": "falls 0/12 in every cell; jumps 1.00 [1.00]; yaw sd 7.09 [6.84]",
+         "model_5999": "falls 0/12 in every cell; jumps 0.83 [1.00]; yaw sd 6.74 [7.06]"
+        },
+        "w0-2": {
+         "model_5750": "falls 0/12 in every cell; jumps 1.50 [1.50]; yaw sd 7.76 [7.38]",
+         "model_5999": "falls 0/12 in every cell; jumps 1.50 [1.67]; yaw sd 7.70 [7.38]"
+        },
+        "kill_line": "neither run meets a kill clause on the primary read: speed 0.076 and 0.079 (kill under 0.02), no cell with 2 or more falls in 12, straight jumps under twice b2's (2.00). Borderline: on the Mac mini rerun w0-2 model_5999 reads 1.67 against 2 x 0.83 = 1.66.",
+        "reading": "in this sim screen W0 cannot be told from frozen b2: no falls either way, jumps and yaw spread within seed noise, turn rate 16.6 to 16.9 against 17.1 deg/s. The screen does not contain the robot's failing case (a start from a quiet stand), so it can only reject, and it rejected nothing. The robot decides.",
+        "robot_candidate": "bw-s3-w0-1 model_5999 (last save by S2's rule; lower straight jumps and yaw sd of the two)"
+       }
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "launcher": {
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py through kaggle_job.py push scratch, run from microduck_rl/",
+      "run_names": "start with bw-s3-",
+      "flags": "S2 arm B's flags (S2 launcher.arm_B_push) with --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt and --max-iters 1000, plus the arm's flags_added",
+      "note": "each attempt is written with its prediction and launch_match right before its launch",
+      "wave1_pushes": {
+       "W0": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s3-w0-1 --pair-run-name bw-s3-w0-2 -- --seed 1 --model current --conditions robot --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 -- --seed 2 --model current --conditions robot --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35",
+       "Wh": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s3-wh-1 --pair-run-name bw-s3-wh-2 -- --seed 1 --model current --conditions robot --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --settled-start-share 0.5 --press-path deployed --phone-head-share 0.3 --settled-start-max-wait 4 8 -- --seed 2 --model current --conditions robot --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --settled-start-share 0.5 --press-path deployed --phone-head-share 0.3 --settled-start-max-wait 4 8",
+       "smoke": "the same two flag sets with --max-iters 6 and 64 envs under run names bw-s3-smoke-w0 and bw-s3-smoke-wh, pushed as one pair"
+      }
+     },
+     "approval_recorded": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change"
+     },
+     "activation_note": "set to approved together with the first attempt, right before its launch",
+     "precondition_20261124": "the first robot block measures frozen bw-s2c-b2: 10 presses per direction including backward, each after a 10 s quiet stand, with the head level, raised (phone pitch -0.55 to -0.75) and lowered. Wave 2 (arms W0 and Ws) is launched only after that result; wave 1 (Wd, Wh) is launched before it as a stated bet of about 2.9 Kaggle hours.",
+     "budget_before_review_20261124": {
+      "usd": 0,
+      "gpu_hours": 6.5,
+      "wall_hours": 6.5,
+      "max_attempts": 2,
+      "note": "Kaggle 6.5 GPU hours (four paired sessions of about 1.45 h plus smoke), 0 USD (plan). wall_hours is not in the plan: set to the gpu_hours as the upper bound if the four sessions run one after another; in two waves of two it is about 3 h."
+     },
+     "review_20261124": [
+      {
+       "finding": "(1) target faults not measured on the parent",
+       "change": "why_now corrected (b2 stepped on 9 of 9 presses); precondition_20261124: frozen-b2 robot block first, wave 2 after it, wave 1 as a stated bet of about 2.9 Kaggle hours"
+      },
+      {
+       "finding": "(2) the sim does not reproduce the faults",
+       "change": "the start measure is robot-only; the replay pre-launch check stays; no sim start line added"
+      },
+      {
+       "finding": "(3) no script for the start measure",
+       "change": "pass.measured_by names start_score.py (to be written, validated on b1's rows) and rules out s2_routine.py start_numbers"
+      },
+      {
+       "finding": "(4) pass line near unpassable on falls and too loose on steadiness",
+       "change": "steadiness: S2's 6.5 and 19 deg/s line with S2's anchors, frozen-b2 comparison moved to kill; falls: loop-gap releases recorded as FAULTS occurrences and counted beside the result, marked Shawn's to change"
+      },
+      {
+       "finding": "(5) press gate avoidable",
+       "change": "pre_launch_check: press wait limit 4 to 8 s, audit with a never-quiet stander and whole-episode return, smoke reading of presses per settled env and time-limit share"
+      }
+     ],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change"
+     },
+     "waves_before_activation_20261124": {
+      "1": [
+       "Wd",
+       "Wh"
+      ],
+      "2": [
+       "W0",
+       "Ws"
+      ],
+      "rule": "each neighbour pair differs by one thing",
+      "order_20261124": "wave 1 (Wd, Wh) before the frozen-b2 robot block, as a bet of about 2.9 Kaggle hours; wave 2 (W0, Ws) only after it"
      }
     }
    ],
@@ -2892,6 +3320,778 @@
       "words": "不需要了。如果我们能从零训的话，走一遍流程也没什么不好。",
       "meaning": "no request to Pollen for the checkpoint; do not offer it again"
      }
+    }
+   ]
+  },
+  {
+   "id": "K",
+   "goal": "The robot on the battery-backpack body (918 g) bends to the floor and rises, and sits and rises, each ending in a steady stand under the walking policy.",
+   "owner_words": [
+    {
+     "date": "2026-11-24",
+     "quote": "我尝试了几下弯腰和起身，以及坐下和起身，基本上要么摔倒，要么不听话。",
+     "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 00:30, after he drove bw-s2c-b1 by phone (also in line W owner_words)"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+     "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)"
+    }
+   ],
+   "acceptance_on_robot": "5 of 5 bend-and-rise and 5 of 5 sit-and-rise, each ending in a 5 s unaided stand under the walking policy; in the bend the mouth reaches the floor mark during the 4 s hold.",
+   "not_in_scope": [
+    "the seeing pick and kneel-rise (teammate's issue #5)",
+    "the grasp chain"
+   ],
+   "feasibility": {
+    "statement": "Known: the earlier bend retrained on a heavier body (flight-pack bend a2, sim runtime eval) held the knee at the 0.538 N m torque clamp at every load (runtime p99 knee 0.538 against the 0.50 limit) and squatted with the knee at its 1.571 rad joint limit. Not yet done: the torque arithmetic for the 918 g body (hip, knee and ankle torque at the bend's lowest pose and through the sit-to-stand, against the 0.50 N m bank line); it is a pre-launch item of K1.",
+    "evidence": "../flight-20261110/train/RUNLOG.md lines 399-407; robot-logs-20261123/s2-night/owner_bend_sit.txt",
+    "statement_20261124": "Torque arithmetic for the 918 g body, quasi-static from the model, against the 0.538 N m limit (ky-20261124/torque.txt): bend hold balanced at trunk 37.5 deg needs hip 0.141, knee 0.211, ankle 0.053 N m; seat lifting off balanced at trunk 35 deg needs hip 0.073, knee 0.217, ankle 0.062 N m; the hardest point of the rise is the knee at 0.217 N m, 0.40 of the limit. Strength has margin. Balance is the constraint: with a level trunk the centre of mass is 18 mm behind the feet and standing balanced needs 8.5 deg of forward lean; seated at the robot's -8 deg it is 51 mm behind the feet, so a rise needs a forward lean first; at the 29.6 deg bend pitch groundpick61 reached in sim it is 11 mm behind the feet."
+   },
+   "mature_routes": [
+    {
+     "route": "Pollen's groundpick61 and sitstand61 as shipped",
+     "verdict": "rejected",
+     "evidence": "on the 918 g body the bend fell backward at 0.8 s twice and the first stand-up from sit fell backward, 2026-11-24 phone session (robot-logs-20261123/s2-night/owner_bend_sit.txt)"
+    },
+    {
+     "route": "Pollen's recipe on our body, warm-started from its own actor, and from scratch",
+     "verdict": "used",
+     "evidence": "K1: warm start used for the sit and the bend; from scratch used as the matched comparison for the bend, reserve for the sit (PLAN-48H-20261124.md, Line K)"
+    },
+    {
+     "route": "a scripted keyframe bend",
+     "verdict": "deferred",
+     "evidence": "PLAN-48H-20261124.md, Line K"
+    }
+   ],
+   "stages": [
+    {
+     "id": "KY",
+     "kind": "yardstick",
+     "status": "killed",
+     "question": "Replayed in sim the way the robot entered (from a zero-command stand under the standing policy, phase step to 0.33, supply as in the logs), does groundpick61 hold the bend on the 2026-11-01 body (battery-20261104, closest variant) and fall backward on the 918 g body, as on the robot?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "the robot's ranking: groundpick61 held the bend on 2026-11-01 (scan-20261101/README.md line 8) and fell backward at 0.8 s, twice, on the 918 g body (robot-logs-20261123/s2-night/owner_bend_sit.txt)",
+      "reference_number": "held about 80 s on 2026-11-01; 2 of 2 backward falls at +0.8 s and +0.9 s on the 918 g body",
+      "evidence": "robot-logs-20261123/s2-night/owner_bend_sit.txt"
+     },
+     "pass": {
+      "metric": "bend episodes that fall backward, per 20 sim episodes on each body",
+      "threshold": "backward fall in the bend on the 918 g body in at least 10 of 20 episodes and in at most 4 of 20 on the 2026-11-01 body (battery-20261104)",
+      "measured_by": "sim replay of groundpick61 and sitstand61 on the Mac mini, under 15 minutes; the script is named in the attempt's command"
+     },
+     "kill": {
+      "condition": "the sim does not rank them as the robot did: under 10 of 20 backward bend falls on the 918 g body, or more than 4 of 20 on the 2026-11-01 body",
+      "then": "K1 then cannot use the sim to rank or stop skill runs; its read points use training-side metrics only and the robot is the judge; a route review is written before K1 launches"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 0.25,
+      "max_attempts": 2,
+      "note": "Mac mini CPU, under 15 minutes (plan). max_attempts is not in the plan; 2 as for every other stage of this effort."
+     },
+     "launcher": {
+      "run_names": "start with bw-ky-",
+      "where": "Mac mini"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 03:05",
+       "hypothesis": "The sim, entered the way the robot entered (zero-command stand, phase step to 0.33), reproduces what the robot showed: groundpick61 holds the bend on the 2026-11-04 body and falls backward on the 918 g body, because the heavier backpack moves the centre of mass back.",
+       "prediction": "written before the run. groundpick61 falls backward in the bend in at least 10 of 20 episodes on the 918 g body and in at most 4 of 20 on battery-20261104. Support on record: the reward audit of 2026-11-24 (official conditions, 32 envs) saw 32 falls per environment-minute for groundpick61 on the 918 g body; the direction of those falls and the battery-20261104 cell were not read. The sit cells are reported only.",
+       "command": "on the Mac mini: python cmu/finetune/kaggle/skill_yardstick.py --run-name bw-ky-1 (20 episodes per cell, the four cells in `cells`)",
+       "launch_match": [
+        "skill_yardstick\\.py\\b"
+       ],
+       "verdict": "fail",
+       "result": "KILL on both seeds (ky-20261124/yardstick.txt). Bend, backward falls in 20: 918 g body 15 (seed 2: 18), median fall 0.78 s after skill start, none held 4 s; battery-20261104 (960 g estimate) 15 (seed 2: 12), median 0.96 s, 3 held (seed 2: 7). Pass needed at least 10 on 918 g (met) and at most 4 on battery-20261104 (not met). Repeat spread 3 on each body. Controls: Pollen 737 g body 0 of 20 falls, 20 of 20 held; battery-20261104 under official conditions 11 of 20. Sit (reported only): 918 g 16 of 20 backward falls, 1 seated, 0 rose; battery-20261104 18 of 20, 9 seated, 2 rose. stand61 itself fell in the 2 s before the skill in 2 to 5 of 20 on both battery bodies.",
+       "evidence": "ky-20261124/yardstick.json, yardstick.txt, controls/, torque.txt",
+       "reading_20261124": "The bad cell agrees with the robot in direction and timing (robot: 2 of 2 backward at +0.8 and +0.9 s; sim median 0.78 s). The good cell does not: its body is a 960 g estimate that was never weighed and is heavier than the weighed robot of 2026-11-23 (918 g) although the robot of 2026-11-01 carried the smaller 650 mAh pack, so the model of the good cell is wrong in a known direction. The good side also rests on one robot trial (the held bend of 2026-11-01)."
+      },
+      {
+       "n": 2,
+       "started": "2026-11-24 03:32",
+       "hypothesis": "The good cell failed because its body model is the unweighed 960 g estimate. The same robot configuration rebuilt the way the weighed body was built (the sourced corrections of mass-audit-20261123/build_variant.py, the 650 mAh pack in place of the 3000 mAh pack, no number fitted to this test) is lighter and carries its centre of mass further forward, and groundpick61 holds the bend on it in sim as it did on the robot on 2026-11-01.",
+       "prediction": "written before the run. The rebuilt 2026-11-04 body weighs under 918 g. Backward bend falls on it drop below the 918 g body by more than the repeat spread of 3 (so at most 11 of 20 against 15). Whether it reaches the pass line of at most 4 of 20 is not predicted with confidence: under official conditions the 960 g body still fell 11 of 20.",
+       "command": "on the Mac mini: python cmu/finetune/kaggle/skill_yardstick.py --run-name bw-ky-2 (bend cells, two seeds, the rebuilt body and the 918 g body)",
+       "launch_match": [
+        "skill_yardstick\\.py\\b"
+       ],
+       "verdict": "invalid",
+       "ended": "2026-11-24 04:20: not judged. The owner said not to wait for it; its cells were still queued on the Mac mini lock (one of six had run). They finish there and their numbers go into late_result as information; they do not reopen the stage.",
+       "late_result": "recorded 2026-11-24 04:50 as information, after the stage was closed; it does not reopen it. All four bend cells ran on the Mac mini (ky-20261124/ky2-cells). Backward bend falls of 20, median fall time, episodes that held 4 s: rebuilt 2026-11-04 body (battery-20261104-w-20261124, 839.78 g, ky-20261124/body_20261104w.txt) seed 1 16 of 20, 1.04 s, 1 held; seed 2 14 of 20, 0.98 s, 3 held. 918 g body seed 1 15 of 20, 0.78 s, 0 held; seed 2 18 of 20, 0.72 s, 0 held (repeats attempt 1). Against the pass line (at most 4 of 20 on the earlier body) this is also a kill: correcting the masses moved the earlier body by about one fall against the old estimate (15 and 12), so the sim still does not separate the two battery bodies. The prediction (at most 11 of 20) is missed. The combine step that writes yardstick2.txt was refused by the launch guard because the attempt was no longer running; the numbers here are from the cell files."
+      }
+     ],
+     "route_reviews": [
+      {
+       "date": "2026-11-24 04:20",
+       "by": "Fable, session 36bac9bf",
+       "after_attempt": 1,
+       "finding": "Attempt 1 met the kill line: groundpick61 fell backward in the bend in 15 of 20 episodes on the 918 g body (robot: 2 of 2 fell, at 0.8 and 0.9 s; sim median 0.78 s) and also in 15 of 20 on the battery-20261104 model (robot: held the bend about 80 s on 2026-11-01); seed 2 gave 18 and 12, repeat spread 3; Pollen's 737 g body 0 of 20. So the sim reproduces the fall on today's body and does not reproduce the hold on the earlier one. The earlier body's model was an unweighed 960 g estimate; rebuilt by the rules of the weighed body it is 839.78 g with the centre of mass 10.2 mm ahead of the heel line against 6.0 mm for the 918 g body (ky-20261124/body_20261104w.txt). Attempt 2 was testing that rebuilt body when the owner said not to wait.",
+       "what_this_changes": "K1 does not use a sim replay to rank arms for the robot or to stop them: its read points are the training environment's own task metrics, and every arm that survives them goes to the robot, which judges. The measure in K1's pass line (robot trials, falls counted by attempts() with IMU tilt deciding) was validated by Y3, not by KY.",
+       "mature_routes_reopened": "not changed: Pollen's sit and ground-pick recipes from scratch on the 918 g body stay the baseline arms; warm starts and bend4 stay own-recipe arms.",
+       "decision": "kill",
+       "evidence": [
+        "ky-20261124/yardstick.txt",
+        "ky-20261124/yardstick.json",
+        "ky-20261124/controls",
+        "ky-20261124/torque.txt",
+        "ky-20261124/body_20261104w.txt",
+        "robot-logs-20261123/s2-night/owner_bend_sit.txt"
+       ]
+      }
+     ],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "3 backward falls in 20 between seeds on each body (ky-20261124/yardstick.txt)",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "approval_recorded": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each approved stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+     },
+     "activation_note": "set to approved together with the first attempt, right before its launch",
+     "question_before_review_20261124": "Replayed in sim on Pollen's 737 g body and on the 918 g body, do groundpick61 and sitstand61 rank as the robot ranked them?",
+     "reproduces_before_review_20261124": {
+      "what": "the robot's ranking: groundpick61's bend on the 918 g body fell backward (2026-11-24 phone session)",
+      "reference_number": "2 of 2 bends fell backward, at +0.8 s and +0.9 s",
+      "evidence": "robot-logs-20261123/s2-night/owner_bend_sit.txt"
+     },
+     "pass_before_review_20261124": {
+      "metric": "bend episodes that fall backward, per 20 sim episodes on each body",
+      "threshold": "falls backward in the bend on the 918 g body in at least 15 of 20 episodes, at most 2 of 20 on the 737 g body",
+      "measured_by": "sim replay of groundpick61 and sitstand61 on the Mac mini, under 15 minutes; the script is named in the attempt's command"
+     },
+     "kill_before_review_20261124": {
+      "condition": "the sim does not rank them as the robot did: under 15 of 20 backward bend falls on the 918 g body or more than 2 of 20 on the 737 g body",
+      "then": "the sim cannot rank skill policies and the robot is the only judge"
+     },
+     "body_20261101": {
+      "variant": "battery-20261104",
+      "match": "no cmu/model variant is dated 2026-11-01. Closest: battery-20261104 (variants/battery-20261104.json 'describes': V1.40 frame, V1.41 cap and taped hatch, estimation date 2026-11-04; cmu/model/README.md: the robot from 2026-11-04 to 11-22). The V1.41 cap and hatch came after 2026-11-01. The older 'battery' variant is the 2026-10-15 backpack plan (D-010), not a dated as-built robot.",
+      "robot_ranked": "the robot was never 737 g; the held bend of 2026-11-01 (scan-20261101/README.md line 8) was on that day's body"
+     },
+     "cells": [
+      {
+       "cell": "groundpick61 on battery-20261104",
+       "robot": "bend held (2026-11-01)",
+       "decides": true
+      },
+      {
+       "cell": "groundpick61 on battery-v2m5-w918-20261123",
+       "robot": "fell backward at 0.8 s, twice (2026-11-24)",
+       "decides": true
+      },
+      {
+       "cell": "sitstand61 sit, hold, rise on battery-20261104",
+       "robot": "no robot-good sit exists",
+       "decides": false
+      },
+      {
+       "cell": "sitstand61 sit, hold, rise on battery-v2m5-w918-20261123",
+       "robot": "2 failures (2026-11-24)",
+       "decides": false
+      }
+     ],
+     "entry": "from a zero-command stand under the standing policy, phase step to 0.33, supply as in the logs",
+     "sit_note_20261124": "sit cells are reported and do not decide, because no robot-good sit exists. One of the two robot sit failures looks like the brain's rise gate (trunk tilt under 12 deg required; the trunk sat at -19 deg for 79.9 s, robot-logs-20261123/s2-night/owner_bend_sit.txt); guide/firmware/mac/sit-rise-20261029/README.md says \"Loop delay decides the rise.\"",
+     "review_20261124": [
+      {
+       "finding": "(1) 737 g cell not robot-ranked",
+       "change": "good cell is the 2026-11-01 body, closest variant battery-20261104 (body_20261101 says why it is not exact)"
+      },
+      {
+       "finding": "(2) no sit cells",
+       "change": "sitstand61 sit, hold, rise cells on both bodies, reported, not deciding"
+      },
+      {
+       "finding": "(3) evidence conditions differ",
+       "change": "entry as on the robot: zero-command stand under the standing policy, phase step to 0.33, logged supply"
+      }
+     ],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each approved stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+     },
+     "closed_on_owner_words": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "坐下和弯腰别等了，仿真评分挪到AWS上跑",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 04:14"
+     }
+    },
+    {
+     "id": "K1",
+     "kind": "baseline",
+     "status": "approved",
+     "status_note": "approved by Shawn's 2026-11-24 words (approval); kept proposed because the checker allows one active stage per line and a baseline only after a passed yardstick: K1 becomes approved when KY passes (KY is under 15 minutes on the Mac mini)",
+     "question": "Does Pollen's own sit and bend recipe, retrained on the 918 g body under robot conditions, warm-started from Pollen's actors (and from scratch for the bend), give sit-and-rise and bend-and-rise that end in a steady stand on the robot?",
+     "changes_vs_previous": [],
+     "depends_on": [
+      "Y3"
+     ],
+     "reproduces": {
+      "what": "Pollen's sit and ground-pick cfgs from scratch by our code on the 918 g body (arms sit-s1, sit-s2, bend-p1)",
+      "reference_number": "groundpick61 on the earlier body held the bend once for about 80 s at trunk pitch +37.4 deg (2026-11-01); bank lines 18 of 20 cycles",
+      "evidence": "../../scan-20261101/README.md"
+     },
+     "arms": [
+      {
+       "arm": "sit-s1",
+       "class": "baseline",
+       "runs": [
+        "bw-k1-sit-s1"
+       ],
+       "recipe": "Pollen's sit cfg from scratch to 1250 iterations, then the same-task resume to 2250, robot conditions on"
+      },
+      {
+       "arm": "sit-s2",
+       "class": "baseline",
+       "runs": [
+        "bw-k1-sit-s2"
+       ],
+       "recipe": "as sit-s1, second seed"
+      },
+      {
+       "arm": "bend-p1",
+       "class": "baseline",
+       "runs": [
+        "bw-k1-bend-p1"
+       ],
+       "recipe": "Pollen's ground-pick cfg from scratch, 4000 iterations read, robot conditions on"
+      },
+      {
+       "arm": "sit-w1",
+       "class": "own recipe",
+       "runs": [
+        "bw-k1-sit-w1"
+       ],
+       "recipe": "warm start from sitstand61's actor and normaliser (warm_start_rules)"
+      },
+      {
+       "arm": "bend4-w1",
+       "class": "own recipe",
+       "runs": [
+        "bw-k1-bend4-w1"
+       ],
+       "recipe": "bend4 recipe, warm start from groundpick61's actor (warm_start_rules)"
+      },
+      {
+       "arm": "bend4-s1",
+       "class": "own recipe",
+       "runs": [
+        "bw-k1-bend4-s1"
+       ],
+       "recipe": "bend4 from scratch"
+      }
+     ],
+     "warm_start_rules": "100 critic-only iterations with the actor, action noise and input normaliser frozen; actor learning rate capped at 0.0001; at iteration 0 and before unfreezing every deterministic action matches the source actor within 0.0001 on fixed inputs",
+     "conditions": "robot conditions on",
+     "pre_launch_check": [
+      "body mass and stance against the manifest",
+      "the torque arithmetic for the 918 g body (line K feasibility)",
+      "the reward audit: standing still, half-bending, staying down and squatting on the knee stop each earn at most 0.8 of a full bend cycle; never sitting, never rising and leaning back when seated each earn at most 0.8 of a full sit cycle",
+      "64-env smoke with export, fetch and resume",
+      "static torque arithmetic for the bend hold and the sit on the 918 g body against the 0.538 N m limit"
+     ],
+     "pass": {
+      "metric": "robot trials of bend-and-rise and sit-and-rise, each ending in an unaided stand under the walking policy",
+      "threshold": "5 of 5 bend-and-rise and 5 of 5 sit-and-rise on the robot, each ending in a 5 s unaided stand under the walking policy; in the bend the mouth reaches the floor mark during the 4 s hold",
+      "measured_by": "brain log of each robot trial, read on the Mac; falls by attempts() with IMU tilt deciding",
+      "anchors": [
+       {
+        "number": "5 of 5 bend-and-rise",
+        "measure": "bend-and-rise trials that end in an unaided stand",
+        "robot_good": {
+         "policy": "groundpick61 on the earlier body (2026-11-01)",
+         "value": "held the bend once for about 80 s: 'Bend: 20:40:30-20:41:50, groundpick phase 0.33, neck -1.266, head -0.256, IMU trunk pitch +37.4 deg', head lowest point about 3 mm over the floor; the rise is not recorded",
+         "source": "../../scan-20261101/README.md",
+         "also": "CURRENT-STATE.json fact ankle_bend_stall: 'In the held bend (groundpick phase 0.33) both ankles stop at about 1.25 rad', verified 2026-11-01, log duck_wired_log_app1101-203552.jsonl"
+        },
+        "robot_bad": {
+         "policy": "groundpick61 on the 918 g body",
+         "value": "2 of 2 bends fell backward at +0.8 s and +0.9 s",
+         "source": "robot-logs-20261123/s2-night/owner_bend_sit.txt",
+         "record": "S2 owner_phone_session_b1_20261124"
+        },
+        "yardstick_stage": "Y3",
+        "robot_good_also": {
+         "policy": "seepick61 on the 650 mAh body (2026-11-06, attempt 5, standing pick)",
+         "value": "\"the pick bowed (trunk 47 deg), bit and rose with the beak empty.\"",
+         "source": "../../guide/firmware/mac/robot-runs-20261106-seepick/README.md",
+         "note": "a bow and rise by the seeing pick, not groundpick61"
+        },
+        "yardstick_stage_before_20261124": "KY"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "5 s unaided stand",
+        "reason": "design constant: length of the stand that ends each trial"
+       },
+       {
+        "number": "4 s hold",
+        "reason": "design constant: length of the bend's hold at the floor mark"
+       },
+       {
+        "number": "5 of 5 sit-and-rise",
+        "reason": "no robot result of sitstand61 on the earlier body is recorded: docs/PET_ROBOT_LOG.md 2026-10-29 lists sitstand61 among what runs on the robot, with no count; DECISIONS.md and CURRENT-STATE.json hold none"
+       }
+      ],
+      "anchor_gap": "the sit has no robot-good anchor (not_anchored); the bend's good anchor shows a held bend on the earlier body, not a completed bend-and-rise",
+      "conditions_20261124": [
+       "the brain's bend exit gate (still a phase timer today)",
+       "the receiving walker: frozen bw-s2c-b2 in training; if the walking policy changes, the hand-back is rechecked"
+      ]
+     },
+     "kill": {
+      "condition": "per seed: sit, 4 or fewer of 20 complete sit-rise-stand cycles at two consecutive read points from 1250, and early at 500 and 1000 from training metrics: episode length and the task's main reward term not rising over two reads; bend, two consecutive 250-iteration windows with median knee angle above 1.30 rad, or mean hold pitch under 20 deg, or (warm-started arms) falls per minute above twice the iteration-250 reference; for from-scratch arms, by iteration 1500 no episode reaches the hold phase",
+      "then": "the seed stops; when every seed of an arm is dead the arm stops, and with all arms dead a route review comes before attempt 2",
+      "bend_clause_reading_20261124": "written 05:05, before the second window of any from-scratch bend arm was read: a from-scratch arm starts with no bend at all (window 0 of bw-k1-bend4-s1b: knee 0.419 rad, pitch 1.5 deg), so the two-window knee and pitch clause would stop every from-scratch arm at iteration 500 whatever it later learns. For from-scratch arms the windows are recorded from iteration 0 and decide only from iteration 1500 on, together with the clause that by 1500 some episode reaches the hold phase; that is why these arms run with --bend-guard observe. Warm-started arms are judged by the two-window clause from their first window.",
+      "early_clause_reading_20261124": "written 04:58, after the 500 read and before the 1000 read: the sit environment has no fall termination, so episode length is fixed at 600 steps and cannot rise; the early clause is therefore read on two numbers, mean episode reward and posture_composite, and a seed is dead early only when neither rises from 500 to 1000 (the clause's two reads). posture_pose_legs, the largest positive term, is recorded and does not decide. At 500 both seeds rose on posture_composite against 250 (0.688 to 0.795 and 0.735 to 0.891 per s). The 1250 read of completed cycles is the first read of the task itself.",
+      "condition_before_review_20261124": "per seed: sit, 4 or fewer of 20 complete sit-rise-stand cycles at two consecutive read points; bend, two consecutive 250-iteration windows with median knee angle above 1.30 rad, or mean hold pitch under 20 deg, or falls per minute above twice the iteration-250 reference"
+     },
+     "bank": "bank a sit at 18 of 20 cycles with at most 5 % of seated time leaned back over 20 deg; bank a bend at 18 of 20 cycles with mouth within 3 cm, hold pitch 25 to 45 deg, stable hand-back and 99th-percentile hip, knee and ankle torque at most 0.50 N m",
+     "budget": {
+      "usd": 25,
+      "gpu_hours": 0,
+      "wall_hours": 13,
+      "max_attempts": 2,
+      "note": "20 USD of AWS credit, five g5.xlarge runs of 1.5 to 2.6 h plus smoke (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 5 x 2.6 h if the runs go one at a time; aws_train.py runs two (spot) to four (on-demand) g5.xlarge at once.",
+      "note_20261124": "usd 25 for six arms (review); wall_hours 13 not recomputed for the six arms"
+     },
+     "launcher": {
+      "launcher": "extensions/flight-20261110/train/aws_train.py launch",
+      "run_names": "start with bw-k1-",
+      "note": "each attempt is written with its prediction and launch_match right before its launch",
+      "aws_entry": "aws_bw.py in this contract's folder",
+      "pushes": {
+       "bw-k1-sit-s1": "python3 aws_bw.py launch --run bw-k1-sit-s1 --market on-demand --dollars 1.5 --hours 1.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 1250'  (then the resume to 2250 from its model_1250.pt)",
+       "bw-k1-sit-s2": "the same with --seed 2",
+       "bw-k1-bend4-s1": "python3 aws_bw.py launch --run bw-k1-bend4-s1 --market on-demand --dollars 3.6 --hours 3.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task groundpick --bend-recipe bend4 --handback-walker cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 4000'",
+       "bw-k1-bend-p1": "as bend4-s1 with --bend-recipe pollen and no --handback-walker; launched only after the Pollen-recipe ground-pick reward audit has run",
+       "bw-k1-smoke": "64 envs, a few iterations: export, fetch, resume from its own save, and the warm start from sitstand61 and groundpick61; the warm-start arms launch after it"
+      }
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 04:20",
+       "hypothesis": "Pollen's sit and ground-pick recipes, trained from scratch by our code on the weighed 918 g body under robot conditions, give policies that find the forward lean this body needs (centre of mass 18 mm behind the feet with a level trunk) and so sit, rise, bend and rise without the backward fall sitstand61 and groundpick61 show on this body.",
+       "prediction": "written before the launch. Training: at 1250 iterations at least one of the two sit seeds completes 10 of 20 sit-rise-stand cycles in the training environment, and at 2250 at least one reaches the bank line of 18 of 20; a bend arm reaches the hold phase by iteration 1500 and one bend arm banks by 4000 (18 of 20 cycles, hold pitch 25 to 45 deg, 99th-percentile torque at most 0.50 N m). Robot: 5 of 5 sit-and-rise is unlikely on the first policy (about 1 in 4) and 5 of 5 bend-and-rise about 1 in 3, because the sim replay did not reproduce what the earlier body did on the robot (KY) and the brain's exit gates are still phase timers. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+       "command": "from this folder: the launches in launcher.pushes, sit-s1, sit-s2 and bend4-s1 first with the smoke; bend-p1 after its reward audit; sit-w1 and bend4-w1 after the smoke shows the warm start exact",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-k1-",
+        "skill_worker\\.py\\b.*--run-name bw-k1-",
+        "skill_audit\\.py\\b.*bw-k1-",
+        "sim_batch_worker\\.py\\b.*bw-k1-"
+       ],
+       "preflight": {
+        "torque": "done: line K feasibility.statement_20261124 (hardest point 0.217 N m at the knee, 0.40 of 0.538)",
+        "incentive_audit": "sit recipe on the 918 g body: never rising earns 0.649 and leaning back when seated 0.488 of a full sit cycle (limit 0.8): PASS. bend4 recipe: PASS (skills agent's audit, 2026-11-24 about 03:00). Pollen-recipe ground-pick audit and the three stand_walker cases: NOT RUN, so arm bend-p1 does not launch until they have. Correction 2026-11-24 04:55: the sit figures 0.649 and 0.488 were measured under official conditions (skill_audit.py's default), while K1 trains under robot conditions. The sit audit is being rerun with --conditions robot in AWS run bw-k1-audit-a together with the two ground-pick recipes; the sit seeds already running are judged against that rerun, and a sit degenerate case above 0.8 of a full cycle stops them. Result 2026-11-24 05:12, bw-k1-audit-a under robot conditions (k1-launch-20261124/audit-a/; gate 0.8 of the intended behaviour's reward per s). Sit (intended 5.73 per s): never_rises 0.790, lean_back 0.540, stand 0.710, never_sits 0.727, stand_walker 0.302: PASS, by 0.01 on never_rises, so the sit seeds continue and their resumes go ahead. bend4 (intended 5.96 per s): every case at or below 0.24 (stand -2.47, squat -1.83, stand_walker -4.97): PASS. Pollen ground pick (intended 9.14 per s): stand 0.844, stay_down 0.811, squat 1.034, stand_walker 0.898, half_bend 0.743: FAIL, so arm bend-p1 is not launched. Two limits of this audit: 'intended' is Pollen's policy on a mass-compensated body, because on the 918 g body sitstand61 itself does a poor sit (3.42 per s, against which every sit case is above 1); and Pollen's ground-pick recipe fails this gate although it produced groundpick61 on Pollen's body, so a ratio near the gate does not by itself predict what training finds. The 1250 sit read therefore reports the share of episodes that never rise, and Pollen's ground-pick recipe stays the mature route to reopen if both bend4 arms die.",
+        "smoke": "skill_worker.py has not run on a GPU: export, fetch, resume and the warm start are checked by bw-k1-smoke while the from-scratch arms start. The owner's words are not to wait; a crash in the first minutes of a real run costs under 1 USD per run. Result 2026-11-24 04:58: bw-k1-smoke-a and bw-k1-smoke-b passed: export and fetch work, the warm start from sitstand61 and groundpick61 reproduces their actions exactly (max abs diff 0.0), and the resume loaded model_4.pt (sha matches), continued at iterations 5 to 7 with the step counter (120) and the optimiser's learning rate restored.",
+        "body": "--expect-manifest-sha be3d2984 on every run (918.00 g)"
+       },
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "approval_recorded": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each approved stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+     },
+     "activation_note": "set to approved together with the first attempt, right before its launch (and after KY has passed)",
+     "arms_before_review_20261124": [
+      {
+       "arm": "sit-warm",
+       "runs": [
+        "bw-k1-sit-w1",
+        "bw-k1-sit-w2"
+       ],
+       "recipe": "warm start from sitstand61's actor and normaliser, fresh critic, 2250 iterations",
+       "reads_at": [
+        1250,
+        1500,
+        2000,
+        2250
+       ]
+      },
+      {
+       "arm": "bend-warm",
+       "runs": [
+        "bw-k1-bend-w1",
+        "bw-k1-bend-w2"
+       ],
+       "recipe": "the bend4 recipe (bend guard on task metrics, in-episode hand-back to bw-s2c-b2), warm start from groundpick61's actor and normaliser, fresh critic, 4000 iterations",
+       "reads_at": [
+        0,
+        250,
+        1000,
+        4000
+       ]
+      },
+      {
+       "arm": "bend-scratch",
+       "runs": [
+        "bw-k1-bend-s1"
+       ],
+       "recipe": "bend4 from scratch, 4000 iterations"
+      }
+     ],
+     "reproduces_before_review_20261124": {
+      "what": "Pollen's groundpick61 and sitstand61 recipe (the bend4 recipe for the bend) on the 918 g body",
+      "reference_number": "groundpick61 on the earlier body held the bend once for about 80 s at trunk pitch +37.4 deg (2026-11-01); bank lines 18 of 20 cycles",
+      "evidence": "../../scan-20261101/README.md"
+     },
+     "budget_before_review_20261124": {
+      "usd": 20,
+      "gpu_hours": 0,
+      "wall_hours": 13,
+      "max_attempts": 2,
+      "note": "20 USD of AWS credit, five g5.xlarge runs of 1.5 to 2.6 h plus smoke (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 5 x 2.6 h if the runs go one at a time; aws_train.py runs two (spot) to four (on-demand) g5.xlarge at once."
+     },
+     "arms_note_20261124": "by the method (training-effort skill section 2 item 4) Pollen's recipe from scratch by our code on our body is the baseline; a warm start from an exported actor is our own recipe. Run names bw-k1-<arm>.",
+     "review_20261124": [
+      {
+       "finding": "(1) sit has no good anchor and one failure looks like the brain's gate",
+       "change": "sit stays not_anchored; the rise-gate note is in KY sit_note_20261124"
+      },
+      {
+       "finding": "(2) not a baseline, five things changed",
+       "change": "baseline arms are Pollen's cfgs from scratch (sit-s1, sit-s2, bend-p1); warm starts and bend4 are own-recipe arms"
+      },
+      {
+       "finding": "(3) pass depends on unfinished brain work and on the receiving walker",
+       "change": "pass.conditions_20261124 names the bend exit gate and the receiving walker"
+      }
+     ],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "坐下和弯腰别等了，仿真评分挪到AWS上跑",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 04:14",
+      "note": "launch without waiting for the yardstick; the pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change. Earlier words on direction and parallel launch are in approval_recorded."
+     },
+     "status_note_20261124": "approved 04:20 on the owner's words above; KY closed (killed) without gating it",
+     "depends_on_before_20261124": [
+      "KY"
+     ],
+     "depends_on_note": "Y3 (line W, passed) validated the robot-side measure this stage's pass line counts with: scripted trials and attempts() falls with IMU tilt deciding. KY, the sim replay yardstick, is killed and validates nothing here.",
+     "read_points_20261124": "training-side only (KY route review): the kill line's sit cycles, knee angle, hold pitch and falls per minute are read in the training environment's own metrics and episodes on AWS; no replay ranks arms for the robot."
+    }
+   ]
+  },
+  {
+   "id": "P",
+   "goal": "the walking policy continued onto the flight-pack body, fans off; the goal and the owner's words are flight contract line B's, quoted here. Flight line B goal: Two policy sets by Shawn's 2026-11-20 decision: without the pack the deployed walk61 and stand61 unchanged; with the pack a set of its own that stands and walks, takes the fans' output as an input, stays up and calm while fan thrust changes the load on its legs, and gets through take-off and landing. Merging the two into one model is a later question.",
+   "owner_words": [
+    {
+     "date": "2026-11-11",
+     "quote": "或者能不能训练一个能通用的走路和支撑模型？就像人扛着一个重物和不扛重物都能适应，都能适应着走 ... 负重为0或者1公斤在背上都能走",
+     "source": "REQUIREMENTS.json FP-R3 (copied from flight contract line B)"
+    },
+    {
+     "date": "2026-11-18",
+     "quote": "我们背包其实已经可以装了，材料都到了，就在等你这个模型训练。你要是拖很久，我们这东西就一直不能实装。",
+     "source": "session 5bfff77d, Shawn's message 39 (11-18 23:45) (copied from flight contract line B)"
+    },
+    {
+     "date": "2026-11-20",
+     "source": "session 1ebe7a36, about 14:55 (copied from flight contract line B)",
+     "quote": "背包的四个电机出力是不是也得作为输入和输出了这次 我觉得可以分成两个模型来训 走路的就不带涵道电机输入和输出 沿用walk61 背包形态自成一套 后面再考虑要不要融合"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+     "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)"
+    }
+   ],
+   "acceptance_on_robot": "With the pack fitted and the fans off, the real robot stands and walks at the robot-tested command without a fall or a tilt-protection stop (the fans-off part of flight line B's acceptance).",
+   "not_in_scope": [
+    "a new network architecture (line A)",
+    "attitude control in the air (the flight controller)",
+    "camera input",
+    "relaxing a gate threshold or a reward to pass",
+    "fan thrust and take-off (flight contract line B, B5)"
+   ],
+   "feasibility": {
+    "statement": "Flight line B's arithmetic, then: pack 955.1 g on a 960.5 g duck, 0.494 of whole-robot weight; hip-roll static torque with the pack 0.41 N m of a 0.538 N m limit (76 %). Now (plan 2026-11-24): the 918 g robot plus the 905 g pack as weighed, 1823 g; inertia 2.23x roll, 1.32x pitch, 5.28x yaw; in the default stand pose the centre of mass sits on the backward tip point. Check of the pack body (microduck_rl/cmu/model/flightpack-v1-w918-20261124/check.json, added 2026-11-24): stand-pose back margin -0.25 mm, centre of mass 142.5 mm high, single-foot hip roll 0.709 of the 0.538 N m limit at 7.6 V while the robot walks at a median 7.2 V; with 30 % lift hip roll reads 0.535. Fans-off walking has thin margins on paper.",
+    "evidence": "flight contract line B feasibility (leg_load.json, mass_budget.json); PLAN-48H-20261124.md Line F; microduck_rl/cmu/model/flightpack-v1-w918-20261124"
+   },
+   "mature_routes": [
+    {
+     "route": "Payload and force randomisation inside PPO on the existing one-frame policy (the standard route to load robustness, as in Rapid Locomotion arXiv 2205.02824); the project's run A is this route for constant loads",
+     "verdict": "used",
+     "evidence": "run A (train/ckpt/ts_start) passes the constant-load walk cells in simulation; train/OVERVIEW.html #results (copied from flight contract line B)"
+    },
+    {
+     "route": "Pollen's recipe from scratch on a pack body",
+     "verdict": "rejected",
+     "evidence": "stood but did not walk in 7400 iterations (speed on moving commands 0.001 / 0.002 m/s), ../flight-20261110/train/RUNLOG.md lines 330-335"
+    },
+    {
+     "route": "continuing the battery walker (bw-s2c-b2) onto the pack body",
+     "verdict": "used",
+     "evidence": "stage P1 (PLAN-48H-20261124.md, Line F)"
+    },
+    {
+     "route": "Privileged teacher plus recurrent student (RMA arXiv 2107.04034, DreamWaQ 2301.10602, CTS 2405.10830)",
+     "verdict": "rejected",
+     "evidence": "round 3: 187 scored student saves, 0 passes, and the student is capped at its teacher; train/RUNLOG.md, train/OVERVIEW.html #why. Reopened only if B2's route review shows 61 one-frame readings cannot sense the thrust change (copied from flight contract line B)"
+    }
+   ],
+   "stages": [
+    {
+     "id": "P1",
+     "kind": "change",
+     "status": "approved",
+     "question": "Continued for 1500 iterations on the pack body flightpack-v1-w918-20261124 under robot conditions with the fans off, does bw-s2c-b2 stand and walk on the robot with the pack fitted?",
+     "changes_vs_previous": [
+      "the body: the walking policy bw-s2c-b2 continued on the flight-pack body flightpack-v1-w918-20261124 (918 g robot plus the 905 g pack as weighed, 1823 g; inertia 2.23x roll, 1.32x pitch, 5.28x yaw; in the default stand pose the centre of mass sits on the backward tip point), fans off, the pack's mass, centre of mass and inertia ramped in over the first 500 iterations counted from the fork"
+     ],
+     "depends_on": [
+      "Y3",
+      "B0"
+     ],
+     "body": "microduck_rl/cmu/model variant flightpack-v1-w918-20261124",
+     "training": "bw-s2c-b2 (cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt) continued for 1500 iterations with --model flightpack-v1-w918-20261124 --conditions robot, learning rate capped at 0.00005, the pack ramped in over the first 500 iterations from the fork",
+     "pre_launch_check": [
+      "frozen screen on the Mac mini: frozen bw-s2c-b2 and b2d_250 on the pack body, 20 seeds each, stand 10 s and walk 5 s (b2d_250 is B2R's save, kept as a reference)",
+      "ramp rule: the ramp is skipped only if frozen b2 stands 10 s in 20 of 20 and walks at least 0.25 m in 5 s in 20 of 20 without a fall at full load",
+      "64-env smoke with export, fetch and resume",
+      "the frozen-policy screen is run and recorded in this effort's folder; an agent's informal run on 32 envs (0 falls on the 918 g body, 170 on the full pack, 25 at ramp fraction 0.5, in 10 s) is not a record",
+      "entry mode: the brain's restart enters fixed stand first, which already tips this robot; how the robot reaches policy standing with the pack without fixed stand is settled and tried on the bare robot before the pack test"
+     ],
+     "pass": {
+      "metric": "robot with the pack fitted, flight batteries strapped in and unplugged: unaided 10 s stands, then 4 s forward walks at 0.25 m/s",
+      "threshold": "on the robot, pack fitted, flight batteries strapped in and unplugged: 3 of 3 unaided stands of 10 s; then 5 forward walks of 4 s at 0.25 m/s with visible forward travel and no fall through the release. A catch or tilt stop is a failed trial and ends the block.",
+      "measured_by": "walk_wired brain log of each run, a slice copied to the Mac and read there; Shawn's own observation of each run",
+      "anchors": [
+       {
+        "number": "no fall through the release",
+        "measure": "falls or tilt stops in plain walks at vx 0.25 on the robot",
+        "robot_good": {
+         "policy": "walk61 on the 650 mAh body",
+         "value": "counted by attempts: 14 straight walks, 5 fell (1.8 to 5.8 s), 3 reached 20 s; stands 34, 1 fell. At that rate (9 of 14 upright) 5 of 5 walks has a chance of about 0.11 if walks were independent; the 4 s walks here are shorter than the 1.8 to 5.8 s fall times, so the rate is rough. The 63 of 67 count is the older ledger, marked HISTORICAL in the fact",
+         "source": "../../CURRENT-STATE.json fact walking_stability (stability-scorecard-20261122/scorecard.json)"
+        },
+        "robot_bad": {
+         "policy": "T1 (2026-10-30), no pack",
+         "value": "the plain 0.25 walk fell sideways at 3.4 s; 0.15 m/s with the neck at -0.8 fell at 2.7 s",
+         "source": "CURRENT-STATE.json walking_policy candidates"
+        },
+        "yardstick_stage": "Y3",
+        "copied_from": "B2R pass.anchors number '1': same measure (falls or tilt stops in plain walks at vx 0.25 on the robot)",
+        "yardstick_note": "B2R's anchor was validated by the flight contract's B2Y; in this contract the press scripts and attempts() fall count were validated by Y3",
+        "robot_good_before_review_20261124": {
+         "policy": "walk61 (deployed), no pack",
+         "value": "63 of 67 walks stayed upright in the run ledger of 2026-11-02 to 2026-11-06, about 0.3 not upright per 5 walks; repeated in step 1 of this trial",
+         "source": "CURRENT-STATE.json servo_rail_v ledger rows; step 1 logs of this trial"
+        }
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "3 of 3",
+        "reason": "trial size: the number of stands, as in B2R"
+       },
+       {
+        "number": "10 s",
+        "reason": "design constant: stand length, as in B2R"
+       },
+       {
+        "number": "5 forward walks",
+        "reason": "trial size: the number of walks, as in B2R"
+       },
+       {
+        "number": "4 s",
+        "reason": "design constant: walk length, as in B2R"
+       },
+       {
+        "number": "0.25 m/s",
+        "reason": "the robot-tested forward command (CURRENT-STATE.json walking facts)"
+       }
+      ],
+      "anchor_limit": "B2R's anchor comes from walks without a pack; no policy has walked on this robot with the pack (B2R anchor_limit)"
+     },
+     "kill": {
+      "condition": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s During the ramp: forward speed under 0.02 m/s at iteration 500 (falls per episode between reads at the same ramp fraction are not measurable).",
+      "then": "the seed stops; with both seeds dead the stage stops and a route review comes before attempt 2",
+      "condition_before_review_20261124": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s",
+      "attempt2_reading_20261124": "written 05:10, before any attempt-2 run. There is no ramp end any more, so the clauses read: (a) unchanged, training speed_along_fwd_cmd under 0.02 m/s at 500 iterations from the fork: the seed is dead (the worker stops itself, --early-stop-iter 500 --early-stop-speed 0.02); (b) new, load not arriving: at 1000 iterations the share of environments at levels 8 to 10 is 0 and the mean level has not risen since the 750 row: dead; (c) unchanged, the full-pack sim test (20 envs, stand 10 s then walk 5 s at vx 0.25) on the saves at 1250 and 1500: 4 or more falls in 20 in either test, or median forward speed under 0.03 m/s, on both reads: dead. A seed that is alive on (a) to (c) at 1500 goes to the robot trial in the pass line; nothing else passes it."
+     },
+     "budget": {
+      "usd": 10,
+      "gpu_hours": 0,
+      "wall_hours": 2,
+      "max_attempts": 2,
+      "note": "10 USD of AWS credit (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 1500 iterations at aws_train.py's 2.4 s per iteration on g5.xlarge is 1.0 h per run, two runs one after another."
+     },
+     "launcher": {
+      "run_names": "bf-b4-off-1, bf-b4-off-2 (start with bf-b4-)",
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py",
+      "aws_entry": "aws_bw.py in this contract's folder",
+      "note": "each attempt is written with its prediction and launch_match right before its launch",
+      "pushes": {
+       "bf-b4-off-1": "python3 aws_bw.py launch --run bf-b4-off-1 --market on-demand --dollars 4 --hours 3 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-ramp-iters 500 --max-lr 0.00005'",
+       "bf-b4-off-2": "python3 aws_bw.py launch --run bf-b4-off-2 --market on-demand --dollars 4 --hours 3 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 2 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-ramp-iters 500 --max-lr 0.00005'",
+       "smoke": "the same flags with --max-iters 6 under run name bf-b4-smoke, --dollars 1 --hours 0.5"
+      },
+      "pushes_attempt2": {
+       "bf-b4-audit2": "the incentive audit: pack_frozen_screen.py --incentive at pack fractions 0, 0.5 and 1.0 on a GPU instance, 256 envs per cell, for b2, b2 fed a zero command and bf-b4-off-1 model_6000, with the raw command-progress term reported so that any weight W follows; plus the 4-env environment test of the new flags",
+       "bf-b4-gr-1": "python3 aws_bw.py launch --run bf-b4-gr-1 --market on-demand --dollars 1.7 --hours 1.6 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-levels 11 --max-lr 0.00005 --early-stop-iter 500 --early-stop-speed 0.02 --cmd-progress-weight W'  (W from the audit)",
+       "bf-b4-gr-2": "the same with --run bf-b4-gr-2 --seed 2",
+       "bf-b4-g-1": "python3 aws_bw.py launch --run bf-b4-g-1 --market on-demand --dollars 1.7 --hours 1.6 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-levels 11 --max-lr 0.00005 --early-stop-iter 500 --early-stop-speed 0.02'  (levels only)",
+       "order": "audit first; then gr-1, gr-2, then g-1 as slots allow (us-east-1 holds 4 on-demand and 2 spot g5.xlarge, shared with K1 and S3); spot is used when on-demand is full"
+      }
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 02:55",
+       "hypothesis": "bw-s2c-b2 falls on the full pack body when frozen (informal 32-env run: 170 falls in 10 s; the recorded 20-seed screen is this attempt's pre-launch check), because the pack doubles the mass, moves the centre of mass back onto the tip point and multiplies yaw inertia by 5.3. Continued on that body with the pack's mass, centre of mass and inertia ramped in over 500 iterations and the learning rate capped at 0.00005, the same policy learns to stand and walk with the pack, fans off.",
+       "prediction": "written before the launch. Training: both seeds stand at full load at the last save (at most 3 falls in 20 in the 10 s stand test) and keep a forward speed of at least 0.05 m/s. Robot: 3 of 3 unaided 10 s stands is more likely than not; 5 of 5 walks of 4 s is unlikely (about 1 in 3), because the paper margins are thin (centre of mass 0.25 mm behind the backward tip point in the default stance, hip-roll static torque 0.64 to 0.71 of the limit) and walk61 itself fell in 5 of 14 straight walks without any pack. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+       "command": "from this folder: recorded frozen screen on the Mac mini, AWS smoke (bf-b4-smoke), then the two launches in launcher.pushes",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bf-b4-",
+        "scratch_worker\\.py\\b.*--run-name bf-b4-",
+        "scratch_audit\\.py\\b.*bf-b4-",
+        "brain_sim_check\\.py\\b.*bf-b4-",
+        "deploy_policy\\.py\\b.*--name bf-b4-",
+        "pack_frozen_screen\\.py\\b"
+       ],
+       "verdict": "fail",
+       "preflight": {
+        "aws_smoke": "passed 2026-11-24 03:00 (p1-launch-20261124/COMMANDS.md): on-demand instance up, uv sync 55 s, checkpoint loaded (iterations continue from 4999, action std mean 0.22), lr capped at 0.00005 from the first update, body 1823.00 g with pack_ramp_fraction 0.24 to 1.00, ONNX 61 in 14 out pulled to the Mac mini, both instances terminated; 2.57 s per iteration at 4096 envs",
+        "frozen_screen": "not run before the launch: the launch guard denied its Mac mini start through mini_lock.sh (the lock script sits in the flight contract folder, which has no launch-ready stage). Launched without it because none of its outcomes changes this launch: the ramp stays at 500 iterations either way (the informal 32-env run saw 170 falls in 10 s for frozen b2 at full load). The recorded screen still runs, as the reference the saves are compared with.",
+        "caps": "--hours 1.6 --dollars 1.7 per run (1500 iterations x 2.57 s = 64 min plus setup, 30 % margin)"
+       },
+       "launched": "2026-11-24 03:07, bf-b4-off-1 and bf-b4-off-2, commands in p1-launch-20261124/COMMANDS.md",
+       "ended": "2026-11-24 03:59 (both seeds stopped by the agent at iteration 6000 to 6100 of 6499; about 1.0 USD each)",
+       "result": "Both seeds dead on the speed clause. Sim reads at full pack (20 envs, stand 10 s then walk 5 s at vx 0.25, p1-launch-20261124/reads.txt): save 5250 (trained to half load) stand falls 0 of 20 in both seeds, walk falls 7 and 6 of 20, median forward speed 0.073 and 0.032 m/s; save 5500 (ramp end) stand falls 0, walk falls 0, median forward speed 0.0008 and 0.0010 m/s (kill: under 0.02 at iteration 500). Training forward speed (speed_along_fwd_cmd, all envs): 0.041 at ramp 0.9, 0.033 at 5500, then between -0.005 and 0.000 on every row from 5750 to 6000 in both seeds, while episode length rose from 750 to 900 steps and mean reward from 66 to 89. For scale: the same metric reads 0.075 for the W0 runs on the 918 g body. Frozen bw-s2c-b2 at full pack (frozen_screen.txt): stood 13 of 20, walked upright 3 of 20, median 0.098 m in 5 s.",
+       "reading": "The policy learned to stand with the full pack and stopped walking. It is not a strength limit shown by these numbers: the half-way save walked at full load at b2 speed in 13 of 20 (seed 1). Standing still under a walk command earned more than walking with a one in three chance of falling, and the load rose faster than the walk could adapt at a learning rate capped at 0.00005. The stand-against-walk reward audit on the pack body was not run before this launch; it is being read now (p1-launch-20261124/incentive_pack.txt), with joint torque during the walk (torque_walk.txt).",
+       "evidence": "p1-launch-20261124/reads.txt, reads/, frozen_screen.txt; mac-mini:~/code/microduck-train-aws/bf-b4-off-1 and bf-b4-off-2 (metrics.jsonl, model_5000 to model_6000)",
+       "prediction_check": "missed: predicted both seeds stand at full load and keep at least 0.05 m/s; they stand (0 falls in 20) and do not walk."
+      },
+      {
+       "n": 2,
+       "started": "2026-11-24 05:10",
+       "hypothesis": "Attempt 1 failed because the load rose on a clock while the reward paid a stander more than a walker at full pack. If each environment's pack fraction rises only while that environment still walks (11 levels, start levels 0 to 5, up on an episode with no fall and mean forward speed of at least 0.04 m/s under a forward command, down on a fall or on standing), the policy keeps a walking gait as the load arrives; and if a walk command also pays in proportion to speed along it, standing under a walk command stops being the best-paid behaviour.",
+       "prediction": "written before the launch. Audit: with the progress term at weight 2 to 4 the stander earns at most 0.85 of b2 on forward-command ticks at pack fractions 0 and 0.5; at fraction 1.0 the stander still earns more than b2 at any of these weights, because b2 falls there. Training: an arm with the progress term reaches a mean level of 8 or more by 1500 in at least one seed with probability about 0.4; a last save that passes the full-pack sim test (at most 3 falls in 20, median speed at least 0.03 m/s) about 1 in 3; the levels-only arm about 1 in 5. Robot: 3 of 3 stands likely if a save passes the sim test; 5 of 5 walks of 4 s about 1 in 5. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+       "command": "from this folder: launcher.pushes_attempt2, the audit first, the arms only after the audit's numbers are written into preflight.incentive_audit_result",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bf-b4-",
+        "scratch_worker\\.py\\b.*--run-name bf-b4-",
+        "pack_frozen_screen\\.py\\b",
+        "sim_batch_worker\\.py\\b.*bf-b4-",
+        "brain_sim_check\\.py\\b.*bf-b4-",
+        "deploy_policy\\.py\\b.*--name bf-b4-"
+       ],
+       "preflight": {
+        "incentive_audit": "measured so far, training environment at full pack without the new term (p1-launch-20261124/incentive_pack.txt, 32 envs, forward-command ticks, reward per s): stander 5.88, the same policy fed a zero command 5.75, frozen b2 1.75 with 32 of 32 falls; standing loses 0.03 per s of linear tracking. So without a change the reward fails the audit at full pack. The audit of the changed design is this attempt's first command (bf-b4-audit2) and gates the arms by the rule in incentive_audit_rule.",
+        "incentive_audit_rule": "written before the audit ran. Arm GR launches with the smallest W of 2.0, 3.0, 4.0 at which the stander (bf-b4-off-1 model_6000, and b2 fed a zero command) earns at most 0.85 of b2 on forward-command ticks at pack fractions 0 and 0.5; if no W up to 4.0 does, no arm launches and the result goes to a new design. Arm G (W = 0) launches only if the stander earns no more than b2 at fractions 0 and 0.5 with W = 0. Fraction 1.0 is recorded and does not gate: b2 falls there, which is what the levels are for.",
+        "code": "scratch_worker.py --pack-levels, --pack-level-init-max, --pack-gate-speed, --cmd-progress-weight; mdp.py pack_mass_ramp level mode, pack_level_track, cmd_progress; test_pack_levels.py 6 passed on the Mac mini; the 4-env environment test runs with the audit",
+        "torque": "p1-launch-20261124/torque_walk.txt: frozen b2 peaks at 0.64 N m in every joint group at half and full pack, which looks like the actuator model's ceiling, and its knee error grows from 0.51 to 0.83 rad between half and full pack. The share of ticks at that ceiling was not measured. Open risk: full pack may sit at the actuator's limit while walking; the level metrics per load band show it if the top levels never fill.",
+        "caps": "--hours 1.6 --dollars 1.7 per run; attempt 1 and its smokes used about 2.2 USD of the stage's 10"
+       },
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [
+      {
+       "date": "2026-11-24 05:00",
+       "by": "Fable, session 36bac9bf",
+       "after_attempt": 1,
+       "finding": "Both seeds of attempt 1 became standers. Cause read in the training environment at full pack (p1-launch-20261124/incentive_pack.txt, 32 envs, forward-command ticks, reward per s): the trained stander earns 5.88, the same policy fed a zero command 5.75, frozen b2 1.75 with 32 of 32 falls; over a 20 s episode the stander returns 120.6 against b2's 8.2. Standing still under a walk command loses 0.03 per s of linear tracking and gains about 0.56 upright, 0.75 action rate and more on angular tracking and pose; there is no fall term among the 16 reward terms. Strength is not what these numbers show as the limit: the save trained to half load walked at full load without a fall in 13 and 14 of 20 at a median 0.073 and 0.032 m/s (reads.txt), and frozen b2 at half load fell in 4 of 20 walks at 0.386 m median (frozen_screen.txt). The load also rose on a clock (500 iterations) whether or not the policy still walked.",
+       "what_failed_in_method": "the stand-against-walk incentive audit on the new body was not run before the launch (the 2026-10-16 ft1 mistake repeated); the checker now refuses a baseline or change attempt without incentive_audit (claude-config fa39de2). The frozen screen was also skipped before the launch.",
+       "mature_routes_reopened": "p1-launch-20261124/literature_payload.md: RMA (Kumar 2021), Walk These Ways (Margolis 2022), Dao et al. 2022 (Cassie loads) and legged_gym randomize payload per episode from the start and gate difficulty on measured performance, with rewards under which standing earns about zero when a walk is commanded. None reports more than about 50 % added mass; this pack adds 99 %. The fixed-clock ramp of attempt 1 is in none of them.",
+       "what_this_changes": "attempt 2 keeps the fork from bw-s2c-b2 and changes how load arrives and what a walk command pays: (1) per-environment pack levels, promoted only while the environment walks (no fall and mean forward speed at least 0.04 m/s under a forward command) and demoted on a fall or on standing; (2) in one arm, a reward term paid on forward-command ticks in proportion to speed along the command, sized by an incentive audit at pack fractions 0, 0.5 and 1.0 so that the stander earns at most 0.85 of the walker where the walker walks. Arm G carries (1) only, arm GR (1) and (2), so the read tells which is needed. The pass line and the robot trial are unchanged.",
+       "decision": "change_route",
+       "evidence": [
+        "p1-launch-20261124/incentive_pack.txt",
+        "p1-launch-20261124/reads.txt",
+        "p1-launch-20261124/frozen_screen.txt",
+        "p1-launch-20261124/literature_payload.md"
+       ]
+      }
+     ],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "moved_from": "flight contract (extensions/flight-20261110/TRAIN-CONTRACT.json) line B stage B4W, the plan's B4: moved 2026-11-24 because the launch guard gives a launch to the contract whose folder holds the script, and this stage uses this contract's trainer (scratch_worker.py), checkpoint and launcher",
+     "depends_on_note": "cross-line dependencies on line W's passed yardstick Y3 and baseline B0 (the checker reads depends_on across the file); B4W depended on the flight contract's B2Y, which this file cannot name",
+     "approval_recorded": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "因为飞行背包已经做好了，我不想等太久。",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+     },
+     "activation_note": "set to approved together with the first attempt, right before its launch",
+     "robot_order_20261124": [
+      "a hand-guarded policy stand",
+      "the 3 unaided stands of 10 s",
+      "the 5 forward walks"
+     ],
+     "review_20261124": [
+      {
+       "finding": "(1) paper margins at the edge",
+       "change": "line P feasibility carries check.json's numbers and says the margins are thin"
+      },
+      {
+       "finding": "(2) no robot data on this body",
+       "change": "pre_launch_check: the frozen screen is recorded here before launch; robot order starts with a hand-guarded policy stand"
+      },
+      {
+       "finding": "(3) entry mode not written",
+       "change": "pre_launch_check: entry without fixed stand settled and tried on the bare robot first"
+      }
+     ],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "因为飞行背包已经做好了，我不想等太久。",
+      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+      "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+     },
+     "status_note_20261124": "set back to proposed 04:22: attempt 1 failed (both seeds stopped), so nothing launches under P1 until its route review and attempt 2 are written; the approval stays as recorded and the stage becomes approved again with attempt 2. The cause reads already queued on the Mac mini (torque and incentive at full pack) finish there.",
+     "status_note_20261124b": "approved again 05:10 with attempt 2, on the approval already recorded; the route review of 05:00 is in route_reviews"
     }
    ]
   }

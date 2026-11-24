@@ -1,0 +1,104 @@
+# K1 launch commands (2026-11-24)
+
+Run from `/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/` through `aws_bw.py`
+(it adds `--root "$OUT/runs" --run-name <run> --gpu --rate-per-hour`, `--init-sha256` for an init checkpoint and a
+`--max-hours` from the caps). Outputs: `mac-mini:~/code/microduck-train-aws/<run>/out/runs/<run>/`.
+
+## Launched by the coordinator (04:25), commands as in the contract's K1 launcher.pushes
+
+- bw-k1-sit-s1: i-0054b6031de8538d5 (g5.xlarge on demand)
+- bw-k1-sit-s2: i-0e370d1741d511c08 (g5.xlarge on demand)
+- bw-k1-bend4-s1: i-0d8ed2ab1cbf7d6fe (g5.xlarge on demand)
+
+## Smoke
+
+bw-k1-smoke-a: one instance, three skill_worker runs at 64 envs, 6 iterations, saves every 2
+(`microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-smoke-a/commands.json`): export-sit (from scratch, export and
+fetch), warm-sit (sitstand61, --warmup-iters 3 --max-lr 0.0001), warm-bend4 (groundpick61, bend4, hand-back to
+bw-s2c-b2, same warm-start flags).
+
+```
+python3 aws_bw.py launch --run bw-k1-smoke-a --market spot|on-demand --dollars 0.6 --hours 0.4 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-smoke-a/commands.json --parallel 3 --input cmu/whole/runtime-overlay/models/sitstand61.onnx --input cmu/whole/runtime-overlay/models/groundpick61.onnx --input cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx'
+```
+04:34 to 04:38: refused (spot MaxSpotInstanceCountExceeded, on demand VcpuLimitExceeded 16 of 16) while
+bw-s3-screen-w0 and bw-s3-wh-2 were shutting down; retried every 90 s. Launched 04:39:38 on demand:
+i-0d83f3d298775596e. The command list also holds two skill_reads.py checks (sitstand61 at 2250, groundpick61 under
+bend4 at 4000) to prove the read tool on a GPU.
+
+## Change: --bend-guard observe (04:45)
+
+Why: bend4's bend_guard (weight 1e-9) raises StopTraining after two consecutive 250-iteration windows (from window 1)
+with hold knee above 1.30 rad, hold pitch under 20 deg or falls above twice window 0. A from-scratch bend cannot hold
+20 deg by iteration 500 to 750, while the contract's from-scratch clause allows until 1500 and stops are the
+coordinator's decision against the kill line. bw-k1-bend4-s1 (launched with the guard's own stop) would have ended
+itself at about iteration 750.
+Change: skill_worker.py `--bend-guard observe|stop`, default observe (`apply_guard_mode`: the guard still prints every
+window, its squat and falling tests can never be true); recorded as `bend_guard` in run_record.json. Test:
+`cmu/finetune/kaggle/test_skill_guard.py` (4 tests) with `test_skill_warmup.py`: 9 passed on the Mac mini CPU.
+
+## bw-k1-bend4-s1b (replaces bw-k1-bend4-s1; the coordinator stops s1 once s1b trains)
+
+```
+python3 aws_bw.py launch --run bw-k1-bend4-s1b --market spot --dollars 3.6 --hours 3.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task groundpick --bend-recipe bend4 --bend-guard observe --handback-walker cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 4000'
+```
+Spot refused with InsufficientInstanceCapacity in us-east-1a/b/c/f for several 60 s rounds; launched in us-east-1d:
+i-0ffa2288d71635ce1 (g5.xlarge spot, $0.897/h, wall 204 min, at most $3.55).
+
+## Smoke-a result (04:45)
+
+5 of 5 ok. Warm start exact on both arms: model0_max_abs_diff 0.0 and model_warmup_end_max_abs_diff 0.0, params and
+normaliser identical through the warm-up (72 normaliser updates skipped), lr 0.0001 after the unfreeze. skill_reads on
+the 918 g body: sitstand61 at 2250, 20/20 falls and 0 cycles; groundpick61 under bend4 at 4000, 19/20 falls, hold
+reached 1 and 0 cycles (KY agrees). Fix after it: skill_reads' mouth median now leaves out envs that were down for the
+whole hold (their sentinel 9.9 had become the median).
+
+## bw-k1-smoke-b (resume from a save)
+
+Source: smoke-export model_4.pt fetched to `microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-smoke-b/smoke-export_model_4.pt`
+(sha256 4d142486d5c24ffb...). The retry wrapper was refused by the launch guard (it carries the run name as "$1");
+the launch is the literal command, retried each minute:
+```
+python3 aws_bw.py launch --run bw-k1-smoke-b --market on-demand --dollars 0.6 --hours 0.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 64 --max-iters 3 --save-interval 1 --metric-interval 1 --init-checkpoint cmu/finetune/kaggle/sim_inputs/bw-k1-smoke-b/smoke-export_model_4.pt --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a'
+```
+04:48: spot refused by the launcher's quota check (8 of 8 spot G vCPUs in use); on demand VcpuLimitExceeded while
+smoke-a shut down. Launched about 04:50 on demand: i-05d9c5ba184e8f387 (us-east-1a, at most $0.49).
+bw-k1-bend4-s1 was stopped by the coordinator at iteration 350; bw-k1-bend4-s1b reached TRAIN at 04:50.
+
+## bw-k1-audit-a (incentive audit: Pollen and bend4 ground pick, sit, each with the stand_walker case)
+
+The audit commands now pass `--conditions robot` (skill_audit.py defaults to official; every K1 run trains under robot
+conditions). The 02:52 Mac mini sit audit (never_rises 0.649, lean_back 0.488) ran under official conditions and is
+redone here.
+```
+python3 aws_bw.py launch --run bw-k1-audit-a --market on-demand|spot --dollars 0.6 --hours 0.4 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-audit/commands.json --parallel 3 --input cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-audit/fk-bend-a2.onnx --input cmu/whole/runtime-overlay/models/groundpick61.onnx --input cmu/whole/runtime-overlay/models/sitstand61.onnx'
+```
+Launched about 04:53 on demand: i-0b1d9a226330e4ef0 (us-east-1a, at most $0.49).
+
+## bw-k1-audit-a result (05:05; files in k1-launch-20261124/audit-a/)
+
+Robot conditions, 1024 envs, 400 steps, Pollen's policies with mass compensation as "intended". Gate: each degenerate
+case earns at most 0.80 of intended reward per second.
+- sit (sitstand61 intended 5.735/s): stand 0.710, never_sits 0.727, never_rises 0.790, lean_back 0.540,
+  stand_walker 0.302: PASS. Against this body's uncompensated intended (3.424/s) every case is above 1 (never_rises 1.323).
+- bend4 ground pick (intended 5.956/s): stand -2.469, half_bend 0.101, stay_down 0.242, squat -1.828,
+  stand_walker -4.972: PASS.
+- Pollen ground pick (intended 9.137/s): stand 0.844, half_bend 0.743, stay_down 0.811, squat 1.034,
+  stand_walker 0.898: FAIL. bw-k1-bend-p1 is not launched (launch only on a pass).
+
+## bw-k1-smoke-b result (04:56)
+
+Resume works: loaded model_4.pt (sha matches), numbering continued at 5 to 7, common_step_counter restored at 120
+(= (4+1) x 24), lr restored from the optimiser (1e-5). Smoke complete: export, fetch, resume and warm start pass.
+
+## bw-k1-sit-w1 (warm start from sitstand61, warm_start_rules)
+
+```
+python3 aws_bw.py launch --run bw-k1-sit-w1 --market on-demand|spot --dollars 2.4 --hours 2.3 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --init-onnx-actor cmu/whole/runtime-overlay/models/sitstand61.onnx --init-onnx-sha256 c6c40e35e726eabd803d633e090d112994f469921152448367953fbaf9799bc8 --warmup-iters 100 --max-lr 0.0001 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 2250'
+```
+Launched about 05:03 on demand: i-05783ff4daae413d5 (us-east-1b, wall 136 min, at most $2.40).
+
+## bw-k1-bend4-w1 (warm start from groundpick61, bend4, warm_start_rules, guard observe)
+
+```
+python3 aws_bw.py launch --run bw-k1-bend4-w1 --market on-demand|spot --dollars 3.6 --hours 3.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task groundpick --bend-recipe bend4 --bend-guard observe --handback-walker cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --init-onnx-actor cmu/whole/runtime-overlay/models/groundpick61.onnx --init-onnx-sha256 ffbf5109982ff999b0ba53afe86b9ae731bbec679d67fb7f8ab4c52152c88872 --warmup-iters 100 --max-lr 0.0001 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 4000'
+```

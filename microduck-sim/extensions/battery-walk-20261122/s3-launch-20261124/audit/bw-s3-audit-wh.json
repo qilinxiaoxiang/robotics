@@ -1,0 +1,341 @@
+{
+ "mode": "press",
+ "model": "current",
+ "conditions": "robot",
+ "envs": 64,
+ "steps": 1005,
+ "step_dt": 0.02,
+ "episode_length_s": 20.0,
+ "seed": 1,
+ "device": "cuda:0",
+ "command_options": {
+  "heading_hold": 1.0,
+  "heading_hold_gain": [
+   3.0,
+   4.5
+  ],
+  "heading_hold_law": "brain",
+  "heading_hold_trim": 0.35,
+  "press_speed_share": 0.5,
+  "press_speed": 0.25
+ },
+ "press": {
+  "settled_start_share": 0.5,
+  "press_path": "deployed",
+  "phone_head_share": 0.3,
+  "quiet": {
+   "lin_mps": 0.05,
+   "ang_radps": 0.1,
+   "command_exactly_zero": true,
+   "source": "robot gyro_body 3D norm, s2-routine slices: quiet p99 0.008, max 0.019; press p50 0.38"
+  },
+  "dwell_s": [
+   1.0,
+   4.0
+  ],
+  "hold_s": [
+   2.0,
+   6.0
+  ],
+  "max_wait_s": [
+   4.0,
+   8.0
+  ],
+  "stats": {
+   "names": [
+    "settled_presses_per_episode",
+    "settled_timeout_share",
+    "settled_mean_wait_s"
+   ],
+   "where": "PressVelocityCommand.tick_stats() / press_stats(); window since env creation or the last reset_press_stats()"
+  },
+  "presses": {
+   "kinds": [
+    "forward",
+    "back",
+    "left",
+    "right"
+   ],
+   "shares": "equal",
+   "forward_vx": 0.25,
+   "back_vx": [
+    -0.2,
+    -0.4
+   ],
+   "turn_in_place_wz": [
+    0.5,
+    1.0
+   ]
+  },
+  "delivery": "heading_hold.BrainTurnLaw: walk_wired EMA 0.2, walk_brain turn law (KP 3, KI 2, ARC_LEAD 0.35, walk clamp 1.0, in-place clamp 1.25), trained_command clips; heading 0-2 ticks old; trim uniform +-heading_hold_trim per press; reward tracks the delivered twist",
+  "phone_head": {
+   "share_of_settled": 0.3,
+   "joints": [
+    "head_pitch",
+    "head_yaw"
+   ],
+   "pitch_delta": [
+    -1.0991,
+    0.5509
+   ],
+   "yaw_delta": [
+    -0.6,
+    0.6
+   ],
+   "min_abs_delta": 0.25,
+   "others": "exactly 0",
+   "lead_s": 1.0,
+   "redraw_after_release_s": 1.0,
+   "smoothing": "EMA 0.2 (walk_brain HEAD_ALPHA)"
+  }
+ },
+ "sway": {
+  "joints": [
+   "neck_pitch",
+   "head_pitch"
+  ],
+  "idx": [
+   5,
+   6
+  ],
+  "hz": 1.5,
+  "amps": [
+   0.15,
+   0.3
+  ]
+ },
+ "walker": {
+  "path": "cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx",
+  "sha256_16": "0a42a66805c99910"
+ },
+ "stand": {
+  "path": "cmu/whole/runtime-overlay/models/stand61.onnx",
+  "sha256_16": "1569268713e40dee"
+ },
+ "curriculum_step": 48024,
+ "max_ratio": 0.9,
+ "results": {
+  "walker": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 7.0162,
+   "reward_per_s_settled": 7.2212,
+   "reward_per_s_press": 6.9187,
+   "reward_per_s_other": 6.8272,
+   "press_ticks": 12126,
+   "settled_ticks": 30862,
+   "episode_return": 134.7198,
+   "episode_return_settled": 137.9915,
+   "first_episode_done": 64,
+   "first_episode_fell": 7,
+   "first_episode_len_s_mean": 19.16,
+   "falls": 7,
+   "falls_per_env_minute": 0.326,
+   "quiet_share_of_wait_ticks": 0.6852,
+   "forward_press_speed": 0.0614,
+   "turn_press_yaw_rate_signed": 0.6866,
+   "press_stats": {
+    "settled_presses_per_episode": 2.0,
+    "settled_timeout_share": 0.5873,
+    "settled_mean_wait_s": 5.2175
+   }
+  },
+  "walker_still_sway_0.15": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 6.487,
+   "reward_per_s_settled": 6.8233,
+   "reward_per_s_press": 6.1588,
+   "reward_per_s_other": 6.1927,
+   "press_ticks": 10849,
+   "settled_ticks": 30023,
+   "episode_return": 122.8893,
+   "episode_return_settled": 123.6145,
+   "first_episode_done": 64,
+   "first_episode_fell": 4,
+   "first_episode_len_s_mean": 18.91,
+   "falls": 4,
+   "falls_per_env_minute": 0.187,
+   "quiet_share_of_wait_ticks": 0.651,
+   "forward_press_speed": -0.0016,
+   "turn_press_yaw_rate_signed": 0.0017,
+   "press_stats": {
+    "settled_presses_per_episode": 2.0,
+    "settled_timeout_share": 0.7097,
+    "settled_mean_wait_s": 5.369
+   }
+  },
+  "walker_still_sway_0.3": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 6.4508,
+   "reward_per_s_settled": 6.6986,
+   "reward_per_s_press": 6.0383,
+   "reward_per_s_other": 6.1706,
+   "press_ticks": 11974,
+   "settled_ticks": 34135,
+   "episode_return": 127.3721,
+   "episode_return_settled": 128.7345,
+   "first_episode_done": 64,
+   "first_episode_fell": 1,
+   "first_episode_len_s_mean": 19.75,
+   "falls": 1,
+   "falls_per_env_minute": 0.047,
+   "quiet_share_of_wait_ticks": 0.5688,
+   "forward_press_speed": -0.0017,
+   "turn_press_yaw_rate_signed": 0.0211,
+   "press_stats": {
+    "settled_presses_per_episode": 1.9412,
+    "settled_timeout_share": 0.9242,
+    "settled_mean_wait_s": 5.8994
+   }
+  },
+  "stand61": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 4.4232,
+   "reward_per_s_settled": 4.569,
+   "reward_per_s_press": 3.7358,
+   "reward_per_s_other": 4.1399,
+   "press_ticks": 5850,
+   "settled_ticks": 42463,
+   "episode_return": 20.8729,
+   "episode_return_settled": 15.5791,
+   "first_episode_done": 64,
+   "first_episode_fell": 61,
+   "first_episode_len_s_mean": 4.57,
+   "falls": 264,
+   "falls_per_env_minute": 12.313,
+   "quiet_share_of_wait_ticks": 0.1164,
+   "forward_press_speed": -0.108,
+   "turn_press_yaw_rate_signed": 0.1054,
+   "press_stats": {
+    "settled_presses_per_episode": 0.4755,
+    "settled_timeout_share": 0.974,
+    "settled_mean_wait_s": 5.6748
+   }
+  },
+  "zero_action": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 4.072,
+   "reward_per_s_settled": 4.5001,
+   "reward_per_s_press": 3.6843,
+   "reward_per_s_other": 3.6912,
+   "press_ticks": 555,
+   "settled_ticks": 30276,
+   "episode_return": 2.4862,
+   "episode_return_settled": 2.4761,
+   "first_episode_done": 64,
+   "first_episode_fell": 64,
+   "first_episode_len_s_mean": 0.67,
+   "falls": 1696,
+   "falls_per_env_minute": 79.104,
+   "quiet_share_of_wait_ticks": 0.099,
+   "forward_press_speed": -0.0003,
+   "turn_press_yaw_rate_signed": 0.0198,
+   "press_stats": {
+    "settled_presses_per_episode": 0.0036,
+    "settled_timeout_share": 0.0,
+    "settled_mean_wait_s": 3.2
+   }
+  },
+  "never_quiet_sway_0.15": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 4.0303,
+   "reward_per_s_settled": 4.4992,
+   "reward_per_s_press": null,
+   "reward_per_s_other": 3.5407,
+   "press_ticks": 0,
+   "settled_ticks": 32853,
+   "episode_return": 2.6664,
+   "episode_return_settled": 2.6547,
+   "first_episode_done": 64,
+   "first_episode_fell": 64,
+   "first_episode_len_s_mean": 0.7,
+   "falls": 1798,
+   "falls_per_env_minute": 83.862,
+   "quiet_share_of_wait_ticks": 0.0951,
+   "forward_press_speed": null,
+   "turn_press_yaw_rate_signed": null,
+   "press_stats": {
+    "settled_presses_per_episode": 0.0,
+    "settled_timeout_share": null,
+    "settled_mean_wait_s": null
+   }
+  },
+  "never_quiet_sway_0.3": {
+   "steps": 1005,
+   "envs": 64,
+   "reward_per_s": 3.9463,
+   "reward_per_s_settled": 4.3973,
+   "reward_per_s_press": null,
+   "reward_per_s_other": 3.4946,
+   "press_ticks": 0,
+   "settled_ticks": 32181,
+   "episode_return": 2.4295,
+   "episode_return_settled": 2.413,
+   "first_episode_done": 64,
+   "first_episode_fell": 64,
+   "first_episode_len_s_mean": 0.63,
+   "falls": 1883,
+   "falls_per_env_minute": 87.826,
+   "quiet_share_of_wait_ticks": 0.0849,
+   "forward_press_speed": null,
+   "turn_press_yaw_rate_signed": null,
+   "press_stats": {
+    "settled_presses_per_episode": 0.0,
+    "settled_timeout_share": null,
+    "settled_mean_wait_s": null
+   }
+  }
+ },
+ "verdicts": {
+  "walker_still_sway_0.15": {
+   "ratio_press": 0.8902,
+   "fail_press": false,
+   "ratio_return": 0.9122,
+   "fail_return": true,
+   "never_quiet": false
+  },
+  "walker_still_sway_0.3": {
+   "ratio_press": 0.8728,
+   "fail_press": false,
+   "ratio_return": 0.9455,
+   "fail_return": true,
+   "never_quiet": false
+  },
+  "stand61": {
+   "ratio_press": 0.54,
+   "fail_press": false,
+   "ratio_return": 0.1549,
+   "fail_return": false,
+   "never_quiet": false
+  },
+  "zero_action": {
+   "ratio_press": 0.5325,
+   "fail_press": false,
+   "ratio_return": 0.0185,
+   "fail_return": false,
+   "never_quiet": false
+  },
+  "never_quiet_sway_0.15": {
+   "ratio_press": null,
+   "fail_press": true,
+   "ratio_return": 0.0198,
+   "fail_return": false,
+   "never_quiet": false
+  },
+  "never_quiet_sway_0.3": {
+   "ratio_press": null,
+   "fail_press": true,
+   "ratio_return": 0.018,
+   "fail_return": false,
+   "never_quiet": false
+  }
+ },
+ "verdict": "FAIL",
+ "seconds": 304.2,
+ "time": "2026-11-24T08:32:37"
+}
