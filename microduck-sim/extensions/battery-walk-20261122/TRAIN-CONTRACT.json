@@ -1890,6 +1890,34 @@
         },
         "kill_line": "training forward speed under 0.02 m/s: none of the four (0.071 to 0.079)",
         "prediction_check": "the prediction 'at least 0.10 m/s over the last 100 iterations' missed in all four runs (0.071 to 0.079). The metric was 0.073 to 0.077 from iteration 4050 on in every run and did not fall during training; the 0.10 figure was taken from S1's command mix (no 0.25 m/s bucket) and was not recomputed for this one."
+       },
+       "sim_screens": {
+        "run": "2026-11-23 21:51 to 22:06 EST on the Mac mini, s2-screens-20261123/s2c_screens.sh (detached, heartbeat.txt DONE), current model battery-v2m5-w918-20261123, each policy's model_4999.onnx; the S1 seed 2 policy run through the same screens as bw-s2c-ref-s1s2",
+        "evidence": [
+         "s2-screens-20261123/summary.txt",
+         "s2-screens-20261123/results.json",
+         "s2-screens-20261123/check/"
+        ],
+        "A_straight_vx025_heading_hold_12_seeds": {
+         "bw-s2c-a1": "0/12 falls; jumps first 3 s 0.83, slow yaw sd 7.37, turn-input sd 0.21, clamp share 0.0",
+         "bw-s2c-a2": "0/12; 1.33, 6.92, 0.20, 0.0",
+         "bw-s2c-b1": "0/12; 1.67, 7.12, 0.20, 0.0",
+         "bw-s2c-b2": "0/12; 0.83, 7.43, 0.19, 0.0",
+         "bw-s2c-ref-s1s2": "0/12; 6.33, 13.33, 0.32, 0.01"
+        },
+        "B_arcs_vx025_12_seeds": "mean yaw rate at vtheta +0.3 / -0.3 (deg/s): a1 +17.05 / -17.22, a2 +16.86 / -17.32, b1 +16.72 / -17.26, b2 +17.07 / -17.54, ref +16.52 / -17.27; 0/12 falls everywhere; every sign right",
+        "C_deploy_gate": {
+         "verdict": "all four: 'candidate matches or beats the reference on every real case', gate passed; the reference policy bw-s1-cur-s2 is rejected again (action jumps 121 to 201.5 against walk61's 43 to 81, tilt 16.7 against 10.3 on nominal/direct, 1 fall in 3 on nominal and nominal/direct)",
+         "walk_zero_walk_guard": "no brain stop, no fall; largest action a1 0.94, a2 0.96, b1 1.09, b2 1.22 rad",
+         "falls_in_real_walking_cases": "none for the four",
+         "action_jumps_real_cases": "a1 5 to 16, a2 11 to 27, b1 16 to 35, b2 12 to 30 (bw-s1-cur-s2 121 to 201.5; walk61 43 to 81)",
+         "flags_not_rejections": [
+          "all four freeze after a settled balance stand in the paused start at vx 0.2 (3 of 3); bw-s2c-a2 also at vx 0.25 (2 of 3). The gate labels it a known defect, not a failure: the direct start (the robot's main start) walks 3 of 3 in every case. bw-s1-cur-s2 does not freeze. Watch on the robot: a press after a long stand may not start.",
+          "bw-s2c-b1 reaches a largest action of 4.03 to 4.26 rad in the noisy cases nominal, nominal/direct, vx0.25/direct, vx0.2/direct (the other three policies stay under 1.4 rad). The brain stops a walk at 3 rad; the guard case runs without noise and reads 1.09. On the robot b1 may trip the brain's action stop."
+         ]
+        },
+        "reject_lines": "none of the four is rejected: 0 of 12 falls (line 6), yaw signs right, deploy gate and guard case pass",
+        "sim_steadiness_note": "in the sim arm A and arm B are equally calm and both far calmer than bw-s1-cur-s2; these numbers never accept or reject (Y2 failed). The stage's question (does heading hold in training matter) is answered on the robot only."
        }
       }
      ],
@@ -2360,7 +2388,7 @@
      "control_arm": "arm A: the corrected sim and the robot conditions without heading hold in training; it separates the effect of the corrected sim from the effect of the heading hold",
      "launch_condition_20261123_evening": "training code reviewed, tests pass, team repo main pushed; fresh-context review of this sheet read; Kaggle quota re-read; then attempt 1 is appended with its launch_match and the pushes go out.",
      "robot_steps_named_at_start": "after training, with the robot on, about 10 minutes: 5 straight presses, 3 zero-command stands, 3 left and 3 right turns per policy that passed the screens. Optional 2-minute check on the next power-on, his call: HEADING_KP 3.0 to 1.5 with bw-s1-cur-s2 on straight walks.",
-     "status_note": "attempt 1 launched 2026-11-23 20:13",
+     "status_note": "attempt 1: four runs trained and through the sim screens 2026-11-23 22:06; waiting for the robot routine",
      "corrections_shared_by_both_arms": "body: cmu/model/current.json as it stands (battery-v2m5-w918-20261123, current mesh sole; no foot-contact layer, because Y2 showed the fitted soft sole cannot stand in the sim and the box sole makes both reference policies fall); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged. Added after the consultation: --press-speed-share 0.5, half of the forward zero-turn environments walk at 0.25 m/s, the speed of the robot's straight press (the recipe's forward-only environments are 0.3 to 0.4 m/s).",
      "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2.",
      "y2_outcome_20261123": "Y2 failed (see Y2.result and route review). The sheet Shawn approved named a foot contact chosen by Y2 and sim screens on a Y2-validated setting; neither exists. The agent told him beforehand that it would stop and report in this case instead of launching. Launch waits for his decision on the revised arms.",
