@@ -97,6 +97,22 @@ python3 aws_bw.py launch --run bw-k1-sit-w1 --market on-demand|spot --dollars 2.
 ```
 Launched about 05:03 on demand: i-05783ff4daae413d5 (us-east-1b, wall 136 min, at most $2.40).
 
+## Sit resumes bw-k1-sit-s1r, bw-k1-sit-s2r (prepared, held: no AWS launch without the coordinator's go)
+
+Pollen's stage 2 (docs/sitstand_policy.md): the same run resumed from model_1250.pt to 2250 with the full checkpoint
+and step counter. skill_worker's --max-iters counts MORE iterations (smoke-b: from model_4 with --max-iters 3 it ran
+5 to 7), so the resume is `--max-iters 1000` (iterations 1251 to 2250); `--max-iters 2250` would end at 3500.
+Counter: load_init_checkpoint (scratch_worker.py lines 261 to 290) requires common_step_counter after the load to equal
+the checkpoint's and to be at least (source_iter + 1) x 24, and exits otherwise; smoke-b restored 120 = (4 + 1) x 24 from
+model_4.pt. The from-scratch sit runs ran 1250 updates (iterations 0 to 1249) and their last save is model_1249.pt, so
+the resume loads model_1249.pt, restores (1249 + 1) x 24 = 30000 = 1250 x 24, and runs 1250 to 2249 with
+--max-iters 1000 (1000 more updates, 2250 in all, the same count as Pollen's stage 2). The save is fetched to the repo
+path first (the launcher ships a repo-relative .pt flag value and sets --init-sha256); source_iter is read from the file's "iter" key, not its name.
+```
+python3 aws_bw.py launch --run bw-k1-sit-s1r --market on-demand --dollars 1.3 --hours 1.2 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --init-checkpoint cmu/finetune/kaggle/sim_inputs/bw-k1-sit-s1r/model_1249.pt --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 1000'
+python3 aws_bw.py launch --run bw-k1-sit-s2r --market on-demand --dollars 1.3 --hours 1.2 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 2 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --init-checkpoint cmu/finetune/kaggle/sim_inputs/bw-k1-sit-s2r/model_1249.pt --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 1000'
+```
+
 ## bw-k1-bend4-w1 (warm start from groundpick61, bend4, warm_start_rules, guard observe)
 
 ```

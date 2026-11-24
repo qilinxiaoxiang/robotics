@@ -1,0 +1,28 @@
+S3 arm Wh kill-line reads, 2026-11-24. Runs finished 04:29 (wh-1) and 04:31 (wh-2); last save model_5999.
+Sim: the same screen as reads_w0.txt (s2c_screens.sh cells, 12 seeds, noisy_check.py, robot conditions, policy in
+both slots). These ran on the Mac mini (~/code/s3reads-20261124/wh, 05:03 to 05:10; it finished before the AWS
+instance bw-s3-screen-wh, which was stopped). Frozen b2 is from the W0 screen: Mac mini read (same machine), AWS read in brackets.
+j3 = median action jumps per s, first 3 s of the walk; sd = median slow yaw-rate sd (deg/s); spd = training
+speed_along_fwd_cmd, mean of the rows in the last 100 it before the save.
+
+frozen bw-s2c-b2: A falls 0/12 j3 0.83 [1.00] sd 7.43 [7.17] | B+ 0/12 | B- 0/12
+wh-1 5750: spd 0.079 | A 0/12 j3 1.33 sd 8.11 | B+ 0/12 | B- 0/12   (b2 0.83 / 7.43)
+wh-1 5999: spd 0.072 | A 0/12 j3 1.17 sd 8.23 | B+ 0/12 | B- 0/12   (b2 0.83 / 7.43)
+wh-2 5750: spd 0.070 | A 0/12 j3 1.00 sd 7.39 | B+ 0/12 | B- 0/12   (b2 0.83 / 7.43)
+wh-2 5999: spd 0.085 | A 0/12 j3 1.00 sd 8.22 | B+ 0/12 | B- 0/12   (b2 0.83 / 7.43)
+Turn yaw rate, mean deg/s B+/B-: b2 17.07/-17.54; wh-1 5750 16.72/-17.35, 5999 16.69/-17.55;
+  wh-2 5750 16.49/-17.70, 5999 16.74/-17.53
+5250 and 5500 not screened: no 5750 or 5999 read showed 2 or more falls in 12.
+Last metric row 5950, settled-start fields: wh-1 settled_share 0.515 settled_pressing 0.335 settled_presses_per_episode
+  1.79 settled_timeout_share 1.0 settled_mean_wait_s 6.27; wh-2 0.513 / 0.337 / 1.80 / 1.0 / 6.26.
+  Every settled press came from the 4 to 8 s wait limit, none from the quiet rule (the prediction said a share under 0.5).
+  Press fields: wh-1 press_share 0.032 hold_share 0.062 hold_clamp_share 0.065; wh-2 0.031 / 0.061 / 0.058.
+
+Kill clauses (S3 kill.condition): speed under 0.02 m/s at the last save; 2+ falls in 12 on two consecutive 250-it reads;
+straight-walk action jumps above twice frozen b2's on the same test (2 x 0.83 = 1.66 on the Mac mini).
+bw-s3-wh-1: ALIVE. Speed 0.072, falls 0/12 in every cell at 5750 and 5999, straight j3 1.17 (5999) under 1.66.
+bw-s3-wh-2: ALIVE. Speed 0.085, falls 0/12 in every cell at 5750 and 5999, straight j3 1.00 (5999) under 1.66.
+Observation, not a sim kill clause: straight sd for 3 of the 4 Wh saves (8.11 to 8.23) is above frozen b2's 7.43;
+  the non-regression rule that compares with b2 applies to robot presses in one session.
+Robot pick by S2's rule ("read on each run's last save", S2 kill.condition, TRAIN-CONTRACT.json): model_5999 of each.
+Between the two, wh-2 model_5999 has the lower straight jumps (1.00 vs 1.17); slow sd is equal (8.22 vs 8.23).

@@ -1,0 +1,45 @@
+P1 attempt 2 incentive audit (bf-b4-audit2), 2026-11-24. Frozen policies in the P1 training env (pack body, robot
+conditions, P1 heading-hold and press flags, the env's own command sampling, curricula at iteration 6000), one 20 s
+episode per env from a fresh reset. "fwd reward/s" = summed reward rate (manager raw x weight, per s) on ticks with a
+forward command (vx >= 0.15), first episode only, before the fall. With frozen policies the progress term changes no
+action, so reward at weight W = reward at W 0 + W x the raw progress term (mdp.cmd_progress). In brackets: the
+stander's reward over b2's at the same W and fraction. Standers: b2 fed a zero twist (obs 48:51), and bf-b4-off-1
+model_6000 (stands under a walk command at full pack). Speed along cmd = mean body-frame forward speed on those ticks.
+Env test (bf-b4-audit2 pytest.txt): 9 passed, test_levels_env_masses included.
+Cost: one g5.xlarge on-demand, launched 10:11 UTC, outputs pulled 10:25, terminated; about 14.5 min at $1.019/h worst
+case = about $0.25 (Cost Explorer had not posted it yet).
+
+== bf-b4-audit2 (AWS g5.xlarge on-demand, cuda:0): 256 envs per cell, episode 20.0 s, seed 11
+fraction 0.00 (917 g)
+  b2                     fwd reward/s W0 6.569 W2 7.220 W3 7.546 W4 7.872; falls 26/256, alive 0.959, speed along cmd +0.090 m/s
+  b2 zero-command        fwd reward/s W0 5.232 (0.796) W2 5.272 (0.730) W3 5.292 (0.701) W4 5.312 (0.675); falls 21/256, alive 0.946, speed along cmd -0.001 m/s
+  off1_6000              fwd reward/s W0 4.545 (0.692) W2 4.644 (0.643) W3 4.693 (0.622) W4 4.742 (0.602); falls 218/256, alive 0.414, speed along cmd -0.082 m/s
+fraction 0.50 (1369 g)
+  b2                     fwd reward/s W0 5.176 W2 5.845 W3 6.179 W4 6.514; falls 206/256, alive 0.480, speed along cmd +0.090 m/s
+  b2 zero-command        fwd reward/s W0 4.516 (0.872) W2 4.577 (0.783) W3 4.607 (0.746) W4 4.638 (0.712); falls 181/256, alive 0.545, speed along cmd -0.006 m/s
+  off1_6000              fwd reward/s W0 5.955 (1.151) W2 5.993 (1.025) W3 6.012 (0.973) W4 6.031 (0.926); falls 30/256, alive 0.936, speed along cmd -0.018 m/s
+fraction 1.00 (1820 g, recorded, does not gate)
+  b2                     fwd reward/s W0 2.504 W2 2.973 W3 3.208 W4 3.443; falls 255/256, alive 0.122, speed along cmd +0.043 m/s
+  b2 zero-command        fwd reward/s W0 3.615 (1.444) W2 3.731 (1.255) W3 3.789 (1.181) W4 3.847 (1.117); falls 253/256, alive 0.158, speed along cmd -0.008 m/s
+  off1_6000              fwd reward/s W0 5.965 (2.383) W2 6.002 (2.019) W3 6.021 (1.877) W4 6.039 (1.754); falls 22/256, alive 0.954, speed along cmd -0.006 m/s
+W each stander needs for <= 0.85 x b2 (solved from the rows): f0.0 b2 zero-command 0.00; f0.0 off1_6000 0.00;
+  f0.5 b2 zero-command 0.46; f0.5 off1_6000 5.86
+
+Tick timing (review point 1): this run read the progress value with mdp.cmd_progress(env) after env.step, i.e. after
+the reset of envs that ended and after the command resample (mjlab step order: terminations, rewards, reset, command
+compute). The forward mask (command read before the step) and every other reward term (reward_manager._step_reward)
+are on the reward's own tick. Wrong progress ticks per env-episode: the tick it ended (reset state) plus each twist
+resample (every 3 to 8 s), at most about 8 of the first episode's ticks; on forward ticks that bounds the error of
+progress_per_s_fwd at about +-0.04 (b2 at f 0.5: about 114 forward ticks per env). The reward rates at W 0 are not
+affected. Worst case inside that bound, off1_6000 at f 0.5 needs W between 4.9 and 8.1, so neither verdict can flip.
+Fixed in pack_frozen_screen.py: cmd_progress and a forward-speed probe are now reward terms scored by the reward
+manager on the same tick (left out of the reward sums); the rows also carry a fixed 20 s horizon return, horizon falls
+and upright travel. Corrected rerun with the walker references (off-1 and off-2 model_5250) not run: the Mac mini sim
+lock is held by another session's 30-minute job.
+
+Rule (P1 attempt 2 preflight.incentive_audit_rule): GR takes the smallest W of 2.0, 3.0, 4.0 at which both standers
+earn at most 0.85 of b2 at fractions 0 and 0.5; G is allowed only if both standers earn no more than b2 at fractions
+0 and 0.5 with W = 0; fraction 1.0 is recorded and does not gate.
+verdict arm GR: no W in 2, 3, 4 meets the rule (off1_6000 at fraction 0.5 earns 0.926 of b2 at W 4; it needs W 5.86);
+  GR is not launch-ready as specified.
+verdict arm G (W = 0): not allowed: off1_6000 earns 1.151 x b2 at fraction 0.5.

@@ -1,0 +1,38 @@
+P1 feasibility: does walking with the pack need more torque than the servos have? 2026-11-24, no training.
+Limits: real robot 0.538 N m (runtime sim cmu/whole/dynamics/evaluate.py: 1.47 A x kt 0.36601); training sim 0.6405 N m (bam/dynamixel/actuator.py:98 max_current 1.75 A x kt 0.36601, xl330/m6.json; the current limiter bam/actuator.py:258-264 binds before the PWM clamp, whose stall torque is vin x kt / R = 0.78 to 1.07 N m over 6.0 to 8.2 V).
+
+1. Statics on paper (pack_statics.py, pack_statics.json): HOME joint angles, trunk level, zero velocity, inverse dynamics with a 6-D wrench at each stance foot (double support: least-norm split). Pack bodies blended linearly in mass and first moment between battery-v2m5-w918 (f 0) and flightpack-v1-w918 (f 1), as the ramp event does. Worse stance-leg joint; share of 0.538 / of 0.6405.
+  f 0.00 918 g two feet hip_roll 0.078 (14%/12%); hip_pitch 0.062 (12%/10%); knee 0.018 (3%/3%); ankle 0.057 (11%/9%)
+  f 0.00 918 g one foot hip_roll 0.192 (36%/30%); hip_pitch 0.134 (25%/21%); knee 0.045 (8%/7%); ankle 0.111 (21%/17%); centre of pressure -42 mm sideways of the foot site (COM not shifted over the foot)
+  f 0.50 1370 g two feet hip_roll 0.139 (26%/22%); hip_pitch 0.112 (21%/18%); knee 0.019 (3%/3%); ankle 0.098 (18%/15%)
+  f 0.50 1370 g one foot hip_roll 0.287 (53%/45%); hip_pitch 0.235 (44%/37%); knee 0.044 (8%/7%); ankle 0.194 (36%/30%); centre of pressure -43 mm sideways of the foot site (COM not shifted over the foot)
+  f 0.75 1597 g two feet hip_roll 0.169 (31%/26%); hip_pitch 0.138 (26%/21%); knee 0.019 (4%/3%); ankle 0.118 (22%/18%)
+  f 0.75 1597 g one foot hip_roll 0.334 (62%/52%); hip_pitch 0.285 (53%/44%); knee 0.044 (8%/7%); ankle 0.235 (44%/37%); centre of pressure -44 mm sideways of the foot site (COM not shifted over the foot)
+  f 1.00 1823 g two feet hip_roll 0.200 (37%/31%); hip_pitch 0.163 (30%/25%); knee 0.020 (4%/3%); ankle 0.139 (26%/22%)
+  f 1.00 1823 g one foot hip_roll 0.382 (71%/60%); hip_pitch 0.335 (62%/52%); knee 0.043 (8%/7%); ankle 0.276 (51%/43%); centre of pressure -44 mm sideways of the foot site (COM not shifted over the foot)
+  HOME has the knees nearly straight, so the static knee load is small; the walking knee load below is the flexed, dynamic case.
+  On the right foot the hip roll is lower: f 0.00 0.188, f 0.50 0.249, f 0.75 0.279, f 1.00 0.310 N m; the left foot is the worse case (pack_statics.json).
+
+2. Torque read in sim (pack_frozen_screen.py --torque, Mac mini CPU, 20 envs, robot conditions, pushes off; stand 10 s at zero command then walk 5 s at vx 0.25; ticks before a fall in each phase; force after the last physics substep of each policy step). Per group: share of ticks >= 0.538 / >= 0.6085 (0.95 x 0.6405), peak, p95, p99 of |force| in N m.
+  bw-s2c-b2 on pack_ramp0.5 (1335-1411 g): stand falls 1/20, walk falls 4/20, walk median +0.386 m
+    stand hip_yaw 2.4%/2.4% pk 0.64 p95 0.20 p99 0.64; hip_roll 0.0%/0.0% pk 0.53 p95 0.22 p99 0.27; hip_pitch 0.2%/0.1% pk 0.64 p95 0.16 p99 0.33; knee 0.2%/0.2% pk 0.64 p95 0.23 p99 0.28; ankle 0.0%/0.0% pk 0.64 p95 0.10 p99 0.24
+    walk  hip_yaw 0.4%/0.4% pk 0.64 p95 0.13 p99 0.26; hip_roll 0.1%/0.0% pk 0.64 p95 0.24 p99 0.36; hip_pitch 1.1%/0.7% pk 0.64 p95 0.30 p99 0.56; knee 4.3%/3.1% pk 0.64 p95 0.51 p99 0.64; ankle 0.6%/0.4% pk 0.64 p95 0.27 p99 0.47
+  bw-s2c-b2 on pack_ramp0.75 (1552-1649 g): stand falls 2/20, walk falls 7/20, walk median +0.115 m
+    stand hip_yaw 5.0%/5.0% pk 0.64 p95 0.58 p99 0.64; hip_roll 0.1%/0.1% pk 0.64 p95 0.25 p99 0.30; hip_pitch 0.5%/0.3% pk 0.64 p95 0.21 p99 0.44; knee 0.6%/0.5% pk 0.64 p95 0.30 p99 0.39; ankle 0.1%/0.1% pk 0.64 p95 0.14 p99 0.29
+    walk  hip_yaw 0.4%/0.4% pk 0.64 p95 0.14 p99 0.33; hip_roll 0.2%/0.1% pk 0.64 p95 0.24 p99 0.38; hip_pitch 2.4%/1.9% pk 0.64 p95 0.34 p99 0.64; knee 7.9%/6.1% pk 0.64 p95 0.64 p99 0.64; ankle 1.2%/0.7% pk 0.64 p95 0.29 p99 0.56
+  bw-s2c-b2 on pack_full (1768-1886 g): stand falls 7/20, walk falls 17/20, walk median +0.098 m
+    stand hip_yaw 3.3%/3.2% pk 0.64 p95 0.43 p99 0.64; hip_roll 0.1%/0.1% pk 0.64 p95 0.26 p99 0.28; hip_pitch 1.9%/1.4% pk 0.64 p95 0.29 p99 0.64; knee 2.2%/1.9% pk 0.64 p95 0.37 p99 0.64; ankle 0.7%/0.4% pk 0.64 p95 0.23 p99 0.46
+    walk  hip_yaw 0.5%/0.4% pk 0.64 p95 0.24 p99 0.45; hip_roll 0.6%/0.5% pk 0.64 p95 0.31 p99 0.49; hip_pitch 8.6%/7.1% pk 0.64 p95 0.64 p99 0.64; knee 20.4%/17.1% pk 0.64 p95 0.64 p99 0.64; ankle 2.9%/2.0% pk 0.64 p95 0.44 p99 0.64
+  bf-b4-off-1_5250 on pack_ramp0.5 (1335-1411 g): stand falls 0/20, walk falls 0/20, walk median +0.331 m
+    stand hip_yaw 0.0%/0.0% pk 0.50 p95 0.04 p99 0.15; hip_roll 0.0%/0.0% pk 0.35 p95 0.24 p99 0.25; hip_pitch 0.1%/0.1% pk 0.64 p95 0.12 p99 0.30; knee 0.0%/0.0% pk 0.52 p95 0.18 p99 0.22; ankle 0.1%/0.0% pk 0.64 p95 0.10 p99 0.18
+    walk  hip_yaw 0.0%/0.0% pk 0.26 p95 0.14 p99 0.18; hip_roll 0.0%/0.0% pk 0.50 p95 0.26 p99 0.34; hip_pitch 0.2%/0.0% pk 0.62 p95 0.38 p99 0.47; knee 0.3%/0.1% pk 0.64 p95 0.35 p99 0.47; ankle 0.0%/0.0% pk 0.55 p95 0.25 p99 0.32
+  bf-b4-off-1_5250 on pack_ramp0.75 (1552-1649 g): stand falls 0/20, walk falls 1/20, walk median +0.357 m
+    stand hip_yaw 0.0%/0.0% pk 0.51 p95 0.04 p99 0.16; hip_roll 0.0%/0.0% pk 0.36 p95 0.25 p99 0.26; hip_pitch 0.3%/0.1% pk 0.64 p95 0.15 p99 0.35; knee 0.0%/0.0% pk 0.57 p95 0.23 p99 0.28; ankle 0.1%/0.0% pk 0.64 p95 0.12 p99 0.20
+    walk  hip_yaw 0.0%/0.0% pk 0.51 p95 0.16 p99 0.21; hip_roll 0.1%/0.1% pk 0.64 p95 0.28 p99 0.37; hip_pitch 1.7%/1.1% pk 0.64 p95 0.43 p99 0.61; knee 4.4%/3.3% pk 0.64 p95 0.51 p99 0.64; ankle 0.9%/0.6% pk 0.64 p95 0.30 p99 0.51
+  bf-b4-off-1_5250 on pack_full (1768-1886 g): stand falls 0/20, walk falls 7/20, walk median +0.366 m
+    stand hip_yaw 0.0%/0.0% pk 0.53 p95 0.05 p99 0.17; hip_roll 0.0%/0.0% pk 0.39 p95 0.28 p99 0.31; hip_pitch 0.5%/0.3% pk 0.64 p95 0.19 p99 0.39; knee 0.1%/0.1% pk 0.64 p95 0.31 p99 0.38; ankle 0.1%/0.1% pk 0.64 p95 0.17 p99 0.27
+    walk  hip_yaw 0.1%/0.1% pk 0.64 p95 0.17 p99 0.28; hip_roll 0.5%/0.4% pk 0.64 p95 0.30 p99 0.43; hip_pitch 4.2%/2.8% pk 0.64 p95 0.51 p99 0.64; knee 12.8%/9.8% pk 0.64 p95 0.64 p99 0.64; ankle 2.4%/1.7% pk 0.64 p95 0.38 p99 0.64
+
+Single support: statics stay under 0.538 with 30 % margin (<= 0.377 N m) up to pack fraction 0.75 of those tested (hip roll is the largest: 0.382 N m = 71% at full pack); hip roll grows linearly with the fraction and crosses the margin near f 0.97.
+Walking ticks above 0.538 N m for off-1 model_5250 (the save that walks at full pack), knee / hip pitch / ankle: pack_ramp0.5 0.3% / 0.2% / 0.0%; pack_ramp0.75 4.4% / 1.7% / 0.9%; pack_full 12.8% / 4.2% / 2.4% (frozen b2 at full pack: knee 20.4 %, and it falls in 17 of 20).
+Not measured: torque on the real robot; single support with the COM shifted over the foot, and push-off or landing peaks beyond the 5 s walk at vx 0.25; whether the knee ticks at the 0.64 ceiling cause the falls; how a policy behaves in a sim whose ceiling is 0.538 (every read here ran under the 0.6405 ceiling).

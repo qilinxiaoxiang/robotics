@@ -9,4 +9,21 @@ Early sit clause as written in the contract (kill.early_clause_reading_20261124)
 04:59 bw-k1-sit-s1 it 500: mean reward 96.85 (94.07 at 250), posture_composite 0.795/s (0.688); posture_pose_legs 3.583/s, ep_len 600; clause decides at 1000; alive
 04:59 bw-k1-sit-s2 it 500: mean reward 99.41 (104.27 at 250), posture_composite 0.891/s (0.735); posture_pose_legs 3.601/s, ep_len 600; clause decides at 1000; alive
 05:02 bw-k1-bend4-s1b it 250 (window 0, guard observe): hold knee median 0.419 rad, hold pitch mean 1.5 deg, falls 123.2/env-min; outside the knee/pitch bounds (pitch under 20), first such window; from-scratch hold clause decides at 1500; alive
+05:10 bw-k1-sit-s1 it 750: mean reward 100.72 (96.85 at 500), posture_composite 1.036/s (0.795); posture_pose_legs 3.673/s; clause decides at 1000; alive
+05:12 bw-k1-sit-s2 it 750: mean reward 98.50 (99.41 at 500), posture_composite 1.062/s (0.891); posture_pose_legs 3.650/s; clause decides at 1000; alive
+05:20 bw-k1-sit-s1 it 750, skill_reads on the Mac mini (20 episodes, robot conditions, 202 s wall; timing check, not a kill read point): cycles 3 of 20, sat_never_rose 0, never_sat 16, falls 1 (t 1.8 s), p99 torque hip 0.269 / knee 0.246 / ankle 0.238 N m, lean-back share 0.0; alive (the cycle clause starts at 1250)
+05:23 bw-k1-sit-s1 it 1000: mean reward 106.08 (96.85 at 500), posture_composite 1.215/s (0.795 at 500); early clause NOT met (both deciders rose from 500 to 1000); alive
+05:24 bw-k1-sit-s2 it 1000: mean reward 111.27 (99.41 at 500), posture_composite 1.470/s (0.891 at 500); early clause NOT met (both deciders rose from 500 to 1000); alive
+05:10 bw-k1-sit-w1 it 0: model_0 max abs diff to sitstand61 0.0 (warm-start rule met at iteration 0)
+05:21 bw-k1-sit-w1 it 99 (before unfreeze): model_warmup_end max abs diff 0.0, params and normaliser identical (2400 normaliser updates skipped), lr 0.0001 after; warm-start rule met
+05:21 bw-k1-sit-w1 it 250: mean reward 79.54, posture_composite 0.799/s; posture_pose_legs 3.255/s; first read; alive
+05:21 bw-k1-bend4-s1b it 500 (window 1): hold knee median 0.764 rad, hold pitch mean 27.3 deg, falls 31.7/env-min; inside the knee/pitch bounds; recorded only (decides from 1500); alive
+Bend clause as written in the contract (kill.bend_clause_reading_20261124): from-scratch arms record windows from 0, knee/pitch windows decide from 1500 with the hold clause; warm arms decide from their first window.
+05:34 bw-k1-sit-w1 it 500: mean reward 72.19 (79.54 at 250), posture_composite 0.779/s (0.799); both down since 250; clause decides at 1000 (500 to 1000); alive
+05:34 bw-k1-bend4-s1b it 750 (window 2): knee 0.761 rad, pitch 26.2 deg, falls 30.2/env-min; inside; recorded only; alive
+05:34 bw-k1-bend4-s1b it 1000 (window 3): knee 0.765 rad, pitch 26.2 deg, falls 29.2/env-min; inside; recorded only; alive
+05:34 bw-k1-sit-s1 and bw-k1-sit-s2 ended at iteration 1249 (1250 updates); model_1249.pt has iter 1249 and common_step_counter 30000 = 1250 x 24 (both seeds; fetched to sim_inputs/bw-k1-sit-s{1,2}r/ for the held resumes)
+05:45 bw-k1-sit-s1 it 1250 (model_1249, skill_reads on the Mac mini, 20 episodes, 190 s): cycles 13 of 20, sat_never_rose 0, never_sat 6, falls 1 (t 2.78 s), lean-back share 0.0, p99 torque hip 0.452 / knee 0.413 / ankle 0.252 N m; kill (4 or fewer at two consecutive reads) not met, bank (18 of 20) not met; alive
+05:48 bw-k1-sit-s2 it 1250 (model_1249, Mac mini, 140 s): cycles 4 of 20, sat_never_rose 1, never_sat 14, falls 1 (t 1.4 s), lean-back share 0.0, p99 torque hip 0.393 / knee 0.294 / ankle 0.226 N m; kill count (4 or fewer) MET at this read, the first of the two consecutive reads the clause needs (no later read without the resume); dead or alive is the coordinator's call
+05:48 bw-k1-sit-w1 it 750 (last training row): mean reward 87.21, posture_composite 1.011/s, posture_pose_legs 3.399/s; stopped by the coordinator (a from-scratch seed met the 10 of 20 line; warm arm not Pollen's route; reward and posture fell from 250 to 500)
 (bw-k1-bend4-s1 stopped by the coordinator at it 350; its replacement bw-k1-bend4-s1b trains with the guard in observe mode)

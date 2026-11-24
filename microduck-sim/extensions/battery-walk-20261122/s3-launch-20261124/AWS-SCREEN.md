@@ -17,7 +17,9 @@ under robot conditions, policy in both slots). First run: bw-s3-screen-w0b, 2026
     cmu/finetune/kaggle/sim_inputs/bw-s3-screen-w0/commands.json --subdir ticks --parallel 4 --input <each onnx> ...'`
    `--sync-extra cmu` is required: brain_sim_check.py imports pyserial, which is in the cmu extra, and the boot
    syncs no extras (the first try, bw-s3-screen-w0, failed all 180 sims on that import).
-   Add `--types g5.xlarge,g4dn.xlarge --wait-capacity 20` when spot g5 capacity is short.
+   Add `--types g5.xlarge,g4dn.xlarge --wait-capacity 20` when spot g5 capacity is short (the sims are CPU-bound, so
+   the T4 type is fine). On 2026-11-24 the Wh screen waited 20 min for quota: on-demand was 16 of 16 with bw-k1 runs,
+   and spot gave MaxSpotInstanceCountExceeded for several minutes after an instance ended. Retry, or use the Mac mini lock.
 4. Results: Mac mini `~/code/microduck-train-aws/<run>/out/runs/<run>/` (pulled every minute): logs/<stem>.out|.err,
    ticks/<stem>.jsonl, results.jsonl (rc and wall time per sim), status.json (stage done when every sim has rc 0).
 5. Score: `ssh mac-mini 'zsh ~/code/s3reads-20261124/analyze.sh <that run folder> <tag> ...'` runs

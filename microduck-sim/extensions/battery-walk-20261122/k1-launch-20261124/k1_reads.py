@@ -53,16 +53,22 @@ def bend_reads(run):
     log = remote(f"{BASE}/{run}/out/job.log")
     pat = re.compile(r"\[bend-guard\] window (\d+) step (\d+): hold knee ([\d.na]+) rad, pitch ([-\d.na]+) deg.*?"
                      r"falls/env-min ([\d.na]+)")
+    # contract kill.bend_clause_reading_20261124: from-scratch arms (-s) record windows from 0 but knee/pitch windows
+    # decide only from iteration 1500 on (with the hold-phase clause); warm arms (-w) are judged from their first window
+    warm = "-w" in run.split("bend")[-1]
+    first = 0 if warm else 1500
     out, bad = [], 0
     for m in pat.finditer(log):
         w, step, knee, pitch, falls = m.groups()
         it = int(step) // 24
         k, p = float(knee), float(pitch)
         b = (k > 1.30) or (p < 20.0)
-        bad = bad + 1 if b else 0
+        deciding = it >= first
+        bad = (bad + 1 if b else 0) if deciding else 0
+        tail = ("; KILL CLAUSE MET (two consecutive deciding windows)" if bad >= 2
+                else "" if deciding else f"; recorded only (decides from {first})")
         out.append(f"{run} it {it} (guard window {w}): hold knee median {k:.3f} rad, hold pitch mean {p:.1f} deg, "
-                   f"falls/env-min {falls}; window {'outside' if b else 'inside'} the kill bounds"
-                   f"{'; KILL CLAUSE MET (two consecutive windows)' if bad >= 2 else ''}")
+                   f"falls/env-min {falls}; window {'outside' if b else 'inside'} the kill bounds{tail}")
     return out
 
 

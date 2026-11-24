@@ -3230,7 +3230,24 @@
         "kill_line": "neither run meets a kill clause on the primary read: speed 0.076 and 0.079 (kill under 0.02), no cell with 2 or more falls in 12, straight jumps under twice b2's (2.00). Borderline: on the Mac mini rerun w0-2 model_5999 reads 1.67 against 2 x 0.83 = 1.66.",
         "reading": "in this sim screen W0 cannot be told from frozen b2: no falls either way, jumps and yaw spread within seed noise, turn rate 16.6 to 16.9 against 17.1 deg/s. The screen does not contain the robot's failing case (a start from a quiet stand), so it can only reject, and it rejected nothing. The robot decides.",
         "robot_candidate": "bw-s3-w0-1 model_5999 (last save by S2's rule; lower straight jumps and yaw sd of the two)"
-       }
+       },
+       "reads_wh_sim": {
+        "date": "2026-11-24 05:20",
+        "source": "s3-launch-20261124/reads_wh.txt; Mac mini read (finished 05:10, before the AWS instance, which was stopped); frozen b2 read on the same machine: straight action jumps 0.83 per s, slow yaw sd 7.43 deg/s",
+        "test": "same cells as reads_w0_sim: 12 seeds each, A straight vx 0.25, B+ and B- with vtheta +0.3 and -0.3",
+        "wh-1": {
+         "model_5750": "falls 0/12 in every cell; jumps 1.33; yaw sd 8.11; training speed 0.079",
+         "model_5999": "falls 0/12 in every cell; jumps 1.17; yaw sd 8.23; training speed 0.072"
+        },
+        "wh-2": {
+         "model_5750": "falls 0/12 in every cell; jumps 1.00; yaw sd 7.39; training speed 0.070",
+         "model_5999": "falls 0/12 in every cell; jumps 1.00; yaw sd 8.22; training speed 0.085"
+        },
+        "kill_line": "neither run meets a kill clause: speed above 0.02, no cell with 2 or more falls in 12, straight jumps under twice b2's on the same machine (1.66)",
+        "reading": "three of the four Wh saves walk straight with more yaw spread than frozen b2 (8.1 to 8.2 against 7.43 deg/s); not a kill in sim. Together with settled_timeout_share 1.0 in training (the quiet rule never fired) the Wh arm did not train what it was meant to; it goes to the robot as it is, and no further S3 training is launched before the robot has compared starts.",
+        "robot_candidate": "bw-s3-wh-2 model_5999 (lower straight jumps of the two last saves)"
+       },
+       "robot_block_20261124": "candidates beside frozen bw-s2c-b2, each in both slots, same scripted starts from a quiet stand: bw-s3-w0-1 model_5999 and bw-s3-wh-2 model_5999. The sim screen separates none of them from b2, so the robot decides; needs the owner at the robot."
       }
      ],
      "route_reviews": [],
@@ -3704,7 +3721,9 @@
         "aws_bw\\.py\\b.*bw-k1-",
         "skill_worker\\.py\\b.*--run-name bw-k1-",
         "skill_audit\\.py\\b.*bw-k1-",
-        "sim_batch_worker\\.py\\b.*bw-k1-"
+        "sim_batch_worker\\.py\\b.*bw-k1-",
+        "skill_reads\\.py\\b.*bw-k1-",
+        "bw-k1-targets\\.py\\b"
        ],
        "preflight": {
         "torque": "done: line K feasibility.statement_20261124 (hardest point 0.217 N m at the knee, 0.40 of 0.538)",
@@ -3712,7 +3731,21 @@
         "smoke": "skill_worker.py has not run on a GPU: export, fetch, resume and the warm start are checked by bw-k1-smoke while the from-scratch arms start. The owner's words are not to wait; a crash in the first minutes of a real run costs under 1 USD per run. Result 2026-11-24 04:58: bw-k1-smoke-a and bw-k1-smoke-b passed: export and fetch work, the warm start from sitstand61 and groundpick61 reproduces their actions exactly (max abs diff 0.0), and the resume loaded model_4.pt (sha matches), continued at iterations 5 to 7 with the step counter (120) and the optimiser's learning rate restored.",
         "body": "--expect-manifest-sha be3d2984 on every run (918.00 g)"
        },
-       "verdict": "running"
+       "verdict": "running",
+       "launch_match_note_20261124": "bw-k1-targets.py added 05:50: the CPU re-measurement of the sit recipe's stand and seated target heights and rest-pose tilt on the 918 g body (k1-launch-20261124/k1_targets.py), which the guard denied because no pattern named it",
+       "reads_20261124": {
+        "source": "k1-launch-20261124/reads.txt; cycle reads by skill_reads.py on the Mac mini, 20 episodes per save",
+        "training_side": "sit-s1 and sit-s2: mean reward and posture_composite rose at every read from 250 to 1000 (s1 0.688, 0.795, 1.036, 1.215 per s; s2 0.735, 0.891, 1.062, 1.470); the early clause was not met. Both ended at 1250 updates (model_1249.pt, step counter 30000), about 1.1 USD each.",
+        "sit_s1_750": "cycles 3 of 20, sat_never_rose 0, never_sat 16, falls 1",
+        "sit_s1_1250": "cycles 13 of 20, sat_never_rose 0, never_sat 6, falls 1 (at 2.78 s), lean-back share 0.0, p99 torque hip 0.452, knee 0.413, ankle 0.252 N m",
+        "sit_s2_1250": "cycles 4 of 20, sat_never_rose 1, never_sat 14, falls 1, lean-back share 0.0, p99 torque at most 0.39 N m",
+        "prediction_check": "met at 1250: one seed completes at least 10 of 20 (s1: 13). The two seeds differ in kind (13 against 4), as S1's seeds did.",
+        "kill_line": "sit-s1 alive. sit-s2 reads 4 of 20, which is the kill count at the first of the two consecutive reads the clause needs; it is not resumed (no further money on it), so it gets no second read and is recorded as withheld, not killed.",
+        "sit_w1": "stopped by the coordinator at about iteration 750 (about 0.7 USD): a from-scratch seed met the 10 of 20 line, the warm start is not Pollen's route (their second step resumed the full checkpoint at counter 1250; k1-launch-20261124/OFFICIAL-RECIPE.md), and its reward and posture fell from 250 to 500 (79.54 to 72.19, 0.799 to 0.779). Last row at 750: mean reward 87.21, posture_composite 1.011.",
+        "bend4_s1b": "windows at 250, 500, 750, 1000: knee 0.419, 0.764, 0.761, 0.765 rad; pitch 1.5, 27.3, 26.2, 26.2 deg; falls per env-minute 123, 31.7, 30.2, 29.2. Inside the knee and pitch bounds since 500; decides from 1500.",
+        "foot_contact_note": "OFFICIAL-RECIPE.md said the walking runs trained with the 22 mm foot-contact layer; they did not (all S2, S3 and P1 launches use --model current; the layer is opt-in and its yardstick Y2 failed). So it is not an S1/S2 lesson the skills missed, and no skill arm takes it now.",
+        "resume_plan": "Pollen's own route: resume sit-s1 from model_1249.pt for 1000 more iterations (to 2250 updates), about 1 USD, after the target re-measurement shows the stand and seated targets hold on the 918 g body. Read at 1750 and 2250 on the Mac mini: stop if 1750 completes fewer than 13 of 20 (no gain over 1250); bank at 18 of 20 with at most 5 % of seated time leaned back."
+       }
       }
      ],
      "route_reviews": [],
@@ -3948,7 +3981,7 @@
       "condition": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s During the ramp: forward speed under 0.02 m/s at iteration 500 (falls per episode between reads at the same ramp fraction are not measurable).",
       "then": "the seed stops; with both seeds dead the stage stops and a route review comes before attempt 2",
       "condition_before_review_20261124": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s",
-      "attempt2_reading_20261124": "written 05:10, before any attempt-2 run. There is no ramp end any more, so the clauses read: (a) unchanged, training speed_along_fwd_cmd under 0.02 m/s at 500 iterations from the fork: the seed is dead (the worker stops itself, --early-stop-iter 500 --early-stop-speed 0.02); (b) new, load not arriving: at 1000 iterations the share of environments at levels 8 to 10 is 0 and the mean level has not risen since the 750 row: dead; (c) unchanged, the full-pack sim test (20 envs, stand 10 s then walk 5 s at vx 0.25) on the saves at 1250 and 1500: 4 or more falls in 20 in either test, or median forward speed under 0.03 m/s, on both reads: dead. A seed that is alive on (a) to (c) at 1500 goes to the robot trial in the pass line; nothing else passes it."
+      "attempt2_reading_20261124": "written 05:10, before any attempt-2 run. There is no ramp end any more, so the clauses read: (a) unchanged, training speed_along_fwd_cmd under 0.02 m/s at 500 iterations from the fork: the seed is dead (the worker stops itself, --early-stop-iter 500 --early-stop-speed 0.02); (b) new, load not arriving: at 1000 iterations the share of environments at levels 9 to 10 (the quantity the worker logs; corrected 05:22 before any launch, GPT round 5) is 0 and the mean level has not risen since the 750 row: dead; (c) unchanged, the full-pack sim test (20 envs, stand 10 s then walk 5 s at vx 0.25) on the saves at 1250 and 1500: 4 or more falls in 20 in either test, or median forward speed under 0.03 m/s, on both reads: dead. A seed that is alive on (a) to (c) at 1500 goes to the robot trial in the pass line; nothing else passes it."
      },
      "budget": {
       "usd": 10,
@@ -4022,7 +4055,19 @@
         "incentive_audit_rule": "written before the audit ran. Arm GR launches with the smallest W of 2.0, 3.0, 4.0 at which the stander (bf-b4-off-1 model_6000, and b2 fed a zero command) earns at most 0.85 of b2 on forward-command ticks at pack fractions 0 and 0.5; if no W up to 4.0 does, no arm launches and the result goes to a new design. Arm G (W = 0) launches only if the stander earns no more than b2 at fractions 0 and 0.5 with W = 0. Fraction 1.0 is recorded and does not gate: b2 falls there, which is what the levels are for.",
         "code": "scratch_worker.py --pack-levels, --pack-level-init-max, --pack-gate-speed, --cmd-progress-weight; mdp.py pack_mass_ramp level mode, pack_level_track, cmd_progress; test_pack_levels.py 6 passed on the Mac mini; the 4-env environment test runs with the audit",
         "torque": "p1-launch-20261124/torque_walk.txt: frozen b2 peaks at 0.64 N m in every joint group at half and full pack, which looks like the actuator model's ceiling, and its knee error grows from 0.51 to 0.83 rad between half and full pack. The share of ticks at that ceiling was not measured. Open risk: full pack may sit at the actuator's limit while walking; the level metrics per load band show it if the top levels never fill.",
-        "caps": "--hours 1.6 --dollars 1.7 per run; attempt 1 and its smokes used about 2.2 USD of the stage's 10"
+        "caps": "--hours 1.6 --dollars 1.7 per run; attempt 1 and its smokes used about 2.2 USD of the stage's 10",
+        "hold_on_owner_words_20261124": {
+         "by": "Shawn",
+         "date": "2026-11-24",
+         "words": "怎么训一个有背包、有喷气背包的机器人？我觉得你还是要和ChatGPT多商量商量。它的负重可能比较接近舵机，或者舵机余量比较小，可以看看有没有什么更好的方式，先别盲目派出去训。",
+         "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 05:25",
+         "what_it_holds": "no training arm of this attempt launches until three things are written here: the incentive audit's numbers (bf-b4-audit2, already running), the servo-margin read (p1-launch-20261124/feasibility_pack.txt: static single-support torque per pack fraction and the share of walking ticks above 0.538 N m, the real limit, against the sim's 0.6405 N m ceiling = kt 0.36601 x 1.75 A current limit, bam/dynamixel/actuator.py:98), and the GPT consult (gpt-consult-20261124/brief_r5.md, answer_r5.md). If the servo margin says full pack with the fans off is beyond the servos, the question of the target load goes to the owner before any spend.",
+         "incentive_audit_result": "2026-11-24 05:42, bf-b4-audit2 (p1-launch-20261124/incentive_audit2.txt; 256 envs per cell, 20 s episodes; about 0.25 USD). Reward per s on forward-command ticks, stander over b2: fraction 0: b2 6.57, b2 on a zero command 0.796, the attempt-1 stander 0.692. Fraction 0.5: b2 5.18 with 206 of 256 falling; zero command 0.872; stander 1.151 at W 0, 1.025 at W 2, 0.973 at W 3, 0.926 at W 4 (0.85 needs W 5.86). Fraction 1.0: b2 falls 255 of 256 and both standers earn more at every W. By the rule above: arm GR does not launch (no W of 2, 3, 4 meets it) and arm G does not launch (stander above b2 at fraction 0.5 with W 0). No training arm of the design as written launches. The progress value was read one tick late on a few ticks per episode (error at most 0.04 per s; the verdicts cannot flip); the script now scores it on the reward's tick. Environment test of the new flags: 9 passed.",
+         "servo_margin_result": "2026-11-24 05:41, p1-launch-20261124/feasibility_pack.txt (no training). Statics on one foot, hip roll: 0.192, 0.287, 0.334, 0.382 N m at pack fractions 0, 0.5, 0.75, 1.0, which is 36, 53, 62, 71 % of 0.538 N m. Walking, the attempt-1 half-ramp save bf-b4-off-1 model_5250 in the training sim (ceiling 0.6405 N m), 20 envs: fraction 0.5: 0 falls, median 0.331 m in 5 s, knee ticks at or above 0.538 N m 0.3 %; fraction 0.75: 1 fall, 0.357 m, knee 4.4 %; fraction 1.0: 7 falls, 0.366 m, knee 12.8 %, hip pitch 4.2 %, knee at the ceiling at the 95th percentile. Reading: up to three quarters of the pack the legs have margin; at the full pack with the fans off even the best walker so far spends an eighth of its knee ticks above the robot's planning limit and falls in 7 of 20, in a sim whose ceiling is 19 % higher than that limit. Full-pack fans-off walking is not shown to be within the servos; the target load is the owner's decision and no pack training launches before it.",
+         "design_state_20261124": "the arms as written (launcher.pushes_attempt2) are cancelled by their own gate; this attempt's training has not started. What exists without further training: the attempt-1 end saves stand at full pack (0 falls in 20, peak 0.41 N m) and the half-ramp saves walk at half to three-quarter load. GPT round 6 (gpt-consult-20261124/brief_r6.md) asks for the training design near the servo limit.",
+         "consult_result_r6_20261124": "GPT 6.2 Astra, round 6, read-only (gpt-consult-20261124/answer_r6.md), 05:46. Its view: keep both arms on hold; stand with the full pack is the strongest hardware prospect (attempt-1 end saves, peak 0.41 N m); full-pack fans-off walking for 5 s is unlikely to repeat at a true 0.538 N m limit; walking with the two flight batteries removed (about 605 g, between the half and three-quarter loads where model_5250 fell 0 and 1 of 20) is the best first walking target; full pack with the fans carrying 30 % of the weight is credible and should be trained with lift from the start, not after a fans-off full-pack walk. Before any spend: screen both model_5250 saves frozen at the lower ceiling (running on the Mac mini: p1-launch-20261124/screen_ceiling.txt); read the Current Limit register (address 38) on every leg servo at the next power-on (the robot was off at 05:46); if a run is needed, one continuation from model_5250 at a fixed narrow load band with the training ceiling matched to the robot, levels disabled, first read at +250 iterations with a stop rule against frozen model_5250. The target load is put to the owner.",
+         "consult_result_20261124": "GPT 6.2 Astra, round 5, read-only (gpt-consult-20261124/answer_r5.md), 05:20. Taken over: (1) one run only as the next pack spend, bf-b4-gr-1; the second seed and the levels-only arm launch only after a promising read of the first, the levels-only arm also only if W = 0 passes its own gate; a from-scratch run is not the first spend because b2 already walks at half load. (2) Before it: the audit must score the progress term on the tick the reward was scored (the audit sampled after the step), and must include the half-ramp save that walks at full pack as the walker reference. (3) Expected exploits to check in the level rule: a lunge that earns progress before a fall, a fall before 2 s of forward command escaping demotion, creeping at 0.04 m/s. (4) If reliable full-pack walking stays out of reach, half pack (about 453 g) is the load to report as shown. Checked by me, not only quoted: the training environment's actuator ceiling is 0.6405 N m (1.75 A, bam default) while the runtime sim and the feasibility arithmetic use 0.538 N m (1.47 A); the robot's own Current Limit register is unread (CURRENT-STATE.json leg_torque_limit, corrected 2026-11-24)."
+        }
        },
        "verdict": "running"
       }

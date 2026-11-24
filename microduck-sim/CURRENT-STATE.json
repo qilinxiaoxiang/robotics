@@ -428,7 +428,16 @@
   "leg_torque_limit": {
    "value": {
     "sim_limit_nm": 0.538,
-    "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with the 1.47 A current limit; the limit training and the runtime sim apply (the current term binds at 7.6 V)",
+    "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with the 1.47 A current limit; this is the limit the runtime sim applies (microduck_rl/cmu/whole/dynamics/evaluate.py:73, used by brain_sim_check.py) and the one leg_load.py plans with (the current term binds at 7.6 V)",
+    "training_env_limit_nm": 0.6405,
+    "training_env_limit_note": "read 2026-11-24: the mjlab training environment does NOT use 1.47 A. It builds bam's XL330Actuator with its default max_current 1.75 A (bam/dynamixel/actuator.py:98; the override in src/mjlab_microduck/robot/microduck_constants.py:172 is commented out), so every training run so far, Pollen's and ours, has had a ceiling of kt 0.36601 x 1.75 A = 0.6405 N m, 19 % above the runtime sim's 0.538. Confirmed in a run: frozen bw-s2c-b2 on the pack body peaks at exactly 0.64 N m in every joint group (extensions/battery-walk-20261122/p1-launch-20261124/torque_walk.txt). 1750 mA is also the XL330-M288's factory default Current Limit, so which of the two figures the robot has depends on the unread EEPROM value below.",
+    "superseded": [
+     {
+      "value": "sim_limit_note said 0.538 N m was 'the limit training and the runtime sim apply'",
+      "until": "2026-11-24",
+      "why": "the training environment applies 0.6405 N m (1.75 A); only the runtime sim and leg_load.py apply 0.538"
+     }
+    ],
     "mjcf_forcerange_nm": 0.96,
     "mjcf_forcerange_note": "not in force under BAM; do not plan with it",
     "static_single_leg_hip_roll_no_pack": {
@@ -690,6 +699,13 @@
    "source": "robot runs seepick_1112a/c/f/g/i (A7Z ~/duck-logs, frames ~/duck-video/seepick_1112f and _1112i); brain log rows of the four bites (duck_wired_log_app1112-212227, -214313) against t2-chain-20261101/robot-20261101/picks/run1_pick.jsonl; guide/firmware/mac/seepick.py, approach.py, ball_detect.py; u20cam_mount.json fit points",
    "max_age_days": 7,
    "measure": "run seepick.py with cam_record.py on the robot; read the trace's attempts (x, y) and the brain log's jaw_deg and jaw_cur_ma at the end of each bite"
+  },
+  "training_compute": {
+   "value": "Two sources, both counted in every training plan. AWS: about 141.7 USD of the 150 USD 24-784 course credit left; us-east-1 only; quotas 16 on-demand and 8 spot vCPUs for G instances, 0 for P (so four g5.xlarge on demand plus two on spot at once); g5.xlarge about 1 USD per hour, measured 0.42 iterations per second at 4096 envs (1000 iterations in about 40 min); launcher extensions/flight-20261110/train/aws_train.py with AWS.md (smoke-tested only before 2026-11-24; outputs pulled to the Mac mini ~/code/microduck-train-aws/). Kaggle: 19.29 of 30 weekly GPU hours used, 10.71 left, reset 2026-11-28 00:00 UTC; two jobs per session at 0.21 iterations per second each (1000 iterations about 1.45 quota hours for a pair). Modal: out of credit, not an option. Mac mini: CPU sims and light checks only.",
+   "verified_at": "2026-11-24",
+   "source": "AWS: Cost Explorer credit records and service quotas read with the CLI on the MacBook, 2026-11-24 (method in extensions/flight-20261110/train/AWS.md, section Credit balance). Kaggle: quota page figure recorded in extensions/battery-walk-20261122/TRAIN-CONTRACT.json stage S2 after the bw-s2c runs. Speeds: aws_train.py smoke record in AWS.md and the bw-s2c run records.",
+   "max_age_days": 2,
+   "measure": "AWS: 150 minus the Cost Explorer records with RECORD_TYPE Credit, and `aws service-quotas` for the G on-demand and spot vCPU limits, both through the CLI token on the MacBook (never by asking Shawn to sign in). Kaggle: the GPU quota figure on the account's settings page or the sum of this week's kernel run times."
   },
   "walk_speed_vx025": {
    "value": "about 0.15 m/s ground speed at vx 0.25 once stepping (0.14-0.19 from the object's pixel area 0.43 -> 0.20 m over 1.7 s and 1.0 -> 0.20 m over 4.3 s); the as-built sim walks 0.10-0.12 m/s. approach.py V_REAL uses 0.15, approach_sim.py the sim's 0.11",
