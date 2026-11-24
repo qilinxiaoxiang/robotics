@@ -2669,6 +2669,31 @@
       "short_steps": "straight step rate 3.84 Hz, knee-difference amplitude 0.13 rad (walk61 good 3.36 / 0.17)",
       "backward": "4 presses at vx -0.4 (3.1 to 6.3 s), no fall, step rate 3.02 Hz, amplitude 0.11. Speed not measured (no position in the log). Training: lin_vel_x is uniform in (-0.4, 0.4) in the official recipe and in S2 (--press-speed only changes forward zero-turn envs), so -0.4 is the edge of the trained range; track_linear_velocity std sqrt(0.1) = 0.32 m/s pays exp(-0.09/0.1) = 0.41 of the tracking reward for backing at 0.1 m/s; no gate case or pass line checks backward",
       "toe_angle": "hip yaw means (raw joint angles, mirrored axes; hipyaw.py): straight walking L/R walk61 good -24.0/-3.3 deg, S1 seed 2 -19.2/-11.5, b2 -22.5/-11.2, a1 -21.8/-11.5, a2 -20.6/-11.2; at zero command the S2 policies are within 2 to 4 deg of walk61 on the right except a1 (-9.6). While walking every policy from our training holds the right hip yaw about 8 deg from walk61 and the left 1.5 to 3.5 deg the other way, the same rotation sense on both feet. The recipe's only constraint is the pose reward (weight 1.0) with hip_yaw std 0.3 rad while walking and 0.1 at zero command (microduck_velocity_env_cfg.py lines 198 to 214); walk61 was trained under the same term"
+     },
+     "robot_trial_b1_20261123": {
+      "date": "2026-11-23 23:22 to 23:27 EST",
+      "policy": "bw-s2c-b1 (arm B, seed 1, model_4999), two slots, gate passed, brain restarted 23:22 by deploy_policy.py --restart (log duck_wired_log_deploy1123-232253.jsonl)",
+      "driven_by": "Shawn with the phone remote",
+      "log": "robot-logs-20261123/s2-b1/log_trim.jsonl (Mac mini mirror), b1_result.json, analyse.py, turns.py, feel.py, hipyaw.py, freeze.py",
+      "attempts": "one walk of 114.7 s with 16 presses passed, one zero-command stand held 18.4 s; no fall; max tilt 12.1 deg",
+      "straight_presses_vx025": "5 counted, none fell; medians jumps first 3 s 6.62/s, slow yaw sd 23.7, turn sd 0.41, clamp share at most 6 %, |net heading rate| 0.2 deg/s; 3 presses of 5 s or more (9.7, 5.66, 9.06 s): 6.62 / 15.9 / 0.334, heading 0.1 deg/s",
+      "kill_line": "not killed: first 3 presses slow yaw sd 24.9, 13.2, 15.9",
+      "freeze_after_stand": "FOUND on the robot: at 63.4 s after about 2 s of settled zero-command standing (leg joint change under 0.002 rad per tick), a 6.0 s right turn (vtheta -0.5, brain turn input at the 1.25 spin clamp) produced 0.3 deg of yaw and no steps; a straight tap at 72.0 s did not start it either; the next right turn at 73.5 s started late and covered 200 deg in 8.5 s. This is the gate's known defect 'freezes after a settled balance stand in the paused start' (flagged for all four in sim); b2, a1 and a2 showed no such press on the robot this evening.",
+      "turns_in_place": "4 left and 4 right presses (two under 0.2 s); the measured ones turned the commanded way except the frozen one; stop-go share 0.22, cv 0.80, mean rate 32.3 deg/s",
+      "short_steps": "straight step rate 3.47 Hz, knee-difference amplitude 0.18 rad: closest of the four to walk61 (3.36 / 0.17)",
+      "backward": "3 presses at vx -0.4 (4.2 to 8.2 s), no fall, step rate 2.88 Hz",
+      "toe_angle": "hip yaw straight walking L -19.8, R -14.3 deg (walk61 good -24.0 / -3.3); zero command -25.8 / -6.6"
+     },
+     "robot_comparison_20261123": {
+      "date": "2026-11-23 night",
+      "what": "the four S2 policies on the robot the same evening, same remote, no fall in any; medians over straight presses at vx 0.25 held at least 1 s (presses held at least 5 s in brackets)",
+      "b2": "jumps 6.59 (7.64), slow yaw sd 17.6 (19.3), turn sd 0.389 (0.428), clamp max 29 %, heading 1.15; 6 presses, 1 of 5 s",
+      "b1": "6.62 (6.62), 23.7 (15.9), 0.41 (0.334), clamp max 6 %, heading 0.2; 5 presses, 3 of 5 s; froze once after a settled stand",
+      "a2": "6.23 (5.32), 18.25 (19.8), 0.455 (0.462), clamp max 22 %, heading 2.8; 10 presses, 3 of 5 s",
+      "a1": "8.19 (9.82), 30.4 (33.6), 0.556 (0.662), clamp max 45 %, heading 6.75; killed",
+      "stage_question": "arm B (heading hold in training) against arm A: on turn-input sd, the measure the heading hold acts on, both B runs (0.389, 0.41) are under both A runs (0.455, 0.556), and Shawn independently judged b2 to hold direction better than a1 and a2. The counts are small (5 to 10 presses per policy, no repeat on another day), so this is a direction, not a settled result.",
+      "pass_line": "no policy has completed the fixed routine (5 straight presses of 5 s, 3 stands of 15 s, 3+3 turns of 6 s), so none is judged pass or fail on the line. Closest: b1 (3 presses of 5 s meet slow yaw sd, turn sd and heading; jumps 6.62 is 0.12 over 6.5; a 6 % clamp stretch; one stand of 18 s) and b2.",
+      "shared_by_all_four": "faster, shorter straight steps than walk61 (3.47 to 3.93 Hz against 3.36); right hip yaw 8 to 11 deg from walk61 while walking (Shawn's toe-out); turns with more stop-go than walk61 (0.17 to 0.22 against 0.15); slow backing at -0.4 (speed unmeasured)"
      }
     }
    ],
