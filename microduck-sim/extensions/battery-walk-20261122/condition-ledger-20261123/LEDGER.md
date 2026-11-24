@@ -258,7 +258,7 @@ Base flags on every case (SUITE:158-170 with RCJ facts and SUITE:129-130): --vol
 ### 3.9 Foot contact softness, torsion and sole
 - Official: MuJoCo default contact on a plane (ENV:748-750), condim 3 on the feet (CONST:142-147). Gyro / robot arms: unchanged.
 - Gate injects: default (BSC --sole-solref and --sole-torsion exist, BSC:1896-1899, not set).
-- Robot measured: anti-slip sheet over the printed foot (RCJ sole fact); stiffness and torsion never measured (GA:121-122). Related: in turns the robot moves hip yaw about 2.5x more per degree gained than the sim (GC2 item 4).
+- Robot measured: about 1 mm of bicycle inner-tube rubber (CURRENT-STATE.json sole_surface, Shawn 2026-11-23) over the printed foot (RCJ sole fact); stiffness and torsion never measured (GA:121-122). Related: in turns the robot moves hip yaw about 2.5x more per degree gained than the sim (GC2 item 4).
 - Status: UNMEASURED.
 
 ### 3.10 External pushes
