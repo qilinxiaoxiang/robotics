@@ -1479,13 +1479,21 @@
    ]
   },
   "ankle_bend_stall": {
-   "value": "In the held bend (groundpick phase 0.33) both ankles stop at about 1.25 rad (-1.246, +1.259) with their goals on the 1.571 rad clamp, 0.32 rad of held error; the sim's ankles reach 1.37-1.43 with 0.07-0.11 rad. A 1.25 rad ankle limit in the sim closes the bend trunk gap (-4.6 to +0.3 deg) and the camera height (23.9 to 15.6 mm, scan 14.5). The cable sits in the rear socket of both ankle servos; in the bend that socket faces the foot, its plug is 0.6 mm from the foot at 1.25 rad in the model, and the bend scan shows the cable running into that crease on both ankles. The front socket is empty and faces up (plug 3.4 mm from the foot through 1.571 rad). Without the plug the servo case meets the foot at about 1.35-1.40 rad. Plug as the stop is model plus scan, not yet proven by moving it.",
-   "meaning": "Why the sim chain and the robot part ways in the bend, and what the groundpick policy's ankle goal does on this robot. The as-built sim and training routes stop the ankle at the model's heel contact, 1.36 rad (D-040); until the cable moves to the front socket the robot stops earlier than the sim.",
-   "verified_at": "2026-11-01",
-   "source": "microduck-sim/scan-20261101/README.md (closed_loop.py, ankle_clearance.py, real_windows.json) from duck_wired_log_app1101-203552.jsonl",
+   "value": "The held-bend ankle stop of the official groundpick61 bend is not settled: two sets of robot logs disagree. On 2026-11-01 (charger pack, ankle cable in the rear socket of both ankle servos) both ankles stopped at about 1.25 rad (-1.246, +1.259) with goals on the 1.571 rad clamp; a 1.25 rad sim limit then closed the bend trunk gap and camera height. On 2026-11-02 to 11-17 (650 mAh backpack) 10 bends of the same policy held the ankle at 1.31 to 1.35 rad (median 1.32, (right - left) / 2 of logged angles). The cause of the difference is not established: no record in DECISIONS.md or this file says the ankle cables were moved to the front socket (D-040 states the move as a plan only). The earlier explanation still stands as a hypothesis: in the bend the rear-socket plug faces the foot (0.6 mm from it at 1.25 rad in the model, the 11-01 scan shows the cable in that crease), the front socket faces up (3.4 mm clear through 1.571 rad), and without the plug the servo case meets the foot at about 1.35-1.40 rad; plug as the stop is model plus scan, not proven by moving it. Sim work must not assume a 1.25 rad stop for the official bend until this is settled. Our retrained bend policy on the 3000 mAh body (2026-11-24, 4 bends) holds the ankle at 1.17 to 1.18 rad in a different, squatting pose, so it says nothing about the stop.",
+   "meaning": "Why the sim chain and the robot part ways in the bend, and what the groundpick policy's ankle goal does on this robot. The as-built sim and training routes stop the ankle at the model's heel contact, 1.36 rad (D-040).",
+   "verified_at": "2026-11-24",
+   "source": "microduck-sim/extensions/battery-walk-20261122/bend-compare-20261124/bend_metrics.json (bend_metrics.py, summary.txt; official groundpick61 bends gp1102, gp1104, gp1106 x2, gp1113a x3, gp1113b x2, gp1117; ours1124 x3, ours1124skills; the two gp1124pollen bends fell and are excluded); earlier reading microduck-sim/scan-20261101/README.md from duck_wired_log_app1101-203552.jsonl",
    "measure": "python3 scan-20261101/real_windows.py on a log slice of a groundpick hold: ankle q and goal in the bend window; then closed_loop.py --only chain,stop1.25",
    "max_age_days": 30,
-   "superseded": [],
+   "superseded": [
+    {
+     "value": "In the held bend (groundpick phase 0.33) both ankles stop at about 1.25 rad (-1.246, +1.259) with their goals on the 1.571 rad clamp, 0.32 rad of held error; the sim's ankles reach 1.37-1.43 with 0.07-0.11 rad. A 1.25 rad ankle limit in the sim closes the bend trunk gap (-4.6 to +0.3 deg) and the camera height (23.9 to 15.6 mm, scan 14.5). The cable sits in the rear socket of both ankle servos; in the bend that socket faces the foot, its plug is 0.6 mm from the foot at 1.25 rad in the model, and the bend scan shows the cable running into that crease on both ankles. The front socket is empty and faces up (plug 3.4 mm from the foot through 1.571 rad). Without the plug the servo case meets the foot at about 1.35-1.40 rad. Plug as the stop is model plus scan, not yet proven by moving it.",
+     "verified_at": "2026-11-01",
+     "source": "microduck-sim/scan-20261101/README.md (closed_loop.py, ankle_clearance.py, real_windows.json) from duck_wired_log_app1101-203552.jsonl",
+     "until": "2026-11-24",
+     "why": "later logs of the same official bend read 1.31 to 1.35 rad"
+    }
+   ],
    "consumers": [
     "sim gap studies",
     "groundpick and seepick work"
