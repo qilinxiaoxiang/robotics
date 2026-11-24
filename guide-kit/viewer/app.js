@@ -503,7 +503,7 @@ function prepareGuide(data) {
       for (const m of Array.isArray(raw.marks) ? raw.marks : []) {
         if (!m || typeof m.text !== 'string' || !isVec3(m.at) || (m.dir != null && !isVec3(m.dir))) { problems.push(where + ' marks: expected {text, at, dir?, part?}'); continue; }
         if (m.part != null && !byKey.has(m.part)) { problems.push(where + ' marks: unknown part "' + m.part + '"'); continue; }
-        marks.push({ text: m.text, at: m.at, dir: m.dir || null, part: m.part != null ? byKey.get(m.part) : -1 });
+        marks.push({ text: m.text, short: typeof m.short === 'string' ? m.short : null, at: m.at, dir: m.dir || null, part: m.part != null ? byKey.get(m.part) : -1 });
       }
       const step = {
         raw, id: String(raw.id), title: raw.title || raw.id, chapter: ch, indexInChapter: k,
@@ -876,7 +876,7 @@ async function createViewer(container, guide, geoBuf, progress) {
       }
       const el = h('div', { class: 'part-label mark', text: mk.text });
       labelsEl.append(el);
-      markAnchors.push({ el, point: tip, part: host === scene ? -1 : mk.part, arrow });
+      markAnchors.push({ el, point: tip, part: host === scene ? -1 : mk.part, arrow, text: mk.text, short: mk.short });
     }
   }
 
@@ -1324,12 +1324,30 @@ async function createViewer(container, guide, geoBuf, progress) {
       placed.push(t);
       t.a.el.style.transform = 'translate(' + Math.round(t.x) + 'px,' + Math.round(t.y) + 'px)';
     }
+    // Marks: the short text on a narrow view, each tag kept wholly inside the view and pushed clear of the tags placed before it.
+    const vw = canvas.clientWidth; const vh = canvas.clientHeight; const narrow = vw < 600;
+    const markBoxes = [];
     for (const a of markAnchors) {
       const m = a.part >= 0 ? meshes[a.part] : null;
       if (m) m.updateMatrixWorld();
       project(m ? a.point.clone().applyMatrix4(m.matrixWorld) : a.point, scr);
-      a.el.style.display = scr.ok && (!m || m.visible) ? '' : 'none';
-      a.el.style.transform = 'translate(' + Math.round(scr.x) + 'px,' + Math.round(scr.y) + 'px) translate(-50%,-100%)';
+      const on = scr.ok && (!m || m.visible);
+      a.el.style.display = on ? '' : 'none';
+      if (!on) continue;
+      const text = narrow && a.short ? a.short : a.text;
+      if (a.el.textContent !== text) { a.el.textContent = text; a.w = undefined; }
+      a.el.classList.toggle('narrow', narrow);
+      if (a.w === undefined || a.vw !== vw) { a.w = a.el.offsetWidth; a.h = a.el.offsetHeight; a.vw = vw; }
+      let x = clamp(scr.x - a.w / 2, 4, Math.max(4, vw - a.w - 4));
+      let y = clamp(scr.y - a.h, 4, Math.max(4, vh - a.h - 4));
+      for (let k = 0; k < 8; k++) {
+        const hit = markBoxes.find((r) => x < r.x + r.w + 2 && x + a.w + 2 > r.x && y < r.y + r.h + 2 && y + a.h + 2 > r.y);
+        if (!hit) break;
+        y = hit.y + hit.h + 3 + a.h > vh - 4 ? hit.y - a.h - 3 : hit.y + hit.h + 3;
+        y = clamp(y, 4, Math.max(4, vh - a.h - 4));
+      }
+      markBoxes.push({ x, y, w: a.w, h: a.h });
+      a.el.style.transform = 'translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
     }
     for (const a of anchors) {
       project(a.point, scr);

@@ -40,7 +40,7 @@ Units are millimetres in the world frame (x forward, y left, z up).
   - `still` (required when nothing moves): a short reason why the step has no `add`, `group`, `pose`, `flex` or `screws`, for example a check, a software setting or a cable-only step. The bundler fails a step with nothing in motion and no `still`. Anything the builder installs, consumables such as zip ties included, is a part in `add` with an approach, so the path and pair audits see it.
   - `bench: true` marks a step done off the robot (servo ID checks, the harness, a subassembly). Its parts count as installed only when a later non-bench step adds them; parts installed in earlier chapters are drawn muted.
   - `camera` holds `{position, target}`.
-  - `marks[]` (optional) items are `{text, at, dir?, part?}`: an orange arrow from the point `at` along `dir` (its length in mm) with the tag `text` at its tip, moving with `part` when given. Use them for orientation cues ("电池片朝上", "插座在下沿") that the parts alone do not show.
+  - `marks[]` (optional) items are `{text, short?, at, dir?, part?}`: an orange arrow from the point `at` along `dir` (its length in mm) with the tag `text` at its tip, moving with `part` when given. On a view narrower than 600 px the tag shows `short` (when given) and wraps; every tag is kept inside the view and clear of the others. Use them for orientation cues ("电池片朝上", "插座在下沿") that the parts alone do not show.
   - `prepare[]` items are `{item, qty, kind: fastener | printed | electronic | tool | cable | other, note?}`.
   - `instructions[]`, `checks[]` and `warnings[]` are lists of strings.
   - `cables[]` lists cable ids.
