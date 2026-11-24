@@ -48,6 +48,22 @@
    "requirement": "interim: the best S2 policy is the robot's default walking policy from 2026-11-24 (bw-s2c-b2 deployed 00:35 in both slots)",
    "gate": "done: deploy gate passed, ~/duck-policy names bw-s2c-b2",
    "training_terms": "none"
+  },
+  {
+   "id": "R7",
+   "words": "感觉上和昨天的S2的B2好像没有什么本质差别。还是外八，还是碎步，转弯的时候还是会顿挫，后退甚至比昨天更差，至少没有比昨天好。",
+   "date": "2026-11-24",
+   "requirement": "the walk looks like walk61's did: feet point forward (no toe-out), steps of normal length (no shuffle), turns in place without stutter, and backward presses travel backward. First measured on the S2 policies on 2026-11-23 (HANDOFF-20261123-night.md) and not registered then; S3 had no term or gate for any of the four.",
+   "gate": "open: no pass line set and no sim measure validated. Robot measures that exist (robot-logs-20261124/walk_compare.py and check_hipyaw.py), with walk61 on the 650 mAh backpack as reference: hip yaw on straight presses (walk61 L -3.7 / R +1.4 deg; b2 L -12.2 / R +14.5; s3-wh-2 L -17.6 / R +15.9), steps per s and knee swing (walk61 3.36 Hz, 0.17 rad), turn pause share (walk61 0.15), backward travel at -0.4 (walk61 backs at 1.23 of its forward speed; b2 -0.033 m/s, s3-wh-2 +0.016 m/s)",
+   "training_terms": "none in S1, S2 or S3: hip yaw is held only by the pose reward (std 0.3 rad while walking); backward commands are sampled but a 0.1 m/s crawl under a -0.4 command still earns 0.41 of the tracking reward"
+  },
+  {
+   "id": "R8",
+   "words": "他的头会磕在地上 ... 他起身以后会往前倒，头顶在地上，然后再次恢复到坐姿，而不是站起来 ... 他就再也不愿意站起来，而且不响应任何命令，我点击Fix Stand也不行 ... 我手把它提起来，它还会挣扎 ... 弯腰的时候头也会重重地磕在地上 ... 最低的是额头，磕地上的时候都是额头磕在地上",
+   "date": "2026-11-24",
+   "requirement": "sit, bend and both rises never put the head on the floor (the forehead is the lowest part); the robot ends standing; after a failed rise it still obeys Fix Stand and every other command; lifted by hand it does not fight",
+   "gate": "open: none yet. The K1 sim read measured the beak tip (site mouth_tip), which stays 25 to 38 mm above the forehead in the logged poses (robot-logs-20261124/head_point_check.py); a gate must measure the lowest point of the head shell, and the model reads at least 16 mm high in the one pose with known truth",
+   "training_terms": "none: Pollen's sit and bend recipes have no cost on head-to-floor distance, trunk pitch in the sit or descent speed"
   }
  ]
 }

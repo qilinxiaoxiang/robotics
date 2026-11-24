@@ -2440,7 +2440,8 @@
       "date": "2026-11-24",
       "words": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
       "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
-      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change"
+      "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+      "correction_20261124": "These words approve speed, compute and running the lines in parallel, and hand the choice of what S3 trains to the agent (\"你自己看呢\"). They do not approve S3's question. Shawn, 2026-11-24 afternoon: \"我昨天确实没有看S3\" and \"为什么S3只改这么一点点？... 这是怎么过审的？是谁批的？\". The choice of start reliability as S3's one question was the agent's, made against review finding (1) (the target fault was measured on b1, the parent b2 stepped on 9 of 9 presses), and his complaints about the walk itself (REQUIREMENTS.json R7) were not in the stage."
      },
      "waves_before_activation_20261124": {
       "1": [
@@ -3067,7 +3068,7 @@
         "sit_result": "0 of 2 sit-and-rise: both rises ended resting on the head at 28 to 30 deg and were declared failed after 4 s; the descent dives to 32 deg with the centre of mass 26 mm past the toes",
         "bend_result": "0 of 4 clean: 4 of 4 struck the head (descent and the second dip at phase 0.63 to 0.70), 2 of 4 fell after the hand-back at phase 0.9 with the neck still at -1.3 to -1.4 rad",
         "owner_words": "坐下也试了，非常差 ... 他的头会磕在地上 ... 弯腰要磕一次头，起身要再把头磕在地上磕一次",
-        "sim_before_robot": "Sit: s2r model_2249 read peak tilt 31 to 38 deg and largest action 3.48 to 4.03 rad in the sim, and that motion was accepted by widening the stops from 30 to 45 deg and 3.0 to 4.5 rad; no head-to-floor reading was taken. Bend: the sim read mouth lowest 2.75 to 3.1 cm, measured at the mouth point, while the lowest head part in these poses is the jaw and the model reads at least 16 mm high in the one pose with known truth.",
+        "sim_before_robot": "Sit: s2r model_2249 read peak tilt 31 to 38 deg and largest action 3.48 to 4.03 rad in the sim, and that motion was accepted by widening the stops from 30 to 45 deg and 3.0 to 4.5 rad; no head-to-floor reading was taken. Bend: the sim read mouth lowest 2.75 to 3.1 cm, measured at the mouth point, while the part that strikes is the forehead (owner 2026-11-24) and the model reads at least 16 mm high in the one pose with known truth.",
         "source": "robot-logs-20261124/FINDINGS.md sections 2 to 4"
        },
        "result": "robot: sit 0 of 2, bend 0 of 4 without a head strike, 2 of 4 fell after hand-back; pass line 5 of 5 each cannot be met by these policies",
