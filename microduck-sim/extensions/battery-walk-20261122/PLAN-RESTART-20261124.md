@@ -38,9 +38,14 @@ change per arm. Control: bw-s3-w0-1 and -2 (b2's recipe continued 1000 iteration
   the floor, so the leg's swing in a turn is not blocked.
 - Arm V, backing: narrow the speed-tracking width from 0.1 to 0.04. Creeping at 0.1 m/s under a -0.4 command drops from
   0.41 to 0.11 of the term.
-- Short steps: no arm yet. The reward-side reason I gave in version 2 was a misread number (swings are about 0.24 s and
-  already inside the paid window). Step 0 measures step length against walk61 first.
-- Stuttering turns: no arm yet. The only measure reads 0.15 for walk61 and 0.17 to 0.19 for ours, no separation.
+- Short steps, measured 2026-11-24 afternoon (`walk-measures-20261124/walk_measures.txt`, 184 s of walk61, 16 to 34 s
+  per policy of ours): the steps are not shorter (walk61 25 to 32 mm, ours 23 to 33 mm). They are quicker: 2.0 to 2.3
+  swings per second per foot against walk61's 1.8, each swing 230 to 262 ms against 288 to 292 ms. Arm A, proposed:
+  move the air-time reward's lower edge from 0.125 to 0.18 s so that a 0.29 s swing earns 1.8 times a 0.24 s swing
+  (1.4 times today). Pass: swings per second per foot under 1.9 and mean swing over 275 ms on the robot.
+- Stuttering turns: no arm yet. Share of turn time spent turning slowly reads 0.22 for walk61 and 0.24 to 0.32 for
+  ours; it separates, but by 0.01 to 0.02 for two of ours and on as little as 3 s of data. Long stops do not separate.
+  The next robot session records 30 s of turning each way per policy before this measure decides anything.
 Not in this round: moving the HOME pose; the robot's brain requires every policy to share one default pose
 (`walk_brain.py` 551).
 
