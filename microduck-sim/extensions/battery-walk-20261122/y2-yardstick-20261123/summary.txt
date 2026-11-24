@@ -1,0 +1,77 @@
+Stage Y2 (TRAIN-CONTRACT.json line W), attempt 1, 2026-11-23 18:30-19:00 EST, Mac mini mirror. Sim evaluation only; no training, no robot.
+
+VERDICT: FAIL. No setting puts bw-s1-cur-s2 inside its robot band; the kill condition holds ("no single setting brings both
+policies inside the bands"). walk61 on its own 650 mAh body passes its band with the unchanged sim. The sim turns about half
+as much per unit of turn input as the robot does with bw-s1-cur-s2, and no contact, friction, hip-yaw zero or hip-yaw play
+setting raises that. Per the contract: stop fitting; route review; the robot-side separators are a straight walk with the
+heading hold off and a walk with HEADING_KP lowered.
+
+Measures (y2_metrics.py, the straight-stability-20261123 definitions): slope = pooled slow-yaw-rate on slow-turn-input at 0.4 s
+lag, whole 20 s walk (run sd = seed-to-seed sd of the per-run slope); slow yaw sd = 0.6 s heading-change rate sd, first 5 s,
+median over seeds (sd); jumps = action jumps > 0.5 rad per s in the first 3 s, median (sd); clamp = share of ticks |turn| >= 1.
+Robot: S2 slope 72-74, slow sd 30.6-36.4, jumps 12.3-13.3, clamp 0.18-0.22. walk61 good: 35, 13.0, 2.84, 0.
+Pass bands: S2 slope 57-87, slow sd >= 20, jumps >= 8; walk61 slope 27-43, slow sd <= 19, jumps <= 5.7; tips rear 5.9+-1.5, front 27.8+-2.5.
+
+1. Baseline (case P form reproduced exactly; numbers match straight-stability):
+ A_s2_P (918 g, current): slope 40.6 (run sd 5.4), slow sd 11.7 (4.8), jumps 6.33 (1.81), clamp 0.01. FAIL all three.
+ A_w61_918 (walk61 on the 918 g body, the earlier anchor): 26.8 (8.5), 8.9 (1.7), 2.17 (0.91), 0.
+ A_w61_650 (walk61 on battery-20261104, the body it walked on; --historical-model): 31.3 (7.7), 11.0 (3.3), 1.83 (0.56), 0. PASS all three.
+ Order walk61 steadier than S2 on slope, slow sd and jumps: holds in the sim (31<41, 11.0<11.7, 1.8<6.3), the slow-sd margin is inside the seed sd.
+ Tip replay, current mesh sole (sim_tip.py, tip_summary.txt): line 5 fall cx 7.00 (rear OK, 1.1 mm off), line 19 no fall, line 6 34.28 (front FAIL, +6.5 mm).
+2. Separating run, open-loop --turn-replay of the robot's own logged turn input (sim heading hold off, 3 seeds per press, replay/):
+ evening presses sim slow sd 25.7 18.6 13.7 27.1 24.8 (median 24.8) vs robot 30.6 25.8 25.8 49.4 40.4 (median 30.6): within 1.5x, yes.
+ morning presses sim 24.9 25.5 23.7 13.7 16.5 20.9 10.6 (median 23.7) vs robot median 36.4: 1.54x, just outside.
+ Under the same input the sim's slope is 35-51 (am4/am6 8), against the robot's 72-74. So: the logged input alone produces
+ about 60 % of the robot's swing in the sim policy (the input the loop generates drives the swing), and the sim body/policy
+ responds to that input at about half the robot's gain. The closed sim loop never generates that input (clamp 0.01) because its gain is low.
+3. Search on S2 (6 seeds each, case P otherwise; one factor at a time):
+ sole torsion 0.005 / 0.02: slope 32.3 / 19.9, slow sd 9.0 / 4.5 (torsion lowers the turn response; hypothesis direction wrong).
+ sole softness solref 0.04 1: 37.4 (5.4), slow sd 17.4 (4.3), jumps 8.33 (2.18) (best on slow sd and jumps; slope unchanged). solref 0.08: falls in the open-loop stand.
+ floor mu 0.7: 38.4, 14.4, 7.0. mu 1.4: falls backward in the open-loop pre-walk stand (2.9 s).
+ hip-yaw zero L -4.0 / R +3.2 deg: 35.0 (2.6), 15.0, 7.17. Opposite sign: falls in the stand (1.6 s).
+ hip-yaw joint play 2 / 4 deg: 39.4 / 39.8, slow sd 12.1 / 12.6. All-leg play 2 deg: falls.
+ walk61 650 body with solref 0.04: 30.1 (8.2), 16.0 (4.0), jumps 9.0 (2.1): jumps leave walk61's band, so solref 0.04 fails the "same setting" test.
+ Foot-contact layers (cmu/model/contact, sha1 in manifests/hashes.json; study manifests manifests/m{918,650}_{box,crown}.json):
+  brain_sim_check placed the robot by the printed mesh +0.5 mm, which puts a layer that sits 1 mm below the printed face 0.5 mm into
+  the floor; both layers fell in the first second (C_sole1, D_s2_box). Fixed (diff below); batch G is with the fix:
+  box, S2 (4 seeds): slope 24.7 (20.6), slow sd 6.0 (4.0), jumps 6.83 (4.41); falls 4/4 within the 20 s walk (2.8-21 s); walk61 650 box: 17.4, 4.8, 2.33, falls 2/4.
+  crown, S2 (1 seed): falls backward 1.0 s into the open-loop stand. walk61 650 crown (1 seed): walks, 28.6, 9.9, 4.0, falls at 16.4 s (10.4 s of walk).
+ Stiction (coordinator item a): --stiction-hard 1, 3, 10, 30, 100 leave the crown open-loop stand on the 918 g body unchanged (falls
+  backward in ~1 s, joints sag 1.4-2.8 deg: the sag is the servo P compliance, not friction-constraint creep). BAM friction scale (the
+  servo stiction budget): crown stands at 3 (wobbles -2 to -4 deg) and 5; box stands at 2. But with BAM friction x2 S2 falls within
+  1.1-1.7 s of walking on every sole, and with x3 S2 falls within 0.4-1.0 s and walk61 does not step (jumps 0, slow sd 0.26). Tip replay
+  of the crown holds under friction: x1 lines 2/5/6/7 fall cx 5.41/5.71/28.32/28.66; x3 6.98/5.46/25.86/29.05; x5 5.58/5.74/27.82/26.91 (all in band).
+  No stiction value tried makes the crown stand AND walk. Crown dropped for S2.
+4. Prediction of attempt 1, item by item:
+ S2 slope rises to >= 60 with fitted contact + torsion/friction: FALSE (20-41 across all settings that walk).
+ S2 slow sd rises to >= 20: FALSE (max 17.4, solref 0.04).
+ walk61 slope 30-43: TRUE on its own body with no change (31.3); not because of contact (box 17-18, crown 28.6).
+ walk61 slow sd stays < 19: TRUE (11.0; every walking setting <= 16).
+ Open-loop replay slow sd within 1.5x of 30.6: TRUE for the evening presses (24.8); morning 1.54x.
+ "If the slope stays near 41 whatever the contact, the hypothesis is wrong and the cause is elsewhere (trunk yaw compliance, hip-yaw zero)": TRUE; hip-yaw zero tested and does not move it either.
+ What the data say about the cause: the missing factor is in how much the body yaws per unit of policy turn command, at the same input
+ (replay slope 35-51 vs 72-74), and none of sole contact, floor friction, hip-yaw zero or hip-yaw play supplies it. Untested candidates:
+ trunk/upper-body yaw compliance (gyro-signal-20261123 (b): real trunk yaw motion 2x the sim's), and the servo response under load.
+ The open-loop pre-walk stand on the 918 g body is marginal backward: several settings (mu 1.4, solref 0.08, crown, opposite hip zero) fall there.
+5. Report only (6 seeds, case P): bw-s1-cur-s1 slope 37.1 (8.2), slow sd 8.7 (3.7), jumps 6.17 (1.65); with solref 0.04: 42.5, 13.7, 7.67.
+ b2d_250 (flight ckpt, current body): 18.9 (5.4), 12.7 (3.5), 8.67 (1.83), clamp 0.03; with solref 0.04: 11.6, 18.9, 12.0, clamp 0.34.
+Training-model choice (coordinator item c): keep the current mesh sole at BAM friction 1.25. It is the only candidate on which both
+policies walk 20 s in all seeds and walk61 sits in its robot band; it misses the front tip limit by 6.5 mm. The box matches the tip
+limits but S2 falls 4/4 and walk61 2/4 where the robot walks; the crown matches tips and rotation but cannot stand at a walkable servo
+friction. Not reproduced by any setting: S2's turn gain (2x), its slow swing (11.7 vs 30.6-36.4), its jump rate (6.3 vs 12-13) and the clamped stretches.
+Not done: hip-yaw zero/box/crown combinations, a 4-seed crown run (it fell at seed 0 every time), stand at zero command for the crown (it does not survive the stand before it).
+
+Commands (Mac mini, mirror ~/code/flight-train-mirror/robotics/microduck-sim): cells are y2_cells_{AB,C,D,E,F,G}.txt
+("name|policy|seeds|manifest args|extra flags"), run by y2_all.sh -> y2_run.sh (one at a time via mini_lock.sh) or y2_par.sh (5 at a time, batch G):
+ ~/.venvs/flight-sim/bin/python microduck_rl/cmu/simcheck/noisy_check.py --model asbuilt --manifest current --models <policy> --volt 7.2
+ --stand-s 6.0 --walk-at 6.0 --walk-s 20.0 --vx 0.25 --gyro-noise-dq 0.20 --gyro-noise 0.02 --drop 0.036 --bam-friction-scale 1.25
+ --vel-noise-dq 0.26 --vel-noise 0.02 <extra> --seed k --tick-log ticks/<cell>_s<k>.jsonl
+ Replay: y2_make_replay.py -> replay/{ev,am}<i>.json; extra "--turn-replay replay/<p>.json --walk-s <press duration>".
+ Stand / tip: y2_stand.sh, y2_stand2.sh, y2_tip.sh, y2_tip2.sh call com-tip-test-20261123/sim-foot-contact/stand_place_test.py and sim_tip.py
+ unchanged through y2_patch_run.py (applies --stiction-hard and BAM friction scale by wrapping evaluate_delay.load). Results: stand/*.txt, tip_*.json, tip_*summary.txt.
+ Metrics: y2_metrics.py results.json <cells> (per-run rows and seed stats in results.json; metrics.log one line per cell).
+Policies: s1-sim-screen-20261123/models/{bw-s1-cur-s2,bw-s1-ref-walk61,bw-s1-cur-s1} (Mac mini ~/code/robotics), b2d_250 = flight-20261110/train/ckpt/b2d_250.
+Code change, uncommitted, microduck_rl/cmu/mac/brain_sim_check.py: --sole-solref/--sole-torsion also act on footc_left/right when a
+manifest's foot-contact layer adds them; the start placement uses the footc geoms (+0.2 mm, as stand_place_test.py) when present,
+otherwise the printed mesh +0.5 mm as before (no change for manifests without a layer). The mirror also received the foot-contact
+agent's uncommitted cmu/model/foot_contact.py, contact/, manifests/, variants/ and evaluate_delay.py (copied, not edited).

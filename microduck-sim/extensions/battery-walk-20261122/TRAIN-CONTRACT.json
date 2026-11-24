@@ -1442,7 +1442,7 @@
     {
      "id": "Y2",
      "kind": "yardstick",
-     "status": "running",
+     "status": "killed",
      "question": "After the model is corrected to the 2026-11-23 measurements (foot contact from the tip test, 1 mm rubber sole), does the sim reproduce what the robot showed with bw-s1-cur-s2 and with walk61 on straight walks: the turn response per unit of turn input, the slow left-right yaw swing and the action-jump rate, and does it rank the robot-ranked policies in the robot's order on those steadiness measures?",
      "changes_vs_previous": [],
      "depends_on": [
@@ -1492,14 +1492,38 @@
         "noisy_check\\.py\\b",
         "y2_\\w+\\.(sh|py)\\b"
        ],
-       "verdict": "running"
+       "verdict": "fail",
+       "result": "no sim setting puts bw-s1-cur-s2 inside its robot band. Baseline (6 seeds, slope / slow yaw sd / jumps per s, seed sd in brackets): bw-s1-cur-s2 40.6 (5.4) / 11.7 (4.8) / 6.33 (1.81) against the robot's 72 to 74 / 30.6 to 36.4 / 12.3 to 13.3; walk61 on the body it walked on 31.3 (7.7) / 11.0 (3.3) / 1.83 (0.56), inside its band with the sim unchanged. Prediction scored: slope at least 60 false; slow sd at least 20 false; walk61 slope 30 to 43 true (without any contact change); walk61 slow sd under 19 true; replay within 1.5 times true for the evening presses (24.8 against 30.6; morning 23.7 against 36.4, just outside); 'slope stays near 41, the cause is elsewhere' true. Settings tried, none raised the slope: sole torsion (32 and 20), sole softness solref 0.04 (37; slow sd 17.4, jumps 8.3, but walk61's jumps go to 9.0), floor friction 0.7 (38; 1.4 falls), hip-yaw zero as scanned (35), hip-yaw play 2 or 4 deg (39 to 40). Foot contact: the crown sole (fits both tip limits and the unseen trunk rotation) falls backward from the stand in about 1 s; --stiction-hard 1 to 100 changes nothing (the sag is the servo's position-gain compliance); it stands only at BAM friction scale 3 or 5, where neither policy walks. The box sole: bw-s1-cur-s2 falls in 4 of 4 seeds within 20 s, walk61 in 2 of 4. Only the current mesh sole at friction 1.25 lets both policies walk 20 s in every seed; its front tip limit is 6.5 mm too far (34.3 against 27.8).",
+       "evidence": [
+        "y2-yardstick-20261123/summary.txt",
+        "y2-yardstick-20261123/results.json",
+        "com-tip-test-20261123/sim-foot-contact/"
+       ]
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-23",
+       "after_attempts": 1,
+       "what_the_failure_shows": "the sim reproduces walk61's straight walk (slope, slow yaw sd, jumps inside the robot band) but not bw-s1-cur-s2's: on the robot that policy turns about twice as hard per unit of turn input as in the sim. Fed the robot's own logged turn input, the sim policy does swing (24.8 against 30.6 deg/s), so the swing is driven by the input the heading-hold loop produces; the closed sim loop never produces that input because the sim body answers at half the gain. No contact, friction, zero or play setting moves the gain. The measured soft, rocking foot cannot be put into the sim without the robot falling from the stand, because the sim's servos give way under static load where the robot's joints are held (knee_stuck.txt).",
+       "mature_routes_reopened": "route one (Pollen's recipe from scratch on our body, S1) gave a walker the robot judges unsteady; what the sim lacks is actuator behaviour under load and the policy-specific turn gain, neither of which a contact or mass correction supplies. Published practice for this gap is system identification of the actuator from replayed robot logs; that is the stage named in S2's kill.then.",
+       "consequences": [
+        "the sim cannot screen straight-walk steadiness for a policy trained by our code: S2's sim screens report and do not reject",
+        "the foot-contact layers stay opt-in study artifacts; cmu/model/current.json does not move",
+        "untested candidates for the gain: trunk yaw compliance and servo response under load"
+       ],
+       "decision": "pending Shawn: the approved S2 sheet assumed a corrected foot contact and a sim that could screen; neither holds. Put to him with a recommendation (run both arms on the current sole with the heading-hold gain randomised up to the robot's effective loop gain, judged on the robot only; and the 2-minute robot check of HEADING_KP 1.5 and of the heading hold off)."
+      }
+     ],
      "yardstick": {
       "repeat_spread": "to be measured in this stage: 6 seeds per cell, the seed-to-seed sd of slope, slow yaw sd and jumps reported beside each number",
       "min_effect": "to be stated from the measured spread",
       "robot_agreement": "robot order on straight walks: walk61 (good days) steadier than bw-s1-cur-s2 on turn-input sd, slow yaw sd and jumps (straight-stability-20261123: every bad press caught by turn-input sd >= 0.40, slow yaw sd >= 19.1, whole-press jumps >= 5.68)"
+     },
+     "result": {
+      "number": "bw-s1-cur-s2 turn-response slope 40.6 in the sim against 72 to 74 on the robot under every setting tried; walk61 31.3 against 35",
+      "evidence": "y2-yardstick-20261123/summary.txt",
+      "date": "2026-11-23"
      }
     },
     {
@@ -2174,7 +2198,8 @@
      "robot_steps_named_at_start": "after training, with the robot on, about 10 minutes: 5 straight presses, 3 zero-command stands, 3 left and 3 right turns per policy that passed the screens. Optional 2-minute check on the next power-on, his call: HEADING_KP 3.0 to 1.5 with bw-s1-cur-s2 on straight walks.",
      "status_note": "sheet approved by Shawn 2026-11-23 evening (approval.words); stays 'proposed' until yardstick Y2 has ended, then becomes running with attempt 1",
      "corrections_shared_by_both_arms": "control arm A and corrections shared by both arms (corrections toward the robot, not design choices): body battery-v2m5-w918 with the foot contact layer chosen by yardstick Y2 (crown sole1 with joint stiction, or box1); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
-     "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2."
+     "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2.",
+     "y2_outcome_20261123": "Y2 failed (see Y2.result and route review). The sheet Shawn approved named a foot contact chosen by Y2 and sim screens on a Y2-validated setting; neither exists. The agent told him beforehand that it would stop and report in this case instead of launching. Launch waits for his decision on the revised arms."
     }
    ],
    "unavailable_routes": [
