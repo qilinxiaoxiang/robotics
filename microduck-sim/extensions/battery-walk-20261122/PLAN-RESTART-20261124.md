@@ -25,6 +25,22 @@ the 1.25 times audit rule is cut (a clearance-only cost can reach at most 9.14 /
 walker); the forehead cost of version 4 was too small (0.035 to 0.062 per s on the four robot strikes, against the
 0.309 per s by which the squat leads the fold).
 
+Version 6 note, 2026-11-24 late evening. Michael Lin's walking policy rcn030_w918 (frozen walk61 with a 6 deg pitch
+trim, plus a learned correction capped at 0.30 rad per joint; `michael-compare-20261124/recipe.md`) is on the robot in
+the walk and stand slots; on the robot it matches walk61's steadiness where S3 does not
+(`michael-compare-20261124/robot_numbers.txt`). Consequences:
+- Walking: section 1 (arms T, V, R on our from-scratch line) is on hold. The next walking stage extends his recipe
+  (backward, long walks, turns at 0.5 rad/s) on the frozen base; its sheet follows the read of the owner's evening
+  test (`michael-compare-20261124/robot_test_evening.txt`).
+- Sit and bend: one read is added to K-A and decides the route. Frozen sitstand61 and groundpick61 on the 918 g body
+  with a fixed pitch trim swept from 0 to 10 deg (his wrapper with the correction at zero), 32 runs per trim, in a
+  read without training disturbances; no training, about 0.3 USD. For walk61 the same sweep took falls from 19 of 32
+  to 0 before any training. If a trim carries most cycles through, K-B and K-C are replaced by a capped correction
+  trained on the frozen base (needs only the exported actors; `michael-compare-20261124/residual_for_skills.md`); the
+  cap keeps the official hip fold, since the squat is 0.7 to 1.1 rad away from it. If no trim helps, the ladder
+  stands as written. Known limits: the seat retarget needs -0.357 rad at the ankle, over a 0.30 cap; no capped
+  correction on a sit or bend policy is on record anywhere.
+
 Requirements served: REQUIREMENTS.json R7 (toe-out, short steps, stuttering turns, no backing) and R8 (forehead never
 struck on the floor, ends standing, obeys commands after a failed rise, does not fight when lifted).
 
