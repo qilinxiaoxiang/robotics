@@ -1,0 +1,25 @@
+策略 bw-s2c-b1，流程 seq，共 4 步；大脑日志 /home/radxa/duck-logs/duck_wired_log_deploy1124-000156.jsonl
+
+>> seq1_walk：{"mode": "walk", "vx": 0.25, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}}，5.5 秒
+  00:13:10 已发送 {"mode": "walk", "vx": 0.25, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}, "for_s": 6.0}
+  00:13:16 已发送 {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}}
+  5.8 秒；转了 +3 度（右负左正），停后 2.3 秒到 -5 度；前进 +64.7 cm、向左 +3.3 cm；迈步 20 步（3.43 步/秒）；最大倾斜 12.1 度；倾倒停止：无；动作跳变 7.38 次/秒；起步延迟 0.19 秒（起步前静止）
+  位置估计 (+0.97, -0.04) m，朝向 -5 度
+
+>> seq2_left：{"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0.5, "head": {"head_pitch": 0.05}}，6.3 秒
+  00:13:23 已发送 {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0.5, "head": {"head_pitch": 0.05}, "for_s": 6.8}
+  00:13:30 已发送 {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}}
+  6.7 秒；转了 +192 度（右负左正），停后 2.3 秒到 +202 度；前进 +40.1 cm、向左 -4.5 cm；迈步 26 步（3.89 步/秒）；最大倾斜 7.4 度；倾倒停止：无；动作跳变 3.14 次/秒；起步延迟 0.3 秒（起步前静止）
+
+>> seq3_walk：{"mode": "walk", "vx": 0.25, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}}，5.5 秒
+  00:13:37 已发送 {"mode": "walk", "vx": 0.25, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}, "for_s": 6.0}
+  00:13:43 已发送 {"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0, "head": {"head_pitch": 0.05}}
+  5.0 秒；转了 -5 度（右负左正），停后 2.3 秒到 +30 度；前进 +55.0 cm、向左 +3.4 cm；迈步 19 步（3.79 步/秒）；最大倾斜 93.6 度；倾倒停止：有（模式变成 stand）；动作跳变 9.98 次/秒；起步延迟 0.49 秒（起步前静止）
+  大脑离开了行走模式或没有日志行：['stand']。停止，不再发指令。
+
+========== bw-s2c-b1 seq：做了 3 步，位置估计 (+0.97, -0.04) m，朝向 +197 度 ==========
+seq1_walk：5.8 秒，+3 度，前进 64.7 cm，3.43 步/秒，倾斜 12.1 度，跳变 7.38/秒，起步延迟 0.19 秒（静止后）
+seq2_left：6.7 秒，+192 度，前进 40.1 cm，3.89 步/秒，倾斜 7.4 度，跳变 3.14/秒，起步延迟 0.3 秒（静止后）
+seq3_walk：5.0 秒，-5 度，前进 55.0 cm，3.79 步/秒，倾斜 93.6 度，跳变 9.98/秒，起步延迟 0.49 秒（静止后），停止 stand
+日志切片在 /var/folders/qc/v7_v9gkn7xb_3rpvz7h0n8ph0000gn/T/s2routine_y41r3zjq；逐步结果追加到 /Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261123/s2-routine/routine_results.jsonl
+exit 3

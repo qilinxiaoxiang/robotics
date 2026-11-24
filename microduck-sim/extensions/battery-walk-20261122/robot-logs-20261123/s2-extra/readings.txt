@@ -1,0 +1,33 @@
+== 1. head at stand: walk mode, zero command, >= 3 s, first 1 s dropped (mean of per-stand means)
+walk61  slot stand still-only ticks 32505 (683 s): pitch +0.63 neck_pitch +10.2 head_pitch +25.7
+walk61  slot walk  still-only ticks 109460 (2299 s): pitch -0.20 neck_pitch +11.5 head_pitch +22.9
+walk61  slot stand n  22 stands (798 s): pitch +0.13  head_pitch +24.7  neck_pitch +11.4  head_yaw +1.5  head_roll +2.0
+walk61  slot walk  n  26 stands (2451 s): pitch +0.08  head_pitch +25.8  neck_pitch +11.6  head_yaw -0.9  head_roll +0.2
+b2      slot walk  still-only ticks 14106 (296 s): pitch +1.64 neck_pitch -2.3 head_pitch +30.5
+b2      slot walk  n   4 stands (311 s): pitch +1.51  head_pitch +29.4  neck_pitch -0.8  head_yaw +2.1  head_roll +1.7 | vs walk61 stand: pitch +1.38 hp +4.8 np -12.3 hy +0.6 hr -0.3 | vs walk61 walk: pitch +1.43 hp +3.6 np -12.4 hy +3.0 hr +1.5
+a1      slot walk  still-only ticks 47 (1 s): pitch +1.86 neck_pitch -8.2 head_pitch +26.4
+a1      slot walk  n   1 stands (3 s): pitch +1.95  head_pitch +26.3  neck_pitch -7.4  head_yaw +8.3  head_roll +3.4 | vs walk61 stand: pitch +1.82 hp +1.6 np -18.8 hy +6.8 hr +1.3 | vs walk61 walk: pitch +1.87 hp +0.5 np -19.0 hy +9.2 hr +3.1
+a2      slot walk  still-only ticks 1117 (23 s): pitch +2.82 neck_pitch -6.0 head_pitch +25.7
+a2      slot walk  n   5 stands (42 s): pitch +2.58  head_pitch +26.1  neck_pitch -5.7  head_yaw +1.8  head_roll +2.0 | vs walk61 stand: pitch +2.45 hp +1.5 np -17.1 hy +0.3 hr +0.0 | vs walk61 walk: pitch +2.50 hp +0.3 np -17.2 hy +2.8 hr +1.8
+b1      slot walk  still-only ticks 13913 (292 s): pitch +0.80 neck_pitch -2.2 head_pitch +23.9
+b1      slot walk  n   3 stands (306 s): pitch +0.97  head_pitch +23.7  neck_pitch -2.1  head_yaw +3.6  head_roll +0.1 | vs walk61 stand: pitch +0.84 hp -1.0 np -13.6 hy +2.1 hr -2.0 | vs walk61 walk: pitch +0.89 hp -2.1 np -13.7 hy +4.5 hr -0.2
+== 2. start delay (presses >= 1.0 s that follow a walk-mode zero command)
+walk61  settled: n 25, median delay 0.14 s, >1.0 s 0, never 0  [straight:14/med 0.10 turn:11/med 0.20]
+walk61  not settled: n 19, median delay 0.13 s, >1.0 s 0, never 1  [back:1/med 0.00 straight:6/med 0.03 turn:12/med 0.14]
+walk61  presses < 1.0 s left out: 97; slow or never (1):
+   duck_wired_log_w61appball.npz t  1246.4 s turn     cmd +0.00,+0.00,+1.00 dur  4.4 zero   0.8 s settled False maxdq 0.1350 delay never
+b2      settled: n 4, median delay 0.23 s, >1.0 s 0, never 0  [back:1/med 0.18 straight:1/med 0.23 turn:2/med 0.25]
+b2      not settled: n 12, median delay 0.19 s, >1.0 s 0, never 0  [back:2/med 0.18 straight:7/med 0.20 turn:3/med 0.16]
+b2      presses < 1.0 s left out: 4; slow or never (0):
+a1      settled: n 1, median delay 0.21 s, >1.0 s 0, never 0  [turn:1/med 0.21]
+a1      not settled: n 16, median delay 0.20 s, >1.0 s 0, never 0  [back:3/med 0.27 straight:6/med 0.23 turn:7/med 0.19]
+a1      presses < 1.0 s left out: 1; slow or never (0):
+a2      settled: n 7, median delay 0.32 s, >1.0 s 0, never 0  [back:2/med 0.29 straight:4/med 0.37 turn:1/med 0.28]
+a2      not settled: n 15, median delay 0.28 s, >1.0 s 0, never 2  [back:2/med 0.29 straight:4/med 0.18 turn:9/med 0.21]
+a2      presses < 1.0 s left out: 0; slow or never (2):
+   duck_wired_log_deploy1123-231414.npz t    83.7 s turn     cmd +0.00,+0.00,+0.50 dur  2.2 zero   0.5 s settled False maxdq 0.1135 delay never
+   duck_wired_log_deploy1123-231414.npz t    86.7 s turn     cmd +0.00,+0.00,+0.50 dur  2.7 zero   0.8 s settled False maxdq 0.0997 delay never
+b1      settled: n 1, median delay 0.64 s, >1.0 s 0, never 0  [turn:1/med 0.64]
+b1      not settled: n 13, median delay 0.20 s, >1.0 s 0, never 1  [back:3/med 0.27 straight:5/med 0.24 turn:5/med 0.03]
+b1      presses < 1.0 s left out: 1; slow or never (1):
+   duck_wired_log_deploy1123-232253.npz t    63.2 s turn     cmd +0.00,+0.00,-0.50 dur  6.0 zero   1.4 s settled False maxdq 0.0905 delay never

@@ -1,0 +1,11 @@
+Written 2026-11-24 00:08 EST by the clock, before the step-input turn test on bw-s2c-b1.
+Result of the spin_max test (run_b1_spinmax.txt, 00:02 to 00:07): right turns of 3 s from a 4 s stand started 1 of 4
+at the default 1.25 clamp (-46 deg) and 0 of 4 with spin_max 1.0 (the log shows the input held at -1.0); left turns
+8 of 8 (+79 to +102 deg). The trained-range hypothesis is refuted, as the prediction file allowed.
+Next suspect: the input's shape. At vtheta -0.5 the brain's input climbs from -0.1 to the clamp over 0.6 s (the held
+heading leads the robot); training gives a constant command from the first tick. Test: right turns of 3 s commanded
+at vtheta -1.0, which puts the input at -1.0 or beyond within three ticks, from a 4 s stand, left turns at 0.5 between.
+Prediction if the slow climb is the trigger: at least 3 of 4 right turns at -1.0 start within 1 s (over 60 deg in 3 s).
+If at most 1 of 4 starts, the input's size and shape are both ruled out and the freeze is this seed's right-turn start
+on the robot itself; b2 started 4 of 4 right turns tonight, so the next step is then to compare the two seeds' first
+0.6 s, not another brain change.

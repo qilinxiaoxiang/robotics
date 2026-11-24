@@ -1,0 +1,9 @@
+Written 2026-11-24 00:02 EST by the clock, before the spin_max test on bw-s2c-b1.
+Fault: b1's right turn in place does not start from a stand (5 of 7 tonight, 1 on the hand-driven trial; the same
+symptom as C2 on 2026-11-22, walk_brain.py note at CMD_VX_MAX). In every frozen turn the brain's turn input sat at
+the -1.25 spin clamp; the policies were trained on ang_vel_z within +-1.0.
+Hypothesis: an input beyond the trained range makes the policy hold still. Test: right turns of 3 s from a 4 s stand,
+alternating the default clamp (1.25) with the command key spin_max 1.0; left turns between them bring the heading back.
+Prediction if the hypothesis holds: with spin_max 1.0 at least 3 of 4 right turns start (over 45 deg in 3 s); with
+the default at most 1 of 4. If both arms freeze alike, the range is not the cause and the next suspect is the turn
+input's rise within the first 0.5 s (0.5 to 1.25 as the held heading leads), which training never gives.

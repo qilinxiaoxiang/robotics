@@ -1,0 +1,50 @@
+== 0. hip yaw sign from the MJCF (robot_groundcontact.xml, same joint axes in every variant)
+  left_hip_yaw axis in trunk frame [ 0.  0. -1.]; foot y in trunk +0.0645 m (trunk +x = head side)
+  right_hip_yaw axis in trunk frame [ 0.  0. -1.]; foot y in trunk -0.0645 m (trunk +x = head side)
+  axis points down (-z) for both legs: + angle turns the toes clockwise seen from above, i.e. toward -y (right).
+  So: left_hip_yaw + = toe IN, - = toe OUT; right_hip_yaw + = toe OUT, - = toe IN.
+
+== 1. index check at quiet stand (deg; default pose L_hip_pitch -26.2, L_ankle +26.0, R_hip_pitch +26.2, R_ankle -26.0)
+  walk61 slot stand n  36124: L_hip_pitch  -24.3 L_ankle  +26.9 R_hip_pitch  +22.4 R_ankle  -25.9 neck_pitch   +9.9
+  walk61 slot walk  n 113489: L_hip_pitch  -23.7 L_ankle  +23.9 R_hip_pitch  +25.3 R_ankle  -26.5 neck_pitch  +11.4
+  b2     slot walk  n  14371: L_hip_pitch  -22.3 L_ankle  +22.2 R_hip_pitch  +20.4 R_ankle  -23.2 neck_pitch   -2.3
+  a1     slot walk  n    110: L_hip_pitch  -23.6 L_ankle  +20.5 R_hip_pitch  +26.1 R_ankle  -26.0 neck_pitch   -7.4
+  a2     slot walk  n   1721: L_hip_pitch  -21.7 L_ankle  +24.4 R_hip_pitch  +23.9 R_ankle  -26.4 neck_pitch   -4.9
+  b1     slot walk  n  14216: L_hip_pitch  -23.7 L_ankle  +23.7 R_hip_pitch  +25.4 R_ankle  -26.9 neck_pitch   -2.0
+
+== 2. straight vx 0.25 (first 1 s of each run dropped) and quiet stand; reference walk61 slot walk/walk
+  straight walk61 slot walk  n   2669: L_hip_yaw   -3.7 R_hip_yaw   +1.4 L_hip_roll   -5.4 R_hip_roll   +4.4
+  straight b2     slot walk  n   1157: L_hip_yaw  -10.6 R_hip_yaw  +13.8 L_hip_roll   -3.6 R_hip_roll   +2.7 | vs walk61: L_hip_yaw  -6.9 R_hip_yaw +12.5 L_hip_roll  +1.8 R_hip_roll  -1.8
+  straight a1     slot walk  n    885: L_hip_yaw  -11.9 R_hip_yaw  +11.3 L_hip_roll   -3.3 R_hip_roll   +1.9 | vs walk61: L_hip_yaw  -8.2 R_hip_yaw +10.0 L_hip_roll  +2.1 R_hip_roll  -2.5
+  straight a2     slot walk  n   1659: L_hip_yaw  -11.7 R_hip_yaw  +16.7 L_hip_roll   -2.8 R_hip_roll   +1.7 | vs walk61: L_hip_yaw  -8.0 R_hip_yaw +15.3 L_hip_roll  +2.6 R_hip_roll  -2.8
+  straight b1     slot walk  n   1133: L_hip_yaw  -16.2 R_hip_yaw  +14.6 L_hip_roll   -3.3 R_hip_roll   +1.7 | vs walk61: L_hip_yaw -12.5 R_hip_yaw +13.2 L_hip_roll  +2.1 R_hip_roll  -2.7
+  stand    walk61 slot stand n  36124: L_hip_yaw   -0.2 R_hip_yaw   -0.4 L_hip_roll   -4.7 R_hip_roll   +5.0
+  stand    walk61 slot walk  n 113489: L_hip_yaw   +0.4 R_hip_yaw   +1.1 L_hip_roll   -6.1 R_hip_roll   +6.6
+  stand    b2     slot walk  n  14371: L_hip_yaw   -3.4 R_hip_yaw   +1.7 L_hip_roll   -9.7 R_hip_roll   +5.0 | vs walk61: L_hip_yaw  -3.9 R_hip_yaw  +0.6 L_hip_roll  -3.7 R_hip_roll  -1.6
+  stand    a1     slot walk  n    110: L_hip_yaw   -4.2 R_hip_yaw   +3.5 L_hip_roll   -9.8 R_hip_roll   +6.2 | vs walk61: L_hip_yaw  -4.6 R_hip_yaw  +2.4 L_hip_roll  -3.8 R_hip_roll  -0.4
+  stand    a2     slot walk  n   1721: L_hip_yaw   -3.6 R_hip_yaw   +2.2 L_hip_roll   -9.2 R_hip_roll   +5.7 | vs walk61: L_hip_yaw  -4.0 R_hip_yaw  +1.2 L_hip_roll  -3.2 R_hip_roll  -0.8
+  stand    b1     slot walk  n  14216: L_hip_yaw   -4.5 R_hip_yaw   +2.8 L_hip_roll   -7.7 R_hip_roll   +4.3 | vs walk61: L_hip_yaw  -5.0 R_hip_yaw  +1.8 L_hip_roll  -1.6 R_hip_roll  -2.2
+
+  what hipyaw.py printed as L / R was q[0] = R_ankle and q[9] = L_hip_yaw; same ticks here:
+  straight walk61 slot walk : q[0] (R_ankle)  -24.0  q[9] (L_hip_yaw)   -3.7
+  straight b2     slot walk : q[0] (R_ankle)  -21.9  q[9] (L_hip_yaw)  -10.6
+  straight a1     slot walk : q[0] (R_ankle)  -21.9  q[9] (L_hip_yaw)  -11.9
+  straight a2     slot walk : q[0] (R_ankle)  -20.5  q[9] (L_hip_yaw)  -11.7
+  straight b1     slot walk : q[0] (R_ankle)  -19.4  q[9] (L_hip_yaw)  -16.2
+
+== 3. b1: the press near 63.4 s after the first walk row (largest leg-joint change per tick, rad)
+  press at 63.23 s, cmd [0.0, 0.0, -0.5], dur 6.02 s, slot walk
+  -2.0..-1.8 s: legs (q[0:10]) max 0.1565  old freeze.py set max 0.1565  mode {'walk'} cmd [(0.25, 0.0, 0.0)]
+  -1.8..-1.6 s: legs (q[0:10]) max 0.1412  old freeze.py set max 0.1412  mode {'walk'} cmd [(0.25, 0.0, 0.0)]
+  -1.6..-1.4 s: legs (q[0:10]) max 0.1058  old freeze.py set max 0.0567  mode {'walk'} cmd [(0.0, 0.0, 0.0), (0.25, 0.0, 0.0)]
+  -1.4..-1.2 s: legs (q[0:10]) max 0.1365  old freeze.py set max 0.1365  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -1.2..-1.0 s: legs (q[0:10]) max 0.1135  old freeze.py set max 0.1135  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -1.0..-0.8 s: legs (q[0:10]) max 0.0905  old freeze.py set max 0.0905  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -0.8..-0.6 s: legs (q[0:10]) max 0.0507  old freeze.py set max 0.0491  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -0.6..-0.4 s: legs (q[0:10]) max 0.0353  old freeze.py set max 0.0353  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -0.4..-0.2 s: legs (q[0:10]) max 0.0092  old freeze.py set max 0.0215  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  -0.2..-0.0 s: legs (q[0:10]) max 0.0046  old freeze.py set max 0.0046  mode {'walk'} cmd [(0.0, 0.0, 0.0)]
+  last tick with a leg change >= 0.002: -0.14 s before press
+  last tick with a leg change >= 0.005: -0.37 s before press
+  last tick with a leg change >= 0.01: -0.41 s before press
+  zero-command run before the press starts -1.41 s
