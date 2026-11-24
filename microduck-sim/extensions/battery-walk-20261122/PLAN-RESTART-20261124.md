@@ -24,9 +24,7 @@ training arm.
 - Sim: start the sit policy from the robot's stuck-rise pose (30 deg, resting on the forehead). The sim rose 15 of 15
   where the robot rose 0 of 2; if the sim gets up from that pose it is missing something, and that is found before any
   sit run is trusted.
-- Kinematics: search leg, neck and head poses for a bend in which the beak reaches the ball's height with the forehead
-  off the floor and the centre of mass over the feet. At Pollen's bend legs none exists: the beak cannot go under 17 mm,
-  and with the beak under 20 mm the forehead is within 7 mm of the floor.
+- Kinematics, done: the search for a bend that reaches the ball with the forehead off the floor (result in section 2).
 - Reward audit by script over complete attempts for each changed term.
 
 ## 1. Walking (new stage S4; S3 closes as failed)
@@ -59,12 +57,19 @@ cost of 1 per tick while the forehead is closer than 45 mm to the floor in sim (
 pose with known truth). Control: bw-k1-sit-rt-s1 and -s2 (saves at 750, 1250, 2249). Kill: at 1250 and at 2249 it
 ignores more than half of the sit commands, or the forehead is under the line in more than half of the cycles.
 
-Bend: only if step 0 finds a pose. Then Pollen's recipe from scratch (2000 iterations) in two arms against the control
-bw-k1-bend-p1: arm C puts the robot's measured ankle stop (1.25 rad, fact `ankle_bend_stall`; the sim's ankles go to
-1.37 to 1.43, which holds the sim's head about 8 mm higher than the robot's) into the training model; arm F is C plus a
-forehead clearance cost set from the pose step 0 found. Kill: more than 5 falls in 20 at iterations 1000 and 2000, or
-the forehead under the line in more than half of the cycles at 2000. If step 0 finds no pose, the bend comes back to
-the owner as a choice (ball height the beak must reach, a soft forehead touch, or the head shell), not as a run.
+Bend. The pose search is done (`bend-pose-20261124/bend_pose_search.txt`, kinematics, 2026-11-24): on this head the
+forehead and the beak tip go down together. The lowest beak for a given forehead clearance is 8 mm at 10 mm, 13 at 15,
+18 at 20, 28 at 30. The ball is 12 mm, so a bend that reaches it has the forehead 10 to 15 mm above the floor at
+best; a bend with the forehead well clear cannot pick it up. Pollen's own held pose has the beak at 31 mm and the
+forehead at 19 mm. So the aim is not a large clearance but no strike: today the hold itself sat at 34 mm, and the two
+strikes were the overshoot of a 0.25 s drop (model 13 mm, on the floor in reality) and the dip in the rise (5 mm).
+Pollen's recipe from scratch (2000 iterations) in two arms against the control bw-k1-bend-p1: arm C puts the robot's
+measured ankle stop (1.25 rad, fact `ankle_bend_stall`; the sim's ankles go to 1.37 to 1.43, which holds the sim's
+head about 8 mm higher than the robot's) into the training model; arm F is C plus a forehead cost, zero above 20 mm
+and rising to 3 at the floor, in every phase, so that an overshoot or a dip is charged where it happens. Kill: more
+than 5 falls in 20 at iterations 1000 and 2000, or the forehead under 10 mm in more than half of the cycles at 2000.
+The model's head height was 16 mm too high in one deep pose on the robot, which is more than this margin: the sim
+cannot promise a clear forehead, and the first robot bends are done over a soft pad.
 
 Brain changes, no training, each rehearsed in sim with an injected failure before the robot:
 - after a failed rise the robot accepts Fix Stand, stand-up and walk, and a hand on the head pads while seated stops
@@ -116,8 +121,8 @@ Nothing else moves. Code to write first, about 3 h: worker options for T and V; 
 - Sit: 5 of 5 sit-and-rise cycles on the robot at the default stops, forehead clear throughout, stands 10 s after each
   rise and takes the next command. Odds: 1 in 3. Either way the reads say which of hold, way down and rise fails
   without the head.
-- Bend: a yes or no from step 0 on whether a forehead-clear bend exists; if yes, 5 of 5 on the robot without a
-  forehead strike and without a fall after hand-back. Odds given a pose: 1 in 2.
+- Bend: 5 of 5 on the robot without a forehead strike on the way down or in the rise and without a fall after
+  hand-back; the forehead passes within 10 to 20 mm of the floor by geometry. Odds: 1 in 2.
 - Brain changes: after an injected failed rise, Fix Stand works and a gripped robot goes quiet. Not dependent on
   training.
 

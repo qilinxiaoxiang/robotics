@@ -1,0 +1,67 @@
+Can the current robot model reach a ball on the floor with its beak while its forehead stays off the floor?
+Forward kinematics and static gravity torques only (no simulation step, no policy, no training).
+
+    ~/.venvs/microduck-dyn/bin/python bend_pose_search.py        writes bend_pose_search.txt beside this file
+
+Model: the variant in microduck_rl/cmu/model/current.json. Pose family: symmetric sagittal, hip yaw 0, head yaw and
+roll at HOME, right leg = mirror of the left (right angle = -left angle, the HOME convention). Placement: the trunk
+turns only in pitch, and trunk pitch and the mirrored hip roll are solved so that both soles are level (the HOME
+sole attitude, up to a turn about the vertical); HOME hip roll is -/+0.087 rad, so with a fixed roll a bent leg cannot
+keep both feet flat. The body is lowered until the lowest foot point is the floor.
+Measures (all heights against that floor):
+  beak      site mouth_tip (on jaw_soft), the point head_sweep.py used.
+  forehead  lowest vertex of the top_head_shell mesh (the whole upper shell, stricter than one forehead vertex).
+  clear     lowest point of every collision geom except the two foot soles: trunk collision geoms (power_support,
+            np_f970), the trunk's visual shells (left_shell, right_shell, trunk_base: the trunk has no collision shell),
+            hip, shin, and the head collision geoms (top_head_shell, jaw, bottom_head_shell). Must be >= 3 mm.
+  COM       whole-body centre of mass against the heel and toe edges (sole points within 3 mm of the lowest foot
+            point; bend_statics.py method); must be >= 10 mm inside both.
+  torque    bend_statics.py quasi-static method (each leg carries half of everything outside the legs plus its own
+            segments above the joint), worst leg, over hip yaw, hip roll, hip pitch, knee and ankle; must be < 0.45 N m.
+Frontier poses are re-checked with MuJoCo's own collision pass for head-against-body contact (self-collision is not in
+the grid filter) and skipped if any non-floor contact exists.
+Method of the grid: the head's geometry is tabulated in the trunk frame per (neck_pitch, head_pitch) cell; because the
+symmetric pose turns the trunk only about the world y axis, each table holds the head's lowest point against trunk
+pitch at 0.25 deg steps, and each leg cell reads it by interpolation. The sanity check redoes the head_sweep.py case
+(groundpick61 held legs with their yaw and roll, 61 x 61 head grid) by direct kinematics.
+
+Model battery-v2m5-w918-20261123, 918 g. Limits: hip_pitch (-1.570796326794949, 1.5707963267948442), knee (-1.5707963267948983, 1.5707963267948948), ankle (-1.36, 1.36), neck_pitch (-1.5707963267948974, 1.0471975511965967), head_pitch (-1.5707963267948966, 1.5707963267948966)
+Sanity: groundpick61 held legs (with their yaw/roll, 20 episodes), 61 x 61 head grid: lowest beak 17.3 mm (head_sweep.py 17.3) -> PASS
+Head tables: 37 neck x 41 head cells (8 s so far)
+Leg grid 32 hip x 30 knee x 33 ankle; 8514 leg cells have no level-feet solution; kept the 3 lowest-beak head cells per category per leg cell that pass COM, torque and the non-head 3 mm clearance: 104784 rows (39 s)
+Grid steps: hip 0.06, knee 0.06, ankle 0.05 rad; neck 0.073, head 0.079 rad.
+
+Frontier, ankle |q| <= 1.25 (robot stall):
+  forehead >= 10 mm: hip -1.451 knee +0.820 ankle +1.200 hip_roll -0.181 neck -1.425 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak   8.3  forehead  10.1  head-min   5.1  body-min  18.9 (leg_2/leg)  trunk pitch +61.0 deg  COM +42.5 ahead of heel / +10.7 behind toe  max torque 0.232 N m (right_knee)  other foot 0.0
+  forehead >= 15 mm: hip -1.391 knee +0.880 ankle +1.250 hip_roll -0.166 neck -1.425 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  13.1  forehead  15.0  head-min   9.6  body-min  18.9 (leg_2/leg)  trunk pitch +58.1 deg  COM +40.8 ahead of heel / +12.1 behind toe  max torque 0.231 N m (right_knee)  other foot 0.0
+  forehead >= 20 mm: hip -1.451 knee +0.880 ankle +1.250 hip_roll -0.184 neck -1.280 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  17.9  forehead  20.1  head-min  13.8  body-min  18.9 (leg_2/leg)  trunk pitch +61.5 deg  COM +43.2 ahead of heel / +10.1 behind toe  max torque 0.237 N m (right_knee)  other foot 0.0
+  forehead >= 30 mm: hip -1.571 knee +0.760 ankle +1.250 hip_roll -0.184 neck -1.207 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  27.8  forehead  30.2  head-min  23.2  body-min  18.9 (leg_2/leg)  trunk pitch +61.5 deg  COM +40.0 ahead of heel / +13.3 behind toe  max torque 0.223 N m (right_knee)  other foot 0.0
+  forehead >= 45 mm: hip -0.251 knee +1.540 ankle +1.250 hip_roll -0.102 neck -1.571 head -1.492 (left-side signs; 0 lower candidates skipped for self-contact) | beak  42.4  forehead  45.0  head-min  37.1  body-min  18.9 (leg_2/leg)  trunk pitch +30.9 deg  COM +39.9 ahead of heel / +11.2 behind toe  max torque 0.246 N m (right_knee)  other foot 0.0
+  no forehead rule, head >= 3 mm: hip -1.091 knee +0.820 ankle +1.100 hip_roll -0.126 neck -1.571 head -0.942 (left-side signs; 0 lower candidates skipped for self-contact) | beak   3.2  forehead   3.1  head-min   3.1  body-min  18.9 (leg_2/leg)  trunk pitch +46.2 deg  COM +40.7 ahead of heel / +11.2 behind toe  max torque 0.232 N m (right_knee)  other foot 0.0
+  no head rule at all: hip -1.571 knee +0.880 ankle +1.250 hip_roll -0.237 neck -1.571 head -0.785 (left-side signs; 0 lower candidates skipped for self-contact) | beak -40.1  forehead -65.1  head-min -65.1  body-min  18.9 (leg_2/leg)  trunk pitch +68.3 deg  COM +43.6 ahead of heel / +10.6 behind toe  max torque 0.226 N m (right_knee)  other foot 0.0
+
+Frontier, ankle |q| <= 1.36 (model limit):
+  forehead >= 10 mm: hip -1.091 knee +1.120 ankle +1.300 hip_roll -0.142 neck -1.571 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak   8.3  forehead  10.1  head-min   5.0  body-min  18.9 (leg_2/leg)  trunk pitch +51.9 deg  COM +41.4 ahead of heel / +10.9 behind toe  max torque 0.243 N m (right_knee)  other foot 0.0
+  forehead >= 15 mm: hip -1.391 knee +0.880 ankle +1.250 hip_roll -0.166 neck -1.425 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  13.1  forehead  15.0  head-min   9.6  body-min  18.9 (leg_2/leg)  trunk pitch +58.1 deg  COM +40.8 ahead of heel / +12.1 behind toe  max torque 0.231 N m (right_knee)  other foot 0.0
+  forehead >= 20 mm: hip -1.451 knee +0.880 ankle +1.250 hip_roll -0.184 neck -1.280 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  17.9  forehead  20.1  head-min  13.8  body-min  18.9 (leg_2/leg)  trunk pitch +61.5 deg  COM +43.2 ahead of heel / +10.1 behind toe  max torque 0.237 N m (right_knee)  other foot 0.0
+  forehead >= 30 mm: hip -1.511 knee +0.940 ankle +1.360 hip_roll -0.187 neck -1.134 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  27.6  forehead  30.2  head-min  22.6  body-min  18.1 (leg/leg)  trunk pitch +62.1 deg  COM +41.5 ahead of heel / +11.8 behind toe  max torque 0.233 N m (right_knee)  other foot 0.0
+  forehead >= 45 mm: hip -0.611 knee +1.360 ankle +1.300 hip_roll -0.111 neck -1.498 head -1.571 (left-side signs; 0 lower candidates skipped for self-contact) | beak  42.3  forehead  45.0  head-min  36.9  body-min  18.9 (leg_2/leg)  trunk pitch +38.3 deg  COM +39.9 ahead of heel / +11.6 behind toe  max torque 0.244 N m (right_knee)  other foot 0.0
+  no forehead rule, head >= 3 mm: hip -1.091 knee +0.820 ankle +1.100 hip_roll -0.126 neck -1.571 head -0.942 (left-side signs; 0 lower candidates skipped for self-contact) | beak   3.2  forehead   3.1  head-min   3.1  body-min  18.9 (leg_2/leg)  trunk pitch +46.2 deg  COM +40.7 ahead of heel / +11.2 behind toe  max torque 0.232 N m (right_knee)  other foot 0.0
+  no head rule at all: hip -1.571 knee +1.060 ankle +1.360 hip_roll -0.288 neck -1.571 head -0.471 (left-side signs; 0 lower candidates skipped for self-contact) | beak -46.3  forehead -85.5  head-min -85.5  body-min  18.1 (leg/leg)  trunk pitch +72.1 deg  COM +44.5 ahead of heel / +10.5 behind toe  max torque 0.222 N m (right_knee)  other foot 0.0
+
+Largest forehead clearance with the beak at or under a given height, head >= 3 mm, ankle |q| <= 1.25:
+  beak <= 6.0 mm: hip -1.451 knee +0.820 ankle +1.250 hip_roll -0.166 neck -1.425 head -1.414 (0 skipped for self-contact) | beak   5.9  forehead   7.3  head-min   3.4  body-min  18.9 (leg_2/leg)  trunk pitch +58.1 deg  COM +39.8 ahead of heel / +13.1 behind toe  max torque 0.226 N m (right_knee)  other foot 0.0
+  beak <= 6.5 mm: hip -1.571 knee +0.700 ankle +1.250 hip_roll -0.166 neck -1.498 head -1.492 (0 skipped for self-contact) | beak   6.5  forehead   7.9  head-min   4.0  body-min  18.9 (leg_2/leg)  trunk pitch +58.1 deg  COM +35.4 ahead of heel / +17.5 behind toe  max torque 0.207 N m (right_knee)  other foot 0.0
+  beak <= 12.0 mm: hip -1.091 knee +1.060 ankle +1.250 hip_roll -0.140 neck -1.571 head -1.571 (0 skipped for self-contact) | beak  12.0  forehead  13.8  head-min   8.6  body-min  18.9 (leg_2/leg)  trunk pitch +51.3 deg  COM +41.5 ahead of heel / +10.8 behind toe  max torque 0.241 N m (right_knee)  other foot 0.0
+
+Largest forehead clearance with the beak at or under a given height, head >= 3 mm, ankle |q| <= 1.36:
+  beak <= 6.0 mm: hip -1.151 knee +1.060 ankle +1.300 hip_roll -0.142 neck -1.571 head -1.492 (0 skipped for self-contact) | beak   5.8  forehead   7.3  head-min   3.0  body-min  18.9 (leg_2/leg)  trunk pitch +51.9 deg  COM +40.3 ahead of heel / +12.0 behind toe  max torque 0.238 N m (right_knee)  other foot 0.0
+  beak <= 6.5 mm: hip -1.451 knee +0.880 ankle +1.300 hip_roll -0.169 neck -1.425 head -1.492 (0 skipped for self-contact) | beak   6.5  forehead   8.1  head-min   3.6  body-min  18.9 (leg_2/leg)  trunk pitch +58.7 deg  COM +39.5 ahead of heel / +13.5 behind toe  max torque 0.227 N m (right_knee)  other foot 0.0
+  beak <= 12.0 mm: hip -1.451 knee +1.000 ankle +1.360 hip_roll -0.187 neck -1.280 head -1.571 (0 skipped for self-contact) | beak  11.8  forehead  13.9  head-min   7.7  body-min  18.1 (leg/leg)  trunk pitch +62.1 deg  COM +42.7 ahead of heel / +10.6 behind toe  max torque 0.239 N m (right_knee)  other foot 0.0
+
+Reference poses (direct kinematics, all joints as given):
+  groundpick61 held pose (feet flat): beak  30.9  forehead  18.8  head-min  18.8  body-min  17.4 (leg/leg)  trunk pitch +29.3 deg  COM +23.0 ahead of heel / +27.6 behind toe  max torque 0.186 N m (right_knee)  other foot 3.1
+  robot log duck_wired_log_deploy1124-130450.jsonl at 228.0 s (mode groundpick, IMU attitude): beak  44.6  forehead  34.3  head-min  34.3  body-min  21.3 (leg_2/leg)  trunk pitch +17.3 deg  COM +25.8 ahead of heel / +21.1 behind toe  max torque 0.243 N m (left_knee)  other foot 3.4
+    joints: right_ankle -1.22 right_knee -1.18 right_hip_pitch +0.27 left_ankle +1.14 left_knee +1.26 left_hip_pitch -0.12 head_pitch +0.02 neck_pitch -1.31
+
+Sanity PASS; total 39 s
