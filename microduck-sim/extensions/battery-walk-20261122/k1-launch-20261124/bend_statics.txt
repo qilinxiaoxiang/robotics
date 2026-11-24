@@ -1,0 +1,63 @@
+Static feasibility of the bend along the phase, kinematics only (MuJoCo forward kinematics, no simulation step, no
+mjlab), for three bodies. Writes bend_statics.txt beside this file.
+
+Reference pose: neither ground-pick recipe has a joint reference for the descent. Pollen's rewards are task-space
+(mouth proximity, return pose to HOME; microduck_ground_pick_env_cfg.py 188-256) and bend4 adds a trunk-pitch band
+and knee terms (cmu_skill_env_cfg.py 82-99). The stand-in used here is the pose groundpick61 holds on Pollen's body:
+the median of joints_at_max_pitch over the held episodes of ky-20261124/controls/bend_pollen_robot.json. It is
+blended linearly from HOME, with blend = phase / 0.33 (the bend4 hold phase). That path is an interpolation, not a
+recorded trajectory.
+Placement: feet flat (the body is turned so the left foot has its HOME orientation; skill_torque.py's place_flat).
+Heel and toe edges: the foot-frame method of measure_bodies.py (sole points within 3 mm of the lowest point of the
+*foot_collision geoms; heel = rearmost, toe = foremost along world x).
+Torques: skill_torque.py's quasi-static method (each leg carries half of everything outside the legs plus its own
+segments above the joint; all weight on the feet), worse leg per joint. These are only valid while the COM is over
+the feet.
+
+held pose from 20 held episodes of bend_pollen_robot.json: left_hip_pitch -1.191, left_knee +0.665, left_ankle +1.404, neck_pitch -1.340, head_pitch -0.212, right_hip_pitch +1.146, right_knee -0.693, right_ankle -1.353
+
+current (918 g): battery-v2m5-w918-20261123, 918 g, foot length 50.6 mm
+  phase  COM-heel mm  toe-COM mm  over feet  trunk pitch deg  hip_pitch / knee / ankle N m (limit 0.538)
+  0.00      +6.1        +44.5     yes               +0.0        0.062 / 0.018 / 0.056
+  0.03      +8.1        +42.5     yes               +2.4        0.039 / 0.038 / 0.049
+  0.06     +10.3        +40.3     yes               +4.8        0.016 / 0.059 / 0.041
+  0.09     +12.7        +37.9     yes               +7.3        0.010 / 0.081 / 0.032
+  0.12     +15.1        +35.5     yes               +9.9        0.033 / 0.102 / 0.023
+  0.15     +17.3        +33.3     yes              +12.5        0.054 / 0.122 / 0.015
+  0.18     +19.3        +31.3     yes              +15.1        0.073 / 0.141 / 0.008
+  0.21     +21.0        +29.6     yes              +17.9        0.091 / 0.156 / 0.014
+  0.24     +22.2        +28.4     yes              +20.6        0.105 / 0.169 / 0.021
+  0.27     +23.0        +27.6     yes              +23.5        0.116 / 0.179 / 0.025
+  0.30     +23.2        +27.3     yes              +26.4        0.123 / 0.184 / 0.025
+  0.33     +23.0        +27.6     yes              +29.3        0.127 / 0.186 / 0.023
+
+2026-11-01 battery: battery-20261104, 960 g, foot length 50.6 mm
+  phase  COM-heel mm  toe-COM mm  over feet  trunk pitch deg  hip_pitch / knee / ankle N m (limit 0.538)
+  0.00     +10.6        +39.9     yes               +0.0        0.043 / 0.040 / 0.038
+  0.03     +13.3        +37.3     yes               +2.4        0.016 / 0.065 / 0.027
+  0.06     +16.1        +34.5     yes               +4.8        0.013 / 0.090 / 0.015
+  0.09     +19.0        +31.5     yes               +7.3        0.041 / 0.116 / 0.003
+  0.12     +21.9        +28.7     yes               +9.9        0.067 / 0.141 / 0.016
+  0.15     +24.5        +26.1     yes              +12.5        0.092 / 0.164 / 0.030
+  0.18     +26.8        +23.8     yes              +15.1        0.115 / 0.185 / 0.043
+  0.21     +28.6        +21.9     yes              +17.9        0.134 / 0.203 / 0.054
+  0.24     +29.9        +20.7     yes              +20.6        0.150 / 0.217 / 0.061
+  0.27     +30.6        +20.0     yes              +23.5        0.161 / 0.227 / 0.065
+  0.30     +30.6        +20.0     yes              +26.4        0.168 / 0.232 / 0.065
+  0.33     +30.0        +20.6     yes              +29.3        0.171 / 0.233 / 0.061
+
+Pollen: official, 737 g, foot length 50.6 mm
+  phase  COM-heel mm  toe-COM mm  over feet  trunk pitch deg  hip_pitch / knee / ankle N m (limit 0.538)
+  0.00     +18.8        +31.8     yes               +0.0        0.003 / 0.058 / 0.000
+  0.03     +22.1        +28.5     yes               +2.4        0.020 / 0.079 / 0.011
+  0.06     +25.5        +25.0     yes               +4.8        0.043 / 0.100 / 0.023
+  0.09     +29.0        +21.6     yes               +7.3        0.066 / 0.121 / 0.036
+  0.12     +32.2        +18.3     yes               +9.9        0.087 / 0.141 / 0.048
+  0.15     +35.1        +15.4     yes              +12.5        0.107 / 0.159 / 0.060
+  0.18     +37.6        +13.0     yes              +15.1        0.124 / 0.175 / 0.070
+  0.21     +39.4        +11.2     yes              +17.9        0.138 / 0.189 / 0.077
+  0.24     +40.4        +10.1     yes              +20.6        0.149 / 0.198 / 0.082
+  0.27     +40.7         +9.8     yes              +23.5        0.156 / 0.204 / 0.083
+  0.30     +40.2        +10.4     yes              +26.4        0.159 / 0.206 / 0.081
+  0.33     +38.9        +11.7     yes              +29.3        0.158 / 0.203 / 0.076
+

@@ -44,3 +44,26 @@ Both fit the on-demand quota together (8 of 16 G vCPUs). Watch with `python3 aws
 ## Cost
 
 About 0.2 USD for both smoke instances, read from `aws_bw.py status --run <name>` (cost so far from uptime at 1.0192 USD/h all-in, not a billing figure): bf-b4-smoke ~0.09 USD at 5 min up (launched 07:49:47Z, then shutting down); bf-b4-smoke-4096 ~0.09 USD at 5 min up (launched 07:56:10Z, done 08:01:08Z). Both instances read `terminated` in describe-instances.
+
+## bf-b4-full-1 (prepared 2026-11-24, NOT RUN: the coordinator launches after reading the gate numbers)
+
+Continuation from bf-b4-off-1 model_5250 (full rsl_rl checkpoint: actor, critic, normalisers, Adam state, iteration
+5250 and env.common_step_counter; scratch_worker `--init-checkpoint` route, hash pinned). Pack fraction fixed at 1.0:
+`--model flightpack-v1-w918-20261124` with `--pack-ramp-iters 0` and `--pack-levels 0` (both defaults, so neither
+flag is given; the pack variant is then the full pack from the first step). Upright progress gate on (window 1.0 s,
+v_ref 0.10 m/s, defaults). Robot conditions and command flags as attempt 1. 1500 iterations (5250 -> 6750), saves
+every 250 (default `--save-interval 250`). Rate 2.57 s/it at 4096 envs (bf-b4-smoke-4096) -> 1.07 h, about 1.09 USD
+at 1.0192 USD/h; caps 1.25 h and 1.3 USD.
+
+Run from E (battery-walk-20261122):
+
+    python3 aws_bw.py launch --run bf-b4-full-1 --market on-demand --dollars 1.3 --hours 1.25 --worker cmu/finetune/kaggle/scratch_worker.py --repo-asset p1assets/bf-b4-off-1_model_5250.pt=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/p1-launch-20261124/reads/bf-b4-off-1_model_5250.pt --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint p1assets/bf-b4-off-1_model_5250.pt --init-sha256 d8384d5436b7772b7fe514826887849a79cce704eaac0f7649e6b59ac4ee7ecd --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --upright-progress-gate --max-lr 0.00005'
+
+Read at +250 (model_5500), Mac mini CPU under the sim lock, the same 20 starts as reads/reads_it5250.json (20 envs, cfg
+seed 11, pack_full, robot conditions, pushes off, stand 10 s then walk 5 s at vx 0.25; counts upright with >= 0.25 m
+and falls; the training default ceiling 1.75 A):
+
+    ssh mac-mini 'cd ~/code/pack-thrust-mirror/after/microduck_rl && PYTHONPATH=src OMP_NUM_THREADS=4 nohup zsh ~/code/pack-thrust-mirror/p1screen/mini_bw.sh run ~/code/pack-thrust-mirror/venv/bin/python ~/code/pack-thrust-mirror/p1screen/pack_frozen_screen.py --repo . --out ~/code/pack-thrust-mirror/p1screen/out --bodies pack_full --tag full1_5500 --policy bf-b4-full-1_5500=/Users/shawnxiang/code/microduck-train-aws/bf-b4-full-1/out/runs/bf-b4-full-1/model_5500.onnx > ~/code/pack-thrust-mirror/p1screen/read_full1_5500.log 2>&1 < /dev/null & echo ok'
+
+Result: `~/code/pack-thrust-mirror/p1screen/out/reads_full1_5500.json` (fields walk_upright_and_ge_0p25m, stand_falls,
+walk_falls, walk_dist_median_m); the reference is bf-b4-off-1_5250 at 13 of 20 upright and 7 walk falls.

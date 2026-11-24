@@ -97,6 +97,40 @@ python3 aws_bw.py launch --run bw-k1-sit-w1 --market on-demand|spot --dollars 2.
 ```
 Launched about 05:03 on demand: i-05783ff4daae413d5 (us-east-1b, wall 136 min, at most $2.40).
 
+## bw-k1-reads-b (coordinator's go 06:03: three reads moved off the busy Mac mini lock; no training, no resume)
+
+Mac mini queue jobs removed first (pids 23396, 23832, 24730 and their parents; pack jobs 23231, 23283 untouched).
+Commands `microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-reads-b/commands.json`: bw-k1-targets.py (byte copy of
+k1-launch-20261124/k1_targets.py), sit-s1 model_1249 per-episode read, bend4-s1b model_1500 cycle read.
+```
+python3 aws_bw.py launch --run bw-k1-reads-b --market on-demand --dollars 0.5 --hours 0.4 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-b/commands.json --parallel 3 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-b/sit-s1_model_1249.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-b/bend4-s1b_model_1500.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-b/bw-k1-targets.py --input cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx'
+```
+Launched about 06:06 on demand: i-035bec15cfc179356 (us-east-1b, wall 24 min, at most $0.49). DONE 06:12 (3 of 3 rc 0);
+about 7 min up, about $0.11, shutting down at 06:13. Results are in reads.txt.
+
+## bw-k1-reads-c / bw-k1-reads-d (coordinator 06:14: read-validity checks A and B, then the hand-off count for B; one batch, 0.4 USD in total)
+
+skill_reads.py gained `--bend-schedule robot|training` (training: the env's own HeldPhaseCommand drives the phase, as
+in training) and, for sit, the walk_brain.py hand-off count (`cycles_handoff`).
+bw-k1-reads-c (i-028bd2a4e5c0eb08b, launched 06:17) was terminated at 06:22 while it was still booting, before any code
+ran, because the hand-off request came after launch. Its commands are in sim_inputs/bw-k1-reads-c/commands.json.
+It cost about $0.07, so the cap left for reads-d is $0.33.
+```
+python3 aws_bw.py launch --run bw-k1-reads-d --market on-demand --dollars 0.33 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-d/commands.json --parallel 3 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-d/bend4-s1b_model_1500.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-d/bend4-s1b_model_2000.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-d/sit-s1_model_1249.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-d/sit-s2_model_1249.onnx --input cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx'
+```
+Launched i-08ffa93d3acc593d3, us-east-1a, wall 14 min, at most $0.33. Commands: bend4-s1b model_1500 and model_2000 (the
+newest save), robot and training schedules, 60 episodes each; sit-s1 and sit-s2 model_1249, 100 episodes each, with
+episode rows.
+bw-k1-reads-e (coordinator 06:40, items 1 to 4): pose equilibrium test (k1_poses.py as sim_inputs/bw-k1-reads-e/bw-k1-poses.py)
+on current and official, plus per-tick reruns (skill_reads.py --ticks-out) of the four bend reads and both 100-episode sit reads.
+```
+python3 aws_bw.py launch --run bw-k1-reads-e --market on-demand --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/commands.json --parallel 3 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/bw-k1-poses.py --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/bend_pollen_robot.json --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/bend4-s1b_model_1500.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/bend4-s1b_model_2000.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/sit-s1_model_1249.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/sit-s2_model_1249.onnx --input cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx'
+```
+Launched i-0238ca165846113c5 (us-east-1a, wall 13 min, at most $0.30). Done: 8 of 8 rc 0, about 10 min, about $0.16.
+
+Guard denial on a non-launch command at 06:20 (verbatim start): "Launch denied by train-launch-guard: `python3 aws_bw.py
+--help` starts a training or evaluation job (contract launch pattern ^aws_bw\.py\b)."
+
 ## Sit resumes bw-k1-sit-s1r, bw-k1-sit-s2r (prepared, held: no AWS launch without the coordinator's go)
 
 Pollen's stage 2 (docs/sitstand_policy.md): the same run resumed from model_1250.pt to 2250 with the full checkpoint

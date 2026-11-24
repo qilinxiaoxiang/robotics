@@ -1,0 +1,36 @@
+P1 incentive audit 3, 2026-11-24 (AWS run bf-b4-audit3, one g5.xlarge, cuda; pack_frozen_screen.py --incentive --fixed-cmd 0.25 --pack-fractions 1.0 --gate-modes off,on; no training).
+P1 training env at full pack (pack_full, no ramp event; robot conditions; BAM 1.75 A = 0.6405 N m), 256 envs, seed 11. Every env's twist held at vx 0.25, vy 0, wz 0 on every tick for 20 s; after a fall the env resets and goes on. Return = fixed 20 s horizon, falls included.
+Walker reference: bf-b4-off-1 model_5250. Stander = model_6000; creep and lunges = the walker fed a smaller or larger vx in its twist input than the env scores.
+Gate on = upright term x g, g = clip(mean speed along cmd over 1.0 s / 0.10, 0, 1), 1 at |cmd| <= 0.1; record: {"terms": [{"term": "upright", "weight": 2.0, "inner": "upright"}], "window_s": 1.0, "v_ref": 0.1, "min_speed": 0.1, "rule": "under a walk command the positive part is multiplied by clip(mean speed along the command over the last window_s / v_ref, 0, 1); unchanged at zero command"}
+Candidate (offline, gate off rows only meaningful) = positive terms x 0.5 s cmd_progress mean, scored at W 0.
+Obs check at reset: actor twist slot equals env command in all 12 rows: True.
+
+== upright progress gate OFF ==
+  walker (off-1 5250)    W0   106.6 W2   120.4 W3   127.2 W4   134.1 cand    19.3 | falls 845 /256 envs, speed +0.078 m/s, upright travel +0.58 m
+  stander (off-1 6000)   W0   139.8 W2   140.5 W3   140.8 W4   141.2 cand    -3.4 | falls 8 /256 envs, speed -0.003 m/s, upright travel -0.07 m
+  creep (fed vx 0.04)    W0   123.2 W2   124.7 W3   125.4 W4   126.2 cand    -9.4 | falls 247 /256 envs, speed +0.002 m/s, upright travel +0.02 m
+  lunge (fed vx 0.6)     W0    98.7 W2   120.0 W3   130.7 W4   141.3 cand    34.3 | falls 1308 /256 envs, speed +0.135 m/s, upright travel +0.62 m
+  lunge (fed vx 1.0)     W0    74.1 W2    97.0 W3   108.5 W4   119.9 cand    14.4 | falls 2461 /256 envs, speed +0.141 m/s, upright travel +0.30 m
+  b2 (no-pack walker)    W0    52.8 W2    64.8 W3    70.9 W4    76.9 cand   -21.3 | falls 3626 /256 envs, speed +0.052 m/s, upright travel +0.07 m
+  Share of the walker's 20 s return:
+    stander (off-1 6000)   W0 1.311 W2 1.167 W3 1.107 W4 1.053 cand -0.175
+    creep (fed vx 0.04)    W0 1.156 W2 1.036 W3 0.986 W4 0.941 cand -0.490
+    lunge (fed vx 0.6)     W0 0.925 W2 0.997 W3 1.027 W4 1.054 cand 1.782
+    lunge (fed vx 1.0)     W0 0.695 W2 0.806 W3 0.853 W4 0.894 cand 0.746
+  Gate line (every shortcut <= 0.85): W0 FAIL (max 1.311 stander (off-1 6000)); W2 FAIL (max 1.167 stander (off-1 6000)); W3 FAIL (max 1.107 stander (off-1 6000)); W4 FAIL (max 1.054 lunge (fed vx 0.6)); cand FAIL (max 1.782 lunge (fed vx 0.6))
+
+== upright progress gate ON ==
+  walker (off-1 5250)    W0    98.1 W2   112.0 W3   118.9 W4   125.8 cand    18.5 | falls 814 /256 envs, speed +0.080 m/s, upright travel +0.60 m
+  stander (off-1 6000)   W0   103.0 W2   103.7 W3   104.1 W4   104.4 cand    -3.9 | falls 9 /256 envs, speed -0.004 m/s, upright travel -0.08 m
+  creep (fed vx 0.04)    W0    90.8 W2    92.4 W3    93.1 W4    93.9 cand   -10.2 | falls 288 /256 envs, speed +0.002 m/s, upright travel +0.02 m
+  lunge (fed vx 0.6)     W0    90.8 W2   112.1 W3   122.8 W4   133.5 cand    32.5 | falls 1354 /256 envs, speed +0.135 m/s, upright travel +0.63 m
+  lunge (fed vx 1.0)     W0    64.7 W2    87.7 W3    99.2 W4   110.6 cand    13.8 | falls 2433 /256 envs, speed +0.147 m/s, upright travel +0.34 m
+  b2 (no-pack walker)    W0    38.3 W2    50.5 W3    56.6 W4    62.7 cand   -22.6 | falls 3668 /256 envs, speed +0.050 m/s, upright travel +0.07 m
+  Share of the walker's 20 s return:
+    stander (off-1 6000)   W0 1.050 W2 0.926 W3 0.875 W4 0.830
+    creep (fed vx 0.04)    W0 0.925 W2 0.825 W3 0.784 W4 0.747
+    lunge (fed vx 0.6)     W0 0.925 W2 1.001 W3 1.033 W4 1.061
+    lunge (fed vx 1.0)     W0 0.659 W2 0.783 W3 0.834 W4 0.880
+  Gate line (every shortcut <= 0.85): W0 FAIL (max 1.050 stander (off-1 6000)); W2 FAIL (max 1.001 lunge (fed vx 0.6)); W3 FAIL (max 1.033 lunge (fed vx 0.6)); W4 FAIL (max 1.061 lunge (fed vx 0.6))
+
+Walker at fraction 1.0, upright with >= 0.25 m (stand 10 s, walk 5 s at vx 0.25, 20 envs): 13 of 20 in reads/reads_it5250.json (1.75 A); 13 of 20 in the ceiling screen at 1.75 A.

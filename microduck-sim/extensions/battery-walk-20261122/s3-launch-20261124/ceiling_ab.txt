@@ -1,0 +1,50 @@
+Current-limit A/B, 2026-11-24 (run bw-s3-ceil-ab, AWS g5.xlarge spot, 256 sims all rc 0, about $0.28, instance self-terminated).
+Same commands, seeds and code at --current-limit 1.47 and 1.75; only the limit differs. Raw: ceiling_ab.json beside this
+file; Mac mini ~/code/microduck-train-aws/bw-s3-ceil-ab/out/runs/bw-s3-ceil-ab/ (logs, ticks, metrics_ab.json).
+Code: microduck_rl/cmu/mac/brain_sim_check.py --current-limit A (optional; omitted = config value 1.47, unchanged).
+Clamp share = share of physics steps (400 Hz) where the BAM firmware current limiter changes the duty, per leg-joint
+group; S3 counts the walk window, Y1 the whole run; prefall = per-joint share over the 0.5 s before each fall (mean).
+Force range: 7.2 V and 7.9 V both give min(V*kt/R, I*kt) = I*kt: 0.538 N m at 1.47 A, 0.6405 at 1.75 A.
+
+Step 1, what each path passes to evaluate(_delay).load (voltage / kp / current limit):
+- microduck_rl/cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json:2-4 voltage 5, kp 200, current_limit 1.47 explicit;
+  static_gap.cfg(model='asbuilt') loads it, so every --model asbuilt run gets 1.47 from the config, not from a default.
+- evaluate_delay.py:148-152 (team and hardware-design copies) kp/vin/max_current from config (defaults 200/5.0/1.47) and
+  overwrites every actuator forcerange with +-min(vin*kt/R, max_current*kt). evaluate.py:71-75 the same.
+- brain_sim_check.py:1058 (team cmu/mac) and 1060 (guide) cfg(..., kp=200, voltage=args.volt): kp and volt explicit,
+  current limit from asbuilt.config.json. --volt default = CURRENT-STATE servo_rail_v 7.2 (line ~1984).
+  Lines 1448-1451: the Brain's commanded gains replace kp each tick (walk KP_RL 200, walk_brain.py:98).
+- noisy_check.py passes everything through; S3 screen (sim_batch_worker commands from make_cmds.py, AWS-SCREEN.md) and
+  s2c_screens.sh:48: --volt 7.2 explicit, kp 200 via Brain, 1.47 from config.
+- sim_suite.py:191 --volt servo_rail_v (7.2) explicit, stress case 6.3; 1.47 from config. deploy_policy.py:171 runs sim_suite.
+- repro_fall/seeds/oldpack/newnoshift/walk.sh (Y1): --volt 7.9 explicit, 1.47 from config. repro_cand_fit.sh: volts drawn
+  from VOLT_RANGE or --volt, 1.47 from config.
+- fake_pi.py:59-61 setdefault voltage 5.0, kp 400, current_limit 1.47 (defaults).
+- skill_reads.py:67 and pack_frozen_screen.py (mjlab training env): bam XL330Actuator default max_current 1.75;
+  pack_frozen_screen.py:61 set_current_limit only on an explicit --max-current.
+
+S3 screen (falls of 12 | action jumps in the walk window | median yaw sd | median slow sd | clamp hip/knee/ankle mean):
+b2      A  1.47: 0 | 112 | 20.25 | 7.17 | 0/0.0002/0.0001   1.75: 0 | 116 | 20.70 | 7.51 | 0/0/0
+b2      B+ 1.47: 0 | 101 | 21.45 | 6.31 | 0/0.0004/0        1.75: 0 |  98 | 21.25 | 6.12 | 0/0/0
+b2      B- 1.47: 0 | 163 | 18.45 | 5.88 | 0/0.0001/0.0001   1.75: 0 | 153 | 18.15 | 5.75 | 0/0/0
+w0-1    A  1.47: 0 |  95 | 26.50 | 6.74 | 0/0.0001/0.0001   1.75: 0 |  84 | 26.55 | 6.81 | 0/0/0
+w0-1    B+ 1.47: 0 |  80 | 25.60 | 7.50 | 0/0.0001/0        1.75: 0 |  76 | 25.50 | 7.54 | 0/0/0
+w0-1    B- 1.47: 0 | 158 | 26.05 | 7.63 | 0/0.0002/0.0002   1.75: 0 | 142 | 26.05 | 7.34 | 0/0/0
+wh-2    A  1.47: 0 |  56 | 21.25 | 8.05 | 0/0.0004/0        1.75: 0 |  50 | 21.30 | 8.27 | 0/0/0
+wh-2    B+ 1.47: 0 |  47 | 19.70 | 7.52 | 0/0.0003/0        1.75: 0 |  48 | 19.90 | 7.57 | 0/0/0
+wh-2    B- 1.47: 0 |  75 | 24.05 | 7.21 | 0/0.0003/0        1.75: 0 |  82 | 24.35 | 7.56 | 0/0/0
+Worst single run at 1.47: knee 0.15 %. No S3 run fell, so no pre-fall window.
+Order by action jumps (all cells): 1.47 b2 376 > w0-1 333 > wh-2 178; 1.75 b2 367 > w0-1 302 > wh-2 180. Unchanged.
+
+Y1 pair (balance stand 15 s, 7.9 V, drop 0.036, mu 0.4, 10 seeds, walk61/stand61 of 2026-09):
+650 mAh, no shift      1.47: 0/10, clamp 0 | 1.75: 0/10, clamp 0
+current pack + shift   1.47: 10/10 (1.8-7.1 s), clamp hip 5.1 % knee 3.0 % ankle 1.6 % (max hip 9.9 %);
+                              0.5 s pre-fall: L/R hip_pitch 34/22 %, knee 14/13 %, ankle 5/10 %
+                       1.75: 10/10 (1.1-5.8 s), clamp hip 2.8 % knee 2.6 % ankle 1.0 %;
+                              0.5 s pre-fall: L/R hip_pitch 27/15 %, knee 6/13 %, ankle 4/3 %
+Separation 10 of 10 at both limits (the 2026-11-22 Y1 run on the guide copy gave 0/10 vs 9/10).
+
+Verdict (GPT round 7 rule): S3 falls and the order of the three policies do not change; Y1 keeps its separation (0 vs 10
+at both limits). But clamp activity at 1.47 A reaches 5.1 % (hip), 3.0 % (knee) and 1.6 % (ankle) in Y1's current-pack
+cell, above the 1 % line, so the rule holds the blanket switch: the limit matters where the robot falls, though it
+changed no fall count here.

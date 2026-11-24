@@ -427,8 +427,8 @@
   },
   "leg_torque_limit": {
    "value": {
-    "sim_limit_nm": 0.538,
-    "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with the 1.47 A current limit; this is the limit the runtime sim applies (microduck_rl/cmu/whole/dynamics/evaluate.py:73, used by brain_sim_check.py) and the one leg_load.py plans with (the current term binds at 7.6 V)",
+    "sim_limit_nm": 0.6405,
+    "sim_limit_note": "BAM xl330 m6 min(vin*kt/R, max_current*kt) with max_current 1.75 A since 2026-11-24, set in microduck_rl/cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json (inherited by every --model asbuilt run) and as the fake_pi.py default; the same value as the training environment. extensions/flight-20261110/leg_load.py still plans with 1.47 A until rerun.",
     "training_env_limit_nm": 0.6405,
     "training_env_limit_note": "read 2026-11-24: the mjlab training environment does NOT use 1.47 A. It builds bam's XL330Actuator with its default max_current 1.75 A (bam/dynamixel/actuator.py:98; the override in src/mjlab_microduck/robot/microduck_constants.py:172 is commented out), so every training run so far, Pollen's and ours, has had a ceiling of kt 0.36601 x 1.75 A = 0.6405 N m, 19 % above the runtime sim's 0.538. Confirmed in a run: frozen bw-s2c-b2 on the pack body peaks at exactly 0.64 N m in every joint group (extensions/battery-walk-20261122/p1-launch-20261124/torque_walk.txt). 1750 mA is also the XL330-M288's factory default Current Limit, so which of the two figures the robot has depends on the unread EEPROM value below.",
     "superseded": [
@@ -436,6 +436,11 @@
       "value": "sim_limit_note said 0.538 N m was 'the limit training and the runtime sim apply'",
       "until": "2026-11-24",
       "why": "the training environment applies 0.6405 N m (1.75 A); only the runtime sim and leg_load.py apply 0.538"
+     },
+     {
+      "value": "runtime sim limit 0.538 N m (1.47 A in asbuilt.config.json and fake_pi.py)",
+      "until": "2026-11-24",
+      "why": "switched to 1.75 A (0.6405 N m) after the paired S3 and Y1 rerun changed no fall count or order (extensions/battery-walk-20261122/s3-launch-20261124/ceiling_ab.txt)"
      }
     ],
     "mjcf_forcerange_nm": 0.96,
@@ -449,10 +454,15 @@
      "pct_of_sim_limit": 76,
      "case": "v7 CAD, ARESWEI_HDS001 fans 77 g, total 1951 g"
     },
-    "real_servo_current_limit": "not read on the robot (EEPROM Current Limit, address 38, leg servos)"
+    "real_servo_current_limit": "register not read yet (EEPROM Current Limit, address 38, leg servos), but bounded from robot logs 2026-11-24: across 194 logs and 484,219 ticks of 2026-11-23 and 11-24 the leg servos' Present Current reaches 1700, 1751 and 1735 mA (log indices 1, 6, 7), with 78 ticks at or above 1470 mA and none above 1751 mA. So the robot's leg servos are not held to 1.47 A; they top out at about 1.75 A, which is the factory default and maximum of Current Limit in ROBOTIS's XL330-M288 control table (1,750 mA) and the value Pollen's runtime and the training environment use (guide/firmware/pi/microduck_rt/constants.py BAM_MAX_CURRENT 1.75). Our code never writes address 38 on a leg servo (only the jaw, ID15, 150 mA, jaw_ctl.py). The 1.47 A in the runtime sim is the datasheet stall current at 5.0 V (0.52 N m at 5.0 V, 1.47 A), the default in evaluate.py:72-73.",
+    "real_limit_nm_from_logs": 0.6405,
+    "real_limit_evidence": "extensions/battery-walk-20261122 robot-logs-20261123, robot-session-20261124, com-tip-test-20261123/logs, com-stand-statics-20261123/logs (cur_ma field); https://emanual.robotis.com/docs/en/dxl/x/xl330-m288/ read 2026-11-24",
+    "static_single_leg_hip_roll_pack_905g_pct_of_real_limit": "0.382 N m of 0.6405 = 60 % (was quoted as 71 % of 0.538); half load 0.287 = 45 %, three-quarter load 0.334 = 52 %, no pack 0.192 = 30 %",
+    "runtime_sim_gap_note": "closed 2026-11-24: runtime sim and training env both use 1.75 A",
+    "real_limit_caveat": "0.6405 N m is the model's ceiling (1.75 A x kt), not a measured shaft torque. The legs run in position mode 3 (walk_wired.py mode guard); ROBOTIS documents Current Limit (38) for the current-control modes and says the XL330 measures input supply current, so reading address 38 will not by itself establish walking torque. What the logs establish: per-servo current reaches 1751 mA and exceeds 1470 mA at 51 of 406,075 distinct timestamps (overlapping slices removed; 78 of 484,219 before), so a 1.47 A cap is not in force. GPT round 7, 2026-11-24."
    },
    "meaning": "Torque limit on the leg joints that planning with the flight pack must use, and how much of it static single-leg support takes. One source for the leg torque margin.",
-   "verified_at": "2026-11-21",
+   "verified_at": "2026-11-24",
    "source": "extensions/flight-20261110/leg_load.py rerun 2026-11-21 (leg_load.json, limit from the BAM model as in microduck_rl/cmu/whole/dynamics/evaluate.py, vin from servo_rail_v); MJCF forcerange from microduck_rl/cmu/model/scenes/scene_battery-20261104.xml",
    "measure": "rerun extensions/flight-20261110/leg_load.py; read EEPROM address 38 of the leg servos on the robot",
    "max_age_days": 30,

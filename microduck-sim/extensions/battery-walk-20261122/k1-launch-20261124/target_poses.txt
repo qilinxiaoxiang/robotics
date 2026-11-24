@@ -1,0 +1,50 @@
+K1 rest-pose equilibrium test, 2026-11-24 (microduck_rl/AGENTS.md "Building a new env" step 2).
+Script: k1_poses.py (repo copy cmu/finetune/kaggle/sim_inputs/bw-k1-reads-e/bw-k1-poses.py). Run on AWS in bw-k1-reads-e
+(i-0238ca165846113c5). The env is the sit-stand training env, robot conditions, counter 0 (no pushes), all terminations
+except nan_state removed. Starts come from the env's own noisy resets (joint noise and initial tilt as in training).
+Every candidate has 20 envs. A pose holds when the final trunk tilt is at most 10 deg.
+Hold length: 3 s for sit and for the Pollen runs. On the 918 g run the stand and fixed candidates held 4.3 s, because
+that build also ramped the bend candidates 1.32 s before their 3 s hold.
+Outputs: reads/bw-k1-poses-current.json and bw-k1-poses-official.json under
+mac-mini:~/code/microduck-train-aws/bw-k1-reads-e/out/runs/bw-k1-reads-e/.
+
+Sagittal offset convention:
+- Ankle o follows guide/firmware/pi/stand_pose.py: right_ankle -= o, left_ankle += o. Negative o tilts the body forward;
+  ANKLE_BACK -0.045 is o = -0.045.
+- Hip h: right_hip_pitch += h, left_hip_pitch -= h.
+Grid: o from -0.15 to +0.15 rad in steps of 0.015, h in {-0.10, -0.05, 0, +0.05, +0.10}. That is 105 candidates per pose.
+
+(a) The robot's fixed stand (stand_pose.py STAND_POSE: NEUTRAL legs, neck_pitch 0.25, ANKLE_BACK -0.045; the
+    open_loop_stand_pose fact in CURRENT-STATE.json), on the 918 g model:
+    1 of 20 within 10 deg, 19 fell backward (pitch median -89 deg), z 0.046 m.
+    On the robot this pose stands (2026-11-22, 4 deg forward), but the robot's stand runs at KP 400. The sim test uses
+    the training actuators.
+
+(b) 918 g model, smallest offset that holds 20 of 20: NONE in the grid, for any of the three poses.
+    HOME (o = 0, h = 0): 0 of 20; 20 fell backward; z 0.047 m.
+    Best stand rows: o -0.12 h 0 gives 6 of 20 (13 backward, 1 forward); o -0.15 h -0.05 gives 6 of 20 (12 back, 2 fwd).
+    Stand along h = 0:
+    - o from -0.045 to +0.15: 0 of 20, all backward.
+    - o from -0.06 to -0.15: 2 to 6 of 20, with the first forward falls appearing at o -0.105 to -0.15.
+    So no ankle offset alone gives a stable stand. The pose goes from "all backward" to "both ways" without a band that
+    holds.
+    SIT keyframe (o = 0, h = 0): 3 of 20; 17 backward; z 0.047 m.
+    Best SIT rows: o 0 h +0.05 gives 12 of 20 (8 backward, z 0.059 m); o 0 h +0.10 gives 11 of 20.
+    Bend reference at phase 0.33 (groundpick61's held joints on Pollen's body; see bend_statics.py): 0 of 20 in every
+    grid cell, all 20 backward.
+    Centre of mass, feet flat, kinematics (bend_statics.txt): inside the feet for every pose on the bend path. It is
+    +6.1 mm in front of the heel at HOME and +23 mm at the bend pose (foot 50.6 mm).
+    Yet every pose falls backward in sim. The falls therefore do not come from the static COM position of the
+    commanded pose. The likely cause is that the pose sags under the training actuators' stiffness; this is
+    inference, not measured.
+    Trunk z with these poses: there is no holding pose to measure. The policy's own episodes (reads.txt 06:12) stand at
+    about 0.115 m and sit at 0.061 to 0.062 m.
+
+(c) Control, Pollen's 737 g model ("official"), unmodified poses, 3 s:
+    HOME: 4 of 20 within 10 deg; 15 fell forward and 1 backward; z 0.048 m.
+    Fixed stand: 0 of 20 (17 forward).
+    SIT: 18 of 20 within 10 deg (tilt median 2.7 deg, 2 backward); z 0.0596 m against SIT_Z 0.060.
+    The expected result (both hold) is only half met. Pollen's SIT holds; Pollen's HOME does not hold open-loop
+    either, so the HOME hold test cannot separate the two bodies.
+    The SIT result does separate them: SIT holds 18 of 20 on Pollen's body and 3 of 20 on the 918 g body (17 fall
+    backward).
