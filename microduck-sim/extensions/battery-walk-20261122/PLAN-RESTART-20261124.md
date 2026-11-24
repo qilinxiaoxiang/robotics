@@ -5,6 +5,12 @@ reviewer. They rejected: one cause for all three lines, moving the HOME pose, pa
 short-steps arm built on a misread log number, and a bend target that the head's shape cannot meet. This version
 follows those findings. Its own edits have not been reviewed again.
 
+Version 4, 2026-11-24 evening, after the owner's three points on version 3: the sit section now starts from the rise
+(joint-level trace and the sim's own stuck rises), the bend section is rewritten from the official bend's robot logs
+(a hip fold, not a squat), the walking section drops the step-rhythm arm on his words and adds a turn arm from the
+reward's own arithmetic on robot turns. GPT round 15 covered the turn and step questions only
+(`gpt-consult-20261124/answer_r15.md`); the sit and bend rewrites have had no outside review.
+
 Requirements served: REQUIREMENTS.json R7 (toe-out, short steps, stuttering turns, no backing) and R8 (forehead never
 struck on the floor, ends standing, obeys commands after a failed rise, does not fight when lifted).
 
@@ -21,9 +27,11 @@ training arm.
   separate walk61 from ours decides nothing.
 - Sim: walk61, our two stock-body controls, b2 and last night's W0 controls on stance-foot angle and step length, 12
   seeds each. The sim must rank walk61 ahead of b2.
-- Sim: start the sit policy from the robot's stuck-rise pose (30 deg, resting on the forehead). The sim rose 15 of 15
-  where the robot rose 0 of 2; if the sim gets up from that pose it is missing something, and that is found before any
-  sit run is trusted.
+- Sim: the four forms of the turn term (`walk-measures-20261124/turn_press.py`) on walk61 and b2 turning in place. The
+  sim must show b2's larger yaw swing inside a step; if it does not, arm R is judged on the robot only.
+- Sit, done from last night's files: the sim does show the rise ending on the forehead (11 of 88 rises, section 2);
+  the "15 of 15" came from rehearsals that replay one start. Still to read: the same policy with the trunk-pitch
+  reading offset by +4 and -4 deg, to see whether that is why the robot did it 2 of 2.
 - Kinematics, done: the search for a bend that reaches the ball with the forehead off the floor (result in section 2).
 - Reward audit by script over complete attempts for each changed term.
 
@@ -36,14 +44,23 @@ change per arm. Control: bw-s3-w0-1 and -2 (b2's recipe continued 1000 iteration
   the floor, so the leg's swing in a turn is not blocked.
 - Arm V, backing: narrow the speed-tracking width from 0.1 to 0.04. Creeping at 0.1 m/s under a -0.4 command drops from
   0.41 to 0.11 of the term.
-- Short steps, measured 2026-11-24 afternoon (`walk-measures-20261124/walk_measures.txt`, 184 s of walk61, 16 to 34 s
-  per policy of ours): the steps are not shorter (walk61 25 to 32 mm, ours 23 to 33 mm). They are quicker: 2.0 to 2.3
-  swings per second per foot against walk61's 1.8, each swing 230 to 262 ms against 288 to 292 ms. Arm A, proposed:
-  move the air-time reward's lower edge from 0.125 to 0.18 s so that a 0.29 s swing earns 1.8 times a 0.24 s swing
-  (1.4 times today). Pass: swings per second per foot under 1.9 and mean swing over 275 ms on the robot.
-- Stuttering turns: no arm yet. Share of turn time spent turning slowly reads 0.22 for walk61 and 0.24 to 0.32 for
-  ours; it separates, but by 0.01 to 0.02 for two of ours and on as little as 3 s of data. Long stops do not separate.
-  The next robot session records 30 s of turning each way per policy before this measure decides anything.
+- Short steps: no arm. Measured (`walk-measures-20261124/walk_measures.txt`): the steps are not shorter (walk61 25 to
+  32 mm, ours 23 to 33 mm), they are quicker (2.0 to 2.3 swings per second per foot against 1.8). Owner, 2026-11-24:
+  "如果只是步子快，没有什么问题，只要不要踉跄就行。如果有稳定性覆盖，步子快一点没什么问题。" The air-time arm proposed
+  earlier is withdrawn; staggering is covered by the steadiness lines every arm must hold (below).
+- Arm R, stuttering turns: score the turn on the yaw rate alone. As trained, the turn term is one exponential over the
+  yaw error and the roll and pitch rates together, per tick, width 0.5. Evaluated on the robot's own turn presses
+  (`walk-measures-20261124/turn_press.txt`, medians per press): it pays walk61 0.27 to 0.32 and ours 0.22 to 0.31, so
+  it cannot tell his good turn from ours; the rocking of every step (roll and pitch rate 0.8 to 1.1 rad/s rms) drowns
+  the yaw part. The yaw part alone pays walk61 0.64 to 0.65 and ours 0.44 to 0.54. What differs on the robot is the
+  swing of the yaw rate inside each step: 0.62 to 0.65 rad/s for walk61, 0.79 to 0.97 for ours, around a 0.5 command.
+  Arm R takes the roll and pitch rates out of the turn term (they keep their own cost, `body_ang_vel`), nothing else.
+  Two forms were measured and dropped: a narrower width (Pollen's own note in the walking config: a tight per-tick
+  tolerance on the head made run 5yay13u4 stop walking), and a 0.5 s average with width 0.1, which GPT round 15
+  preferred but which does not separate b2 from walk61 press by press (0.77 against 0.78). Stalls of 0.25 s or longer
+  do not separate either (walk61 1.5 per 10 s, b2 1.3, S3 1.0).
+  Pass on the robot, 6 presses of 5 s each way: yaw-only score per press at 0.60 or more and yaw-rate swing inside a
+  press at 0.70 rad/s or less. Extra kill: roll and pitch rate rms in sim above 1.2 times the control's.
 Not in this round: moving the HOME pose; the robot's brain requires every policy to share one default pose
 (`walk_brain.py` 551).
 
@@ -52,24 +69,69 @@ the control's at the same age. Arm T also dies when sim stance toe-out is still 
 
 ## 2. Sit and bend (line K, new attempt)
 
-Sit: Pollen's recipe from scratch with last night's re-measured seat (2250 iterations, two seeds) plus one change: a
-cost of 1 per tick while the forehead is closer than 45 mm to the floor in sim (the model read 16 mm high in the one
-pose with known truth). Control: bw-k1-sit-rt-s1 and -s2 (saves at 750, 1250, 2249). Kill: at 1250 and at 2249 it
-ignores more than half of the sit commands, or the forehead is under the line in more than half of the cycles.
+Sit. The rise is the main fault. Owner, 2026-11-24: "现在起身会用头顶住地面：前倾以后，先站起来，再前倾用头顶住地面，
+然后再回复回坐姿，并且再也起不来了。这比坐下那一次磕头还要更严重。"
+What happens, joint by joint (`rise-analysis-20261124/rise1.txt`, `rise2.txt`; both attempts alike):
+- 0 to 0.53 s after the stand-up command the knees straighten; the trunk is then 9 to 10 deg nose down.
+- 0.57 to 0.71 s: the policy itself drives the neck to its stop (it asks for -2.8 rad; the stop is -1.57) and flexes
+  the hips. The robot is not falling against its commands, it is carrying them out.
+- 0.74 to 0.87 s: the trunk dives from 16 to 34 deg at up to 5.4 rad/s and stops on the forehead.
+- After that the policy holds right knee 0.71, left knee 0.01 and the neck on its stop; every leg joint is within 0.03
+  rad of its goal except the right hip (0.29 rad short at 105 mA); the legs draw 0.34 A in total. It rests there and no
+  longer tries to get up. No servo stalled and no torque limit was reached (peaks 1.13 to 1.28 A against 1.75 A).
+- 4 s after the command the brain declares the rise failed and sits the robot back down (rule of 2026-10-29), then
+  swallows every later command. That is the "never gets up again".
+The same end is in last night's sim read of this policy (`rise-analysis-20261124/sim_rise_2249.txt`): of 88 seated
+rises, 68 stood, 11 ended resting on the forehead with the right knee bent 0.5 to 0.9 rad, 3 fell. The read counted
+"69 of 100 cycles hand off" and the 11 were never looked at. So resting on the head is a move the policy learned: the
+recipe allows the head as a third support, charges nothing for it and has no fall ending. Not explained: the robot
+did it 2 of 2 where the sim did it 1 in 8, and the robot's trunk pitch at 0.55 s (8.7 to 10 deg) is where the sim
+stood up 13 of 14 times.
+The run: Pollen's recipe from scratch with last night's re-measured seat (2250 iterations, two seeds) plus one
+change: a cost of 1 per tick while the forehead is closer than 45 mm to the floor in sim, in every phase, the rise
+included (the model read 16 mm high in the one pose with known truth). Control: bw-k1-sit-rt-s1 and -s2 (saves at
+750, 1250, 2249).
+Reads at 1250 and 2249, 100 cycles under robot conditions, once as is and once with the trunk-pitch reading offset by
++4 and by -4 deg (the robot's untested IMU trim): every rise is counted as stood, on the forehead, or fell.
+Kill: more than half of the sit commands ignored, or more than 2 of 100 rises on the forehead in any of the three
+reads, or the forehead under 20 mm at any moment in more than 5 of 100 cycles.
+Pass on the robot: 5 of 5 sit-and-rise cycles in which the trunk never passes 20 deg, the brain's rise check passes
+within 2 s of the command, and the robot stands 10 s and takes the next command.
 
-Bend. The pose search is done (`bend-pose-20261124/bend_pose_search.txt`, kinematics, 2026-11-24): on this head the
-forehead and the beak tip go down together. The lowest beak for a given forehead clearance is 8 mm at 10 mm, 13 at 15,
-18 at 20, 28 at 30. The ball is 12 mm, so a bend that reaches it has the forehead 10 to 15 mm above the floor at
-best; a bend with the forehead well clear cannot pick it up. Pollen's own held pose has the beak at 31 mm and the
-forehead at 19 mm. So the aim is not a large clearance but no strike: today the hold itself sat at 34 mm, and the two
-strikes were the overshoot of a 0.25 s drop (model 13 mm, on the floor in reality) and the dip in the rise (5 mm).
-Pollen's recipe from scratch (2000 iterations) in two arms against the control bw-k1-bend-p1: arm C puts the robot's
-measured ankle stop (1.25 rad, fact `ankle_bend_stall`; the sim's ankles go to 1.37 to 1.43, which holds the sim's
-head about 8 mm higher than the robot's) into the training model; arm F is C plus a forehead cost, zero above 20 mm
-and rising to 3 at the floor, in every phase, so that an overshoot or a dip is charged where it happens. Kill: more
-than 5 falls in 20 at iterations 1000 and 2000, or the forehead under 10 mm in more than half of the cycles at 2000.
-The model's head height was 16 mm too high in one deep pose on the robot, which is more than this margin: the sim
-cannot promise a clear forehead, and the first robot bends are done over a soft pad.
+Bend. Owner, 2026-11-24: "弯腰我不认为会找不到。因为其实官方就行，现在我们在身后背了一个更重的背包，理论上更容易避免
+磕头。" He is right, and the earlier version of this section was wrong on two points: it assumed the beak tip must come
+within 6 mm of the floor for a 12 mm ball (an assumption, never measured; the official bend holds the closed beak tip
+at 33 to 46 mm and the jaw opens downward from there), and it blamed the strike on a fast drop (the official bend
+drops as fast).
+The official bend on the robot against ours, same code (`bend-compare-20261124/summary.txt`; 10 bends by groundpick61
+on 2026-11-02 to 11-17 with the 650 mAh backpack, 4 bends by ours today; medians):
+- Official folds at the hips: hips 1.32 rad, knees 0.51, trunk 34 deg nose down, trunk 20 mm lower than standing.
+  Ours squats: knees 1.20, hips 0.23 (hardly bent, and lopsided), trunk 18 deg, trunk 35 mm lower, head hung down.
+- Lowest forehead by the pose model: official 24.6 mm going down and 18.4 mm in the rise; ours 13.3 and 7.1. The model
+  reads high by at least 5 to 8 mm; the 11 mm between the two is the usable number.
+- The rise: the official bend straightens the hips first, has the head up by phase 0.65 and stands still until the
+  hand-back (neck +0.29 rad). Ours straightens the knees with the head still down, swings the trunk forward a second
+  time (2.7 rad/s against 0.69; 4 of 4 against 0 of 10) and hands back with the neck at -1.43 rad; 2 of 4 fell then.
+- Speed is not the difference: official is down in 0.50 s, ours in 0.76 s.
+The official pose is statically sound on this body: the centre of mass sits 23 mm ahead of the heel on a 50.6 mm foot
+at the hold, joint torque 0.186 N m against 0.538 (`k1-launch-20261124/bend_statics.txt`). The official policy itself
+cannot be used: on this body it fell backward within 0.9 s in both bends of 2026-11-24 00:01, before the trunk had
+come forward. And Pollen's recipe retrained on this body did not find the hip fold, because its reward names only the
+beak tip's height and no pose.
+The run: Pollen's recipe from scratch (2000 iterations) in two arms against the control bw-k1-bend-p1. Arm H adds one
+term: a pose target for the descent and the hold, the official bend as the robot holds it (hips 1.32, knees 0.51,
+ankles 1.32, neck -1.25, head pitch -0.21 rad), weight 3.0 (the same as the beak term), tolerance 0.3 rad. Arm HF is H
+plus a forehead cost, zero above 20 mm and rising to 3 at the floor, in every phase, so that a dip in the rise is
+charged where it happens. The ankle stop of 1.25 rad is not put into the model: the official bend held 1.31 to 1.35
+rad in these 10 bends (the 1.25 of 2026-11-01 is being reconciled in CURRENT-STATE.json).
+Kill, at 1000 and 2000: more than 5 falls in 20; at 2000 also hips under 0.8 rad at the hold (no hip fold), or a
+second forward swing above 1 rad/s in more than half of the cycles, or the forehead under 15 mm in more than 2 of 20.
+Pass on the robot, 5 of 5: hips 1.0 rad or more and trunk 30 to 37 deg at the hold, forehead by the model never under
+15 mm (official: 16.6 to 20.5), no second swing above 1 rad/s, neck within 0.3 rad of the standing pose at hand-back,
+no fall after it. The first robot bends are done over a soft pad.
+On record against this arm: an earlier variant with a trunk-pitch band and knee terms at large weights (bend4) fell 60
+of 60, and GPT round 14 advised against a pose term at weight 6 built from the sim's held joints (ankles 1.35 to
+1.40). This term is half that weight and uses the robot's own held joints.
 
 Brain changes, no training, each rehearsed in sim with an injected failure before the robot:
 - after a failed rise the robot accepts Fix Stand, stand-up and walk, and a hand on the head pads while seated stops
@@ -89,11 +151,13 @@ Brain changes, no training, each rehearsed in sim with an injected failure befor
 
 ## 4. Reward and model changes, all of them
 
-- Walking T: plus stance-foot heading cost. Walking V: speed-tracking width 0.1 to 0.04.
-- Sit: plus forehead-near-floor cost (1 per tick under 45 mm in sim).
-- Bend C: ankle stop 1.25 rad in the model (a robot condition, not a reward). Bend F: plus forehead clearance cost.
-Nothing else moves. Code to write first, about 3 h: worker options for T and V; a forehead point on the head shell
-(top-front corner of `top_head_shell`) and its cost term.
+- Walking T: plus stance-foot heading cost. Walking V: speed-tracking width 0.1 to 0.04. Walking R: roll and pitch
+  rates taken out of the turn-tracking term.
+- Sit: plus forehead-near-floor cost (1 per tick under 45 mm in sim), in the sit, the hold and the rise.
+- Bend H: plus a pose target for the descent and the hold (the official hip fold as held on the robot). Bend HF: H plus
+  forehead clearance cost.
+Nothing else moves. Code to write first, about 4 h: worker options for T, V and R; the bend pose term; a forehead
+point on the head shell (top-front corner of `top_head_shell`) and its cost term.
 
 ## 5. Evidence
 
@@ -107,8 +171,13 @@ Nothing else moves. Code to write first, about 3 h: worker options for T and V; 
 - Sit: Pollen's recipe states that the head may be used as a third support and has no fall termination
   (`microduck_sitstand_env_cfg.py` 14 to 18, 224 to 227). The sim showed our sit's 31 to 38 deg dive before the robot.
 - Bend: the reward pulls the beak tip to floor height and measures nothing else on the head; the forehead is 11 to 38
-  mm lower than the beak in the logged poses (`robot-logs-20261124/head_point_check.py`). The robot's ankles stopped at
-  1.2 to 1.3 rad today, as on 2026-11-01. Static torque at the bend pose is 0.186 N m against 0.538.
+  mm lower than the beak in the logged poses (`robot-logs-20261124/head_point_check.py`). The official bend on the
+  robot is a hip fold that keeps the forehead about 11 mm higher than our squat in 10 of 10 bends
+  (`bend-compare-20261124/summary.txt`). Static torque at that pose on this body is 0.186 N m against 0.538.
+- Sit rise: the policy commands the head down itself; the same end pose is in 11 of 88 sim rises of the same policy
+  (`rise-analysis-20261124/`).
+- Turns: the trained turn term cannot tell walk61's turn from ours on robot data; its yaw part can
+  (`walk-measures-20261124/turn_press.txt`).
 
 ## 6. Expected result
 
@@ -116,16 +185,20 @@ Nothing else moves. Code to write first, about 3 h: worker options for T and V; 
   to 4.8). My odds: 7 in 10.
 - Walking V: travels backward over floor marks in every backward press, more than b2 in the same session. Odds: 1 in 3.
   If not, the finding is a sim-to-robot gap in backing, not a reward question.
-- Every walking arm: no fall in the fixed routine; action jumps and yaw steadiness not worse than b2 (6.6 per s,
-  17.6 deg/s). Short steps and stuttering turns are not claimed fixed by this round.
-- Sit: 5 of 5 sit-and-rise cycles on the robot at the default stops, forehead clear throughout, stands 10 s after each
-  rise and takes the next command. Odds: 1 in 3. Either way the reads say which of hold, way down and rise fails
-  without the head.
-- Bend: 5 of 5 on the robot without a forehead strike on the way down or in the rise and without a fall after
-  hand-back; the forehead passes within 10 to 20 mm of the floor by geometry. Odds: 1 in 2.
+- Walking R: yaw-only score per press from 0.44 (b2) to 0.60 or more and yaw swing inside a press from 0.96 to 0.70
+  rad/s or less on the robot (walk61: 0.65 and 0.62). No run of this change is on record. Odds: 1 in 3.
+- Every walking arm, "does not stagger": no fall in the fixed routine; action jumps and slow yaw swing not worse than
+  b2 (6.6 per s, 17.6 deg/s; walk61 2.8 and 13.0); peak tilt on straight and turn presses not above b2's. Quick steps
+  are accepted by the owner and are not a line.
+- Sit: 5 of 5 sit-and-rise cycles on the robot at the default stops, trunk never past 20 deg, forehead clear
+  throughout, stands 10 s after each rise and takes the next command. Odds: 1 in 3. Either way the reads count each
+  rise as stood, on the forehead or fell, so a miss says where.
+- Bend: 5 of 5 on the robot as a hip fold like the official one, no forehead strike on the way down or in the rise,
+  head up at hand-back and no fall after it. Odds: 1 in 3; the pose is sound on this body, but the only earlier run
+  with pose terms (bend4, large weights) fell every time.
 - Brain changes: after an injected failed rise, Fix Stand works and a gripped robot goes quiet. Not dependent on
   training.
 
-Cost and time: walking 4 runs about 3.6 USD, sit 4, bend up to 6, reads 2; cap 18 USD of about 110 or more left. About
+Cost and time: walking 6 runs about 5.4 USD, sit 4, bend up to 6, reads 2; cap 18 USD of about 110 or more left. About
 7 h from the go to robot candidates; the robot session with the owner is about 40 min. One round: a line that misses
 is not retried with another reward; it comes back with its reading.

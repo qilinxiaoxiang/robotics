@@ -53,6 +53,9 @@
    "id": "R7",
    "words": "感觉上和昨天的S2的B2好像没有什么本质差别。还是外八，还是碎步，转弯的时候还是会顿挫，后退甚至比昨天更差，至少没有比昨天好。",
    "date": "2026-11-24",
+   "words_2": "如果只是步子快，没有什么问题，只要不要踉跄就行。如果有稳定性覆盖，步子快一点没什么问题。",
+   "date_2": "2026-11-24 (afternoon)",
+   "effect_2": "Quick steps (2.0 to 2.3 swings per second per foot against walk61's 1.8, same step length; walk-measures-20261124/walk_measures.txt) are accepted and are no longer a complaint; what he requires is that the robot does not stagger, so the step item is judged by a steadiness measure, not by step rate.",
    "requirement": "the walk looks like walk61's did: feet point forward (no toe-out), steps of normal length (no shuffle), turns in place without stutter, and backward presses travel backward. First measured on the S2 policies on 2026-11-23 (HANDOFF-20261123-night.md) and not registered then; S3 had no term or gate for any of the four.",
    "gate": "open: no pass line set and no sim measure validated. Robot measures that exist (robot-logs-20261124/walk_compare.py and check_hipyaw.py), with walk61 on the 650 mAh backpack as reference: hip yaw on straight presses (walk61 L -3.7 / R +1.4 deg; b2 L -12.2 / R +14.5; s3-wh-2 L -17.6 / R +15.9), steps per s and knee swing (walk61 3.36 Hz, 0.17 rad), turn pause share (walk61 0.15), backward travel at -0.4 (walk61 backs at 1.23 of its forward speed; b2 -0.033 m/s, s3-wh-2 +0.016 m/s)",
    "training_terms": "none in S1, S2 or S3: hip yaw is held only by the pose reward (std 0.3 rad while walking); backward commands are sampled but a 0.1 m/s crawl under a -0.4 command still earns 0.41 of the tracking reward"
