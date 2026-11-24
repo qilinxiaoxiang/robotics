@@ -2362,6 +2362,21 @@
         "decides": "prediction met: every runtime-sim path is switched to 1.75 A without redoing past walking screens. Not met (a fall count or the order changes, or the clamp share is 1 % or more): the past screens that ran near the clamp are listed and rerun before any of them is quoted again.",
         "result": "06:50, s3-launch-20261124/ceiling_ab.txt (AWS bw-s3-ceil-ab, 256 sims rc 0, about 0.28 USD). S3 screen at 1.47 A and 1.75 A, same seeds: falls 0 of 12 in every cell for b2, w0-1 5999 and wh-2 5999 at both limits; summed action jumps b2 376, w0-1 333, wh-2 178 at 1.47 A and 367, 302, 180 at 1.75 A (same order); yaw sd moves by 0.5 or less; clamp active at most 0.04 % of physics steps per cell at 1.47 A. Prediction met for S3. Y1's pair at 7.9 V: 650 mAh backpack without the shift 0 of 10 falls at both limits; current backpack with the shift 10 of 10 at both, with the clamp active in the hips 5.1 % of steps at 1.47 A and 2.8 % at 1.75 A (34 % and 22 % of the 0.5 s before falls on the hip pitches at 1.47 A). The limit is active where the sim falls, but no fall count, separation or order changed.",
         "decision": "switched: microduck_rl/cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json current_limit 1.47 to 1.75 (the one value every --model asbuilt run inherits: brain_sim_check, noisy_check, the S2/S3 screens, sim_suite and the deploy gate, repro_*.sh) and the fake_pi.py default. Consequence: deploy-gate reference rows cached at 1.47 A are regenerated at the next gate run, and a sim cell in which the robot falls is not compared across the switch. GPT round 7's 1 % line was a reason to rerun the cells near the clamp before switching; the one such cell (Y1 current backpack) was rerun here at both limits."
+       },
+       "robot_trial_wh2_20261124": {
+        "when": "2026-11-24 13:05 to 13:07 EST, owner on the phone remote",
+        "policy": "bw-s3-wh-2 model_5999 in both slots, set bw-s3-wh2-skills",
+        "against": "b2, robot log of 2026-11-23 22:58",
+        "toe_out_hip_yaw_straight": "S3 wh-2 L -16.3 to -17.6 / R +15.1 to +15.9 deg; b2 L -11.2 to -12.2 / R +13.6 to +14.5 deg; walk61 L -3.7 / R +1.4 deg. Worse by about 5 deg on the left",
+        "steps_per_second_straight": "S3 wh-2 4.28; b2 4.35 (each knee's swings counted). Same. The helper's 2.38 against 3.93 Hz line is a detector artefact (it catches every second step when the left knee swings 0.40 rad against the right's 0.70)",
+        "knee_swing_range_right_left": "S3 wh-2 0.70 / 0.40 rad; b2 0.67 / 0.56 rad. Left step shorter, more uneven",
+        "forward_speed_leg_odometry_cmd_0_25": "S3 wh-2 0.110 m/s; b2 0.119 m/s. Same (leg odometry assumes no foot slip and under-reads; only sign and comparison used)",
+        "turn_in_place_cmd_28_6_deg_s": "share of time paused / mean rate: S3 wh-2 0.19 / 32.3 deg/s (3 presses); b2 0.17 / 37.4 deg/s (4 presses). Same",
+        "backward_cmd_minus_0_4": "S3 wh-2 +0.016 m/s, no backward travel (2 presses, 16.7 s); b2 -0.033 m/s (3 presses, 11.3 s). Worse; neither backs up properly",
+        "straight_steadiness": "action jumps per s / slow yaw-rate sd: S3 wh-2 6.31 / 17.1 deg/s; b2 6.59 / 17.6 deg/s. Same",
+        "owner_words": "用S3的第一个种子，刚才已经走了一段了，感觉上和昨天的S2的B2好像没有什么本质差别。还是外八，还是碎步，转弯的时候还是会顿挫，后退甚至比昨天更差，至少没有比昨天好。",
+        "not_measured": "the stage's own start routine (10 presses per direction from a quiet stand) was not run; b2 was not run in the same session, the comparison is against the 2026-11-23 22:58 log",
+        "source": "robot-logs-20261124/FINDINGS.md section 1, walk_compare_s3wh2_vs_b2.txt, check_hipyaw.py"
        }
       }
      ],
@@ -2857,7 +2872,7 @@
         "smoke": "skill_worker.py has not run on a GPU: export, fetch, resume and the warm start are checked by bw-k1-smoke while the from-scratch arms start. The owner's words are not to wait; a crash in the first minutes of a real run costs under 1 USD per run. Result 2026-11-24 04:58: bw-k1-smoke-a and bw-k1-smoke-b passed: export and fetch work, the warm start from sitstand61 and groundpick61 reproduces their actions exactly (max abs diff 0.0), and the resume loaded model_4.pt (sha matches), continued at iterations 5 to 7 with the step counter (120) and the optimiser's learning rate restored.",
         "body": "--expect-manifest-sha be3d2984 on every run (918.00 g)"
        },
-       "verdict": "running",
+       "verdict": "fail",
        "launch_match_note_20261124": "bw-k1-targets.py added 05:50: the CPU re-measurement of the sit recipe's stand and seated target heights and rest-pose tilt on the 918 g body (k1-launch-20261124/k1_targets.py), which the guard denied because no pattern named it. deploy_policy.py --name bw-k1- added 09:35: the deploy tool's check (contract, skill rehearsal gate in simulation on the laptop, no cloud cost) of the sit and bend set before the robot session; the copy to the robot happens only with the owner at the robot",
        "reads_20261124": {
         "source": "k1-launch-20261124/reads.txt; cycle reads by skill_reads.py on the Mac mini, 20 episodes per save",
@@ -3045,7 +3060,18 @@
          "reasons": "(1) the re-measured targets and the 2 s preparation did not produce a save that completes at the default stops; (2) answer_r13 B1: none of 600 training-environment episodes hit the 3-of-10 action rule that the brain rehearsal trips every time, so a termination cost would give little signal in training as it is sampled now, and a policy that refuses to sit (4.17 reward per second in audit-a) would pay nothing under it; (3) the peak tilt of 36 to 38 deg is a transient, the seated tilt is 4.5 to 5.6 deg, and 15 of 15 varied rehearsals complete with the two options.",
          "if_the_robot_fails": "before a run: reproduce the action-stop trips in a rollout that starts from the walker hand-off; then one opt-in guard through skill_worker.py into microduck_sitstand_env_cfg.py that mirrors the brain's raw-action window and its tilt check through sit mode including the rise, charged once per true guard termination and not on time-outs."
         }
-       }
+       },
+       "robot_trial_20261124": {
+        "when": "2026-11-24 12:59 (bend, 1 attempt) and 13:04 to 13:13 EST (sit 2 attempts, bend 3 attempts), owner on the phone remote",
+        "policies": "sit: bw-k1-sit-s2r model_2249 with --hard-max-action-sit 4.5 --max-tilt-sit 45; bend: model_1999 with default stops (set bw-s3-wh2-skills)",
+        "sit_result": "0 of 2 sit-and-rise: both rises ended resting on the head at 28 to 30 deg and were declared failed after 4 s; the descent dives to 32 deg with the centre of mass 26 mm past the toes",
+        "bend_result": "0 of 4 clean: 4 of 4 struck the head (descent and the second dip at phase 0.63 to 0.70), 2 of 4 fell after the hand-back at phase 0.9 with the neck still at -1.3 to -1.4 rad",
+        "owner_words": "坐下也试了，非常差 ... 他的头会磕在地上 ... 弯腰要磕一次头，起身要再把头磕在地上磕一次",
+        "sim_before_robot": "Sit: s2r model_2249 read peak tilt 31 to 38 deg and largest action 3.48 to 4.03 rad in the sim, and that motion was accepted by widening the stops from 30 to 45 deg and 3.0 to 4.5 rad; no head-to-floor reading was taken. Bend: the sim read mouth lowest 2.75 to 3.1 cm, measured at the mouth point, while the lowest head part in these poses is the jaw and the model reads at least 16 mm high in the one pose with known truth.",
+        "source": "robot-logs-20261124/FINDINGS.md sections 2 to 4"
+       },
+       "result": "robot: sit 0 of 2, bend 0 of 4 without a head strike, 2 of 4 fell after hand-back; pass line 5 of 5 each cannot be met by these policies",
+       "evidence": "robot-logs-20261124/FINDINGS.md"
       }
      ],
      "route_reviews": [],
