@@ -30,14 +30,14 @@ def load_sw(root: Path):
     return sw
 
 
-def build_env(sw, model, ramp_fraction, n, seed):
+def build_env(sw, model, ramp_fraction, n, seed, release_s=0.0):
     from mjlab.envs import ManagerBasedRlEnv
     from mjlab_microduck.tasks.cmu_asbuilt import apply_pack_options
     cfg = sw.make_env_cfg(model, conditions="robot")
     cfg.events.pop("push_robot", None)
     if ramp_fraction is not None:
         apply_pack_options(cfg, model, ramp_steps=1)
-    cfg.episode_length_s = STAND_S + WALK_S + 10.0
+    cfg.episode_length_s = STAND_S + WALK_S + max(10.0, release_s + 5.0)
     tw = cfg.commands["twist"]
     tw.resampling_time_range = (1e6, 1e6)
     tw.rel_standing_envs = 0.0
@@ -216,10 +216,20 @@ class TorqueLog:
             for g, s in self.stat.items()})
 
 
-def cell(sw, root, policy, kind, onnx_path, body, model, ramp, n, seed, torque=False, thresholds=(), max_current=None):
+def wrap_deg(x):
+    return (x + math.pi) % (2 * math.pi) - math.pi
+
+
+def med(xs):
+    v = sorted(x for x in xs if x is not None)
+    return None if not v else v[len(v) // 2]
+
+
+def cell(sw, root, policy, kind, onnx_path, body, model, ramp, n, seed, torque=False, thresholds=(), max_current=None,
+         release_s=0.0):
     from mjlab.rl import RslRlVecEnvWrapper
     t0 = time.time()
-    env = build_env(sw, model, ramp, n, seed)
+    env = build_env(sw, model, ramp, n, seed, release_s)
     limit = set_current_limit(env, max_current)
     ceils = sorted({x["ceiling_nm"] for x in limit if x["ceiling_nm"] is not None})
     print(f"[ceiling] {policy} {body}: max_current {sorted({x['max_current_a'] for x in limit}, key=str)} A, "
@@ -252,13 +262,16 @@ def cell(sw, root, policy, kind, onnx_path, body, model, ramp, n, seed, torque=F
         yaw0 = yaw_of(a.data.root_link_quat_w)
         fwd = torch.stack([torch.cos(yaw0), torch.sin(yaw0)], 1)
         last = p0.clone()
+        last_yaw = yaw0.clone()
         tl = TorqueLog(env, a, thresholds) if torque else None
         for k in range(n_walk):
             set_commands(env, VX)
             prev = a.data.root_link_pos_w[:, :2].clone()
+            prev_yaw = yaw_of(a.data.root_link_quat_w)
             obs, _, _, _ = w.step(pol(obs))
             term = env.termination_manager.terminated
             cur = a.data.root_link_pos_w[:, :2].clone()
+            cur_yaw = yaw_of(a.data.root_link_quat_w)
             if tl is not None:
                 alive = torch.tensor([walk_fall_t[i] is None for i in range(n)]) & ~term.cpu()
                 tl.add(a, alive)
@@ -268,10 +281,69 @@ def cell(sw, root, policy, kind, onnx_path, body, model, ramp, n, seed, torque=F
                 if bool(term[i]):
                     walk_fall_t[i] = round((k + 1) * DT, 2)
                     last[i] = prev[i]
+                    last_yaw[i] = prev_yaw[i]
                 else:
                     last[i] = cur[i]
+                    last_yaw[i] = cur_yaw[i]
         d = ((last - p0) * fwd).sum(1)
         dist = [round(float(x), 3) for x in d]
+        walk_yaw = [round(math.degrees(wrap_deg(float(last_yaw[i] - yaw0[i]))), 1) for i in range(n)]
+        rel = None
+        if release_s > 0:
+            # release: forward command back to zero for release_s; same fall rule (termination other than time-out,
+            # as everywhere above); starts that fell in stand or walk were reset by the env and are not scored here
+            n_rel = int(round(release_s / DT))
+            n_last = int(round(2.0 / DT))
+            jn = list(a.joint_names)
+            leg = [i for i, s in enumerate(jn) if any(g in s for g in GROUPS)]
+            prior = [stand_fall_t[i] is not None or walk_fall_t[i] is not None for i in range(n)]
+            rel_fall_t = [None] * n
+            r0 = a.data.root_link_pos_w[:, :2].clone()
+            ry0 = yaw_of(a.data.root_link_quat_w)
+            rlast, rylast = r0.clone(), ry0.clone()
+            jsum = torch.zeros(n)
+            jcnt = torch.zeros(n)
+            for k in range(n_rel):
+                set_commands(env, 0.0)
+                prev = a.data.root_link_pos_w[:, :2].clone()
+                prev_yaw = yaw_of(a.data.root_link_quat_w)
+                obs, _, _, _ = w.step(pol(obs))
+                term = env.termination_manager.terminated
+                cur = a.data.root_link_pos_w[:, :2].clone()
+                cur_yaw = yaw_of(a.data.root_link_quat_w)
+                jv = a.data.joint_vel[:, leg].abs().mean(1).float().cpu()
+                for i in range(n):
+                    if rel_fall_t[i] is not None:
+                        continue
+                    if bool(term[i]):
+                        rel_fall_t[i] = round((k + 1) * DT, 2)
+                        rlast[i] = prev[i]
+                        rylast[i] = prev_yaw[i]
+                    else:
+                        rlast[i] = cur[i]
+                        rylast[i] = cur_yaw[i]
+                        if k >= n_rel - n_last:
+                            jsum[i] += jv[i]
+                            jcnt[i] += 1
+            ryaw = [None if prior[i] else round(math.degrees(wrap_deg(float(rylast[i] - ry0[i]))), 1) for i in range(n)]
+            rdist = [None if prior[i] else round(float((rlast[i] - r0[i]).norm()), 3) for i in range(n)]
+            jspd = [None if prior[i] or jcnt[i] == 0 else round(float(jsum[i] / jcnt[i]), 3) for i in range(n)]
+            ay = [abs(x) for x in ryaw if x is not None]
+            wy = [abs(x) for x in walk_yaw]
+            rel = dict(release_s=release_s,
+                       walk_yaw_deg=walk_yaw, walk_yaw_abs_median_deg=med(wy), walk_yaw_abs_max_deg=max(wy),
+                       release_scored_starts=n - sum(prior),
+                       release_falls=sum(1 for i in range(n) if not prior[i] and rel_fall_t[i] is not None),
+                       release_fall_times_s=[None if prior[i] else rel_fall_t[i] for i in range(n)],
+                       release_yaw_deg=ryaw, release_yaw_abs_median_deg=med(ay),
+                       release_yaw_abs_max_deg=max(ay) if ay else None,
+                       release_dist_m=rdist, release_dist_median_m=med(rdist),
+                       release_dist_max_m=max([x for x in rdist if x is not None], default=None),
+                       release_last2s_joint_speed_rad_s=jspd,
+                       release_last2s_joint_speed_median_rad_s=med(jspd),
+                       release_note="starts that fell in stand or walk are null (reset by the env); release values "
+                                    "of a start that falls in the release run to the tick before its fall; joint "
+                                    "speed = mean |leg joint velocity| over upright ticks of the last 2 s")
     env.close()
     stand_falls = sum(t is not None for t in stand_fall_t)
     walk_falls = sum(t is not None for t in walk_fall_t)
@@ -284,7 +356,7 @@ def cell(sw, root, policy, kind, onnx_path, body, model, ramp, n, seed, torque=F
                 stand_falls=stand_falls, stand_fall_times_s=stand_fall_t,
                 walk_falls=walk_falls, walk_fall_times_s=walk_fall_t, walk_dist_m=dist,
                 walk_dist_median_m=srt[n // 2], walk_upright_and_ge_0p25m=walk_ok,
-                wall_s=round(time.time() - t0, 1))
+                **(rel or {}), wall_s=round(time.time() - t0, 1))
 
 
 HORIZON_S = 20.0
@@ -300,36 +372,9 @@ P1_CMD = dict(heading_hold=1.0, heading_hold_gain=(3.0, 4.5), heading_hold_law="
 
 
 CAND_WINDOW = 25  # ticks (0.5 s) of the candidate's sustained-progress gate
-# gate modes of --gate-modes: the reward terms each wraps in mdp.upright_progress_gate (window 1.0 s, v_ref 0.10)
-GATE_MODES = {"off": (), "on": ("upright",),
-              "on4": ("upright", "track_angular_velocity", "pose", "head_pose_tracking")}
-VALUE_OFFSETS_S = [0.5 * i for i in range(29)]  # first-episode value start offsets, 0 to 14 s
-PROGRESS_WEIGHTS = (0, 2, 3, 4)  # W columns: reward at cmd_progress weight W = W0 reward + W x progress
 
 
-def first_episode_value(r_dt, end, gamma, offsets):
-    """r_dt [n, T] per-tick reward of each env's first episode (reward x dt), end [n] last tick of that episode
-    (the falling tick or the time-out, inclusive). Per (env, offset tick s <= end): sum over t in s..end of
-    gamma^(t - s) r_t (nothing after the end). Returns (mean over alive (env, offset) pairs, pair count)."""
-    n, T = r_dt.shape
-    ticks = torch.arange(T, device=r_dt.device)
-    r = torch.where(ticks[None, :] <= end[:, None], r_dt, torch.zeros_like(r_dt))
-    v = torch.zeros_like(r)
-    nxt = torch.zeros(n, device=r.device)
-    for t in range(T - 1, -1, -1):
-        nxt = r[:, t] + gamma * nxt
-        v[:, t] = nxt
-    vals = []
-    for s in offsets:
-        if s >= T:
-            continue
-        ok = end >= s
-        vals.append(v[ok, s])
-    allv = torch.cat(vals) if vals else torch.zeros(0)
-    return (float(allv.mean()) if allv.numel() else float("nan")), int(allv.numel())
-
-
-def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=None, gate="off"):
+def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=None):
     """The P1 training env itself (pack body, robot conditions, P1's heading-hold and press flags, pushes and the
     env's own command sampling kept), built once per pack fraction (None = full pack; else the pack_mass_ramp term at
     that fixed fraction); for each policy one whole episode per env from a fresh reset. Per reward term: mean rate per
@@ -363,19 +408,12 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=N
     # the reward sums below
     apply_cmd_progress(cfg, 1.0)
     cfg.rewards["probe_vx"] = RewardTermCfg(func=probe_vx, weight=1.0, params={})
-    gate_rec = None
-    gate = {True: "on", False: "off"}.get(gate, gate)
-    if GATE_MODES[gate]:  # the training option itself (scratch_worker --upright-progress-gate / --progress-gate-terms,
-        # defaults window 1.0 s, v_ref 0.10)
-        from mjlab_microduck.tasks.cmu_asbuilt import apply_upright_progress_gate
-        gate_rec = apply_upright_progress_gate(cfg, terms=GATE_MODES[gate])
     cfg.scene.num_envs = n
     cfg.seed = seed
     env = ManagerBasedRlEnv(cfg=cfg, device=device)
     if fraction is not None:
         env.event_manager.get_term_cfg("pack_mass_ramp").func.fraction = lambda env_, s: float(fraction)
     agent = sw.make_agent_cfg("screen", 1, 1, 1)
-    gamma = float(agent.algorithm.gamma)  # the training runner's discount per policy step
     w = RslRlVecEnvWrapper(env, clip_actions=agent.clip_actions)
     runner = (load_runner_cls(sw.TASK) or MjlabOnPolicyRunner)(w, _dc.asdict(agent), None, device)
     rm = env.reward_manager
@@ -415,10 +453,6 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=N
         cand_h = torch.zeros(n, device=device)
         buf = torch.zeros(n, CAND_WINDOW, device=device)
         nbuf = torch.zeros(n, device=device)
-        ep_r = torch.zeros(n, steps, device=device)  # first episode per-tick total reward x dt (W 0)
-        ep_p = torch.zeros(n, steps, device=device)  # first episode per-tick cmd_progress x dt
-        ep_end = torch.full((n,), steps - 1, dtype=torch.long, device=device)  # last tick of the first episode
-        ep_fell = torch.zeros(n, dtype=torch.bool, device=device)  # first episode ended by a fall (not a time-out)
         feed = None if zero_cmd is False or zero_cmd is None else (0.0 if zero_cmd is True else float(zero_cmd))
         c0 = env.command_manager.get_term("twist").command[0]  # obs twist slot against the env command, at reset
         obs_check = dict(obs=[round(float(obs["actor"][0, 48 + j]), 4) for j in range(3)],
@@ -464,36 +498,14 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=N
                 n_fwd += int(fwd.sum())
                 ret[m] += r[m].sum(1) * dt
                 prog_ret[m] += pg[m] * dt
-                ep_r[m, k] = r[m].sum(1) * dt
-                ep_p[m, k] = pg[m] * dt
-                ep_end[m & d] = k
-                ep_fell[m & d & ~to] = True
                 dist_fwd += float(v[fwd].sum()) * dt
                 travel[fwd] += v[fwd] * dt
                 falls += int((d & ~to & alive).sum())
                 alive &= ~d
         per_all = {nm: round(float(x) / max(1, n_all), 4) for nm, x in zip(names, sum_all)}
         per_fwd = {nm: round(float(x) / max(1, n_fwd), 4) for nm, x in zip(names, sum_fwd)}
-        offs = [int(round(s_ / dt)) for s_ in VALUE_OFFSETS_S]
-        v_r, n_pairs = first_episode_value(ep_r, ep_end, gamma, offs)
-        v_p, _ = first_episode_value(ep_p, ep_end, gamma, offs)
-        fe_value = {f"W{wt}": round(v_r + wt * v_p, 4) for wt in PROGRESS_WEIGHTS}
-        # exact fall-cost term: mean over the same pairs of gamma^(end - s) for envs whose first episode ended in a
-        # fall; the first-episode value with a one-off cost c per fall is value - c x this
-        hit = torch.zeros_like(ep_r)
-        hit[torch.arange(n, device=device)[ep_fell], ep_end[ep_fell]] = 1.0
-        fall_disc, _ = first_episode_value(hit, ep_end, gamma, offs)
-        first_fall_ticks = [int(x) if bool(f) else None for x, f in zip(ep_end.tolist(), ep_fell.tolist())]
         tag_ = "" if feed is None else (" zero-command" if feed == 0.0 else f" fed vx {feed:g}")
         row = dict(policy=pname + tag_, path=path, envs=n, seed=seed, fixed_cmd=fixed_cmd, actor_obs_twist_t0=obs_check,
-                   gate_mode=gate, upright_gate=gate_rec,
-                   first_episode_value=fe_value, first_episode_value_gamma=gamma,
-                   first_episode_value_offsets_s=[VALUE_OFFSETS_S[0], VALUE_OFFSETS_S[-1], 0.5],
-                   first_episode_value_pairs=n_pairs,
-                   first_episode_fall_discount=round(fall_disc, 6), first_fall_ticks=first_fall_ticks,
-                   first_episode_value_rule="per env, first episode only (to the first fall or the 20 s time-out, "
-                                            "nothing after); per start offset every 0.5 s in 0..14 s at which the env "
-                                            "is alive: sum gamma^(t-s) r_t dt to the episode end; mean over pairs",
                    candidate_horizon_return_mean=round(float(cand_h.mean()), 3), candidate_window_ticks=CAND_WINDOW,
                    pack_fraction=1.0 if fraction is None else float(fraction),
                    mass_g_mean=round(float(masses.mean()), 1), episode_s=cfg.episode_length_s,
@@ -546,10 +558,10 @@ def main():
     ap.add_argument("--fixed-cmd", type=float, default=None,
                     help="with --incentive: hold the env's twist at (V, 0, 0) on every tick (identical forward "
                          "commands); fraction 1.0 then means pack_full (no ramp event)")
-    ap.add_argument("--gate-modes", default="off",
-                    help="with --incentive: comma list of off,on,on4: score each cell without the gate, with the "
-                         "upright progress gate, or with the same gate on upright, track_angular_velocity, pose and "
-                         "head_pose_tracking (cmu_asbuilt.apply_upright_progress_gate, the training option)")
+    ap.add_argument("--release-s", type=float, default=0.0,
+                    help="with --policy: after the walk, hold the forward command at zero for this many seconds and "
+                         "add walk heading change and release falls, heading, distance and leg joint speed "
+                         "(default 0: no release segment, output unchanged)")
     a = ap.parse_args()
     currents = [None] if not a.max_current else [float(x) for x in a.max_current.split(",")]
     thresholds = [float(x) for x in a.torque_thresholds.split(",") if x]
@@ -574,11 +586,7 @@ def main():
         fracs = [None if f == 1.0 and a.fixed_cmd is not None else f for f in fracs]
         rows = []
         for fr in fracs:
-          for gm in a.gate_modes.split(","):
-            if gm not in GATE_MODES:
-                raise SystemExit(f"--gate-modes: {gm!r} is not one of {sorted(GATE_MODES)}")
-            rows += incentive(sw, root, specs, a.n, a.seed, fraction=fr, device=a.device, fixed_cmd=a.fixed_cmd,
-                              gate=gm)
+            rows += incentive(sw, root, specs, a.n, a.seed, fraction=fr, device=a.device, fixed_cmd=a.fixed_cmd)
             (out / f"incentive_{a.tag or 'x'}.json").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
         return
     if a.policy:
@@ -594,7 +602,7 @@ def main():
             for bname, model, ramp in pb:
                 for amps in currents:
                     c = cell(sw, root, pname, kind, path, bname, model, ramp, a.n, a.seed, torque=a.torque,
-                             thresholds=thresholds, max_current=amps)
+                             thresholds=thresholds, max_current=amps, release_s=a.release_s)
                     c["max_current_set_a"] = amps
                     c["onnx"] = path
                     c["onnx_shape"] = shp

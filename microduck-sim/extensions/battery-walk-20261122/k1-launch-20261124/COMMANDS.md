@@ -245,3 +245,44 @@ counterpart on our body.
 ```
 python3 aws_bw.py launch --run bw-k1-reads-j --market spot --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-j/commands.json --parallel 2 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-j/sitstand61.onnx'
 ```
+
+### bw-k1-reads-k (brain rehearsal of bend and sit candidates, cap 0.4 USD)
+
+cmu/mac/brain_sim_check.py (walk_brain.Brain against the as-built sim, `--model asbuilt --manifest current`,
+`--wired-guards`, `--volt 7.2` = CURRENT-STATE.json servo_rail_v) through the folder's `bw-k1-rehearse.py`, seeds 0 to 4
+per command. Walker in both the walk61 and stand61 slot: `bw-s2c-b2` (runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx,
+md5 16df8694...2637; CURRENT-STATE.json walking_policy), copied as walk-bw-s2c-b2.onnx and stand-bw-s2c-b2.onnx.
+Bend: fixed stand 0-1 s, b2 at zero command 1-5 s, groundpick from 5 s to phase 0.4 (reached 6.6 s), hold 4 s, rise to
+phase 1.0, hand-back to walk at zero command at 13.5 s, simulated to 21 s. Sit: `--sit-at 4 --unsit-at 12`, run to 25 s (`--after-walk 24`, so a slow rise still leaves 5 s after the hand-back),
+once with the 30 deg sit guard and once with `--max-tilt-sit 40` (new pass-through mirroring walk_wired.py
+--max-tilt-sit). Each command writes rehearse/<name>.json: per-seed rows and counts (completed, fell, guard stops,
+end mode walk, stood 5 s after the hand-back, peak tilt; bend also mouth_min_z and mouth within 3 cm of the floor).
+Fetch the three candidate files first. bend final = the highest-numbered model_*.onnx of bw-k1-bend-p1 once training
+ends: check the name with `ssh mac-mini 'ls code/microduck-train-aws/bw-k1-bend-p1/out/runs/bw-k1-bend-p1/'` and fix the
+second line if it is not model_1999.onnx.
+```
+cd /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-bend-p1/out/runs/bw-k1-bend-p1/model_1500.onnx bend-p1_model_1500.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-bend-p1/out/runs/bw-k1-bend-p1/model_1999.onnx bend-p1_model_final.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s2r/out/runs/bw-k1-sit-s2r/model_1750.onnx sit-s2r_model_1750.onnx
+```
+`--sync-extra cmu` is required (brain_sim_check imports pyserial; s3-launch-20261124/AWS-SCREEN.md).
+```
+python3 aws_bw.py launch --run bw-k1-reads-k --market spot --dollars 0.4 --hours 0.4 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--sync-extra cmu --commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/commands.json --subdir rehearse --parallel 4 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/bend-p1_model_1500.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/bend-p1_model_final.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/sit-s2r_model_1750.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/walk-bw-s2c-b2.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-k/stand-bw-s2c-b2.onnx'
+```
+
+### bw-k1-reads-m (brain rehearsal with variations and the action stop option)
+
+reads-k stopped sit-s2r-1750 at 5.88 s on the 3.0 rad action stop (max_action 3.48), and its five seeds gave five
+identical rows. brain_sim_check.py now takes `--hard-max-action` (default walk_wired.HARD_MAX_ACTION 3.0, the same as
+walk_wired.py `--hard-max-action`; written to the output JSON as `hard_max_action`). The folder's `bw-k1-rehearse.py`
+runs named condition variations instead of seeds, each one change on top of the base flags: `nominal`, `volt82`
+(`--volt 8.2`), `floor06` (`--floor-mu 0.6`), `imupitch2` (`--imu-pitch 2`, deg), `comxm3` (`--com-x -3`, mm). Rows add
+max_action and, for sit, seated_trunk_z, seated_tilt, peak_tilt, rise and really_sat (seated_trunk_z under 0.08 m).
+Cases: sit-s2r-1750 with `--hard-max-action 4.0` (tilt stop 30), with `--hard-max-action 4.0 --max-tilt-sit 40`, with
+`--hard-max-action 6.0 --max-tilt-sit 55` (both stops far away), and bend-p1-final with default guards. Same base flags
+and b2 walk/stand files as reads-k; the onnx files are `cp` copies from the reads-k folder (not committed).
+Spot answered MaxSpotInstanceCountExceeded twice; the third try two minutes later started.
+```
+python3 aws_bw.py launch --run bw-k1-reads-m --market spot --dollars 0.4 --hours 0.4 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--sync-extra cmu --commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-m/commands.json --subdir rehearse --parallel 4 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-m/bend-p1_model_final.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-m/sit-s2r_model_1750.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-m/walk-bw-s2c-b2.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-m/stand-bw-s2c-b2.onnx'
+```

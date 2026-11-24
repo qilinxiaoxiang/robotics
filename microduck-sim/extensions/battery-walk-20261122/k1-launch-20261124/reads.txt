@@ -94,3 +94,74 @@ Bend clause as written in the contract (kill.bend_clause_reading_20261124): from
   - model_1500: 0 falls; 142 descents, 37 completed bends, 26 of 60 episodes with one; low phase knee 0.924 rad, pitch 25.2 deg, mouth 0.0341 m
   - prediction (bend_p1_go): at least 20 of 60 completed or the squat signature: completed line met, no squat. answer_r10 said 3 completed and 45 falls.
   - the miss on the other descents is depth (median 3.3 to 3.4 cm against the 3 cm line), not balance; the run continues to 2000
+08:25 bw-k1-reads-j (spot, 8 min, about 0.11 USD): Pollen's sitstand61 on the same sit read (100 episodes, seed 7, iteration 2250)
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-j/out/runs/bw-k1-reads-j/reads/sit_ref_{official,official_offcond,current}.json
+  per case: hand-off cycles / under the 30, 40, 55 deg guard / never sat / sat never rose / falls / peak tilt median on hand-off cycles
+  - Pollen's 737 g body, official conditions: 47 / 43, 47, 47 / 13 / 1 / 35 / 11.1 deg
+  - Pollen's 737 g body, robot conditions:    31 / 28, 30, 31 / 11 / 12 / 43 / 12.6 deg
+  - current 918 g body, robot conditions:      0 / 0, 0, 0 / 0 / 0 / 100 / none (all fall within 7 s, 85 of them within 1.3 s)
+  - so the read ranks robot-bad (0) under robot-good (31 to 47), and the robot-good policy itself is far under the 90 line
+  - ours for comparison (08:05 entry): s2r 1750 70 hand-offs and 4 falls, peak tilt 32.0 deg
+  - line corrected in the contract (K1 sit_anchor_20261124): 60 hand-offs and at most 10 falls, then the brain rehearsal
+08:33 bw-k1-reads-k (spot, 7 min, about 0.12 USD): brain rehearsal (brain_sim_check.py --wired-guards, 918 g body, b2 as walker and stand)
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-k/out/runs/bw-k1-reads-k/rehearse/{bend_p1_1500,bend_p1_final,sit_s2r_1750_guard30,sit_s2r_1750_guard40}.json
+  note: the five seeds of each case are identical rows; each case is one deterministic trial
+  - bend model_1999: completes (phase 0.4, 4 s hold, rise, hand-back 13.5 s, stands to 20.5 s); peak tilt 29.8 deg; mouth lowest 2.75 cm
+  - bend model_1500: completes; peak tilt 40.3 deg; mouth lowest 1.79 cm
+  - sit s2r model_1750, 30 and 40 deg guard: stopped at 5.88 s by 'action over 3.0 rad in 3 of 10 ticks' (largest 3.48), fell forward 6.1 s
+  - next: bw-k1-reads-m (condition variations; sit with --hard-max-action 4.0 and 6.0)
+08:39 bw-k1-reads-l (spot, 7 min, about 0.12 USD): official bend recipe, last two saves, 60 episodes, training schedule
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-l/out/runs/bw-k1-reads-l/reads/bend_p1_{1750,1999}_training.json (+ _ticks.npz)
+  - model_1750: 1 fall; 138 descents, 25 completed bends, 18 of 60 episodes with one; low phase knee 0.967 rad, pitch 22.8 deg, mouth 0.0345 m
+  - model_1999: 1 fall; 140 descents, 28 completed bends, 16 of 60 episodes with one; low phase knee 1.277 rad, pitch 16.6 deg, mouth 0.0333 m
+  - the last save is close to the squat shape (line: knee above 1.30 rad with pitch under 20 deg); no further training on this recipe
+08:50 bw-k1-reads-m (spot, 5 min, about 0.09 USD): brain rehearsal with condition variations; servo ceiling 1.47 A (model file), not the 1.75 A of training
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-m/out/runs/bw-k1-reads-m/rehearse/{sit_s2r_1750_act4_guard30,sit_s2r_1750_act4_guard40,sit_s2r_1750_act6_guard55,bend_p1_final}.json
+  variations: nominal, 8.2 V, floor friction 0.6, IMU pitch +2 deg
+  - bend model_1999, default stops: 4 of 4 complete; largest action 1.62 rad; peak tilt 24.8 to 30.3 deg; mouth lowest 2.75 to 3.07 cm
+  - sit s2r model_1750, action stop 4.0, tilt 30: 0 of 4 (tilt stop, never seated)
+  - sit s2r model_1750, action stop 4.0, tilt 40: 1 of 4; the others stop on action size 4.09 to 4.27 rad
+  - sit s2r model_1750, action stop 6.0, tilt 55: 3 of 4 sit, rise, hand back, stand 5 s; 8.2 V sits and rises but never hands back
+  - sit read ticks (1.75 A): our saves never meet the 3-of-10 rule at 3.0 rad in 600 episodes; the reference does in 1 to 3 of 100
+  - next: bw-k1-reads-n, the same at --current-limit 1.75
+08:54 bw-k1-reads-n (spot, 5 min, about 0.09 USD): brain rehearsal at --current-limit 1.75, four variations
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-n/out/runs/bw-k1-reads-n/rehearse/*.json
+  - bend model_1999, default stops: 4 of 4 complete; largest action 1.62 rad; peak tilt 24.8 to 30.3 deg; mouth lowest 2.75 to 3.07 cm
+  - sit s2r model_1750, default stops and tilt 40: 0 of 4 (action stop, largest 3.48 to 3.65 rad); action 6.0 + tilt 55: 3 of 4
+  - sit s2r model_2249, action 6.0 + tilt 55: 3 of 4 variations never sit (trunk 0.115 m), 1 sits
+  - identical to the 1.47 A rows: the torque ceiling is not the cause; the brain's entry into the skill is
+09:01 bw-k1-reads-o (spot, 6 min, about 0.10 USD): first save of the re-measured-target arm, bw-k1-sit-rt-s1 model_1250
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-o/out/runs/bw-k1-reads-o/reads/
+  - read, 100 episodes: never sat 53, seated 45, hand-off cycles 33 (guard30 11, guard40 33), falls 3, peak tilt on hand-off cycles 31.3 deg
+  - brain rehearsal: does not sit in any variation (trunk 0.111 m)
+  - prediction never-sat at most 25: missed; stop line 60: not reached; tilt not reduced by the new targets
+09:06 bw-k1-reads-p (on-demand, 5 min, about 0.09 USD): brain rehearsal with --imu-pitch 4 (the brain trims 4 deg; earlier rehearsals had the sensor level), 1.75 A
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-p/out/runs/bw-k1-reads-p/rehearse/
+  - s2r model_2249: default stops 0 of 3 (action stop 3.0); action 4.0 + tilt 40: 3 of 3 sit (0.062 m), rise, hand back, stand 5 s; largest action 3.96, peak tilt 37.9
+  - s2r model_1750: action 4.0 + tilt 40: 1 of 3; s2r model_2000: 1 of 3 and that one never sat; sit-rt-s1 model_1250: never sits
+  - sit candidate (conditional): s2r model_2249 with --hard-max-action and --max-tilt-sit widened; margins measured in bw-k1-reads-q
+09:13 bw-k1-reads-q (on-demand, 5 min, about 0.09 USD): margins of the sit candidate, bend with --imu-pitch 4
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-q/out/runs/bw-k1-reads-q/rehearse/
+  - sit s2r model_2249, --hard-max-action 4.5: 15 of 15 (IMU pitch 3, 4, 5; tilt stop 40 and 45; 1.47 and 1.75 A; nominal, 8.2 V, floor 0.6); largest action 4.03 rad, peak tilt 38.4 deg
+  - bend model_1999, default stops, IMU pitch 4: 3 of 3; largest action 1.64 rad, peak tilt 26.0 deg, mouth lowest 3.1 cm
+  - robot list: bend model_1999 with default options; sit s2r model_2249 with --hard-max-action 4.5 --max-tilt-sit 45 (conditional)
+09:26 bw-k1-reads-i (spot after 7 min without capacity, 5 min, about 0.08 USD): 1250 saves of both re-measured-target sit seeds, 100 episodes
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-i/out/runs/bw-k1-reads-i/reads/sit_rt_s{1,2}_1250.json
+  - seed 1: never sat 53, hand-off cycles 33 (within 30 deg 11), falls 2
+  - seed 2: never sat 21, sat and never rose 15, hand-off cycles 60 (within 30 deg 43, within 40 deg 60), falls 4
+  - stop line (never-sat 60 or 40 falls) not reached by either; both run to 2250
+09:51 bw-k1-reads-r (on-demand, 7 min, about 0.12 USD): sit-rt seed 1 model_2249, seed 2 model_2000, and the sit-only action stop option
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-r/out/runs/bw-k1-reads-r/{reads,rehearse}/
+  - read seed 1 model_2249: hand-off cycles 53 (within 30 deg 13), falls 5, never sat 30
+  - read seed 2 model_2000: hand-off cycles 55 (within 30 deg 26), falls 5, never sat 16, sat and never rose 23
+  - brain, seed 1 model_2249: default stops 0 of 3 really sit (1 stopped and fell, 2 never sat); both sit options 1 of 3 really sits
+  - brain, seed 2 model_2000: default stops 0 of 3 (2 stopped and fell, 1 never sat); both sit options 2 of 3
+  - brain, s2r model_2249 with --hard-max-action-sit 4.5 --max-tilt-sit 45: 3 of 3, same numbers as with the global option
+10:06 bw-k1-reads-s (on-demand, 8 min, about 0.14 USD): sit-rt seed 2 model_2249 and the 2 s preparation trial
+  files: mac-mini:~/code/microduck-train-aws/bw-k1-reads-s/out/runs/bw-k1-reads-s/{reads,rehearse}/
+  - read seed 2 model_2249, seed 7: hand-off cycles 57 (within 30 deg 22), falls 5, never sat 11, sat and never rose 27
+  - read seed 2 model_2249, seed 11: hand-off cycles 55 (within 30 deg 26), falls 6, never sat 10, sat and never rose 29
+  - brain, seed 2 model_2249: default stops 0 of 3; action option alone 0 of 3; both sit options 2 of 3 (also at IMU pitch 5)
+  - brain, s2r model_2249 with --sit-prep-s 2.0 (trial): default 0 of 3, tilt option alone 0 of 3 (action 3.58 rad), both options 3 of 3
+  - the 2 s preparation does not remove the large actions; the candidate stays s2r model_2249 with both sit options
+  - deploy check of bw-k1-skills passed on the Mac mini at 09:57 (sit 3 of 3, bend 3 of 3)

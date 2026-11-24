@@ -8,3 +8,17 @@ bf-b4-off-2 it 5500 [ramp end]: stand falls 0/20, walk falls 0/20, median dist +
 bf-b4-off-2 it 6000 [full load]: stand falls 0/20, walk falls 0/20, median dist +0.000 m, median speed +0.0000 m/s BAD read 1
 bf-b4-off-1: 1 bad full-load reads
 bf-b4-off-2: 1 bad full-load reads
+09:57 candidate model_6000 (bf-b4-full-3): held-out read, brain rehearsal with --imu-pitch 4, reference release read
+  files: mac-mini:~/code/pack-thrust-mirror/p1screen/out/reads_rel_full3_6000_held.json, brain_bf-b4-full-3-6000_*_imu4.json, reads_rel_ref_b2.json
+  - held-out 60 starts, 1.47 A: 51 walk at least 0.25 m, 1 walk fall, 1 release fall, median 0.433 m, |walk heading| median 18.5 max 152.2 deg
+  - held-out 60 starts, 1.75 A: 52, 0 falls, median 0.440 m, |walk heading| median 17.6 max 75.6 deg
+  - brain (a) stand 10 s: max tilt 2.7 deg; (b) walk 4 s: 0.409 m, heading -60.6 deg, no fall, no stop; (c) walk-zero-walk: 1.189 m, heading -44.1 deg, no fall, no stop
+  - reference bw-s2c-b2 without the pack, 20 starts: 17, 0 falls, |walk heading| median 5.0 max 21.3 deg
+  - choice: model_6000 is the candidate, model_5500 the fallback; weakness: curves to the right
+10:07 deploy gate on the pack body (deploy_policy.py check --payload-manifest): model_6000 FAILED, model_5500 PASSED
+  files: mac-mini:~/code/bw-gate-mirror/check_bf-b4-full-3-{6000,5500}.log; cmu/deploy/runs/bf-b4-full-3-{6000,5500}/suite-*.jsonl
+  - model_6000: circles in the direct start (path 1.59 and 1.87 m, forward 0.06 and -0.38 m), one fall at 12.8 s
+  - model_6000 yaw response (8 s, --imu-pitch 4): about -0.48 + 0.58 x input rad/s; needs 0.83 of the 1.0 turn input to walk straight
+  - training log: hold_clamp_share 0.12 (5300), 0.19 (5500), 0.40 (6000), 0.45 (6500); the bias grew with training
+  - model_5500: every real case without a fall, forward 0.69 to 1.22 m, heading within -37 to +29 deg, max tilt 19.5 deg
+  - choice: model_5500 is the robot candidate
