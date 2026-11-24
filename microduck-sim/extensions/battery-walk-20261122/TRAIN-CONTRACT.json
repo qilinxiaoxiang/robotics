@@ -1504,15 +1504,16 @@
      "route_reviews": [
       {
        "date": "2026-11-23",
-       "after_attempts": 1,
-       "what_the_failure_shows": "the sim reproduces walk61's straight walk (slope, slow yaw sd, jumps inside the robot band) but not bw-s1-cur-s2's: on the robot that policy turns about twice as hard per unit of turn input as in the sim. Fed the robot's own logged turn input, the sim policy does swing (24.8 against 30.6 deg/s), so the swing is driven by the input the heading-hold loop produces; the closed sim loop never produces that input because the sim body answers at half the gain. No contact, friction, zero or play setting moves the gain. The measured soft, rocking foot cannot be put into the sim without the robot falling from the stand, because the sim's servos give way under static load where the robot's joints are held (knee_stuck.txt).",
+       "after_attempt": 1,
+       "finding": "the sim reproduces walk61's straight walk (slope, slow yaw sd, jumps inside the robot band) but not bw-s1-cur-s2's: on the robot that policy turns about twice as hard per unit of turn input as in the sim. Fed the robot's own logged turn input, the sim policy does swing (24.8 against 30.6 deg/s), so the swing is driven by the input the heading-hold loop produces; the closed sim loop never produces that input because the sim body answers at half the gain. No contact, friction, zero or play setting moves the gain. The measured soft, rocking foot cannot be put into the sim without the robot falling from the stand, because the sim's servos give way under static load where the robot's joints are held (knee_stuck.txt).",
        "mature_routes_reopened": "route one (Pollen's recipe from scratch on our body, S1) gave a walker the robot judges unsteady; what the sim lacks is actuator behaviour under load and the policy-specific turn gain, neither of which a contact or mass correction supplies. Published practice for this gap is system identification of the actuator from replayed robot logs; that is the stage named in S2's kill.then.",
        "consequences": [
         "the sim cannot screen straight-walk steadiness for a policy trained by our code: S2's sim screens report and do not reject",
         "the foot-contact layers stay opt-in study artifacts; cmu/model/current.json does not move",
         "untested candidates for the gain: trunk yaw compliance and servo response under load"
        ],
-       "decision": "pending Shawn: the approved S2 sheet assumed a corrected foot contact and a sim that could screen; neither holds. Put to him with a recommendation (run both arms on the current sole with the heading-hold gain randomised up to the robot's effective loop gain, judged on the robot only; and the 2-minute robot check of HEADING_KP 1.5 and of the heading hold off)."
+       "decision": "kill",
+       "decision_note": "Y2 is stopped by its own kill line (one hour, no single setting inside both bands): no second fitting attempt. What follows for S2 is Shawn's decision: pending Shawn: the approved S2 sheet assumed a corrected foot contact and a sim that could screen; neither holds. Put to him with a recommendation (run both arms on the current sole with the heading-hold gain randomised up to the robot's effective loop gain, judged on the robot only; and the 2-minute robot check of HEADING_KP 1.5 and of the heading hold off)."
       }
      ],
      "yardstick": {
