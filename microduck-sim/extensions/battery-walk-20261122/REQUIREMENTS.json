@@ -1,14 +1,53 @@
 {
  "effort": "battery-walk-20261122",
  "requirements": [
-  {"id": "R1", "words": "但是行走不行 你看下呢", "date": "2026-11-22", "requirement": "walks again with the 3000 mAh battery backpack",
+  {
+   "id": "R1",
+   "words": "但是行走不行 你看下呢",
+   "date": "2026-11-22",
+   "requirement": "walks again with the 3000 mAh battery backpack",
    "gate": "robot checkup: 3 straight walks of 2 s with no tilt stop or fall; sim: deploy_policy.py check real cases on the current robot",
-   "training_terms": "velocity tracking (track_lin_vel_xy) of the velocity recipe"},
-  {"id": "R2", "words": "但是行走不行", "date": "2026-11-22", "requirement": "stands at zero command without walking off or falling (walk61 fell 3.8 s after the switch today)",
+   "training_terms": "velocity tracking (track_lin_vel_xy) of the velocity recipe"
+  },
+  {
+   "id": "R2",
+   "words": "但是行走不行",
+   "date": "2026-11-22",
+   "requirement": "stands at zero command without walking off or falling (walk61 fell 3.8 s after the switch today)",
    "gate": "robot checkup: zero-command stand at the start and end; sim: brain_sim_check --vx 0 dist under 0.05 m",
-   "training_terms": "zero_command_prob exact-zero sampling of the velocity recipe"},
-  {"id": "R3", "words": "(walk61 did it on the 650 mAh backpack)", "date": "2026-11-22", "requirement": "turns in place both ways as walk61 did on the 650 mAh backpack",
+   "training_terms": "zero_command_prob exact-zero sampling of the velocity recipe"
+  },
+  {
+   "id": "R3",
+   "words": "(walk61 did it on the 650 mAh backpack)",
+   "date": "2026-11-22",
+   "requirement": "turns in place both ways as walk61 did on the 650 mAh backpack",
    "gate": "robot checkup: 3 right and 3 left turns of 6 s with no tilt stop",
-   "training_terms": "track_ang_vel_z, rel_turn_in_place_envs"}
+   "training_terms": "track_ang_vel_z, rel_turn_in_place_envs"
+  },
+  {
+   "id": "R4",
+   "words": "要把头部的可控性也训在里面，因为我们本身approach的时候就需要训练一个好一点的模型",
+   "date": "2026-11-24",
+   "requirement": "the head can be posed by command while the robot stands, walks and turns, without the walk degrading (needed for the approach behaviour)",
+   "gate": "open: robot routine with head raised, level and lowered; none yet",
+   "training_terms": "head_pose_tracking, head command curriculum (trained to +-1.10 rad already; fails on the robot at about 34 deg up)"
+  },
+  {
+   "id": "R5",
+   "words": "我尝试了几下弯腰和起身，以及坐下和起身，基本上要么摔倒，要么不听话。你看看是不是也要放在S3里面去训？",
+   "date": "2026-11-24",
+   "requirement": "bend and rise, sit and rise work on the robot with the 3000 mAh backpack",
+   "gate": "open: none yet (Pollen's groundpick61 and sitstand61 are 737 g policies; their hand-back goes to the stand slot)",
+   "training_terms": "not in the walking task (body pose weight 0); separate skill policies"
+  },
+  {
+   "id": "R6",
+   "words": "明天先要能用。这几个虽然不完美，但凑合还是能用的 ... 至少它能走路",
+   "date": "2026-11-24",
+   "requirement": "interim: the best S2 policy is the robot's default walking policy from 2026-11-24 (bw-s2c-b2 deployed 00:35 in both slots)",
+   "gate": "done: deploy gate passed, ~/duck-policy names bw-s2c-b2",
+   "training_terms": "none"
+  }
  ]
 }

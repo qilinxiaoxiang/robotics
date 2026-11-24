@@ -33,6 +33,11 @@
      "date": "2026-11-23",
      "quote": "现在看来明显是不达标，因为它走得不稳定 ... 往前走的话，经常会出现很剧烈的转向，或者不稳当的情况，比之前的状况要差很多 ... 不要以摔或不摔来判断这个模型好或不好，而是看走得稳不稳定 ... 我们要的是怎么样在下一轮微调之中给出更好的数据，而不是在这看这个种子能不能用。我可以明确告诉你，这个肯定不能用。",
      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, after he walked bw-s1-cur-s2 with the hip zero shifts off and the new left thigh plate"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "这个东西是我们在S2的某个种子上再继续微调，还是要从头开始训其他模型？要把头部的可控性也训在里面，因为我们本身approach的时候就需要训练一个好一点的模型 ... 我尝试了几下弯腰和起身，以及坐下和起身，基本上要么摔倒，要么不听话。你看看是不是也要放在S3里面去训？ ... 飞行背包的训练是同步进行，还是要等我们训出一个S3以后，再接着在S3上训练？",
+     "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 00:30, after he drove bw-s2c-b1 by phone"
     }
    ],
    "acceptance_on_robot": "With the 3000 mAh battery backpack fitted, the robot checkup (turn-load-20261121/robot-checkup/checkup.sh, 3 straight walks of 2 s, 3 right and 3 left turns of 6 s in place) runs through with no tilt stop and no fall, and the robot stands at zero command without walking off.",
@@ -2813,6 +2818,66 @@
       ],
       "source": "robot-logs-20261123/s2-asym/TABLE.txt, robot-logs-20261123/s2-asym/TABLE_1122b.txt",
       "recorded": "2026-11-24 00:26 EST"
+     },
+     "owner_phone_session_b1_20261124": {
+      "source": [
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/owner_head_episodes.txt",
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/owner_bend_sit.txt",
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/standfall_log2.txt",
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/standfall_safe_restarts.txt",
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/owner_timeline.txt",
+       "extensions/battery-walk-20261122/robot-logs-20261123/s2-night/detail_windows.txt"
+      ],
+      "policy": "bw-s2c-b1 in both slots (brain log deploy1124-000156); owner session rows 00:22:48.01 to 00:34:39.99 (owner_timeline.txt), head episodes 00:28:56.84 to 00:34:10.39",
+      "head_commands": "three episodes with non-default head commands: 00:28:56.84 to 00:29:37.72 (34 commands, head_pitch +0.25 down to -0.75 rad, head_yaw -0.40 to +0.60), 00:29:39.35 to 00:29:47.96 (head_pitch to -0.55), 00:30:05.67 to 00:34:10.39 (head_pitch -0.25 to +0.25); no neck value sent",
+      "motion_presses_with_head_command": "7: forward vx 0.25 at 00:29:05.53 and 00:29:08.43 (head_pitch -0.75), 00:29:41.76 (-0.55), 00:30:07.26 (-0.25): steps~0 each; right turn vtheta -0.50 at 00:30:08.97 and 00:30:12.64 (head_pitch -0.25): steps~0 each; left turn vtheta 0.50 at 00:29:44.89 (head_pitch -0.55): steps~5, yaw +41 deg. 6 of 7 did not start",
+      "neck_moved_by_policy": "with head_pitch -0.75 commanded and no neck command, idle neck_p went from -5.3 to -30.5 deg (episode 1 before/idle lines); in the right turn at 00:30:08.97 with the head command unchanged at -0.25, action[5] (neck) went from -0.187 to -0.092 and neck_p from -16.5 to +10.4 deg (owner_head_episodes.txt right-turn trace)",
+      "fixed_stand_fall_after_left_turn": "after the left turn the mode went to stand (fixed stand) by 00:29:48.01; head_p q ramped from about -29 to +18 deg by 00:29:49.82 while trunk pitch rose from +2 to +45 deg, tilt 74 at 00:29:50.01 (forward fall) (detail_windows.txt 'Left turn with head raised and the fall after it')",
+      "bend_groundpick61": "2 attempts (00:26:32.46, 00:26:47.42): hips to about +-65 deg and pitch +14 / +11 deg, then the hips swung back and the robot fell backward at +0.8 s and +0.9 s (owner_timeline FALL backward; tilt 120 / 118 afterwards in monitor)",
+      "sit_sitstand61": "2 attempts: 00:27:02.59 reached the sit pose (knees about -72/+71 deg), a walk command at 00:27:06.20 started the stand-up and it fell backward at 00:27:07.47 (tilt 118); 00:27:17.32 sat for 79.9 s, trunk pitch drifted to -19 deg, stand commands at 00:28:28.64 and 00:28:35.71 were not followed, monitor at 00:28:37.27 and it tipped to tilt 62",
+      "fixed_stand_falls_after_b2_deploy": "log2 (deploy1124-003535, 3775 rows 00:35:37.97 to 00:36:55.20): first stand row 00:35:43.86; tilt 6 at 00:35:44.00, 58 at 00:35:44.81, 73 at 00:35:45.01 (forward); after being stood up (tilt about 21 to 33 from 00:36:00) tilt 57 at 00:36:05.60 and 75 at 00:36:06.20 (forward); legs held near their goals (goal-pos within 3.3 deg before the first tip)",
+      "differences_against_safe_restarts": "same fixed-stand mode stood at log0 1123-235419 (23:54:37.54, tilt 4, bat 75) and log1 1124-000156 (00:02:00.29, tilt 6, bat 75); log2 bat 71 (min 70, max 72); log2 stand goal equals log1 last position (all joints within 0.1 deg) but differs from log1 last goal by L_ank -4.2, neck_p +7.9, L_hya -2.9 deg; stand goals of the safe restarts differ from log2's by up to 4.3 deg (log1: head_p -4.3, R_hro +3.3, L_hya +3.3; log0: L_ank +3.4, R_hro -1.8); log1 started from tilt 90 with imu_valid False, log0 and log2 from tilt 4.4 and 5.1 with imu_valid True"
+     },
+     "loop_gap_finding_20261124": {
+      "source": [
+       "extensions/battery-walk-20261122/gpt-consult-20261124/check_r1_logs.txt"
+      ],
+      "rows": "178 files, 69614 rows raw (gaps >50 ms 59, >100 ms 34); deduplicated by timestamp per run: 42005 rows, gaps >50 ms 34, >100 ms 20, rows with loop_ms >100: 2; tick dt median 20.9 to 21.1 ms per run, p99 29.4 to 29.8 ms",
+      "gaps_before_falls": [
+       "g8fjfsu_/fix_before_walk3.jsonl L160 (b2 turn release): dt 242.4 ms, loop 241.4 ms, imu_age 232.1, jnt_age 232.7, no action; tilt >15 deg 0.07 s later, >45 deg at L168 (0.21 s after the gap)",
+       "7m6l1yvv/seq6_right_v1.0.jsonl L263 (b1 vtheta -1.0 release): dt 222.7 ms, loop 18.8 ms, imu_seq +48; tilt >15 deg 0.06 s later, >45 deg at L282 (0.43 s after the gap)"
+      ],
+      "turn_releases": "41 releases; with a gap >50 ms in the window: 8 (2 fell), without: 33 (0 fell); with a gap >100 ms: 6 (2 fell), without: 35 (0 fell)",
+      "frozen_turn_hip_roll_trace": "v_cyzqzh/seq6_right_smax1.0.jsonl (vth -0.5, arrives L88): within about 1.0 s the R_hip_roll goal went 2298 to 2166, encoder stayed 2098 to 2099, current fell 103 to 28 mA; L_hip_roll goal 1798 to 1893, encoder 1967; turn input reached -1.0 by +0.42 s, gyro x about 0",
+      "started_vs_frozen_right_turns": "21 right turns in the routine, 9 started (max |gyro x| >1 rad/s), 12 frozen; in 8 of the 9 started turns the R_hip_roll goal falls to 1798 and crosses the encoder at +0.28 to +0.56 s; in all 12 frozen turns the R_hip_roll goal bottoms at 2047 to 2172, and 8 of the 12 never cross on the right (CHECK 3b); exception _lpj39sm/right3 started with minimum goal 2126 and no right crossing",
+      "status": "cause of the gaps not yet known; analysis running 2026-11-24"
+     },
+     "gpt_consult_20261124": {
+      "source": [
+       "extensions/battery-walk-20261122/gpt-consult-20261124/brief_r1.md",
+       "extensions/battery-walk-20261122/gpt-consult-20261124/answer_r1.md",
+       "extensions/battery-walk-20261122/gpt-consult-20261124/brief_r2.md",
+       "extensions/battery-walk-20261122/gpt-consult-20261124/answer_r2.md"
+      ],
+      "model": "GPT 6.2 Astra via local Codex CLI, read-only, two rounds",
+      "answer_r1": "continue from S2 with b1 as the experimental parent; leading explanation of the right-turn freeze is a loaded stance that never starts the first weight shift; correct the sim turn-start screen (S2 policy in the stand slot, input smoothing) before tuning friction; investigate missed control updates at the release falls first; narrow S3 to turn timing; keep head control, walking and zero-speed standing in one actor; train the flight pack sequentially; correct the release denominators",
+      "answer_r2": "the neck moves because the brain commands it (pitch-only -0.75 rad becomes [0, -1.099, 0, 0], walk_brain.py 792 to 799) and the actor commands all 14 joints; keep b1 as parent and b2 deployed; bend/rise as a separate learned skill; change one S3 factor (when presses begin); qualify zero-command S2 for routine standing; keep two policy sets for the flight pack; a clean checkout lacks the four S2 model_4999.pt checkpoints",
+      "checked": [
+       "S1 trained on the 1034.76 g model (confirmed in this contract)",
+       "the sim turn-start screen used the runtime stand61 in the stand slot (confirmed in s2-sim-extra-20261123/run_extra.sh header); rerun with the S2 policy in both slots started in s2-sim-extra2-20261124/",
+       "the two loop gaps and the frozen-turn trace (confirmed, check_r1_logs.txt)"
+      ],
+      "not_checked": "GPT's offline replay of b1 (head pitch command alone moves the neck output 0.269 rad and a leg joint 0.115 rad, median) is GPT's own computation"
+     },
+     "team_handover_20261124": {
+      "source": [
+       "team repo microduck-sim/microduck_rl commit f5d0c413 (origin/main)"
+      ],
+      "commit": "f5d0c413 on origin/main of the team repo",
+      "folder": "cmu/whole/runtime-overlay/models-bw-s2c/",
+      "contents": "four ONNX policies, five checkpoints, run records, README",
+      "owner_words": "该推的东西有没有推到Repo了？其他同学能不能接着这个工作继续训练？",
+      "not_verified": "no clean clone has resumed training from the committed checkpoints"
      }
     }
    ],
