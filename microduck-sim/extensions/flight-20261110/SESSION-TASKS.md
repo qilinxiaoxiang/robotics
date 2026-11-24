@@ -13,6 +13,16 @@ Shawn, 2026-11-20 14:41: "先不开，我们要先做一个能用背包走路和
 3. Before ending: update `train/overview.json`, run `python3 train/overview_build.py`, append to `train/RUNLOG.md`, commit locally only your files (no push).
 4. The robot is the judge. When simulation cannot decide a question, the next step is a short robot run with Shawn, asked for in the first message, never another simulation round.
 
+## Hardware state 2026-11-24 (details in `../../CURRENT-STATE.json`, fact `parts_flight_pack`)
+
+- Pack built and weighed: about 905 g with both 4S packs; flying mass 1823 g with the 918 g robot. Not on the duck yet.
+- Flight controller: ArduPilot Copter 4.6.2 from the factory; factory parameters backed up (`wiring/fc-params-20261123-232341.json`); the wiring.json parameter set written and read back, compass off. Optical flow and rangefinder live on UART4. Scripts: `wiring/fc_probe.py`, `fc_dump.py`, `fc_apply_params.py`, `fc_motor_test.py` (venv `.venv-fc`, USB port `/dev/cu.usbmodem101`).
+- Power: right pack 16.86 V, left pack 16.86 V, each alone and then both together; no short, polarity right on both pigtails.
+- Fans: motor test order A-D = FR, RR, RL, FL as planned; airflow down on all four after swapping yellow/black on RR and RL. Spin sense is checked by the hover script, which stops the fans on a yaw rate over 30 deg/s; a runaway means FRAME_TYPE 3.
+- Before the pack goes on the duck (Shawn, 2026-11-24): each mated fan bullet gets its own heat-shrink sleeve (bare metal at the joints today), and the A7Z-to-FC lead is made (guide step b-a7zlead).
+- After it is on: AHRS_ORIENTATION set and confirmed on the attitude readout, level accel calibration (the one remaining pre-arm message), A7Z UART4 overlay, then the tethered 5 cm hover script (AltHold, stop on tilt over 20 deg, height over 10 cm, yaw rate over 30 deg/s or link loss; reads hover throttle and current).
+- No model carries the pack yet (Shawn, 2026-11-24: "我们现在没有模型去承载这个背包"): no policy walks on the robot with its 3000 mAh battery backpack (`walking_policy` fact), and b2d_250 (sub-task 1) has never run on the robot.
+
 ## Sub-tasks, in order
 
 ### 1. Robot trial of last night's save with the pack (stage B2R)
