@@ -148,6 +148,20 @@ def pack_parts(parts: list, rep: Report) -> tuple[list, bytearray, dict]:
         out.append(q)
         blob += pos
         blob += idx
+        # Optional display model: drawn by the viewer in place of the audited mesh, never read by the audits.
+        disp = q.pop('display', None)
+        if disp is not None:
+            dpos = decode_b64(disp.get('positionB64') if isinstance(disp, dict) else None, f'{where} display.positionB64', rep)
+            didx = decode_b64(disp.get('indexB64') if isinstance(disp, dict) else None, f'{where} display.indexB64', rep)
+            dcol = decode_b64(disp.get('colorB64') if isinstance(disp, dict) else None, f'{where} display.colorB64', rep)
+            if dpos is None or didx is None or dcol is None or len(dpos) % 12 or len(didx) % 12 or len(dcol) * 4 != len(dpos) \
+                    or max(le_array('I', didx)) >= len(dpos) // 12:
+                rep.error(f'{where}: display needs float32 positionB64, uint32 indexB64 and one uint8 rgb per vertex in colorB64')
+            else:
+                o = len(blob)
+                blob += dpos + didx + dcol
+                blob += b'\0' * (-len(blob) % 4)        # the next part's float32 view needs a 4-byte offset
+                q['displayGeom'] = [o, len(dpos), o + len(dpos), len(didx), o + len(dpos) + len(didx), len(dcol)]
         stats['parts'] += 1
         stats['triangles'] += len(ix) // 3
         stats['vertices'] += nverts

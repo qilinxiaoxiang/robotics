@@ -498,9 +498,16 @@ function prepareGuide(data) {
       }
       const faint = new Set(chapterCables.filter((c) => !hi.includes(c)));
       for (const c of hi) if (!chapterCables.includes(c)) chapterCables.push(c);
+      // Marks: orientation callouts ("tabs up", "socket on the bottom edge"), an arrow and a tag that ride with a part.
+      const marks = [];
+      for (const m of Array.isArray(raw.marks) ? raw.marks : []) {
+        if (!m || typeof m.text !== 'string' || !isVec3(m.at) || (m.dir != null && !isVec3(m.dir))) { problems.push(where + ' marks: expected {text, at, dir?, part?}'); continue; }
+        if (m.part != null && !byKey.has(m.part)) { problems.push(where + ' marks: unknown part "' + m.part + '"'); continue; }
+        marks.push({ text: m.text, at: m.at, dir: m.dir || null, part: m.part != null ? byKey.get(m.part) : -1 });
+      }
       const step = {
         raw, id: String(raw.id), title: raw.title || raw.id, chapter: ch, indexInChapter: k,
-        add, show, ctx, approach, group, pose, flex, cables: hi, faintCables: faint,
+        add, show, ctx, approach, group, pose, flex, cables: hi, faintCables: faint, marks,
         screws: screwsByStep.get(String(raw.id)) || [],
         number: steps.length + 1
       };
@@ -624,18 +631,33 @@ async function createViewer(container, guide, geoBuf, progress) {
       pos = new Float32Array(b64ToBytes(p.positionB64).buffer);
       idx = new Uint32Array(b64ToBytes(p.indexB64).buffer);
     }
+    // Optional display model (a board with holes, sockets and tabs in per-vertex colours) drawn in place of the part's
+    // audited keep-out mesh; the audits never read it.
+    let vcol = null;
+    if (Array.isArray(p.displayGeom) && geoBuf) {
+      const [po, pl, io, il, co, cl] = p.displayGeom;
+      pos = new Float32Array(geoBuf, po, pl / 4);
+      idx = new Uint32Array(geoBuf, io, il / 4);
+      vcol = new Uint8Array(geoBuf, co, cl);
+    } else if (p.display && p.display.positionB64 && p.display.indexB64) {
+      pos = new Float32Array(b64ToBytes(p.display.positionB64).buffer);
+      idx = new Uint32Array(b64ToBytes(p.display.indexB64).buffer);
+      if (p.display.colorB64) vcol = b64ToBytes(p.display.colorB64);
+    }
+    if (vcol && pos && vcol.length !== pos.length) vcol = null;
     const color = new THREE.Color(colorOf(p.color));
-    mats[i] = { color, solid: null, ghost: null, add: null, muted: null };
+    mats[i] = { color, solid: null, ghost: null, add: null, muted: null, vc: !!vcol };
     if (pos && idx && pos.length >= 9 && idx.length >= 3) {
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      if (vcol) geo.setAttribute('color', new THREE.BufferAttribute(vcol, 3, true));
       geo.setIndex(new THREE.BufferAttribute(idx, 1));
       geo.computeVertexNormals();
       geo.computeBoundingBox();
       geo.computeBoundingSphere();
       // Source meshes are welded; flat shading keeps their planar faces crisp instead of pillow-shaded.
       // Some source meshes mix triangle windings; draw both sides so no shell renders as a hollow cage.
-      mats[i].solid = new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.04, flatShading: true, side: THREE.DoubleSide });
+      mats[i].solid = new THREE.MeshStandardMaterial({ color: vcol ? new THREE.Color(0xffffff) : color, vertexColors: !!vcol, roughness: 0.6, metalness: 0.04, flatShading: true, side: THREE.DoubleSide });
       const mesh = new THREE.Mesh(geo, mats[i].solid);
       mesh.visible = false;
       mesh.userData.part = i;
@@ -668,11 +690,11 @@ async function createViewer(container, guide, geoBuf, progress) {
       return m.ghost;
     }
     if (kind === 'add') {
-      if (!m.add) m.add = new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.55, metalness: 0.04, emissive: m.color.clone().lerp(new THREE.Color(0xffffff), 0.35), emissiveIntensity: ADD_GLOW, flatShading: true, side: THREE.DoubleSide });
+      if (!m.add) m.add = new THREE.MeshStandardMaterial({ color: m.vc ? new THREE.Color(0xffffff) : m.color, vertexColors: m.vc, roughness: 0.55, metalness: 0.04, emissive: m.color.clone().lerp(new THREE.Color(0xffffff), 0.35), emissiveIntensity: m.vc ? ADD_GLOW * 0.5 : ADD_GLOW, flatShading: true, side: THREE.DoubleSide });
       return m.add;
     }
     if (kind === 'muted') {
-      if (!m.muted) m.muted = new THREE.MeshStandardMaterial({ color: m.color.clone().lerp(new THREE.Color(MUTED_TO), MUTED_MIX), roughness: 0.85, metalness: 0, flatShading: true, side: THREE.DoubleSide });
+      if (!m.muted) m.muted = new THREE.MeshStandardMaterial({ color: (m.vc ? new THREE.Color(0xffffff) : m.color.clone()).lerp(new THREE.Color(MUTED_TO), MUTED_MIX), vertexColors: m.vc, roughness: 0.85, metalness: 0, flatShading: true, side: THREE.DoubleSide });
       return m.muted;
     }
     return m.solid;
@@ -823,6 +845,38 @@ async function createViewer(container, guide, geoBuf, progress) {
     for (const i of list) {
       const el = h('div', { class: 'part-label', text: parts[i].name || parts[i].key });
       labelsEl.append(el); partAnchors.push({ el, point: centers[i], part: i });
+    }
+  }
+
+  /* step marks: an orange arrow and a tag at a point of a part, moving with that part */
+  const MARK_COLOR = 0xe8590c;
+  const markAnchors = [];
+  function clearMarks() {
+    for (const a of markAnchors) {
+      a.el.remove();
+      if (a.arrow) { a.arrow.parent && a.arrow.parent.remove(a.arrow); a.arrow.traverse((o) => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    }
+    markAnchors.length = 0;
+  }
+  function showMarks(step) {
+    clearMarks();
+    for (const mk of step.marks || []) {
+      const host = mk.part >= 0 && meshes[mk.part] ? meshes[mk.part] : scene;
+      const at = new THREE.Vector3(...mk.at);
+      let tip = at.clone(); let arrow = null;
+      if (mk.dir) {
+        const d = new THREE.Vector3(...mk.dir); const len = d.length();
+        if (len > 0.5) {
+          // the arrow starts at the feature and points along `dir` (up for "tabs up"); the tag sits at its tip
+          arrow = new THREE.ArrowHelper(d.clone().normalize(), at, len, MARK_COLOR, Math.min(5, len * 0.35), Math.min(3, len * 0.22));
+          arrow.traverse((o) => { if (o.material) { o.material.depthTest = false; o.material.transparent = true; } o.renderOrder = 11; });
+          host.add(arrow);
+          tip = at.clone().add(d);
+        }
+      }
+      const el = h('div', { class: 'part-label mark', text: mk.text });
+      labelsEl.append(el);
+      markAnchors.push({ el, point: tip, part: host === scene ? -1 : mk.part, arrow });
     }
   }
 
@@ -1130,7 +1184,7 @@ async function createViewer(container, guide, geoBuf, progress) {
     for (let i = 0; i < n; i++) setPartRole(i, 'off');
     cableObjs.forEach((o, ci) => setCableState(ci, 'off'));
     selectedCable = -1; hoverCable = -1;
-    refreshCableLabels(); clearArrows(); clearPartLabels(); closePartCard();
+    refreshCableLabels(); clearArrows(); clearPartLabels(); clearMarks(); closePartCard();
     screwAnchors.length = 0;
     screwObjs.forEach((o, k) => setScrewState(k, 'off'));
   }
@@ -1269,6 +1323,13 @@ async function createViewer(container, guide, geoBuf, progress) {
       }
       placed.push(t);
       t.a.el.style.transform = 'translate(' + Math.round(t.x) + 'px,' + Math.round(t.y) + 'px)';
+    }
+    for (const a of markAnchors) {
+      const m = a.part >= 0 ? meshes[a.part] : null;
+      if (m) m.updateMatrixWorld();
+      project(m ? a.point.clone().applyMatrix4(m.matrixWorld) : a.point, scr);
+      a.el.style.display = scr.ok && (!m || m.visible) ? '' : 'none';
+      a.el.style.transform = 'translate(' + Math.round(scr.x) + 'px,' + Math.round(scr.y) + 'px) translate(-50%,-100%)';
     }
     for (const a of anchors) {
       project(a.point, scr);
@@ -1427,6 +1488,7 @@ async function createViewer(container, guide, geoBuf, progress) {
       buildArrows(step);
       showScrews(step.screws, step.number, true);
       showPartLabels(step);
+      showMarks(step);
       currentView = stepView(step);
       if (changed || opts.resetCamera) flyTo(currentView, !!opts.instant);
       buildTimeline(step);

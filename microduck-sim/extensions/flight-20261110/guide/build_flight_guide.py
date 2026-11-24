@@ -116,6 +116,78 @@ add_part('esc', 'MicoAir 55A 四合一电调（堆叠下层，电池片朝上）
          box((xe1, yc - 20.5, zc - 20.5), (xe0, yc + 20.5, zc + 20.5)))
 fc_mesh = trimesh.util.concatenate([box((xf1, yc - 18.0, zc - 18.0), (xf0, yc + 18.0, zc + 18.0))])
 add_part('fc', 'MicoAir743v2 飞控（堆叠上层）', '#1f5fbf', 'flight-electronics', 'purchased', fc_mesh)
+
+
+# What the builder sees of the two boards (2026-11-23, Shawn: "朝向是什么、怎么装，都没有指示"): board-like display models
+# drawn in place of the keep-out boxes above, which stay the audited solids (guide-kit `display`). Sizes from
+# procurement.json cad_handoff (36 mm boards, 30.5 mm pattern, 4 mm holes, ESC about 41 mm across its pad tabs, SH1.0
+# sockets), positions from build_pack.py (screws.json seats, STACK) and wiring.json (esc_tabs_world, esc_pads_world).
+# Both boards have their parts on the face toward the builder (world -x, the back of the robot).
+def _hex_rgb(c):
+    return [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+
+
+def display_model(pieces) -> dict:
+    vs, fs, cs, off = [], [], [], 0
+    for m, c in pieces:
+        v = np.asarray(m.vertices, dtype='<f4')
+        vs.append(v); fs.append(np.asarray(m.faces, dtype='<u4') + off)
+        cs.append(np.tile(np.array(_hex_rgb(c), dtype=np.uint8), (len(v), 1)))
+        off += len(v)
+    return dict(positionB64=base64.b64encode(np.concatenate(vs).tobytes()).decode(),
+                indexB64=base64.b64encode(np.concatenate(fs).astype('<u4').tobytes()).decode(),
+                colorB64=base64.b64encode(np.concatenate(cs).tobytes()).decode())
+
+
+def xcyl(r, xa, xb, y, z):
+    c = trimesh.creation.cylinder(radius=r, height=abs(xb - xa), sections=32)
+    c.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [0, 1, 0]))
+    c.apply_translation([(xa + xb) / 2, y, z])
+    return c
+
+
+HOLES = [(yc + a * 15.25, zc + b * 15.25) for a in (-1, 1) for b in (-1, 1)]   # 30.5 mm pattern, = screws.json seats
+
+
+def pcb(xa, xb):
+    plate = box((xa, yc - 18.0, zc - 18.0), (xb, yc + 18.0, zc + 18.0))
+    return trimesh.boolean.difference([plate] + [xcyl(2.0, xa - 1, xb + 1, y, z) for y, z in HOLES], engine='manifold')
+
+
+TABS = {k: W.esc_world(v) for k, v in W.ESC_TABS_PX.items()}   # the source of wiring.json esc_tabs_world
+WHITE, GOLD, COPPER, CHIP = '#f1efe8', '#d8ab3a', '#c87533', '#3b4047'
+xe_pcb = xe0 - st['esc_pcb']                       # ESC PCB -78.6..-77, parts on its -x face
+esc_view = [(pcb(xe_pcb, xe0), '#22262b'),
+            # MOSFETs and driver in a cross that keeps the four corner holes clear
+            (box((xe_pcb - 3.2, yc - 11, zc - 14), (xe_pcb, yc + 11, zc + 14)), CHIP),
+            (box((xe_pcb - 3.2, yc - 14, zc - 11), (xe_pcb, yc + 14, zc + 11)), CHIP),
+            # SH1.0 8-pin socket on the bottom edge
+            (box((xe_pcb - 3.0, yc - 5.0, zc - 17.6), (xe_pcb, yc + 5.0, zc - 14.2)), WHITE)]
+for g in (1, 2, 3, 4):                             # four motor pad tabs past the left and right edges, three pads each
+    pads = [W.pad_world(g, k) for k in range(3)]   # maker's dimension picture, same mapping as the wiring drawing
+    py = pads[0][1]
+    y0, y1 = sorted((yc + np.sign(py - yc) * 17.5, py + np.sign(py - yc) * 1.5))
+    zs = [p[2] for p in pads]
+    esc_view.append((box((xe_pcb, y0, min(zs) - 2.4), (xe0, y1, max(zs) + 2.4)), '#22262b'))
+    for _, _, pz in pads:
+        esc_view.append((box((xe_pcb - 0.2, y0, pz - 1.4), (xe_pcb, y1, pz + 1.4)), GOLD))
+for pol, (tx, ty, tz) in TABS.items():             # the two battery tabs (centre z 60.6) stand about 5 mm above the 58 mm top edge
+    esc_view.append((box((xe_pcb - 1.0, ty - 2.5, zc + 18 - 2.0), (xe_pcb, ty + 2.5, tz + 2.4)), COPPER))
+PARTS['esc']['display'] = display_model(esc_view)
+
+xf_pcb1 = xe_pcb - st['spacer']                    # FC PCB rests on the spacers' female ends: -88.2..-86.6
+xf_pcb0 = xf_pcb1 - st['fc_pcb']
+fc_view = [(pcb(xf_pcb0, xf_pcb1), '#1d4f9e'),
+           (box((xf_pcb0 - 1.2, yc - 6, zc - 6), (xf_pcb0, yc + 6, zc + 6)), CHIP),            # H743
+           (box((xf_pcb0 - 1.0, yc + 7, zc + 4), (xf_pcb0, yc + 11, zc + 8)), CHIP),            # IMU
+           (box((xf_pcb1, yc - 10, zc - 10), (xf_pcb1 + 1.5, yc + 10, zc + 10)), CHIP),         # underside BECs
+           (box((xf_pcb0 - 3.0, yc - 5.0, zc - 17.6), (xf_pcb0, yc + 5.0, zc - 14.2)), WHITE),  # ESC 8-pin, bottom edge
+           (box((xf_pcb0 - 3.0, yc - 3.2, zc + 14.2), (xf_pcb0, yc + 3.2, zc + 17.6)), WHITE),  # UART1, top edge
+           (box((xf_pcb0 - 3.0, yc - 17.6, zc - 7.0), (xf_pcb0, yc - 14.2, zc - 0.6)), WHITE)]  # UART4, outboard edge
+for y, z in HOLES:                                 # the four rubber grommets stay in the holes
+    ring = trimesh.boolean.difference([xcyl(2.7, xf_pcb0 - 0.5, xf_pcb1 + 0.5, y, z), xcyl(1.6, xf_pcb0 - 1, xf_pcb1 + 1, y, z)], engine='manifold')
+    fc_view.append((ring, '#9aa0a6'))
+PARTS['fc']['display'] = display_model(fc_view)
 # module with its socket and plugged lead end (cad dummies mtf01 + mtf_plug), so the step shows which way the socket faces
 add_part('mtf01', 'MTF-01 光流模块（两个金色镜筒朝下，背面白色插座朝外侧）', '#6b4fa0', 'flight-electronics', 'purchased',
          trimesh.util.concatenate([stl(B / 'dummy_mtf01-world.stl'), stl(B / 'dummy_mtf_plug-world.stl')]))
@@ -202,6 +274,14 @@ def screws_for(step_name, step_id, ids=None):
         assert e.get('intoPart'), s['id']
         if washer:
             e['washer'] = washer
+        mf = re.match(r'M3 x (\d+) male-female', s['spec'])
+        if mf:
+            # Male-female hex standoffs: screws.json puts the seat at the shoulder (hex body meets male thread) with the axis
+            # pointing along the male thread into the part below. The viewer draws the head behind `center` (headHeightMm)
+            # and lengthMm of shank ahead of it, so the hex body is the head and the male thread is the shank. Drawing the
+            # whole part as a 12 or 14 mm shank from the shoulder put the hex body inside the printed boss and the ESC and
+            # left the gaps empty (2026-11-23, Shawn building from the page). Hex 5.5 mm across flats (the 5.5 mm wrench).
+            e.update(lengthMm=6.0, headHeightMm=float(mf.group(1)), headDiameterMm=5.5)
         out.append(e)
     assert out, (step_name, ids)
     SCREW_LIST.extend(out)
@@ -236,7 +316,13 @@ for nm, zh in (('FL', '左前'), ('RL', '左后'), ('FR', '右前'), ('RR', '右
 assert L['A7Z to FC']['needed_mm'] <= 200, L['A7Z to FC']
 cable('c-a7z', 'A7Z ↔ 飞控线（SH1.0 转杜邦，20 cm，三根）', 'uart', '#1f9d55', L['A7Z to FC']['pts'], 1.5, 200,
       frm='飞控 UART1', to='A7Z 14、16、18 号针')
+# the 3 cm SH1.0 8-pin lead from the kit: ESC socket (bottom edge) down, across under both boards, up into the FC socket
+_ex, _fx = xe_pcb - 1.5, xf_pcb0 - 1.5
+cable('c-escfc', '电调 ↔ 飞控 8 针线（3 cm，两头白色 SH1.0 插头）', 'i2c', '#5b6270',
+      [(_ex, yc, zc - 17.6), (_ex, yc, zc - 20.0), (_ex - 2.5, yc, zc - 21.4), (_fx + 2.5, yc, zc - 21.4), (_fx, yc, zc - 20.0), (_fx, yc, zc - 17.6)],
+      1.0, 30, frm='电调 8 针插座（下沿）', to='飞控 ESC 插座（下沿）')
 LEGEND = [{'kind': 'power-20v', 'color': '#c62828', 'label': '电池尾线（12 AWG 红黑）'},
+          {'kind': 'i2c', 'color': '#5b6270', 'label': '电调 ↔ 飞控 8 针线'},
           {'kind': 'power-15v', 'color': '#c99a00', 'label': '风扇线（16 AWG，三根一束）'},
           {'kind': 'uart', 'color': '#1f9d55', 'label': 'A7Z ↔ 飞控串口线'}]
 
@@ -522,39 +608,55 @@ step(id='b-bracket', chapter='bench', bench=True, title='支架拧到翼板右�
                    '四颗 M2 × 6 从支架背面穿过，拧进四个凸台，拧到支架贴平就停。'],
      checks=['支架四角都贴着凸台，不晃。'])
 
-step(id='b-standoffs', chapter='bench', bench=True, title='四个 M3 × 6 金属柱拧进支架的四个圆凸台', show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'capacitor'],
+# view from behind the robot (world -x), a little to the right and above: the side the builder looks at on the bench
+STACK_CAM = {'position': [-245.0, -118.0, 112.0], 'target': [-80.0, -56.0, 38.0]}
+
+step(id='b-standoffs', chapter='bench', bench=True, title='四个 M3 × 6 金属柱拧进支架的四个圆凸台', show=['wing_plate', 'fc_bracket', 'mtf01', 'capacitor'],
+     camera=STACK_CAM,
      screws=screws_for('stack', 'b-standoffs', ids=['fc-standoff']),
      prepare=[dict(item='5.5 mm 扳手或尖嘴钳', qty=1, kind='other')],
      instructions=['四个 M3 × 6 金属公母柱，公头朝支架，先用手拧进四个圆凸台的孔里，拧到拧不动。',
                    '再用 5.5 mm 扳手（或尖嘴钳）夹住六角，拧到柱子底面贴住凸台就停。'],
-     checks=['四个柱子都竖直、一样高，底面贴着凸台。'],
+     checks=['四个柱子都竖直、一样高，底面贴着凸台，六角露在凸台外面。'],
      warnings=['贴住凸台就停手，再拧塑料螺纹会滑丝。'])
 
 step(id='b-esc', chapter='bench', bench=True, title='电调套到金属柱上，插上 8 针线，再拧四个隔离柱',
-     show=['wing_plate', 'fc_bracket', 'mtf01', 'capacitor'], add=['esc'], approach={'esc': [-25, 0, 0]},
-     screws=screws_for('stack', 'b-esc', ids=['esc-fc-spacer']),
+     show=['wing_plate', 'fc_bracket', 'mtf01', 'capacitor'], add=['esc'], approach={'esc': [-25, 0, 0]}, camera=STACK_CAM,
+     screws=screws_for('stack', 'b-esc', ids=['esc-fc-spacer']), cables=['c-escfc'],
+     marks=[dict(text='两片电池片朝上', at=[xe_pcb - 0.5, yc - 1.0, zc + 23.0], dir=[0, 0, 12], part='esc'),
+            dict(text='元件面朝外（朝你）', at=[xe_pcb - 3.2, yc + 6.0, zc], dir=[-8, 16, 6], part='esc'),
+            dict(text='8 针插座在下沿', at=[xe_pcb - 3.0, yc + 5.0, zc - 16.0], dir=[-6, 10, -10], part='esc')],
      wiring=only(BENCH_SIGNAL, groups={'escfc'}, title='电调 ↔ 飞控 8 针直通线'),
      prepare=[dict(item='飞控电调套装盒里那根 3 cm 的 8 针线（两头都是白色 SH1.0 小插头）', qty=1, kind='cable')],
-     instructions=['先把 8 针线的一头插进电调的 8 针插座。',
+     instructions=['拿起电调，元件多的那一面朝你，两片铜电池片朝上：这时 8 针白色插座在下沿。',
+                   '8 针线的一头插进电调下沿的 8 针插座，插到底；另一头先垂着，等装飞控时再插。',
                    '“右电池”尾线的 XT60 头竖着，从支架中间偏下的方窗塞过去，落进右臂背后的格子里。',
                    '电调四个角孔里如果有黑色胶圈，留着别拿掉。',
-                   '电调元件面朝外（朝你），两片电池片朝上，四个角孔套进四个金属柱；右电池尾线夹在支架和电调之间往下走。',
+                   '保持元件面朝你、电池片朝上，把四个角孔对准四个金属柱，平着推上去，贴住柱子的六角；右电池尾线夹在支架和电调之间往下走。',
                    '电容顺势躺到右臂顶上，罐子沿着臂的方向放进两个小槽之间。',
                    '四个 M3 × 8 金属隔离柱，公头朝下穿过电调的四个角孔，先用手拧进下面的金属柱，再用扳手轻轻带紧，拧到电调被夹住不晃。'],
-     checks=['电池片在上沿，8 针线从电调下沿伸出来。', '尾线从支架方窗里出来，没有被电调压住。',
+     checks=['电池片在上沿，元件面朝外，8 针线从电调下沿伸出来。', '尾线从支架方窗里出来，没有被电调压住。',
              '八个金属柱都没有碰到电调上的焊盘、焊点和元件。'],
      warnings=['金属柱导电：哪个柱子贴到了焊盘或元件，先拆下来把那根线或元件拨开再装。'])
 
 step(id='b-fc', chapter='bench', bench=True, title='飞控插好两根线，扣到隔离柱上，拧四颗 M3 螺丝',
-     show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'capacitor'], add=['fc'], approach={'fc': [-25, 0, 0]},
-     screws=screws_for('stack', 'b-fc', ids=['fc-screw']),
+     show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'capacitor'], add=['fc'], approach={'fc': [-25, 0, 0]}, camera=STACK_CAM,
+     screws=screws_for('stack', 'b-fc', ids=['fc-screw']), cables=['c-escfc'],
+     marks=[dict(text='ESC 插座在下沿（和电调同一边）', at=[xf_pcb0 - 3.0, yc + 5.0, zc - 16.0], dir=[-6, 12, -8], part='fc'),
+            dict(text='UART1 在上沿：空着，留给 A7Z 线', at=[xf_pcb0 - 3.0, yc, zc + 17.6], dir=[-4, 6, 12], part='fc'),
+            dict(text='UART4 在外侧边：插光流线', at=[xf_pcb0 - 3.0, yc - 17.6, zc - 4.0], dir=[-4, -14, 0], part='fc'),
+            dict(text='胶圈留在孔里，不要压扁', at=[xf_pcb0 - 0.5, yc + 15.25, zc + 15.25], dir=[-6, 10, 8], part='fc')],
      wiring=only(BENCH_SIGNAL, groups={'escfc', 'mtf'}, title='电调 ↔ 飞控，飞控 ↔ 光流', caption='两根都是直通线：第 1 位对第 1 位。'),
      prepare=[dict(item='MicoAir743v2 飞控（带四个胶圈）', qty=1, kind='electronic')],
-     instructions=['8 针线的另一头插进飞控的 ESC 插座。',
-                   '光流线的另一头插进飞控外侧边的 UART4 插座；线多出来的部分顺着支架外侧边理好，不要夹在飞控和电调中间。',
-                   '飞控和电调同一个方向（ESC 插座都在下沿），四个胶圈孔套到四个隔离柱上。',
+     instructions=['看一眼飞控四个角孔：每个孔里都有一个橡胶圈，留在孔里，不要拿掉。',
+                   '拿起飞控，元件面朝你，ESC 插座（8 针白色小插座）在下沿，和电调的 8 针插座在同一边；UART1 插座这时在上沿。',
+                   '把电调上垂着的 8 针线另一头插进飞控下沿的 ESC 插座，插到底。',
+                   '光流线的另一头插进飞控外侧边（离鸭子远的那边）的 UART4 插座；线多出来的部分顺着支架外侧边理好，不要夹在飞控和电调中间。',
+                   '保持这个方向，四个胶圈孔对准四个隔离柱，平着推上去，贴住隔离柱的六角。',
+                   '8 针线在两块板的下沿弯成一个小 U 形，不要塞进两块板中间。',
                    '四颗 M3 × 8 螺丝穿过胶圈，拧进隔离柱，拧到飞控不晃就停，胶圈不要压扁。'],
-     checks=['8 针线在两块板的下沿，没有被夹在两块板中间。', '飞控 UART1 插座（上沿）空着，留给 A7Z 线。'])
+     checks=['飞控和电调元件面都朝外，两个 8 针插座都在下沿，8 针线没有被夹在两块板中间。',
+             '四个胶圈都在孔里，没被压扁。', '飞控 UART1 插座（上沿）空着，留给 A7Z 线。'])
 
 step(id='b-cap', chapter='bench', bench=True, title='一条泡棉胶把电容粘在右臂顶上',
      show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'fc'],
@@ -832,7 +934,7 @@ def main_fragment(world: Path, guide_keys: set) -> dict:
     # the kit's cable kinds are a fixed list and the legend holds one label per kind; the MicroDuck legend already labels
     # power-15v and uart, so both flight power leads go under the unused power-20v and the A7Z lead keeps uart unlabelled
     for c in cables:
-        c['kind'] = 'uart' if c['kind'] == 'uart' else 'power-20v'
+        c['kind'] = 'uart' if c['kind'] in ('uart', 'i2c') else 'power-20v'   # the ESC-FC signal lead is no power lead
     legend = [{'kind': 'power-20v', 'color': '#c62828', 'label': '飞行背包电源线（电池尾线 12 AWG 红黑，风扇线 16 AWG 红黄黑）'}]
     keys = [p['key'] for p in parts]
     alternates = [{'id': 'flight-pack', 'label': 'Flight pack (four EDFs, wing plate on the pack posts, backpack 6.9 mm behind it, no back plate)',
