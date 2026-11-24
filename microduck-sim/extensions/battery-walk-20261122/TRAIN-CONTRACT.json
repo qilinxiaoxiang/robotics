@@ -2625,6 +2625,20 @@
       "date": "2026-11-23",
       "words": "其实不存在不开这个选项，无非就是怎么修、修到能开，并且开完为止。你有什么不确定的话，可以找GPT astra6.2商量一下。",
       "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, when the agent reported the 77 % clamp share in the arm B smoke"
+     },
+     "robot_trial_b2_20261123": {
+      "date": "2026-11-23 22:58 to 23:02 EST",
+      "policy": "bw-s2c-b2 (arm B, seed 2, model_4999), two slots walk61,stand61, deployed 22:57 through the gate",
+      "driven_by": "Shawn with the phone remote",
+      "shawn_words": "走完了 你看下日志 直走和转弯都有了，后退也有了 看着不错，没有摔倒，走路也比较稳定。",
+      "log": "robot-logs-20261123/s2-b2/log_trim.jsonl (Mac mini mirror; first 22371555 bytes of duck_wired_log_app1123-225839.jsonl, brain still running), result b2_result.json, scripts analyse.py and turns.py beside it",
+      "attempts": "attempts(): 2 walks passed (77.9 s with 14 presses, 17.5 s with 2 presses), 2 zero-command stands held (18.8 s and 56.9 s), no fall; max tilt 10.6 deg",
+      "straight_presses_vx025": "6 counted (>= 1 s; a 7th shorter), durations 6.59, 4.59, 3.81, 4.25, 1.88, 2.29 s, none fell. Medians over the 6: jumps first 3 s 6.59/s, slow yaw-rate sd 17.6 deg/s, turn-input sd 0.389 rad/s, |net heading rate| 1.15 deg/s; the 2nd and 3rd presses had 21 % and 29 % of ticks at the 1.0 clamp (slow sd 34.8 and 29.2). Only 1 press reached 5 s (jumps 7.64, slow sd 19.3, turn sd 0.428).",
+      "against_s1_seed2": "bw-s1-cur-s2 on the robot: jumps 13.3 and 12.3/s, slow yaw sd 36.4 and 30.6, turn sd 0.56 and 0.47; walk61 good days 2.84 / 13.0 / 0.24",
+      "turns_in_place": "4 left (vtheta +0.5; one under 0.1 s) and 3 right (-0.5) presses of 1.4 to 5.7 s, every measured one turned the commanded way (+131, +86, +168; -125, -44, -71 deg), no fall, 0.2 to 1.4 jumps/s",
+      "backward": "3 presses at vx -0.4 of 3.1 to 4.5 s, no fall; not part of the pass line",
+      "against_pass_line": "not yet judged: the line needs 5 straight presses of at least 5 s (here 1), 3 of 3 zero-command stands of 15 s (here 2) and 3 left plus 3 right turns of 6 s (here turns of 1.4 to 5.7 s). On what there is: slow yaw sd and heading meet their lines, turn sd 0.389 meets 0.40 but two presses had clamp stretches (line: none), jumps 6.59 is 0.09 over 6.5.",
+      "kill_line": "not killed: no fall in the first 3 presses; their median slow yaw sd 29.2 deg/s, under the 30 line by 0.8"
      }
     }
    ],
