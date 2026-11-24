@@ -3204,18 +3204,19 @@
      "changes_vs_previous": [],
      "depends_on": [],
      "reproduces": {
-      "what": "at trim 0 the replay must repeat stage KY on the 918 g body (same tool, same entry): groundpick61 and sitstand61 fall backward within about a second of the skill start, as on the robot on 2026-11-23 (2 of 2 backward bend falls at +0.8 and +0.9 s)",
+      "what": "the two control cells (trim 0, KY's stand61 entry) must repeat stage KY on the 918 g body: groundpick61 and sitstand61 fall backward within about a second of the skill start. Robot, 2026-11-24 00:26 (log folder robot-logs-20261123/s2-night): the bend fell backward 2 of 2 at +0.8 and +0.9 s; the sit held the seat 2.2 s and fell backward 1.2 s into the rise",
       "reference_number": "KY, 918 g body, 20 episodes: bend backward skill falls 15 and 18 of 20 (median 0.78 and 0.72 s), sit 16 of 20 (median 0.68 s)",
       "evidence": "ky-20261124/yardstick.txt"
      },
      "pass": {
-      "metric": "per skill and per trim, of 32 replay episodes on the 918 g body under robot conditions: episodes that complete the whole cycle (bend: fold, hold 4 s, return upright; sit: sit down, stay seated, rise, stand) with no fall and no head contact with the floor",
-      "threshold": "a skill takes the frozen-base route when some trim gives at least 20 of 32 completed cycles; the trim-0 cells must first repeat KY (backward skill falls in at least 19 of 32 for the bend)",
+      "metric": "per skill and per trim, of 32 replay episodes on the 918 g body under robot conditions: episodes that complete the whole cycle as the brain commands it (bend: fold, hold 4 s, return upright; sit: sit down, stay seated, rise, stand) with no fall, no tilt past the brain's stop angle and no head contact with the floor; plus the median trunk pitch at 0.2 to 1.0 s after the skill start",
+      "threshold": "the yardstick is usable when the control cells repeat KY (backward skill falls in at least 19 of 32 for the bend). A trim counts as carrying a skill when it gives at least 20 of 32 completed cycles and at least 20 of 32 again on seed 2",
+      "what_the_result_decides": "amended 2026-11-24 after the fresh-context review, before the launch. The sweep does not pick the route by itself. It gives the trim to bake into the frozen base (as Michael's sweep did for walk61) and shows which failure classes a trim leaves. The route for each skill is then written in a route review from three things: this table, whether the early backward reversal moves with the trim at all, and the joint offsets the body needs against the 0.30 rad cap (seat retarget: ankle -0.357 rad, k1-launch-20261124/retarget.txt).",
       "measured_by": "cmu/finetune/kaggle/skill_yardstick.py with a fixed pitch trim on observation slots 0:6 of the skill policy, on the Mac mini; the script and trims are named in the attempt's command"
      },
      "kill": {
-      "condition": "per skill: the best trim gives under 8 of 32 completed cycles",
-      "then": "that skill stays on the ladder of PLAN-RESTART-20261124.md version 5 (reads, stock-body run, body ramp); between 8 and 19 of 32 a route review decides, with the per-trim failure classes"
+      "condition": "the control cells do not repeat KY (the tool changed behaviour), or per skill: no trim from -4 to 18 deg moves the median pitch at 0.6 s by more than 3 deg and the best trim completes under 8 of 32",
+      "then": "tool changed: fix it before reading anything. No effect of the trim: a pitch trim is dropped for that skill; whether a capped correction alone can still do it is judged in the route review from the joint offsets needed, and otherwise the skill stays on the ladder of PLAN-RESTART-20261124.md version 5. A result between the lines goes to the route review with the per-trim failure classes"
      },
      "budget": {
       "usd": 0,
@@ -3232,8 +3233,10 @@
       {
        "n": 1,
        "started": "2026-11-24 17:50",
-       "hypothesis": "The backpack moved the centre of mass 12.5 mm back (6.1 mm ahead of the heel against 18.8 mm). At a centre-of-mass height near 100 mm that is about 7 deg of lean, so a frozen policy that is told it leans back several degrees more than it does shifts its whole motion forward by about that much. Frozen walk61 on the heavy body went from 19 of 32 falls at trim 0 to 0 of 32 at trims 6 to 10 deg (Michael's sweep). The bend is a slow, quasi-static motion with feet flat, so the same shift should carry it. The sit ends in a seat pose that is itself unstable on our body (Pollen's SIT keyframe holds open loop 3 of 20), which a trim on the input cannot repair.",
-       "prediction": "written before the run. Trim 0 repeats KY: bend backward skill falls at least 19 of 32, sit at least 22 of 32. Bend: the best trim lies between 6 and 10 deg, cuts backward skill falls to 8 of 32 or fewer, and completes 14 to 24 of 32 cycles (the 20 line is a coin flip). Sit: the best trim completes 12 of 32 or fewer. The negative control (trim -4 deg) is no better than trim 0 on either skill.",
+       "hypothesis": "The backpack moved the centre of mass 12.5 mm back (6.1 mm ahead of the heel against 18.8 mm; back-tip angle about the heel 2.6 deg against Pollen's 7.7, k1-launch-20261124/retarget.txt line 80). That is about 5 deg of lean, so a frozen policy that is told it leans back several degrees more than it does shifts its motion forward by about that much. Frozen walk61 on the 1035 g body (not the 918 g one) went from 19 of 32 falls at trim 0 to 0 of 32 at trims 6 to 10 deg in sim, while 19 to 29 of 32 runs still drifted backward (Michael's sweep). The bend is not quasi-static on our body: the robot's pitch reversed from +14 to -52 deg within 0.4 s, so a constant trim may arrive too late or be too small. The sit ends in a seat pose that is itself unstable on our body (Pollen's SIT keyframe holds open loop 3 of 20), which a trim on the input cannot repair.",
+       "hypothesis_note": "amended 2026-11-24 after the fresh-context review and before the launch: the walk61 sweep's body, the lean angle (5 deg, not 7) and the 'quasi-static' claim were wrong in the first wording",
+       "prediction": "written before the run. The control cells repeat KY: bend backward skill falls at least 19 of 32, sit at least 22 of 32. Bend: the best trim lies between 6 and 10 deg, cuts backward skill falls to 8 of 32 or fewer, and completes 14 to 24 of 32 cycles (the 20 line is a coin flip). Sit: the best trim completes 12 of 32 or fewer. The negative control (trim -4 deg) is no better than trim 0 on either skill.",
+       "prediction_note": "kept as first written; after the review I trust the bend range less (the fold is dynamic), but the number stands as the prediction",
        "command": "on the Mac mini, detached: zsh mini_bw.sh run python cmu/finetune/kaggle/skill_yardstick.py --run-name bw-kt-1 (32 episodes per cell, skills bend and sit, body battery-v2m5-w918-20261123, robot conditions, trims -4, 0, 2, 4, 6, 8, 10, 14, 18 deg, entry from the standing policy the robot runs now or its frozen trimmed base); a smoke of one cell under run name bw-kt-smoke comes first",
        "launch_match": [
         "skill_yardstick\\.py\\b.*--run-name bw-kt-",
@@ -3252,7 +3255,13 @@
      "yardstick": {
       "repeat_spread": "3 backward falls in 20 between seeds on each body (ky-20261124/yardstick.txt); at 32 episodes a difference under 8 episodes between two trims is not resolved",
       "min_effect": "",
-      "robot_agreement": "KY: the 918 g cell agrees with the robot in direction and timing (robot 2 of 2 backward at +0.8 and +0.9 s, sim median 0.78 s). KY's good-body cell did not reproduce the robot, so this replay is not a robot-validated ranking; a positive result here selects a cheap route to try, and the robot remains the judge."
+      "robot_agreement": "KY: the 918 g cell agrees with the robot in direction and timing (robot 2 of 2 backward at +0.8 and +0.9 s, sim median 0.78 s). KY's good-body cell did not reproduce the robot, so this replay is not a robot-validated ranking; a positive result here selects a cheap route to try, and the robot remains the judge. A trim alone did not rescue walk61 on the robot either: with brain trims of 4, 6 and 8 deg, 9 of 10 attempts fell on 2026-11-22 (BACKTEST-20261123.txt lines 51 to 56), although the same trims stopped the falls in sim; the capped correction trained under robot conditions did the rest."
+     },
+     "review_20261124": {
+      "by": "fresh-context reviewer (Opus), read-only, 2026-11-24 about 17:50, before the launch",
+      "findings": "1 the tool as it stood could not measure the pass metric: no head-contact check, the bend held phase 0.33 and never returned, a fall counted only past 60 deg while the brain stops a skill near 30 deg. 2 the entry (stand61 leaning back, 5 of 20 falling before the skill) is neither KY's robot entry nor today's; the trim's zero frame was not stated (brain IMU trim 4 deg, matching sim sensor --imu-pitch 2). 3 wrong quotes: walk61 sweep body, 7 deg, the robot dates, the sit's fall time, 'quasi-static'. 4 a false pass and a false kill are both possible, so the sweep cannot pick the route alone. 5 one best-of-nine cell of 32 is not resolved without a second seed.",
+      "what_changed": "tool: full cycle as the brain commands it, head contact, brain-stop class, pitch trace, entry from the policy the robot stands on now with stand61 control cells, frame of the trim printed, best trim and trim 0 repeated on seed 2. Contract: quotes corrected, pass and kill lines rewritten, what_the_result_decides added.",
+      "left_open": "the replay is still not robot-validated; the grid is wider than the 0 to 10 deg described to the owner (-4 to 18 deg, same free Mac mini run)"
      },
      "approval": {
       "by": "Shawn",
