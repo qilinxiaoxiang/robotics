@@ -299,7 +299,37 @@ P1_CMD = dict(heading_hold=1.0, heading_hold_gain=(3.0, 4.5), heading_hold_law="
               press_speed_share=0.5, press_speed=0.25)
 
 
-def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
+CAND_WINDOW = 25  # ticks (0.5 s) of the candidate's sustained-progress gate
+# gate modes of --gate-modes: the reward terms each wraps in mdp.upright_progress_gate (window 1.0 s, v_ref 0.10)
+GATE_MODES = {"off": (), "on": ("upright",),
+              "on4": ("upright", "track_angular_velocity", "pose", "head_pose_tracking")}
+VALUE_OFFSETS_S = [0.5 * i for i in range(29)]  # first-episode value start offsets, 0 to 14 s
+PROGRESS_WEIGHTS = (0, 2, 3, 4)  # W columns: reward at cmd_progress weight W = W0 reward + W x progress
+
+
+def first_episode_value(r_dt, end, gamma, offsets):
+    """r_dt [n, T] per-tick reward of each env's first episode (reward x dt), end [n] last tick of that episode
+    (the falling tick or the time-out, inclusive). Per (env, offset tick s <= end): sum over t in s..end of
+    gamma^(t - s) r_t (nothing after the end). Returns (mean over alive (env, offset) pairs, pair count)."""
+    n, T = r_dt.shape
+    ticks = torch.arange(T, device=r_dt.device)
+    r = torch.where(ticks[None, :] <= end[:, None], r_dt, torch.zeros_like(r_dt))
+    v = torch.zeros_like(r)
+    nxt = torch.zeros(n, device=r.device)
+    for t in range(T - 1, -1, -1):
+        nxt = r[:, t] + gamma * nxt
+        v[:, t] = nxt
+    vals = []
+    for s in offsets:
+        if s >= T:
+            continue
+        ok = end >= s
+        vals.append(v[ok, s])
+    allv = torch.cat(vals) if vals else torch.zeros(0)
+    return (float(allv.mean()) if allv.numel() else float("nan")), int(allv.numel())
+
+
+def incentive(sw, root, specs, n, seed, fraction=None, device="cpu", fixed_cmd=None, gate="off"):
     """The P1 training env itself (pack body, robot conditions, P1's heading-hold and press flags, pushes and the
     env's own command sampling kept), built once per pack fraction (None = full pack; else the pack_mass_ramp term at
     that fixed fraction); for each policy one whole episode per env from a fresh reset. Per reward term: mean rate per
@@ -309,7 +339,11 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
     action, so the reward at weight W is the W = 0 reward plus W times these numbers. specs: (name, path, zero_cmd);
     a zero_cmd policy sees a zero twist (obs 48:51) while the env keeps scoring its own commands. ONNX actors are
     loaded into the runner's actor (finetune_worker.load_walk61_into_actor, normalizer included); .pt through the
-    runner."""
+    runner. zero_cmd may instead be a number V: the actor sees twist (V, 0, 0) (a creep or lunge made from a walker).
+    fixed_cmd V: the env's twist is held at (V, 0, 0) on every tick for every env (identical forward commands).
+    Candidate reward (scored offline from the same ticks, no training): each tick's negative term contributions plus
+    its positive contributions times g, g = mean of cmd_progress over the last CAND_WINDOW ticks of the episode on
+    forward-command ticks (vx >= 0.15), g = 1 otherwise (standing credit kept at zero command)."""
     import dataclasses as _dc
     import sys as _sys
     from mjlab.envs import ManagerBasedRlEnv
@@ -329,12 +363,19 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
     # the reward sums below
     apply_cmd_progress(cfg, 1.0)
     cfg.rewards["probe_vx"] = RewardTermCfg(func=probe_vx, weight=1.0, params={})
+    gate_rec = None
+    gate = {True: "on", False: "off"}.get(gate, gate)
+    if GATE_MODES[gate]:  # the training option itself (scratch_worker --upright-progress-gate / --progress-gate-terms,
+        # defaults window 1.0 s, v_ref 0.10)
+        from mjlab_microduck.tasks.cmu_asbuilt import apply_upright_progress_gate
+        gate_rec = apply_upright_progress_gate(cfg, terms=GATE_MODES[gate])
     cfg.scene.num_envs = n
     cfg.seed = seed
     env = ManagerBasedRlEnv(cfg=cfg, device=device)
     if fraction is not None:
         env.event_manager.get_term_cfg("pack_mass_ramp").func.fraction = lambda env_, s: float(fraction)
     agent = sw.make_agent_cfg("screen", 1, 1, 1)
+    gamma = float(agent.algorithm.gamma)  # the training runner's discount per policy step
     w = RslRlVecEnvWrapper(env, clip_actions=agent.clip_actions)
     runner = (load_runner_cls(sw.TASK) or MjlabOnPolicyRunner)(w, _dc.asdict(agent), None, device)
     rm = env.reward_manager
@@ -371,11 +412,26 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
         travel = torch.zeros(n, device=device)
         ret_h = torch.zeros(n, device=device)
         prog_h = torch.zeros(n, device=device)
+        cand_h = torch.zeros(n, device=device)
+        buf = torch.zeros(n, CAND_WINDOW, device=device)
+        nbuf = torch.zeros(n, device=device)
+        ep_r = torch.zeros(n, steps, device=device)  # first episode per-tick total reward x dt (W 0)
+        ep_p = torch.zeros(n, steps, device=device)  # first episode per-tick cmd_progress x dt
+        ep_end = torch.full((n,), steps - 1, dtype=torch.long, device=device)  # last tick of the first episode
+        ep_fell = torch.zeros(n, dtype=torch.bool, device=device)  # first episode ended by a fall (not a time-out)
+        feed = None if zero_cmd is False or zero_cmd is None else (0.0 if zero_cmd is True else float(zero_cmd))
+        c0 = env.command_manager.get_term("twist").command[0]  # obs twist slot against the env command, at reset
+        obs_check = dict(obs=[round(float(obs["actor"][0, 48 + j]), 4) for j in range(3)],
+                         env_cmd=[round(float(c0[j]), 4) for j in range(3)])
         with torch.no_grad():
             for k in range(max(steps, steps_h)):
+                if fixed_cmd is not None:
+                    set_commands(env, float(fixed_cmd))  # the command the reward of this step scores
                 o = obs.clone()
-                if zero_cmd:
+                f_ = feed if feed is not None else (None if fixed_cmd is None else float(fixed_cmd))
+                if f_ is not None:  # obs was computed before set_commands: write the twist slot directly
                     o["actor"][:, 48:51] = 0.0
+                    o["actor"][:, 48] = f_
                 vx = env.command_manager.get_term("twist").command[:, 0].clone()
                 obs, rew, dones, extras = w.step(actor(o).to(device))
                 rr = rm._step_reward.detach()
@@ -384,9 +440,17 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
                 v = rr[:, i_vx]
                 d = dones.to(device).bool()
                 to = extras.get("time_outs", torch.zeros_like(d)).to(device).bool()
+                buf = torch.roll(buf, 1, dims=1)
+                buf[:, 0] = pg
+                nbuf = (nbuf + 1).clamp(max=CAND_WINDOW)
+                g = torch.where(vx >= 0.15, buf.sum(1) / CAND_WINDOW, torch.ones_like(pg))
+                cand = r.clamp(max=0.0).sum(1) + r.clamp(min=0.0).sum(1) * g
+                buf[d] = 0.0
+                nbuf[d] = 0.0
                 if k < steps_h:  # fixed horizon: every tick of every env, falls and resets included
                     ret_h += r.sum(1) * dt
                     prog_h += pg * dt
+                    cand_h += cand * dt
                     falls_h += int((d & ~to).sum())
                 if k >= steps:
                     continue
@@ -400,13 +464,37 @@ def incentive(sw, root, specs, n, seed, fraction=None, device="cpu"):
                 n_fwd += int(fwd.sum())
                 ret[m] += r[m].sum(1) * dt
                 prog_ret[m] += pg[m] * dt
+                ep_r[m, k] = r[m].sum(1) * dt
+                ep_p[m, k] = pg[m] * dt
+                ep_end[m & d] = k
+                ep_fell[m & d & ~to] = True
                 dist_fwd += float(v[fwd].sum()) * dt
                 travel[fwd] += v[fwd] * dt
                 falls += int((d & ~to & alive).sum())
                 alive &= ~d
         per_all = {nm: round(float(x) / max(1, n_all), 4) for nm, x in zip(names, sum_all)}
         per_fwd = {nm: round(float(x) / max(1, n_fwd), 4) for nm, x in zip(names, sum_fwd)}
-        row = dict(policy=pname + (" zero-command" if zero_cmd else ""), path=path, envs=n, seed=seed,
+        offs = [int(round(s_ / dt)) for s_ in VALUE_OFFSETS_S]
+        v_r, n_pairs = first_episode_value(ep_r, ep_end, gamma, offs)
+        v_p, _ = first_episode_value(ep_p, ep_end, gamma, offs)
+        fe_value = {f"W{wt}": round(v_r + wt * v_p, 4) for wt in PROGRESS_WEIGHTS}
+        # exact fall-cost term: mean over the same pairs of gamma^(end - s) for envs whose first episode ended in a
+        # fall; the first-episode value with a one-off cost c per fall is value - c x this
+        hit = torch.zeros_like(ep_r)
+        hit[torch.arange(n, device=device)[ep_fell], ep_end[ep_fell]] = 1.0
+        fall_disc, _ = first_episode_value(hit, ep_end, gamma, offs)
+        first_fall_ticks = [int(x) if bool(f) else None for x, f in zip(ep_end.tolist(), ep_fell.tolist())]
+        tag_ = "" if feed is None else (" zero-command" if feed == 0.0 else f" fed vx {feed:g}")
+        row = dict(policy=pname + tag_, path=path, envs=n, seed=seed, fixed_cmd=fixed_cmd, actor_obs_twist_t0=obs_check,
+                   gate_mode=gate, upright_gate=gate_rec,
+                   first_episode_value=fe_value, first_episode_value_gamma=gamma,
+                   first_episode_value_offsets_s=[VALUE_OFFSETS_S[0], VALUE_OFFSETS_S[-1], 0.5],
+                   first_episode_value_pairs=n_pairs,
+                   first_episode_fall_discount=round(fall_disc, 6), first_fall_ticks=first_fall_ticks,
+                   first_episode_value_rule="per env, first episode only (to the first fall or the 20 s time-out, "
+                                            "nothing after); per start offset every 0.5 s in 0..14 s at which the env "
+                                            "is alive: sum gamma^(t-s) r_t dt to the episode end; mean over pairs",
+                   candidate_horizon_return_mean=round(float(cand_h.mean()), 3), candidate_window_ticks=CAND_WINDOW,
                    pack_fraction=1.0 if fraction is None else float(fraction),
                    mass_g_mean=round(float(masses.mean()), 1), episode_s=cfg.episode_length_s,
                    falls_first_episode=falls, alive_share=round(n_all / (n * steps), 4),
@@ -455,6 +543,13 @@ def main():
     ap.add_argument("--max-current", default=None,
                     help="with --policy: comma list of BAM current limits in A (e.g. 1.47,1.75); every cell runs at "
                          "each, same seeds; default: the actuator's own limit")
+    ap.add_argument("--fixed-cmd", type=float, default=None,
+                    help="with --incentive: hold the env's twist at (V, 0, 0) on every tick (identical forward "
+                         "commands); fraction 1.0 then means pack_full (no ramp event)")
+    ap.add_argument("--gate-modes", default="off",
+                    help="with --incentive: comma list of off,on,on4: score each cell without the gate, with the "
+                         "upright progress gate, or with the same gate on upright, track_angular_velocity, pose and "
+                         "head_pose_tracking (cmu_asbuilt.apply_upright_progress_gate, the training option)")
     a = ap.parse_args()
     currents = [None] if not a.max_current else [float(x) for x in a.max_current.split(",")]
     thresholds = [float(x) for x in a.torque_thresholds.split(",") if x]
@@ -468,12 +563,22 @@ def main():
         specs = []
         for spec in a.policy:
             pname, path = spec.split("=", 1)
-            zero = pname.endswith("+zero")
-            specs.append((pname.replace("+zero", ""), path, zero))
+            if pname.endswith("+zero"):
+                specs.append((pname[:-5], path, True))
+            elif "+cmd" in pname:  # NAME+cmdV: the actor sees twist (V, 0, 0)
+                base, v = pname.split("+cmd", 1)
+                specs.append((base, path, float(v)))
+            else:
+                specs.append((pname, path, False))
         fracs = [None] if not a.pack_fractions else [float(x) for x in a.pack_fractions.split(",")]
+        fracs = [None if f == 1.0 and a.fixed_cmd is not None else f for f in fracs]
         rows = []
         for fr in fracs:
-            rows += incentive(sw, root, specs, a.n, a.seed, fraction=fr, device=a.device)
+          for gm in a.gate_modes.split(","):
+            if gm not in GATE_MODES:
+                raise SystemExit(f"--gate-modes: {gm!r} is not one of {sorted(GATE_MODES)}")
+            rows += incentive(sw, root, specs, a.n, a.seed, fraction=fr, device=a.device, fixed_cmd=a.fixed_cmd,
+                              gate=gm)
             (out / f"incentive_{a.tag or 'x'}.json").write_text("\n".join(json.dumps(r) for r in rows) + "\n")
         return
     if a.policy:

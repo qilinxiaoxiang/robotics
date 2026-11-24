@@ -152,3 +152,61 @@ python3 aws_bw.py launch --run bw-k1-sit-s2r --market on-demand --dollars 1.3 --
 ```
 python3 aws_bw.py launch --run bw-k1-bend4-w1 --market on-demand|spot --dollars 3.6 --hours 3.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task groundpick --bend-recipe bend4 --bend-guard observe --handback-walker cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --init-onnx-actor cmu/whole/runtime-overlay/models/groundpick61.onnx --init-onnx-sha256 ffbf5109982ff999b0ba53afe86b9ae731bbec679d67fb7f8ab4c52152c88872 --warmup-iters 100 --max-lr 0.0001 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 4000'
 ```
+
+## Prepared 07:25 by the takeover session
+
+None of these is launched. Detail on targets and scoring: `k1-launch-20261124/retarget.txt`.
+
+### bw-k1-reads-f (open-loop hold test, six candidates, cap 0.3 USD)
+
+k1_poses.py on the current model, 20 envs, 3 s, each candidate from the env reset and from a quiet reset at its own
+kinematic rest pitch and z (+1 mm). Candidates (kind:o:h:pitch_deg:z_m): new stand -0.2029/-0.2025, ankle-only stand
+-0.1089/0, HOME, new SIT -0.3572/+0.08, half SIT -0.18/+0.04, SIT. Scoring per candidate and reset: tipped (final
+tilt > 45 deg or z < 0.045 m), fall direction, and for survivors the settled signed pitch and z (medians over the last
+1 s) and peak |pitch rate| over the last 1 s; the "[k1-poses] settled" line prints the z values that become STAND_Z and SIT_Z.
+```
+python3 aws_bw.py launch --run bw-k1-reads-f --market on-demand --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-f/commands.json --parallel 1 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-f/bw-k1-poses.py'
+```
+
+### bw-k1-reads-g (sit reads of the resumes, 100 episodes, seed 7, cap 0.5 USD)
+
+Hand-off count, guard30/40/55 (firmware MAX_TILT_SIT_DEG = 30), peak tilt median and p90, left and right knee at the
+rise end, per-episode and per-tick files. Fetch the six saves first (on 07:25: s1r had 1750, s2r was at iteration 1600;
+s1r 2000 and 2249 and s2r 1750, 2000 and 2249 did not exist yet):
+```
+cd /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s1r/out/runs/bw-k1-sit-s1r/model_1750.onnx sit-s1r_model_1750.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s1r/out/runs/bw-k1-sit-s1r/model_2000.onnx sit-s1r_model_2000.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s1r/out/runs/bw-k1-sit-s1r/model_2249.onnx sit-s1r_model_2249.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s2r/out/runs/bw-k1-sit-s2r/model_1750.onnx sit-s2r_model_1750.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s2r/out/runs/bw-k1-sit-s2r/model_2000.onnx sit-s2r_model_2000.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-sit-s2r/out/runs/bw-k1-sit-s2r/model_2249.onnx sit-s2r_model_2249.onnx
+```
+```
+python3 aws_bw.py launch --run bw-k1-reads-g --market on-demand --dollars 0.5 --hours 0.5 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/commands.json --parallel 3 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s1r_model_1750.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s1r_model_2000.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s1r_model_2249.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s2r_model_1750.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s2r_model_2000.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-g/sit-s2r_model_2249.onnx'
+```
+
+### bw-k1-reads-h (Pollen bend reads of bw-k1-bend-p1, 60 episodes, training schedule, cap 0.3 USD)
+
+skill_reads.py pollen bend block: a completed bend needs an observed descent (mouth drop >= 5 cm), the mouth within
+3 cm of the floor during the low phase 0.375 to 0.425, and an upright return (tilt < 20 deg, z >= 0.10 m) without a
+fall; a phase wrap alone counts nothing. Squat signature: low-phase knee and trunk pitch medians. bend4 scoring is
+unchanged. On 07:25 bend-p1 was at iteration 450 with saves model_0 and model_250 only; model_1000 and model_1500 do not exist yet.
+```
+cd /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl/cmu/finetune/kaggle/sim_inputs/bw-k1-reads-h
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-bend-p1/out/runs/bw-k1-bend-p1/model_1000.onnx bend-p1_model_1000.onnx
+rsync -a mac-mini:code/microduck-train-aws/bw-k1-bend-p1/out/runs/bw-k1-bend-p1/model_1500.onnx bend-p1_model_1500.onnx
+```
+```
+python3 aws_bw.py launch --run bw-k1-reads-h --market on-demand --dollars 0.3 --hours 0.3 --worker cmu/finetune/kaggle/sim_batch_worker.py --flags='--commands cmu/finetune/kaggle/sim_inputs/bw-k1-reads-h/commands.json --parallel 2 --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-h/bend-p1_model_1000.onnx --input cmu/finetune/kaggle/sim_inputs/bw-k1-reads-h/bend-p1_model_1500.onnx'
+```
+
+### bw-k1-sit-rt-s1 / bw-k1-sit-rt-s2 (Pollen's sit recipe from scratch, targets re-measured on our body, cap 2.6 USD each)
+
+Identical to bw-k1-sit-s1 except the target flags and --max-iters 2250 (iterations 0 to 2249, Pollen's total). The
+--stand-z 0.114 and --sit-z 0.058 are kinematic (retarget.json z minus about 1 mm of foot sink) and are replaced by the
+reads-f settled z values before launch. Config hash with these flags: 8371f36f…; with no flag the cfg is unchanged (9c3b44eb…).
+```
+python3 aws_bw.py launch --run bw-k1-sit-rt-s1 --market on-demand --dollars 2.6 --hours 2.5 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 2250 --sit-pose left_hip_pitch=-0.4879,left_ankle=-0.3572,right_hip_pitch=0.4879,right_ankle=0.3572 --stand-pose left_hip_pitch=-0.2554,left_ankle=0.2501,right_hip_pitch=0.2554,right_ankle=-0.2501 --stand-z 0.114 --sit-z 0.058 --sit-spawn-z 0.058:0.073 --sit-upright-pitch-deg 14.75'
+python3 aws_bw.py launch --run bw-k1-sit-rt-s2 --market on-demand --dollars 2.6 --hours 2.5 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 2 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 2250 --sit-pose left_hip_pitch=-0.4879,left_ankle=-0.3572,right_hip_pitch=0.4879,right_ankle=0.3572 --stand-pose left_hip_pitch=-0.2554,left_ankle=0.2501,right_hip_pitch=0.2554,right_ankle=-0.2501 --stand-z 0.114 --sit-z 0.058 --sit-spawn-z 0.058:0.073 --sit-upright-pitch-deg 14.75'
+```

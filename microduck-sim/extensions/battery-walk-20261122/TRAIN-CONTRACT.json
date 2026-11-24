@@ -3363,6 +3363,16 @@
      "date": "2026-11-24",
      "quote": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "我打算去睡觉了，下面的事情你和ChatGPT的Astra 6.2商量吧。最后你来拍板，好吧？",
+     "source": "chat, takeover session, 07:12; applies to the technical choices of lines K and P inside the approved stages and budgets while he sleeps"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "不会的，我会都开着的。希望我睡一觉醒过来以后，能看到几个模型都训好了，然后都能上真机测，那就最好。你也要向着这个方向努力啊。",
+     "source": "chat, takeover session, about 07:20; the target for his wake-up: models for sit and rise, bend and rise, and full-pack walking trained and ready for the robot trial"
     }
    ],
    "acceptance_on_robot": "5 of 5 bend-and-rise and 5 of 5 sit-and-rise, each ending in a 5 s unaided stand under the walking policy; in the bend the mouth reaches the floor mark during the 4 s hold.",
@@ -3913,6 +3923,16 @@
      "date": "2026-11-24",
      "quote": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
      "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "我打算去睡觉了，下面的事情你和ChatGPT的Astra 6.2商量吧。最后你来拍板，好吧？",
+     "source": "chat, takeover session, 07:12; applies to the technical choices of lines K and P inside the approved stages and budgets while he sleeps"
+    },
+    {
+     "date": "2026-11-24",
+     "quote": "不会的，我会都开着的。希望我睡一觉醒过来以后，能看到几个模型都训好了，然后都能上真机测，那就最好。你也要向着这个方向努力啊。",
+     "source": "chat, takeover session, about 07:20; the target for his wake-up: models for sit and rise, bend and rise, and full-pack walking trained and ready for the robot trial"
     }
    ],
    "acceptance_on_robot": "With the pack fitted and the fans off, the real robot stands and walks at the robot-tested command without a fall or a tilt-protection stop (the fans-off part of flight line B's acceptance).",
@@ -4127,7 +4147,7 @@
         "incentive_audit3_result_20261124": "06:42, p1-launch-20261124/incentive_audit3.txt (AWS bf-b4-audit3, about 0.4 USD; 17 unit tests pass). Full pack, vx 0.25 for 20 s, 256 envs, returns relative to model_5250. Gate off: stander model_6000 1.311, creep 1.156, lunge (fed vx 0.6) 0.925. Gate on: stander 1.050, creep 0.925, lunge 0.925. The 0.85 line fails on all three, so bf-b4-full-1 is NOT launched. Cause in the per-term table: at zero speed the stander keeps 82 % of the walker's linear tracking reward (1.046 against 1.281 per alive second) and more of yaw tracking (1.823 against 0.881), pose and head pose; a fall costs about 10 % of return at 3.2 falls per env per 20 s. Next: gpt-consult-20261124/brief_r9.md, then one redesigned incentive, one audit, one launch.",
         "consult_result_r9_20261124": "gpt-consult-20261124/answer_r9.md, 06:56. (1) Keep the failed 0.85 gate. 'Falling is free' overstated it: the 20 s audit credits movement after every reset, while PPO cuts future credit at a true termination. First-episode undiscounted returns with the gate on: walker 41.0, stander 101.3, creep 57.2, lunge 23.8, so the lunge earns 58 % of the walker before reset and the stander wins under both measures. (2) Pollen's walking env has no termination penalty and no is_alive term (microduck_velocity_env_cfg.py 330-345); linear tracking weight 2 with std sqrt(0.1), so standing under a 0.25 command earns 1.071, 53.5 % of the maximum. (3) Gating and a fall cost are two changes; a cost of 5 per fall on the existing rows gives stander 1.251, creep 1.036, lunge 0.782, so a fall cost alone raises the stander's lead. (4) Recommended: the progress multiplier on upright, angular tracking, joint pose and head pose, air time left out, audited alone first. (5) Knee margin is thin: 9.8 % of pre-fall knee samples above 95 % of the ceiling; lowering the sim ceiling to 0.538 N m turns 13 successes and 7 falls into 4 and 15. Keep the 0.25 command and report achieved speed separately. Forecast at +250 for the four-term gate alone: 14 successes, 6 falls (low confidence).",
         "design_gate4_20261124": {
-         "written": "2026-11-24 06:58, before the audit",
+         "written": "2026-11-24 06:53, before the audit (the field first said 06:58; corrected 07:10 on the old session's word)",
          "one_change": "under a forward command the progress multiplier clip(mean speed along the command over the last 1.0 s / 0.10 m/s, 0, 1) applies to the positive part of four terms: upright, track_angular_velocity, pose, head_pose_tracking. air_time, track_linear_velocity and every penalty are untouched. No fall cost.",
          "audit": "bf-b4-audit4 (about 0.4 USD): the same six frozen policies and starts as audit3, gate off and four-term gate on, reporting for each (a) the 20 s return across resets as before and (b) the return discounted at 0.99 per step through the first fall.",
          "launch_rule": "bf-b4-full-1 launches with the four-term gate only if stander (model_6000), creep (fed vx 0.04) and lunge (fed vx 0.6) are each at most 0.85 of model_5250 on BOTH measures. The line is the one written before audit3 and is not moved.",
@@ -4164,7 +4184,29 @@
         "prediction": "at +250 updates, on the same 20 starts as reads/reads_it5250.json (5 s walk at vx 0.25 after a 10 s stand, full pack, 1.75 A ceiling): at least 14 of 20 upright with at least 0.25 m and at most 7 falls (frozen model_5250: 13 and 7; answer_r9 forecasts 14 and 6).",
         "stop_rule": "as design_full_1: stop at +250 if 13 or fewer succeed or more than 7 fall. Fewer falls with negligible travel means standing still pays: stop. The run is not stopped for a read that has not been taken; reads are taken from saves while it trains.",
         "lesson_either_way": "pass: fixed full load plus the four-term progress gate is the pack recipe, a second seed and the robot trial follow; fail by standing: the stander is still paid through linear tracking, the kernel is next; fail by falling with travel: the limit is the knee at 0.64 N m (12.8 % of walking knee ticks at the ceiling for model_5250), and the honest target becomes a lower speed or fan lift (flight line B).",
-        "four_line_check": "1 baseline shows the failure: model_5250 falls in 7 of 20 at full pack and the end saves of attempt 1 stand still. 2 intended beats shortcuts: audit4, rule above. 3 flags, guards, counters: unit test of the gate terms and the command in incentive_audit4.txt. 4 decision point and cost: +250 updates, about 0.2 USD in."
+        "four_line_check": "1 baseline shows the failure: model_5250 falls in 7 of 20 at full pack and the end saves of attempt 1 stand still. 2 intended beats shortcuts: audit4, rule above. 3 flags, guards, counters: unit test of the gate terms and the command in incentive_audit4.txt. 4 decision point and cost: +250 updates, about 0.2 USD in.",
+        "supersedes_design_gate4_20261124": "written 2026-11-24 07:08, before audit4 has produced any number. preflight.design_gate4_20261124 (old session, 06:58) asks for 0.85 on BOTH measures and names the 20 s lunge row as the one that can fail. The handover gives the decision to this session. The rule here replaces it in one point only: the first-episode value decides and the 20 s return with credit after resets is reported beside it. Reason: the lunge row is the same policy fed a faster command, which travels further and falls more; on the 20 s measure each fall is followed by a reset that keeps earning, which PPO never credits (true terminations end the return). A rule that can fail only on a quantity training does not optimise would be the third audit that stops a 1.3 USD run for a reason unrelated to what the run would learn. The 0.85 line, the policies, the starts and the +250 training read are unchanged, and the instrument check (gate off must show the stander above 1.0 on the deciding measure) is added so the measure has to reproduce attempt 1's collapse.",
+        "audit4_result": {
+         "recorded": "2026-11-24 07:36",
+         "file": "p1-launch-20261124/incentive_audit4.txt (run bf-b4-audit4, 18 cells, 22 min, about 0.40 USD)",
+         "instrument_check": "gate off: stander 1.471 of the walker on the first-episode value (above 1.0, pass); the 20 s table gives 1.324 against audit3's 1.311",
+         "launch_line": "four-term gate, first-episode value: stander 0.235, creep 0.148, lunge (vx 0.6) 0.960. FAIL on the lunge row (line 0.85). 20 s with resets, not deciding: 0.235, 0.166, 0.986.",
+         "verdict": "bf-b4-full-2 does not meet its launch line and is not launched."
+        }
+       },
+       "design_full_3_20261124": {
+        "written": "2026-11-24 07:36, before the launch",
+        "owner_words": "我打算去睡觉了，下面的事情你和ChatGPT的Astra 6.2商量吧。最后你来拍板，好吧？ (Shawn, 2026-11-24 07:12)",
+        "second_opinion": "gpt-consult-20261124/answer_r11.md: run B (gate plus fall cost) alone, skip A tonight; charge once on a true fall, exempt time-outs, keep the discount at 0.99; keep v_ref at 0.10; legged_gym's Cassie termination is 4 per fall after its timestep scaling; count upright-but-short trials at +250 so a retreat into creeping is visible. It asked for one more frozen replay to price the cost; that is the point not taken, see cost_size.",
+        "run": "bf-b4-full-3: continuation of bf-b4-off-1 model_5250 (full checkpoint), pack fraction fixed at 1.0, robot conditions as attempt 1, 1500 iterations, saves every 250, cap 1.3 USD on one g5.xlarge. Command in p1-launch-20261124/incentive_audit4.txt.",
+        "changes": "against attempt 1's reward: (1) the four-term progress gate of design_full_2; (2) a one-off termination cost of 10 on the tick an env falls over, none on time-outs (scratch_worker.py --fall-cost 10; unit test: the reward tensor PPO receives carries exactly -C on a plain fall and 0 on a fall that coincides with a time-out). These are two changes in one run. A gate-only arm would separate them for about 1.3 USD; it is not run tonight because its screen failed and the AWS quota (four instances) is needed for the sit arms.",
+        "cost_size": "estimate, not a measurement: audit4 did not save per-env fall ticks, so first-fall times were modelled from each policy's alive share. With c = 10 the modelled shares of the walker's value are stander 0.305, creep 0.061, lunge (vx 0.6) 0.798, lunge (vx 1.0) below 0; lunge reaches 0.85 between c 6.0 and 9.5 depending on the band, so the margin at 10 is thin in the low band. At c = 20 the stander rises to 0.444 and at 40 the walker's own value is about 0. A replay that measures it exactly costs about 0.3 USD and 20 minutes; the first training read costs about 0.2 USD and measures the thing itself, so the replay is skipped. Scale check: 10 is about 2.2 s of the gated walker's 4.61 reward per second; Cassie's is 4 per fall.",
+        "incentive_audit": "audit4 with the four-term gate: stander 0.235, creep 0.148, lunge 0.960 of the walker (first-episode value, discount 0.99); with the modelled fall cost of 10: 0.305, 0.061, 0.798. Standing still earns under a third of walking.",
+        "prediction": "at +250 updates on the 20 fixed starts of reads/reads_it5250.json (stand 10 s, walk 5 s at vx 0.25, full pack, 1.75 A): at least 14 walk 0.25 m upright and at most 5 fall (frozen model_5250: 13 and 7; answer_r11 forecasts 14 and 4, and 16 and 3 at +1500).",
+        "stop_rule": "reads are taken from saves while it trains; each read reports successes, falls and upright-but-short. Stop at +250 if more than 7 fall. If 13 or fewer succeed because trials stay upright but short, it runs to +500 and stops there if successes are still 13 or fewer. Otherwise it runs to +1500.",
+        "candidate_rule": "a save with at least 16 of 20 successes and at most 3 falls is read once on 60 held-out starts and at the 1.47 A ceiling, then goes through the deploy check; only then is it listed for the robot trial of the pass line.",
+        "lesson_either_way": "fewer falls with travel: fixed full load, the four-term gate and a fall cost are the pack recipe. Fewer falls with no travel: the cost is too high for a policy that falls this often, halve it. Falls unchanged: the knee at 0.64 N m is the limit at 0.25 m/s (9.8 % of walking knee ticks above 95 % of the ceiling), and the next single change is a narrower forward command range of 0.15 to 0.25 m/s (answer_r11).",
+        "four_line_check": "1 baseline shows the failure: model_5250 falls in 7 of 20 at full pack, attempt 1's end saves stand still. 2 intended beats shortcuts: incentive_audit above. 3 flags and counters: 24 unit tests pass locally; the fall-cost path has no smoke run, so the first metric rows of the run are its smoke (a crash costs under 0.1 USD). 4 decision point: +250, about 0.2 USD in."
        }
       }
      ],

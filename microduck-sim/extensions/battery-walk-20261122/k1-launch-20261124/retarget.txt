@@ -1,0 +1,146 @@
+Sit-stand retarget for the 918 g body, 2026-11-24. Inputs to the decision "official sit/stand recipe from scratch with
+targets re-measured on our body". No training, evaluation or simulation rollout was run; kinematics and file analysis
+on the MacBook only.
+
+Files
+- reads-e/ : bw-k1-reads-e outputs copied from mac-mini:~/code/microduck-train-aws/bw-k1-reads-e/out/runs/bw-k1-reads-e/reads/
+- reads-e/sit_digest.py -> reads-e/sit_digest.json (A)
+- retarget.py -> retarget.json (B)
+- Team repo: src/mjlab_microduck/tasks/cmu_skill_env_cfg.py, cmu/finetune/kaggle/skill_worker.py, skill_reads.py,
+  skill_audit.py (C)
+
+Note on counts. The reads-e files are the 06:52 per-tick rerun, not the 06:33 read quoted in the brief: sit-s1 54
+cycles, 12 pass the hand-off (42 fail), 37 never sat, 5 falls; sit-s2 17 cycles, 17 pass, 77 never sat, 1 fall
+(reads.txt line 65 records the same). Everything below uses these files.
+
+Sign. pitch = asin(projected_gravity_b[0]) (skill_reads.py). trunk_base +x points to the toes (model check in retarget.py:
+trunk x axis at HOME = +x world, heel = min x, toe = max x; mdp.py seated_backward_tip also states "+x is forward"), so
+nose-down gives +pitch: forward is positive. Cross-check: ankle o = -0.1 (target_poses.txt "negative o tilts forward")
+gives +5.7 deg in the kinematic model.
+
+Schedule of the reads: stand flag 0 for 2 s, sit flag 1 for 4 s, stand flag 0 for 6 s (rise window), dt 0.02 s.
+Limits of the tick files: they hold hip pitch, knee, ankle of both legs, pitch/roll/tilt, command; no trunk z and no
+gyro. z comes from the episode rows (end of each window, min in the sit window); |gyro y| is approximated by
+|d pitch/dt|. HOME legs: hip pitch -/+0.4579, knee -/+0.0049, ankle +/-0.4530 (left/right). "Leq" = (L - R) / 2.
+Offsets o (ankle) and h (hip) follow target_poses.txt 11-14.
+
+A. Tick digest
+
+A.1 sit-s1, 42 failed hand-offs (sit-s2 has none)
+- Signed pitch at the end of the rise window (6 s): all 42 forward; median +29.05 deg, range +4.2 to +30.9; 38 above +20.
+  At 4 s after the stand flag: median +28.95. Drift from 4 s to 6 s: median -0.04 deg. 37 of 42 have pitch std under
+  1 deg over the last 2 s: a steady forward lean, not rocking.
+- Trunk z at the rise end: median 0.1078 m (0.106 to 0.116); passed hand-offs 0.1155.
+- Legs at the rise end (median per joint): left hip pitch -0.233, left knee -0.007, left ankle +0.450, right hip pitch
+  +0.336, right knee +0.328, right ankle -1.006. Against HOME: left hip +0.22 (less flexed), left ankle at HOME, right
+  hip -0.12, right knee +0.32 (opposite to the sit fold direction), right ankle 0.55 rad past HOME. The lean is
+  asymmetric: the right leg carries it (ankle strongly flexed, knee reversed). In o/h terms o +0.27, h -0.17.
+  The 12 passed hand-offs end at +6.9 deg (3.9 to 9.3) with legs near the standing pose (o -0.13, h -0.03).
+- Criterion (each over the 4 s window, 0.3 s held): tilt is the binding criterion in 34 (false on most ticks where knee
+  and rate pass), knee in 8, rate in 0. Taken alone: tilt never held 3, knee never held 5, rate never held 0. 39 never
+  meet all three together in the whole 6 s; 3 meet them only after the 4 s give-up (timeout).
+
+A.2 never-sat episodes
+- sit-s1, 37: 34 do not move (mean |knee| max under 0.3 rad; median max 0.063), 2 still folding at the window end,
+  1 reaches knee 1.0 rad without getting low. No episode starts to sit and returns. Pitch during the sit command:
+  median of per-episode medians +8.9 deg (3.9 to 14.1), extremes +2.3 to +30.5. z min median 0.1139 m (0.087 to 0.117).
+- sit-s2, 77: all 77 do not move (knee max 0.03 to 0.23, median 0.082). Pitch median +9.3 (1.6 to 14.2), extremes
+  -2.5 to +15.6. z min median 0.1132 (0.110 to 0.116).
+  They stand through the sit command in the same forward-leaning stand as at the start.
+
+A.3 postures the policies hold (median over ticks)
+- Seated, last 1 s of the sit window, envs seated at its end:
+  s1 (58 envs): pitch +2.6 deg (per-env -2.6 to +18.7), tilt 3.0, z 0.0616 (0.060 to 0.080); hip pitch L -0.476 R +0.459,
+  knee L +1.354 R -1.374, ankle L +0.166 R -0.183. Against the SIT keyframe: h +0.064 (hip folded more), o +0.170,
+  knee +0.015.
+  s2 (22 envs): pitch +3.5 (-0.4 to +11.9), z 0.0602; hip L -0.504 R +0.496, knee L +1.352 R -1.369, ankle L +0.168
+  R -0.187. Against SIT: h +0.092, o +0.176, knee +0.011.
+  (Consistent with the K1 pose test, target_poses.txt: SIT with h +0.05 held 12 of 20.)
+- Quiet standing, 1 to 2 s after the standing spawn, |pitch rate| under 0.5 rad/s throughout:
+  s1 (92 envs): pitch +8.0 deg, z 0.1152; hip L -0.419 R +0.422, knee L +0.039 R -0.002, ankle L +0.326 R -0.292.
+  Against HOME: o -0.144, h -0.039, knee +0.027.
+  s2 (93 envs): pitch +7.2, z 0.1145; hip L -0.471 R +0.323, knee L +0.089 R +0.025, ankle L +0.449 R -0.181.
+  Against HOME: o -0.137, h -0.059.
+  Both policies stand leaning about 7 to 8 deg forward, mostly by an ankle offset near o -0.14.
+
+B. Kinematics on the current model (battery-v2m5-w918-20261123, 918 g; Pollen "official", 737 g), feet flat unless
+   stated. Heel/toe margins in mm from the COM; z = trunk_base origin above the lowest sole point.
+   Model check: the policies' own standing medians predict pitch +7.55 / +6.32 deg against +8.0 / +7.2 measured in the
+   sim ticks, z 0.1157 / 0.1153 against 0.1152 / 0.1145.
+
+  pose                               COM-heel  toe-COM  trunk pitch  trunk z
+  HOME, Pollen                        +18.8    +31.8     0.00        0.1172
+  HOME, ours                           +6.1    +44.5     0.00        0.1172
+  SIT keyframe feet flat, Pollen      +94.7    -44.1   +78.2         0.0407   not a real support (see seated)
+  SIT keyframe feet flat, ours        +92.6    -42.0   +78.2         0.0407   not a real support
+  s1 standing median, ours            +23.6    +28.9    +7.55        0.1157
+  s2 standing median, ours            +28.4    +37.4    +6.32        0.1153
+  HOME retarget, ours: o -0.2029 h -0.2025   +18.8  +31.8   +0.02 (change +0.02)   0.1149
+    alternatives: ankle only o -0.1089: pitch +6.21, z 0.1167; hip only h +0.2353: pitch +13.43, z 0.1177
+  Back-tip angle about the heel at HOME (atan COM-heel / COM height): Pollen 7.7 deg, ours 2.6 deg.
+
+  The SIT keyframe does not stand on flat feet: seated, the body rests on the thighs (rear) and the feet (front). Seated
+  rigid-body rest (all mesh geoms, as the env's FULL_COLLISION; trunk rolled about y until the support of points within
+  3 mm of the floor holds the COM, widest margin; tip-back = the backward pitch where the rear contact reaches the COM):
+  pose                               rest pitch  COM-rear  COM-front  trunk z  tip-back pitch (margin)
+  SIT keyframe, Pollen                 +4.0       +35.7     +35.8     0.0639   -12.5 (16.5 deg)
+  SIT keyframe, ours                   +5.5       +24.5     +47.2     0.0647    -3.0 (8.5 deg)
+  s1 seated median, ours               +7.5       +24.9     +44.9     0.0660    -1.75 (9.25)   sim: +2.6, z 0.0616
+  s2 seated median, ours               +9.0       +26.1     +43.6     0.0661    -1.0 (10.0)    sim: +3.5, z 0.0602
+  SIT retarget, ours: o -0.3572 h +0.08 (COM-rear to Pollen's 35.7, smallest rest-pitch change among 12 solutions on
+  the h grid -0.3..0.3 step 0.02):
+                                       +14.75     +35.4     +38.7     0.0618    -1.25 (16.0)
+    resulting joints: hip pitch L -0.4879 R +0.4879, knee +-1.35 unchanged, ankle L -0.3572 R +0.3572 (inside the
+    1.36 rad heel stop).
+  The battery moves the COM about 12.5 mm backward at HOME and 11 mm at the seat. On our body the SIT keyframe tips back
+  after 8.5 deg against Pollen's 16.5 deg, the measured split (Pollen 18 of 20 hold, ours 17 of 20 fall backward).
+  The policy's own seated offsets (h +0.06 to +0.09, o +0.17) do not raise the rear margin (24.9 / 26.1 mm).
+
+  Target heights. Converting kinematic z to sim z with our own sim reads: standing sim z = kinematic - 0.5 mm, seated
+  sim z = kinematic - 4.4 mm (s1 medians). New STAND_Z = 0.1149 - 0.0005 = 0.1144; new SIT_Z = 0.0618 - 0.0044 = 0.0574.
+  With Pollen's own offsets instead (0.1172 -> 0.115, 0.0639 -> 0.060): 0.1127 and 0.0579. Rounded: STAND_Z 0.114,
+  SIT_Z 0.058, seated spawn 0.058 to 0.073 (Pollen's SIT_Z to +15 mm rule). These are kinematic predictions; the
+  AGENTS.md rule is to measure them in sim under a holding pose before training.
+
+  Open points the kinematics cannot settle:
+  - The SIT retarget rests 14.75 deg nose-down (Pollen 4). upright_linear and the composite's upright factor reward 0
+    tilt: at 15 deg the composite upright factor is about 0.81. The policy may trade the margin back for uprightness.
+  - The HOME retarget needs 0.2 rad at both ankle and hip. The policies already reach Pollen's heel margin (23.6 / 28.4
+    mm) by an ankle-only lean of about +7 deg, close to the ankle-only solution (o -0.109, +6.2 deg).
+  - The SIT failures are a steady +29 deg asymmetric lean after the rise, and the never-sat stalls are a quiet
+    forward-leaning stand; neither is a static COM failure of the targets. Retargeting changes what the rewards pay
+    at the two rests, not the hand-off tilt directly.
+  - The rigid seated model uses visual meshes as contacts and ignores servo sag; the K1 pose test showed sag matters.
+
+C. Override hook (default off)
+- cmu_skill_env_cfg.py: apply_sit_targets(cfg, sit_pose, stand_pose, stand_z, sit_z, spawn_pose, spawn_z), parse_pose,
+  make_cmu_sitstand_env_cfg(..., sit_targets=None). Pollen's microduck_sitstand_env_cfg.py and mdp.py are not edited.
+- Where the stand target was tied to default_joint_pos: mdp.py _posture_targets, stand_target =
+  _servo_default_joint_pos(env, asset). It is used by posture_pose_match, posture_pose_l1 and posture_composite. With
+  --stand-pose those three terms are swapped for posture_pose_match_ov, posture_pose_l1_ov, posture_composite_ov in
+  cmu_skill_env_cfg.py, which differ only in the STAND target. Action offset, default_joint_pos, observations and the
+  standing spawn stay HOME, so the deployed runtime needs no change.
+- --stand-z / --sit-z set posture_height, posture_height_sharp, posture_height_l1, posture_stillness, posture_composite
+  and the SitStandCommand (blend initialisation). Unchanged: upright_while_tall gates 0.075/0.10, rise_bootstrap ceiling
+  0.125, standing spawn 0.11 to 0.12, and skill_reads.py's scoring thresholds (seated knee >= 1.0 rad and z <= 0.085,
+  rose z >= 0.10).
+- Flags (skill_worker.py, skill_reads.py, skill_audit.py; sitstand only): --sit-pose, --stand-pose, --stand-z, --sit-z,
+  --sit-spawn-pose (default the SIT keyframe in use), --sit-spawn-z LO:HI. skill_worker records the resolved targets in
+  run_record.json "sit_targets", prints them, and tags the task id "+sit-targets"; reads and audit write them into
+  their output.
+- Proof (scratchpad cfg_hash.py and ov_check.py; cfg build only): canonical sha256 of the env cfg (functions by
+  qualified name, dataclasses by field) built by skill_worker.make_env_cfg("sitstand", "current", conditions="robot"):
+  before the edit 9c3b44eb55e33902b7eb55cd43111c2294e5fddc058792b28af08c462af063ce, after the edit with no flags the same,
+  with the flags below ef10b57ce8189308db1db9c6b0ea0c7eedc41a6624b607f56922612645d886eb. Resolved targets without flags
+  equal Pollen's (SIT knee +-1.35, hip -+0.4079, z 0.060/0.115, spawn 0.06-0.075, original functions). On a mock env
+  the *_ov terms equal mdp.py's originals to 0.0 with an empty stand override, and with the override the stand target
+  is the overridden pose (pose match 1.0 there, 0.94 for the original). A flagged build leaves Pollen's module constants,
+  robot init_state, actions and (canonical) observations unchanged; plain repr of observations differs between any two
+  builds because of factory closures, so the canonical form is used.
+
+Flag string for the retargeted arm (skill_worker.py --task sitstand --model current --conditions robot ...):
+  --sit-pose left_hip_pitch=-0.4879,left_ankle=-0.3572,right_hip_pitch=0.4879,right_ankle=0.3572
+  --stand-pose left_hip_pitch=-0.2554,left_ankle=0.2501,right_hip_pitch=0.2554,right_ankle=-0.2501
+  --stand-z 0.114 --sit-z 0.058 --sit-spawn-z 0.058:0.073
+Before launch, per AGENTS.md step 2 and the contract: hold both new poses in sim (K1 pose test) and rerun the incentive
+audit with the same flags.

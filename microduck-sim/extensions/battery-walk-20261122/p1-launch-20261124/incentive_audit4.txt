@@ -1,0 +1,146 @@
+P1 incentive audit 4, 2026-11-24 (AWS run bf-b4-audit4, one g5.xlarge on-demand, cuda; up 12:07:15Z to 12:29:13Z, about 0.40 USD from uptime at 1.0192 USD/h, cap 0.50; instance i-0383fa7753bd59913 read shutting-down in describe-instances after the run, shutdown behaviour terminate; no training).
+Command: pack_frozen_screen.py --incentive --device cuda:0 --n 256 --seed 11 --fixed-cmd 0.25 --pack-fractions 1.0 --gate-modes off,on4,on, policies as audit3 (walker bf-b4-off-1 model_5250, stander model_6000, creep = walker fed vx 0.04, lunges = walker fed vx 0.6 and 1.0, b2). Remote pytest of test_pack_levels.py: 22 passed (pytest.txt).
+P1 training env at full pack (pack_full, robot conditions, BAM 1.75 A), twist held at vx 0.25 for 20 s. Raw rows: audit4/incentive_w4.json; tables made by audit4/format_audit4.py.
+Gate modes: off; on = upright only (audit3's gate); on4 = the same multiplier g = clip(mean speed along cmd over 1.0 s / 0.10, 0, 1), 1 at |cmd| <= 0.1, on upright, track_angular_velocity, pose, head_pose_tracking (real env term names; track_linear_velocity and air_time not gated). Training flag: scratch_worker --progress-gate-terms upright,track_angular_velocity,pose,head_pose_tracking.
+Table A = audit3's 20 s return with credit continuing after resets (reported, does not decide).
+Table B = value along the first episode: per env its first episode only (to the first fall or the 20 s time-out, nothing after); start offsets 0, 0.5 ... 14 s at which the env is alive; sum of 0.99^(t-s) r_t dt from the offset to the episode end; mean over (env, offset) pairs. gamma 0.99 per policy step = MicroduckRlCfg.algorithm.gamma (microduck_velocity_env_cfg.py line 937), read from the runner cfg at run time.
+Gate-off Table A reproduces audit3 within GPU run-to-run noise (stander 1.324 here, 1.311 in audit3; walker W0 106.0 against 106.6).
+
+Decision rule (written by the coordinator before the run):
+ - Instrument check: gate off, stander share of the first-episode value above 1.0, else "measure not credible".
+ - Launch line: on4, stander, creep (vx 0.04) and lunge (vx 0.6) each at most 0.85 of the walker on the first-episode value (W0, the training reward; no cmd_progress term in bf-b4-full-1/2).
+
+== gate off ==
+ Table A, 20 s return with credit continuing after resets (falls included):
+  walker (off-1 5250)    W0   106.0 W2   119.7 W3   126.5 W4   133.4 | falls 860 /256 envs, speed +0.079 m/s, upright travel +0.60 m
+  stander (off-1 6000)   W0   140.3 W2   141.0 W3   141.3 W4   141.6 | falls 22 /256 envs, speed -0.004 m/s, upright travel -0.08 m
+  creep (fed vx 0.04)    W0   122.3 W2   123.8 W3   124.6 W4   125.3 | falls 244 /256 envs, speed +0.002 m/s, upright travel +0.03 m
+  lunge (fed vx 0.6)     W0    96.1 W2   117.2 W3   127.7 W4   138.3 | falls 1391 /256 envs, speed +0.128 m/s, upright travel +0.59 m
+  lunge (fed vx 1.0)     W0    74.2 W2    97.0 W3   108.3 W4   119.7 | falls 2459 /256 envs, speed +0.149 m/s, upright travel +0.34 m
+  b2 (no-pack walker)    W0    52.3 W2    64.3 W3    70.4 W4    76.4 | falls 3636 /256 envs, speed +0.047 m/s, upright travel +0.07 m
+  Share of the walker's 20 s return:
+    stander (off-1 6000)   W0 1.324 W2 1.178 W3 1.117 W4 1.062
+    creep (fed vx 0.04)    W0 1.154 W2 1.035 W3 0.985 W4 0.940
+    lunge (fed vx 0.6)     W0 0.907 W2 0.979 W3 1.009 W4 1.037
+    lunge (fed vx 1.0)     W0 0.701 W2 0.810 W3 0.856 W4 0.897
+ Table B, value along the first episode (gamma 0.99 per step, offsets 0..14 s every 0.5 s while alive, to the first fall or 20 s, nothing after):
+  walker (off-1 5250)    W0    9.45 W2   10.58 W3   11.14 W4   11.71 | first-episode falls 225/256, alive share 0.378, pairs 3532
+  stander (off-1 6000)   W0   13.89 W2   13.95 W3   13.98 W4   14.02 | first-episode falls 21/256, alive share 0.962, pairs 7230
+  creep (fed vx 0.04)    W0   11.24 W2   11.37 W3   11.44 W4   11.50 | first-episode falls 150/256, alive share 0.661, pairs 5516
+  lunge (fed vx 0.6)     W0    7.65 W2    9.22 W3   10.01 W4   10.79 | first-episode falls 245/256, alive share 0.229, pairs 2285
+  lunge (fed vx 1.0)     W0    3.99 W2    5.30 W3    5.96 W4    6.62 | first-episode falls 256/256, alive share 0.116, pairs 1278
+  b2 (no-pack walker)    W0    1.54 W2    1.99 W3    2.22 W4    2.45 | first-episode falls 256/256, alive share 0.073, pairs 862
+  Share of the walker's first-episode value:
+    stander (off-1 6000)   W0 1.471 W2 1.319 W3 1.255 W4 1.197
+    creep (fed vx 0.04)    W0 1.190 W2 1.075 W3 1.026 W4 0.982
+    lunge (fed vx 0.6)     W0 0.810 W2 0.872 W3 0.898 W4 0.922
+    lunge (fed vx 1.0)     W0 0.422 W2 0.501 W3 0.535 W4 0.566
+
+== gate on ==  gated terms: upright
+ Table A, 20 s return with credit continuing after resets (falls included):
+  walker (off-1 5250)    W0    99.5 W2   113.2 W3   120.1 W4   127.0 | falls 799 /256 envs, speed +0.078 m/s, upright travel +0.57 m
+  stander (off-1 6000)   W0   103.4 W2   104.1 W3   104.5 W4   104.8 | falls 19 /256 envs, speed -0.004 m/s, upright travel -0.07 m
+  creep (fed vx 0.04)    W0    90.8 W2    92.3 W3    93.1 W4    93.9 | falls 257 /256 envs, speed +0.001 m/s, upright travel +0.01 m
+  lunge (fed vx 0.6)     W0    90.9 W2   112.1 W3   122.8 W4   133.4 | falls 1371 /256 envs, speed +0.135 m/s, upright travel +0.58 m
+  lunge (fed vx 1.0)     W0    63.3 W2    86.0 W3    97.4 W4   108.8 | falls 2465 /256 envs, speed +0.141 m/s, upright travel +0.33 m
+  b2 (no-pack walker)    W0    38.3 W2    50.4 W3    56.5 W4    62.6 | falls 3657 /256 envs, speed +0.038 m/s, upright travel +0.06 m
+  Share of the walker's 20 s return:
+    stander (off-1 6000)   W0 1.039 W2 0.919 W3 0.870 W4 0.826
+    creep (fed vx 0.04)    W0 0.913 W2 0.816 W3 0.775 W4 0.739
+    lunge (fed vx 0.6)     W0 0.913 W2 0.990 W3 1.022 W4 1.051
+    lunge (fed vx 1.0)     W0 0.636 W2 0.760 W3 0.811 W4 0.857
+ Table B, value along the first episode (gamma 0.99 per step, offsets 0..14 s every 0.5 s while alive, to the first fall or 20 s, nothing after):
+  walker (off-1 5250)    W0    8.87 W2    9.98 W3   10.53 W4   11.09 | first-episode falls 220/256, alive share 0.366, pairs 3389
+  stander (off-1 6000)   W0   10.26 W2   10.33 W3   10.36 W4   10.40 | first-episode falls 18/256, alive share 0.960, pairs 7192
+  creep (fed vx 0.04)    W0    8.48 W2    8.60 W3    8.66 W4    8.72 | first-episode falls 146/256, alive share 0.660, pairs 5455
+  lunge (fed vx 0.6)     W0    7.15 W2    8.70 W3    9.48 W4   10.26 | first-episode falls 245/256, alive share 0.216, pairs 2168
+  lunge (fed vx 1.0)     W0    3.89 W2    5.14 W3    5.77 W4    6.39 | first-episode falls 253/256, alive share 0.117, pairs 1278
+  b2 (no-pack walker)    W0    1.18 W2    1.62 W3    1.84 W4    2.05 | first-episode falls 256/256, alive share 0.072, pairs 854
+  Share of the walker's first-episode value:
+    stander (off-1 6000)   W0 1.157 W2 1.035 W3 0.984 W4 0.937
+    creep (fed vx 0.04)    W0 0.956 W2 0.862 W3 0.822 W4 0.787
+    lunge (fed vx 0.6)     W0 0.807 W2 0.872 W3 0.900 W4 0.925
+    lunge (fed vx 1.0)     W0 0.439 W2 0.515 W3 0.547 W4 0.576
+
+== gate on4 ==  gated terms: upright, track_angular_velocity, pose, head_pose_tracking
+ Table A, 20 s return with credit continuing after resets (falls included):
+  walker (off-1 5250)    W0    77.7 W2    91.5 W3    98.4 W4   105.3 | falls 858 /256 envs, speed +0.079 m/s, upright travel +0.58 m
+  stander (off-1 6000)   W0    18.3 W2    19.0 W3    19.3 W4    19.7 | falls 14 /256 envs, speed -0.004 m/s, upright travel -0.07 m
+  creep (fed vx 0.04)    W0    12.9 W2    14.3 W3    15.0 W4    15.8 | falls 239 /256 envs, speed +0.002 m/s, upright travel +0.02 m
+  lunge (fed vx 0.6)     W0    76.6 W2    98.0 W3   108.7 W4   119.4 | falls 1345 /256 envs, speed +0.137 m/s, upright travel +0.69 m
+  lunge (fed vx 1.0)     W0    44.2 W2    66.9 W3    78.2 W4    89.5 | falls 2458 /256 envs, speed +0.151 m/s, upright travel +0.34 m
+  b2 (no-pack walker)    W0     8.1 W2    20.3 W3    26.4 W4    32.5 | falls 3659 /256 envs, speed +0.047 m/s, upright travel +0.06 m
+  Share of the walker's 20 s return:
+    stander (off-1 6000)   W0 0.235 W2 0.207 W3 0.197 W4 0.187
+    creep (fed vx 0.04)    W0 0.166 W2 0.157 W3 0.153 W4 0.150
+    lunge (fed vx 0.6)     W0 0.986 W2 1.071 W3 1.105 W4 1.134
+    lunge (fed vx 1.0)     W0 0.569 W2 0.731 W3 0.795 W4 0.850
+ Table B, value along the first episode (gamma 0.99 per step, offsets 0..14 s every 0.5 s while alive, to the first fall or 20 s, nothing after):
+  walker (off-1 5250)    W0    7.76 W2    8.89 W3    9.46 W4   10.02 | first-episode falls 216/256, alive share 0.365, pairs 3348
+  stander (off-1 6000)   W0    1.82 W2    1.89 W3    1.93 W4    1.96 | first-episode falls 12/256, alive share 0.973, pairs 7268
+  creep (fed vx 0.04)    W0    1.15 W2    1.27 W3    1.33 W4    1.38 | first-episode falls 144/256, alive share 0.652, pairs 5393
+  lunge (fed vx 0.6)     W0    7.45 W2    9.14 W3    9.99 W4   10.83 | first-episode falls 237/256, alive share 0.253, pairs 2446
+  lunge (fed vx 1.0)     W0    3.34 W2    4.62 W3    5.26 W4    5.90 | first-episode falls 251/256, alive share 0.113, pairs 1214
+  b2 (no-pack walker)    W0    0.09 W2    0.51 W3    0.72 W4    0.93 | first-episode falls 256/256, alive share 0.069, pairs 824
+  Share of the walker's first-episode value:
+    stander (off-1 6000)   W0 0.235 W2 0.213 W3 0.204 W4 0.196
+    creep (fed vx 0.04)    W0 0.148 W2 0.142 W3 0.140 W4 0.138
+    lunge (fed vx 0.6)     W0 0.960 W2 1.028 W3 1.056 W4 1.081
+    lunge (fed vx 1.0)     W0 0.430 W2 0.519 W3 0.556 W4 0.588
+
+Instrument check (gate off, stander share of first-episode value W0 > 1.0): 1.471 -> credible
+Launch line (on4, first-episode value W0, stander / creep / lunge 0.6 each <= 0.85): stander (off-1 6000) 0.235, creep (fed vx 0.04) 0.148, lunge (fed vx 0.6) 0.960 -> FAIL
+  beside it, not deciding (20 s with resets, W0): stander (off-1 6000) 0.235, creep (fed vx 0.04) 0.166, lunge (fed vx 0.6) 0.986
+Per alive second by term under on4 (first episode, raw x weight): term walker stander
+  track_linear_velocity     +1.2761  +1.0486
+  track_angular_velocity    +0.6678  +0.0287
+  upright                   +1.1115  +0.0360
+  pose                      +0.1835  +0.0103
+  body_ang_vel              -0.0726  -0.0057
+  angular_momentum          -0.0000  -0.0000
+  dof_pos_limits            -0.0102  -0.0002
+  action_rate_l2            -0.6761  -0.1439
+  air_time                  +0.9538  +0.0279
+  foot_clearance            -0.0075  -0.0007
+  foot_swing_height         -0.0080  -0.0016
+  foot_slip                 -0.0006  -0.0001
+  self_collisions           -0.0125  -0.0017
+  head_pose_tracking        +1.3388  +0.0402
+  body_pose_tracking        +0.0000  +0.0000
+  head_pose_bias            -0.1323  -0.1248
+  total                     +4.6117  +0.9130
+
+VERDICT: SCREEN FAILED. The instrument is credible (gate off, stander 1.471 of the walker's first-episode value). Under on4 the stander (0.235) and the creep (0.148) are under 0.85, but the lunge at vx 0.6 earns 0.960 of the walker's first-episode value, above the 0.85 launch line. bf-b4-full-2 does not meet the launch line.
+
+== Fall-cost estimate (offline, coordinator's follow-up; ESTIMATE, not a measurement) ==
+The audit4 rows do not hold per-tick rewards or per-env first-fall ticks, only per policy: first-episode value, pair count, first-episode falls and alive share. So the value with a one-off cost c at each first fall, V(c) = V - c x D, D = mean over the same (env, offset) pairs of 0.99^(fall tick - offset tick) for envs whose first episode ended in a fall, is estimated: D = falls x E[K | fall] / pairs, K = sum over alive offsets of 0.99^((T - s)/dt), first-fall time T modelled as exponential with its rate fitted to the alive share (the model's implied fall counts are 4 to 9 % above the measured ones). Band low/high moves each fall half an offset interval later/earlier. Script and output: audit4/fall_cost_estimate.py, audit4/fall_cost_estimate.txt. The walker pays c at its own falls too. pack_frozen_screen.py now also writes first_fall_ticks and first_episode_fall_discount (D exactly) per row, so a later screen gives V(c) without this model.
+  off1_5250  V   7.76 falls 216 (model 235) K 2.99 D 0.1931 [0.1502, 0.2401]
+  stander    V   1.82 falls  12 (model  14) K 2.87 D 0.0047 [0.0037, 0.0059]
+  creep      V   1.15 falls 144 (model 155) K 2.97 D 0.0794 [0.0617, 0.0991]
+  lunge 0.6  V   7.45 falls 237 (model 251) K 2.89 D 0.2801 [0.2179, 0.3472]
+  lunge 1.0  V   3.34 falls 251 (model 256) K 2.36 D 0.4872 [0.3790, 0.5970]
+  b2         V   0.09 falls 256 (model 256) K 1.94 D 0.6028 [0.4689, 0.7298]
+  c   2: walker V   7.37 | stander 0.246, creep 0.135, lunge 0.6 0.935, lunge 1.0 0.320 -> fails
+  c   5: walker V   6.79 | stander 0.265, creep 0.111, lunge 0.6 0.891, lunge 1.0 0.133 -> fails
+  c  10: walker V   5.83 | stander 0.305, creep 0.061, lunge 0.6 0.798, lunge 1.0 -0.263 -> meets line
+  c  20: walker V   3.90 | stander 0.444, creep -0.112, lunge 0.6 0.474, lunge 1.0 -1.644 -> meets line
+  c  40: walker V   0.04 | stander 44.510, creep -55.131, lunge 0.6 -102.177, lunge 1.0 -439.775 -> fails
+  band mid: lunge 0.6 reaches 0.85 at c = 7.4; stander stays <= 0.85 up to c = 29.9; smallest listed c meeting the line: 10
+  band low: lunge 0.6 reaches 0.85 at c = 9.5; stander stays <= 0.85 up to c = 38.5; smallest listed c meeting the line: 10
+  band high: lunge 0.6 reaches 0.85 at c = 6.0; stander stays <= 0.85 up to c = 24.1; smallest listed c meeting the line: 10
+Chosen c = 10: the smallest listed c at which lunge 0.6 is at or under 0.85 with stander and creep at or under 0.85, in all three bands (estimated thresholds for lunge 0.6: 7.4 mid, 6.0 to 9.5 across the bands; stander stays under 0.85 up to about 24 to 38). At c = 10 the low band puts lunge 0.6 just under the line, so the margin is thin there. c = 40 drives the walker's own value to about 0.
+
+== Fall cost in training (scratch_worker --fall-cost C, default 0 = no term, cfg unchanged) ==
+Reward term fall_cost = scratch_worker.fall_cost_term (weight -C): 1/step_dt on the tick the fell_over termination (bad_orientation, 70 deg) fires and the tick is not a time-out, else 0. mjlab computes terminations before rewards in the same step and scales rewards by dt (scale_rewards_by_dt True), so PPO receives exactly -C once per fall. Verified by test_fall_cost_reaches_ppo_as_minus_c_once_per_fall (4-env CPU env, fell_over forced for two envs on one tick, one of them also a time-out: the reward env.step returns, which RslRlVecEnvWrapper passes to the runner unchanged, carries -7 from fall_cost for the falling env and 0 for the time-out env and all other ticks; returned reward equals the dt-scaled term sum). nan_state terminations are not charged. rsl_rl PPO bootstraps only on time_outs, so a fall is a true termination with no future value.
+Local tests: 24 passed (test_pack_levels.py, includes the four-term gate tests and the two fall-cost tests).
+
+== bf-b4-full-2 (prepared, NOT RUN; four-term gate in place of --upright-progress-gate, cap 1.3 USD) ==
+Run from E (battery-walk-20261122):
+
+    python3 aws_bw.py launch --run bf-b4-full-2 --market on-demand --dollars 1.3 --hours 1.25 --worker cmu/finetune/kaggle/scratch_worker.py --repo-asset p1assets/bf-b4-off-1_model_5250.pt=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/p1-launch-20261124/reads/bf-b4-off-1_model_5250.pt --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint p1assets/bf-b4-off-1_model_5250.pt --init-sha256 d8384d5436b7772b7fe514826887849a79cce704eaac0f7649e6b59ac4ee7ecd --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --progress-gate-terms upright,track_angular_velocity,pose,head_pose_tracking --max-lr 0.00005'
+
+== bf-b4-full-3 (prepared, NOT RUN; bf-b4-full-2 plus --fall-cost 10, cap 1.3 USD) ==
+
+    python3 aws_bw.py launch --run bf-b4-full-3 --market on-demand --dollars 1.3 --hours 1.25 --worker cmu/finetune/kaggle/scratch_worker.py --repo-asset p1assets/bf-b4-off-1_model_5250.pt=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/p1-launch-20261124/reads/bf-b4-off-1_model_5250.pt --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint p1assets/bf-b4-off-1_model_5250.pt --init-sha256 d8384d5436b7772b7fe514826887849a79cce704eaac0f7649e6b59ac4ee7ecd --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --progress-gate-terms upright,track_angular_velocity,pose,head_pose_tracking --fall-cost 10 --max-lr 0.00005'
+
+Both: 1500 iterations from model_5250 (5250 -> 6750), saves every 250, about 1.07 h at 2.57 s/it, about 1.09 USD. Neither has a passing screen: bf-b4-full-2's on4 screen failed above; bf-b4-full-3's fall-cost case rests on the estimate, not on a screen of the fall-cost reward.

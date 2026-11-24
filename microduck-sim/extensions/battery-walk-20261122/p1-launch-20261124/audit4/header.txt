@@ -1,0 +1,12 @@
+P1 incentive audit 4, 2026-11-24 (AWS run bf-b4-audit4, one g5.xlarge on-demand, cuda; up 12:07:15Z to 12:29:13Z, about 0.40 USD from uptime at 1.0192 USD/h, cap 0.50; instance i-0383fa7753bd59913 read shutting-down in describe-instances after the run, shutdown behaviour terminate; no training).
+Command: pack_frozen_screen.py --incentive --device cuda:0 --n 256 --seed 11 --fixed-cmd 0.25 --pack-fractions 1.0 --gate-modes off,on4,on, policies as audit3 (walker bf-b4-off-1 model_5250, stander model_6000, creep = walker fed vx 0.04, lunges = walker fed vx 0.6 and 1.0, b2). Remote pytest of test_pack_levels.py: 22 passed (pytest.txt).
+P1 training env at full pack (pack_full, robot conditions, BAM 1.75 A), twist held at vx 0.25 for 20 s. Raw rows: audit4/incentive_w4.json; tables made by audit4/format_audit4.py.
+Gate modes: off; on = upright only (audit3's gate); on4 = the same multiplier g = clip(mean speed along cmd over 1.0 s / 0.10, 0, 1), 1 at |cmd| <= 0.1, on upright, track_angular_velocity, pose, head_pose_tracking (real env term names; track_linear_velocity and air_time not gated). Training flag: scratch_worker --progress-gate-terms upright,track_angular_velocity,pose,head_pose_tracking.
+Table A = audit3's 20 s return with credit continuing after resets (reported, does not decide).
+Table B = value along the first episode: per env its first episode only (to the first fall or the 20 s time-out, nothing after); start offsets 0, 0.5 ... 14 s at which the env is alive; sum of 0.99^(t-s) r_t dt from the offset to the episode end; mean over (env, offset) pairs. gamma 0.99 per policy step = MicroduckRlCfg.algorithm.gamma (microduck_velocity_env_cfg.py line 937), read from the runner cfg at run time.
+Gate-off Table A reproduces audit3 within GPU run-to-run noise (stander 1.324 here, 1.311 in audit3; walker W0 106.0 against 106.6).
+
+Decision rule (written by the coordinator before the run):
+ - Instrument check: gate off, stander share of the first-episode value above 1.0, else "measure not credible".
+ - Launch line: on4, stander, creep (vx 0.04) and lunge (vx 0.6) each at most 0.85 of the walker on the first-episode value (W0, the training reward; no cmd_progress term in bf-b4-full-1/2).
+

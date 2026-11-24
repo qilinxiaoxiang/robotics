@@ -12,7 +12,13 @@ Candidates, every one --per envs:
   sit    the SIT keyframe (SITTING_TARGET_OVERRIDES on HOME) with the same (o, h) grid
   bend   the pose groundpick61 holds on Pollen's body (--bend-json: median joints_at_max_pitch of the held episodes),
          same grid; the target ramps from HOME to it over --ramp-s, then holds --hold-s
-Per candidate: within_10deg of --per, tilt / pitch / root z medians at the end, backward (pitch < -10) and forward
+  --cands 'kind:o:h[:pitch_deg:z_m],...' replaces the grid with explicit stand / sit candidates (each sit candidate in
+         its own seated build, spawned in that candidate's pose). With pitch_deg:z_m the candidate also runs from a
+         quiet reset: exact pose, zero velocity, trunk at that pitch (nose down positive) and root z, so equilibrium
+         (quiet) and capture (env reset, pitch 0 +-8 deg and joint noise) are separate rows.
+Score per candidate and reset (the K1 criterion; a seat resting at +15 deg is not a failure): tipped = final tilt over
+45 deg or root z under 0.045 m, with direction; for the survivors the settled signed pitch (median of the last 1 s),
+settled root z (same), and peak |pitch rate| (body y, rad/s) in the last 1 s. Legacy grid fields: within_10deg of --per, tilt / pitch / root z medians at the end, backward (pitch < -10) and forward
 (pitch > 10) counts. Run from the team repo root:
   PYTHONPATH=src python <this file> --variant current --device cuda:0 --bend-json held.json --out out.json
 """
@@ -38,6 +44,11 @@ def main(argv=None):
     ap.add_argument("--hips", default="-0.10,-0.05,0,0.05,0.10")
     ap.add_argument("--plain-only", action="store_true", help="only HOME, SIT (and the fixed stand), no grid, no bend")
     ap.add_argument("--bend-json", default=None)
+    ap.add_argument("--cands", default=None,
+                    help="explicit candidates instead of the grid: 'kind:o:h,...' with kind stand or sit (same o / h "
+                         "convention). Each sit candidate gets its own seated build whose seated spawn is that "
+                         "candidate's pose (cmu_skill_env_cfg sit_targets spawn_pose; o = h = 0 is the unchanged "
+                         "build). No fixed-stand or bend rows.")
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--out", required=True)
     a = ap.parse_args(argv)
@@ -63,8 +74,13 @@ def main(argv=None):
         bend = {c["joint_names"][i]: statistics.median(e["joints_at_max_pitch"][i] for e in held)
                 for i in range(len(c["joint_names"]))}
 
-    def build(seated: bool, n: int):
-        cfg = sk.make_cmu_sitstand_env_cfg(a.variant, conditions=a.conditions)
+    def build(seated: bool, n: int, spawn_oh=(0.0, 0.0)):
+        o, h = spawn_oh
+        kw = {}
+        if seated and (o or h):
+            sit = ss.SITTING_TARGET_OVERRIDES
+            kw["sit_targets"] = dict(spawn_pose={13: sit[13] - o, 4: sit[4] + o, 11: sit[11] + h, 2: sit[2] - h})
+        cfg = sk.make_cmu_sitstand_env_cfg(a.variant, conditions=a.conditions, **kw)
         cfg.scene.num_envs = n
         cfg.seed = a.seed
         cfg.episode_length_s = 120.0
@@ -74,9 +90,12 @@ def main(argv=None):
                                                      standing_prob=0.0 if seated else 1.0)
         return ManagerBasedRlEnv(cfg=cfg, device=a.device)
 
-    def run(seated: bool, cands: list):
+    def run(seated: bool, cands: list, spawn_oh=(0.0, 0.0), quiet=None):
+        """quiet: None (the env's own noisy reset) or (pitch_deg, z_m): after the reset every env of the build is
+        written to the candidate's exact joint pose, zero joint and root velocity, roll 0, yaw 0, trunk pitch
+        pitch_deg (nose down positive) and root z z_m above the env origin."""
         n = a.per * len(cands)
-        env = build(seated, n)
+        env = build(seated, n, spawn_oh)
         env.common_step_counter = 0
         robot = env.scene["robot"]
         term = env.action_manager.get_term("joint_pos")
@@ -108,35 +127,99 @@ def main(argv=None):
                 q[:, sids[11]] += h
                 q[:, sids[2]] -= h
                 q_end[sl] = q
+            if quiet is not None:
+                import math
+                p = math.radians(quiet[0])
+                rs = torch.zeros(n, 13, device=env.device)
+                rs[:, :3] = env.scene.env_origins
+                rs[:, 2] += quiet[1]
+                rs[:, 3], rs[:, 5] = math.cos(p / 2), math.sin(p / 2)  # rotation about +y: nose down
+                robot.write_root_state_to_sim(rs)
+                robot.write_joint_state_to_sim(q_end.clone(), torch.zeros_like(q_end))
             a_home = (home[:, tids] - term._offset) / term._scale
             a_end = (q_end[:, tids] - term._offset) / term._scale
             ramp_n = round(a.ramp_s / env.step_dt)
             hold_n = round(a.hold_s / env.step_dt)
+            last_n = round(1.0 / env.step_dt)
+            tail = dict(pitch=[], z=[], rate=[])
             for k in range(ramp_n + hold_n):
                 b = min(1.0, (k + 1) / ramp_n)
                 act = torch.where(ramp.unsqueeze(-1), a_home + b * (a_end - a_home), a_end)
                 if k < ramp_n and not bool(ramp.any()):
                     continue  # no ramp in this build: hold only
                 env.step(act)
+                if k >= ramp_n + hold_n - last_n:
+                    gk = robot.data.projected_gravity_b
+                    tail["pitch"].append(torch.rad2deg(torch.asin(torch.clamp(gk[:, 0], -1, 1))).cpu())
+                    tail["z"].append((robot.data.root_link_pos_w[:, 2] - env.scene.terrain.env_origins[:, 2]).cpu())
+                    tail["rate"].append(robot.data.root_link_ang_vel_b[:, 1].abs().cpu())
             g = robot.data.projected_gravity_b
             tilt = torch.rad2deg(torch.acos(torch.clamp(-g[:, 2], -1, 1))).cpu()
             pitch = torch.rad2deg(torch.asin(torch.clamp(g[:, 0], -1, 1))).cpu()
+            roll = torch.rad2deg(torch.atan2(g[:, 1], -g[:, 2])).cpu()
             z = (robot.data.root_link_pos_w[:, 2] - env.scene.terrain.env_origins[:, 2]).cpu()
+            tp = torch.stack(tail["pitch"], 0)
+            tz = torch.stack(tail["z"], 0)
+            tr = torch.stack(tail["rate"], 0)
         env.close()
+
+        def med(x):
+            return round(float(x.median()), 4) if x.numel() else None
+
         for ci, (kind, o, h) in enumerate(cands):
             sl = slice(ci * a.per, (ci + 1) * a.per)
-            out.append(dict(kind=kind, ankle_o=o, hip_h=h, within_10deg=int((tilt[sl] <= 10).sum()),
-                            tilt_median=round(float(tilt[sl].median()), 1),
+            tipped = (tilt[sl] > 45.0) | (z[sl] < 0.045)
+            up = ~tipped
+            dirs = dict(forward=0, backward=0, side=0)
+            for p_, r_ in zip(pitch[sl][tipped].tolist(), roll[sl][tipped].tolist()):
+                dirs["side" if abs(r_) > abs(p_) else ("forward" if p_ > 0 else "backward")] += 1
+            set_p = tp[:, sl].median(0).values  # per env: median signed pitch over the last 1 s
+            set_z = tz[:, sl].median(0).values
+            peak_r = tr[:, sl].max(0).values
+            out.append(dict(kind=kind, ankle_o=o, hip_h=h, reset="quiet" if quiet is not None else "env",
+                            quiet_pitch_deg=quiet[0] if quiet is not None else None,
+                            quiet_z_m=quiet[1] if quiet is not None else None,
+                            tipped=int(tipped.sum()), survived=int(up.sum()), tipped_direction=dirs,
+                            settled_pitch_deg=med(set_p[up]), settled_pitch_range=[round(float(set_p[up].min()), 2),
+                                                                                  round(float(set_p[up].max()), 2)]
+                            if bool(up.any()) else None,
+                            settled_z_m=med(set_z[up]), peak_pitch_rate_last1s=med(peak_r[up]),
+                            peak_pitch_rate_last1s_max=round(float(peak_r[up].max()), 3) if bool(up.any()) else None,
+                            # legacy fields (the grid's old score; not the K1 criterion for explicit candidates)
+                            within_10deg=int((tilt[sl] <= 10).sum()), tilt_median=round(float(tilt[sl].median()), 1),
                             pitch_median=round(float(pitch[sl].median()), 1),
                             backward=int((pitch[sl] < -10).sum()), forward=int((pitch[sl] > 10).sum()),
                             z_median=round(float(z[sl].median()), 4)))
         return out
 
     t0 = time.time()
-    stand_c = [("stand", o, h) for o, h in grid] + [("fixed", -0.045, 0.0)]
-    if bend is not None:
-        stand_c += [("bend", o, h) for o, h in grid]
-    rows = run(False, stand_c) + run(True, [("sit", o, h) for o, h in grid])
+    if a.cands:
+        # kind:o:h[:rest_pitch_deg:rest_z_m]; with the last two the candidate also runs from a quiet reset there
+        cl = []
+        for c in a.cands.split(","):
+            f = c.split(":")
+            cl.append((f[0], float(f[1]), float(f[2]), (float(f[3]), float(f[4])) if len(f) == 5 else None))
+        bad = [c for c in cl if c[0] not in ("stand", "sit")]
+        if bad:
+            raise SystemExit(f"--cands: kind must be stand or sit, got {bad}")
+        rows = []
+        st = [c[:3] for c in cl if c[0] == "stand"]
+        if st:
+            rows += run(False, st)
+        for c in cl:
+            if c[0] == "sit":
+                rows += [dict(r, spawn="candidate pose") for r in run(True, [c[:3]], spawn_oh=(c[1], c[2]))]
+            if c[3] is not None:
+                rows += run(c[0] == "sit", [c[:3]], spawn_oh=(c[1], c[2]), quiet=c[3])
+        print("[k1-poses] settled (survivors, last 1 s median): " + "; ".join(
+            f"{r['kind']} o {r['ankle_o']:+.4f} h {r['hip_h']:+.4f} {r['reset']}: tipped {r['tipped']}/{a.per} "
+            f"{r['tipped_direction']}, pitch {r['settled_pitch_deg']}, z {r['settled_z_m']}, peak rate "
+            f"{r['peak_pitch_rate_last1s']}" for r in rows), flush=True)
+    else:
+        stand_c = [("stand", o, h) for o, h in grid] + [("fixed", -0.045, 0.0)]
+        if bend is not None:
+            stand_c += [("bend", o, h) for o, h in grid]
+        rows = run(False, stand_c) + run(True, [("sit", o, h) for o, h in grid])
     r = dict(variant=a.variant, conditions=a.conditions, per=a.per, hold_s=a.hold_s, ramp_s=a.ramp_s, seed=a.seed,
              targets=dict(STAND_Z=ss.STAND_Z, SIT_Z=ss.SIT_Z), bend_pose=bend, wall_s=round(time.time() - t0, 1),
              rows=rows)
