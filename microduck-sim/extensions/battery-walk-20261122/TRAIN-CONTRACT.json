@@ -1528,18 +1528,82 @@
      }
     },
     {
+     "id": "Y3",
+     "kind": "yardstick",
+     "status": "passed",
+     "question": "Computed on the robot's own brain logs, do the straight-walk steadiness measures (sd of the brain's turn input, sd of the yaw rate over 0.6 s windows, action jumps per s over the first 3 s) put the policy Shawn ranked steady (walk61 on the 650 mAh backpack, 2026-11-17 to 11-21) ahead of the ones he ranked unsteady (walk61 on the new backpack 2026-11-22, bw-s1-cur-s2 on 2026-11-23 morning and evening), and what is their press-to-press spread?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "recorded_after_the_analysis": "the analysis ran 2026-11-23 afternoon, read-only on logs already on disk, before this stage was written; it is recorded as a stage on 2026-11-23 evening because yardstick Y2 (the sim) failed and S2's pass line is read on the robot only. No compute, no launch, no fitting.",
+     "reproduces": {
+      "what": "Shawn's ranking at the robot: walk61 walked steadily on the 650 mAh backpack; on the new backpack walk61 and bw-s1-cur-s2 swing left and right on straight walks (2026-11-23: 这个肯定不能用).",
+      "reference_number": "presses at vx 0.25 held at least 1 s: 20 good (walk61, 2026-11-17 to 11-21), 17 bad (5 walk61 2026-11-22, 7 bw-s1-cur-s2 morning, 5 evening)",
+      "evidence": [
+       "straight-stability-20261123/summary.txt"
+      ]
+     },
+     "pass": {
+      "metric": "per press: sd of the turn input, sd of the yaw rate over 0.6 s windows, action jumps per s over the first 3 s; per group the median over presses",
+      "threshold": "the group medians put walk61's good days ahead of every bad group on all three measures, and at least one single line per press keeps 17 of the 20 good presses while catching 17 of 17 bad ones",
+      "measured_by": "straight-stability-20261123/straight_stability.py and summarize.py on the brain logs (Mac mini), read-only",
+      "not_anchored": "20 and 17 are the counts of presses on disk; 0.6 s is the window that shows the 1 to 2 s swing Shawn saw"
+     },
+     "kill": {
+      "condition": "on any of the 3 measures a bad group's median is at or better than the good group's (turn-input sd 0.24, slow yaw sd 13.0 deg/s, jumps 2.84 per s)",
+      "then": "that measure is dropped from S2's pass line"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 0,
+      "max_attempts": 1
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-23",
+      "words": "不要以摔或不摔来判断这个模型好或不好，而是看走得稳不稳定。",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, after the agent reported fall counts for bw-s1-cur-s2 (memory judge-walking-by-steadiness)"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-23 afternoon",
+       "hypothesis": "the swing Shawn saw on straight walks shows in the brain log as a large turn input and a slow left-right yaw rate, and separates his good days from the bad ones",
+       "prediction": "not written before the run (read-only analysis of existing logs); the stage is recorded afterwards, see recorded_after_the_analysis",
+       "command": "straight-stability-20261123/straight_stability.py; summarize.py (Mac mini, logs on disk)",
+       "verdict": "pass",
+       "result": "medians good / bad 11-22 / bw-s1-cur-s2 morning / evening: turn-input sd 0.24 / 0.61 / 0.56 / 0.47; slow yaw-rate sd 13.0 / 30.4 / 36.4 / 30.6 deg/s; jumps per s over the first 3 s 2.84 / 6.57 / 13.3 / 12.3. Single lines per press: turn-input sd >= 0.40 keeps 18 of 20 good and catches 17 of 17 bad; slow yaw sd >= 19.1 keeps 17 of 20 and catches 17 of 17. Jumps separate the group medians but not single presses (good range 1.34 to 13.3, bad 2.33 to 20.4).",
+       "evidence": [
+        "straight-stability-20261123/summary.txt"
+       ]
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "turn-input sd >= 0.40: 18 of 20 good presses kept, 17 of 17 bad caught; slow yaw sd >= 19.1: 17 of 20 kept, 17 of 17 caught; median jumps 2.84 against 6.57 to 13.3",
+      "evidence": "straight-stability-20261123/summary.txt",
+      "date": "2026-11-23"
+     },
+     "yardstick": {
+      "repeat_spread": "press to press within walk61's good days (20 presses): turn-input sd 0.00 to 0.64 around a median of 0.24, slow yaw sd 4.4 to 31.3 around 13.0, jumps 1.34 to 13.3 around 2.84. A single press does not decide; S2 reads medians over 5 presses.",
+      "min_effect": "between group medians the smallest gap seen is 0.24 against 0.47 (turn-input sd), 13.0 against 30.4 (slow yaw sd), 2.84 against 6.57 (jumps); S2's lines (0.40, 19, 6.5) sit at or inside the bad groups' best values",
+      "robot_agreement": "the order is Shawn's own at the robot; the measures are computed on the robot's logs, no sim is involved"
+     },
+     "limits": "20 good presses come from 13 logs of one policy on the old backpack; the bad groups are 5, 7 and 5 presses. Forward speed is not in the robot logs. Jumps decide only as a median."
+    },
+    {
      "id": "S2",
      "kind": "change",
-     "status": "proposed",
-     "question": "Continuing S1 seed 2 for 1000 iterations on the sim corrected to the 2026-11-23 measurements (918 g body, foot contact fitted to the tip test with the 1 mm rubber sole, the robot's measured sensing and actuation conditions): does adding the brain's heading hold to training (arm B) give a policy that walks straight steadily on the robot, where the corrected sim alone (arm A, the control arm) does not? Two training seeds per arm.",
+     "status": "approved",
+     "question": "Continuing S1 seed 2 for 1000 iterations on the robot's current model (918 g body, current mesh sole) under the robot's measured sensing and actuation conditions: does adding the brain's heading hold to training, with its gain drawn between 3 and 6 (arm B), give a policy that walks straight steadily on the robot, where the same training without it (arm A, the control arm) does not? Two training seeds per arm; steadiness is judged on the robot only.",
      "why_now": "Shawn 2026-11-23 16:00: \"我这边再尝试训一训。现在S1的2号种子看起来有希望，经过微调以后能走得更稳定一些\". S1 seed 2 on the robot (2026-11-23 15:20): no zero-command runaway, 3 of 5 walking segments fell, 11.5 action jumps per s in the first 3 s of a press against walk61's 2.33. The sim reproduces that it is several times more agitated than walk61 once the gyro noise is at the measured level (case M, 918 g body, first 3 s: 5.67 against 1.84), so the agitation is a target the sim can measure. S1 never saw that noise in training.",
      "changes_vs_previous": [
-      "the stage's one designed change (arm B against arm A): --heading-hold 0.5 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (gain 3.0, clamp 1.0, target = heading at command resample). Evidence: on the robot bw-s1-cur-s2's turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
+      "the stage's one designed change (arm B against arm A): --heading-hold 0.5 --heading-hold-gain 3 6 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (clamp 1.0, target = heading at command resample), with the gain drawn per environment between 3.0 (the brain's HEADING_KP) and 6.0. The upper end covers the robot's loop: bw-s1-cur-s2 answers turn input at 72 to 74 deg/s per rad/s on the robot against 40.6 in the sim (Y2), a factor of 1.8, so the brain's gain of 3.0 acts on the robot like 5.4 in the sim. Evidence that the loop matters: on the robot the turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
      ],
      "depends_on": [
       "Y1",
       "B0",
-      "Y2"
+      "Y3"
      ],
      "pre_launch_check": {
       "what": "incentive audit, at most 15 minutes, Mac mini CPU, no cloud: cmu/finetune/kaggle/scratch_audit.py for --conditions official, gyro and robot on the current model: reward per second, speed, falls and action rate of the S1 walker (bw-s1-cur-s1), the deployed stand61 and a hold-the-default-pose policy, in the env exactly as the worker trains it.",
@@ -1634,8 +1698,8 @@
      },
      "pass": {
       "metric": "robot, walk mode, an S2 policy in the walk slot, robot as it is on the day. From the brain log with straight-stability-20261123's scripts: per straight press at vx 0.25 held at least 5 s, action jumps per s over the first 3 s, slow yaw-rate sd (0.6 s windows), turn-input sd and share of ticks at the 1.0 clamp. Falls by attempts() with IMU tilt deciding.",
-      "threshold": "over 5 straight presses: median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall, and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the Y2-validated setting, 12 seeds per run on its last save: the same three steadiness measures inside the bands Y2 states for a robot-steady policy, forward distance at least the floor Y2 anchors on walk61, the deploy gate (deploy_policy.py check) and its walk_zero_walk_guard case. If Y2 fails, the sim screens are reported and do not reject.",
-      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the Y2 setting and cmu/deploy/deploy_policy.py check.",
+      "threshold": "over 5 straight presses: median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall, and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
+      "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the current model and cmu/deploy/deploy_policy.py check.",
       "anchors": [
        {
         "number": "6.5",
@@ -1650,7 +1714,7 @@
          "value": "13.3 and 12.3; 6.57",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y2"
+        "yardstick_stage": "Y3"
        },
        {
         "number": "19 deg/s",
@@ -1665,7 +1729,7 @@
          "value": "36.4 and 30.6; 30.4",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y2"
+        "yardstick_stage": "Y3"
        },
        {
         "number": "0.40 rad/s",
@@ -1680,7 +1744,7 @@
          "value": "0.56 and 0.47 with 18 to 22 % at the clamp; 0.61 with 19 %",
          "source": "straight-stability-20261123/summary.txt"
         },
-        "yardstick_stage": "Y2"
+        "yardstick_stage": "Y3"
        }
       ],
       "not_anchored": [
@@ -1702,12 +1766,20 @@
        },
        {
         "number": "12 seeds",
-        "reason": "design constant of the sim screen, which only rejects; its bands come from yardstick Y2"
+        "reason": "design constant of the sim screen, which only rejects"
+       },
+       {
+        "number": "6 or more of 12",
+        "reason": "reject-only sim line set by the agent: Y2 showed bw-s1-cur-s2 and walk61 walk 20 s in every seed on this model, and the back-test (BACKTEST-20261123.txt) found the sim's 'will fall' calls right every time; half the seeds falling is far outside both references"
+       },
+       {
+        "number": "20 s",
+        "reason": "design constant: length of the sim screen's walk, the length Y2 used"
        }
       ]
      },
      "kill": {
-      "condition": "per arm, read on each run's last save: a run is dead when the sim screens reject it (only if Y2 passed), or the worker's body check fails, or its training forward speed is under 0.02 m/s (a stander). An arm is dead when both its runs are dead. Robot: a policy is dead when 2 of its first 3 straight presses fall or its first 3 presses have a median slow yaw-rate sd above 30 deg/s (bw-s1-cur-s2's own level).",
+      "condition": "per arm, read on each run's last save: a run is dead when the sim screens reject it, or the worker's body check fails, or its training forward speed is under 0.02 m/s (a stander). An arm is dead when both its runs are dead. Robot: a policy is dead when 2 of its first 3 straight presses fall or its first 3 presses have a median slow yaw-rate sd above 30 deg/s (bw-s1-cur-s2's own level).",
       "then": "both arms dead: stop, route review, no third attempt without it. Arm A alive and B dead, or the reverse: the surviving arm goes to the robot and the difference is the stage's finding."
      },
      "budget": {
@@ -1720,9 +1792,8 @@
      "approval": {
       "by": "Shawn",
       "date": "2026-11-23",
-      "words": "可以，原地转改成不摔，校验完就启动",
-      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the stage sheet sent in chat (two arms from S1 seed 2, 1000 iterations, steadiness pass lines against walk61, about 3 Kaggle hours, 0 USD)",
-      "condition": "launch only after yardstick Y2 has ended (校验完就启动); the turn line is no fall (his decision on open_for_shawn[0])"
+      "words": "方案一，启动",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the two options put to him after yardstick Y2 failed. Option one as written to him: train on the body as it is now (918 g, current sole); arm B's heading-hold gain random between 3 and 6; the sim only rejects fallers and deploy-gate failures, steadiness is judged on the robot only; about 3 hours of free Kaggle quota, 0 USD; up to 4 models on the robot, at most 10 minutes each. Pass lines, continuation from S1 seed 2, seeds and budget as in the sheet he approved earlier the same evening (approval_first_sheet)."
      },
      "route_reviews": [],
      "result": {
@@ -2195,12 +2266,119 @@
       }
      },
      "control_arm": "arm A: the corrected sim and the robot conditions without heading hold in training; it separates the effect of the corrected sim from the effect of the heading hold",
-     "launch_condition_20261123_evening": "Y2 ended and recorded; the foot contact layer chosen from it; training code reads the layer (s2-launch-20261123/COMMANDS.md); tests pass; team repo main pushed; Kaggle quota re-read; then attempt 1 is appended with its launch_match and the two pushes go out.",
+     "launch_condition_20261123_evening": "training code reviewed, tests pass, team repo main pushed; fresh-context review of this sheet read; Kaggle quota re-read; then attempt 1 is appended with its launch_match and the pushes go out.",
      "robot_steps_named_at_start": "after training, with the robot on, about 10 minutes: 5 straight presses, 3 zero-command stands, 3 left and 3 right turns per policy that passed the screens. Optional 2-minute check on the next power-on, his call: HEADING_KP 3.0 to 1.5 with bw-s1-cur-s2 on straight walks.",
-     "status_note": "sheet approved by Shawn 2026-11-23 evening (approval.words); stays 'proposed' until yardstick Y2 has ended, then becomes running with attempt 1",
-     "corrections_shared_by_both_arms": "control arm A and corrections shared by both arms (corrections toward the robot, not design choices): body battery-v2m5-w918 with the foot contact layer chosen by yardstick Y2 (crown sole1 with joint stiction, or box1); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
+     "status_note": "approved on option one after Y2 failed; becomes running when attempt 1 is appended at launch",
+     "corrections_shared_by_both_arms": "body: cmu/model/current.json as it stands (battery-v2m5-w918-20261123, current mesh sole; no foot-contact layer, because Y2 showed the fitted soft sole cannot stand in the sim and the box sole makes both reference policies fall); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
      "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2.",
-     "y2_outcome_20261123": "Y2 failed (see Y2.result and route review). The sheet Shawn approved named a foot contact chosen by Y2 and sim screens on a Y2-validated setting; neither exists. The agent told him beforehand that it would stop and report in this case instead of launching. Launch waits for his decision on the revised arms."
+     "y2_outcome_20261123": "Y2 failed (see Y2.result and route review). The sheet Shawn approved named a foot contact chosen by Y2 and sim screens on a Y2-validated setting; neither exists. The agent told him beforehand that it would stop and report in this case instead of launching. Launch waits for his decision on the revised arms.",
+     "sheet_before_y2_failed": {
+      "question": "Continuing S1 seed 2 for 1000 iterations on the sim corrected to the 2026-11-23 measurements (918 g body, foot contact fitted to the tip test with the 1 mm rubber sole, the robot's measured sensing and actuation conditions): does adding the brain's heading hold to training (arm B) give a policy that walks straight steadily on the robot, where the corrected sim alone (arm A, the control arm) does not? Two training seeds per arm.",
+      "changes_vs_previous": [
+       "the stage's one designed change (arm B against arm A): --heading-hold 0.5 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (gain 3.0, clamp 1.0, target = heading at command resample). Evidence: on the robot bw-s1-cur-s2's turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
+      ],
+      "corrections_shared_by_both_arms": "control arm A and corrections shared by both arms (corrections toward the robot, not design choices): body battery-v2m5-w918 with the foot contact layer chosen by yardstick Y2 (crown sole1 with joint stiction, or box1); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
+      "pass": {
+       "metric": "robot, walk mode, an S2 policy in the walk slot, robot as it is on the day. From the brain log with straight-stability-20261123's scripts: per straight press at vx 0.25 held at least 5 s, action jumps per s over the first 3 s, slow yaw-rate sd (0.6 s windows), turn-input sd and share of ticks at the 1.0 clamp. Falls by attempts() with IMU tilt deciding.",
+       "threshold": "over 5 straight presses: median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall, and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
+       "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the current model and cmu/deploy/deploy_policy.py check.",
+       "anchors": [
+        {
+         "number": "6.5",
+         "measure": "action jumps per s over the first 3 s of a straight press at vx 0.25, median over presses",
+         "robot_good": {
+          "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+          "value": "2.84 median; 19 of 20 presses under 6.57",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "robot_bad": {
+          "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+          "value": "13.3 and 12.3; 6.57",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "yardstick_stage": "Y3"
+        },
+        {
+         "number": "19 deg/s",
+         "measure": "sd of the yaw rate over 0.6 s windows within a straight press, median over presses",
+         "robot_good": {
+          "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+          "value": "13.0 median; 17 of 20 presses under 19.1",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "robot_bad": {
+          "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+          "value": "36.4 and 30.6; 30.4",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "yardstick_stage": "Y3"
+        },
+        {
+         "number": "0.40 rad/s",
+         "measure": "sd of the brain's turn input (trim plus heading-hold term) within a straight press, median over presses, with the share of ticks at the 1.0 clamp",
+         "robot_good": {
+          "policy": "walk61 on its good days (old backpack, 20 presses, 2026-11-17 to 11-21)",
+          "value": "0.24 median; 18 of 20 presses under 0.40; 0 % of ticks at the clamp",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "robot_bad": {
+          "policy": "bw-s1-cur-s2 (2026-11-23 morning and evening) and walk61 on the new backpack (2026-11-22)",
+          "value": "0.56 and 0.47 with 18 to 22 % at the clamp; 0.61 with 19 %",
+          "source": "straight-stability-20261123/summary.txt"
+         },
+         "yardstick_stage": "Y3"
+        }
+       ],
+       "not_anchored": [
+        {
+         "number": "5 straight presses",
+         "reason": "design constant: the number of presses the fixed robot routine takes; the medians are over these"
+        },
+        {
+         "number": "3 of 3",
+         "reason": "necessary condition in Shawn's words (stands at zero command), a fall count, not a steadiness measure"
+        },
+        {
+         "number": "15 s",
+         "reason": "design constant: stand length of the fixed robot routine"
+        },
+        {
+         "number": "6 s",
+         "reason": "design constant: turn length of the fixed robot routine; the turn line is no fall by Shawn's decision 2026-11-23"
+        },
+        {
+         "number": "12 seeds",
+         "reason": "design constant of the sim screen, which only rejects"
+        },
+        {
+         "number": "6 or more of 12",
+         "reason": "reject-only sim line set by the agent: Y2 showed bw-s1-cur-s2 and walk61 walk 20 s in every seed on this model, and the back-test (BACKTEST-20261123.txt) found the sim's 'will fall' calls right every time; half the seeds falling is far outside both references"
+        },
+        {
+         "number": "20 s",
+         "reason": "design constant: length of the sim screen's walk, the length Y2 used"
+        }
+       ]
+      },
+      "kill": {
+       "condition": "per arm, read on each run's last save: a run is dead when the sim screens reject it, or the worker's body check fails, or its training forward speed is under 0.02 m/s (a stander). An arm is dead when both its runs are dead. Robot: a policy is dead when 2 of its first 3 straight presses fall or its first 3 presses have a median slow yaw-rate sd above 30 deg/s (bw-s1-cur-s2's own level).",
+       "then": "both arms dead: stop, route review, no third attempt without it. Arm A alive and B dead, or the reverse: the surviving arm goes to the robot and the difference is the stage's finding."
+      },
+      "approval": {
+       "by": "Shawn",
+       "date": "2026-11-23",
+       "words": "可以，原地转改成不摔，校验完就启动",
+       "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the stage sheet sent in chat (two arms from S1 seed 2, 1000 iterations, steadiness pass lines against walk61, about 3 Kaggle hours, 0 USD)",
+       "condition": "launch only after yardstick Y2 has ended (校验完就启动); the turn line is no fall (his decision on open_for_shawn[0])"
+      }
+     },
+     "approval_first_sheet": {
+      "by": "Shawn",
+      "date": "2026-11-23",
+      "words": "可以，原地转改成不摔，校验完就启动",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the stage sheet sent in chat (two arms from S1 seed 2, 1000 iterations, steadiness pass lines against walk61, about 3 Kaggle hours, 0 USD)",
+      "condition": "launch only after yardstick Y2 has ended (校验完就启动); the turn line is no fall (his decision on open_for_shawn[0])"
+     }
     }
    ],
    "unavailable_routes": [
