@@ -2090,7 +2090,7 @@
     "ap_readme",
     "current_state"
    ],
-   "open": "A spare UART has never been enabled on this A7Z: CURRENT-STATE lists only the TWI7, TWI0, I2S0 overlays and UART2; no session enabled uart4 (transcript search \"ttyAS4\": documentation mentions only). The A7Z was offline on 2026-11-10 (ssh timeout), so /dev/ttyAS* was not read. Physical access to pins 14/16/18 in the saddle (edge row) not seen on the robot. 921600 baud on the A7Z UART is untested (115200 fallback)."
+   "open": "A spare UART has never been enabled on this A7Z: CURRENT-STATE lists only the TWI7, TWI0, I2S0 overlays and UART2; no session enabled uart4 (transcript search \"ttyAS4\": documentation mentions only). The A7Z was offline on 2026-11-10 (ssh timeout), so /dev/ttyAS* was not read. Physical access to pins 14/16/18 in the saddle (edge row) not seen on the robot. Bench 2026-11-24: uart4 overlay enabled, /dev/ttyAS4 present; at 921600 the A7Z received bytes but no valid frames (A7Z 24 MHz UART clock); at 500000 both directions passed (HEARTBEAT in, COMMAND_ACK and AUTOPILOT_VERSION back, wiring/a7z_link_check.py)."
   },
   {
    "id": "power_path",
@@ -2811,8 +2811,8 @@
    },
    {
     "name": "SERIAL5_BAUD",
-    "value": 921,
-    "why": "921600; 115 if the A7Z UART refuses it"
+    "value": 500,
+    "why": "500000: exact on the A7Z 24 MHz UART clock; 921600 arrived garbled on the A7Z (bench 2026-11-24)"
    },
    {
     "name": "SERIAL1_PROTOCOL",
@@ -2910,8 +2910,8 @@
    },
    {
     "name": "serial",
-    "value": "/dev/ttyAS4 at 921600 8N1, MAVLink2",
-    "why": "the duck runtime acts as GCS, sysid 255"
+    "value": "/dev/ttyAS4 at 500000 8N1, MAVLink2",
+    "why": "the duck runtime acts as GCS, sysid 255; 921600 is not exact on the A7Z UART clock"
    }
   ]
  },

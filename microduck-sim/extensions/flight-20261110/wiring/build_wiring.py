@@ -495,7 +495,8 @@ CHECKS = [
          sources=['radxa_pins', 'radxa_uart4', 'a7z_logic', 'a7z_bench', 'ap_readme', 'current_state'],
          open=('A spare UART has never been enabled on this A7Z: CURRENT-STATE lists only the TWI7, TWI0, I2S0 overlays and UART2; no session enabled uart4 '
                '(transcript search "ttyAS4": documentation mentions only). The A7Z was offline on 2026-11-10 (ssh timeout), so /dev/ttyAS* was not read. '
-               'Physical access to pins 14/16/18 in the saddle (edge row) not seen on the robot. 921600 baud on the A7Z UART is untested (115200 fallback).')),
+               'Physical access to pins 14/16/18 in the saddle (edge row) not seen on the robot. Bench 2026-11-24: uart4 overlay enabled, /dev/ttyAS4 present; '
+               'at 921600 the A7Z received bytes but no valid frames (A7Z 24 MHz UART clock); at 500000 both directions passed (HEARTBEAT in, COMMAND_ACK and AUTOPILOT_VERSION back, wiring/a7z_link_check.py).')),
     dict(id='power_path', title='Two packs in parallel into the ESC tabs; currents vs ratings', status='unknown',
          evidence=(f'Mass used: all-up {C["total_g_nominal"]:.0f} to {C["total_g_heavy"]:.0f} g with the ARESWEI fans; hover thrust {C["hover_thrust_per_fan_g"][0]}-{C["hover_thrust_per_fan_g"][1]} g per fan '
                    f'(48 % of the seller\'s 980 g). Hover current per fan {C["hover_A_per_fan"][0]}-{C["hover_A_per_fan"][1]} A (three methods: {C["methods"]}; {C["method_notes"]}), '
@@ -579,7 +580,7 @@ PARAMS = {
         ('BATT_MONITOR', 4, 'analog voltage and current'), ('BATT_VOLT_MULT', 21.12, 'hwdef default'),
         ('BATT_AMP_PERVLT', 78.43, '1000 / 12.75 mV/A (MicoAir 55A ESC)'), ('BATT_CAPACITY', 2600, 'two 1300 mAh in parallel'),
         ('MOT_BAT_CURR_MAX', 110, 'keeps the right XT60 at or under 60 A'),
-        ('SERIAL5_PROTOCOL', 2, 'MAVLink2 to the A7Z (UART5; factory -1, off)'), ('SERIAL5_BAUD', 921, '921600; 115 if the A7Z UART refuses it'),
+        ('SERIAL5_PROTOCOL', 2, 'MAVLink2 to the A7Z (UART5; factory -1, off)'), ('SERIAL5_BAUD', 500, '500000: exact on the A7Z 24 MHz UART clock; 921600 arrived garbled on the A7Z (bench 2026-11-24)'),
         ('SERIAL1_PROTOCOL', -1, 'UART1 unused since the A7Z lead moved to UART5 (factory 2)'),
         ('SERIAL4_PROTOCOL', 1, 'MTF-01 (maker guide)'), ('SERIAL4_BAUD', 115, ''), ('SERIAL4_OPTIONS', 1024, "don't forward MAVLink"),
         ('FLOW_TYPE', 5, 'MAVLink flow'), ('RNGFND1_TYPE', 10, 'MAVLink rangefinder'), ('RNGFND1_MIN_CM', 1, ''), ('RNGFND1_MAX_CM', 800, ''), ('RNGFND1_ORIENT', 25, 'down'),
@@ -589,7 +590,7 @@ PARAMS = {
     ],
     'AM32 (each of the 4 ESCs)': [('Motor KV', 4650, 'seller claim; default 2220'), ('Motor poles', 'counted on the bench', 'default 14; affects the low-RPM throttle limit only, not commutation'), ('Reversed', 'per motor test', 'only if a fan blows the wrong way and the leads are not swapped')],
     'A7Z (Radxa OS)': [('overlay', 'Enable UART4 (sun60iw2p1-uart4) in rsetup -> Overlay -> Manage overlays', 'pins 16/18 -> /dev/ttyAS4; reboot'),
-                       ('serial', '/dev/ttyAS4 at 921600 8N1, MAVLink2', 'the duck runtime acts as GCS, sysid 255')],
+                       ('serial', '/dev/ttyAS4 at 500000 8N1, MAVLink2', 'the duck runtime acts as GCS, sysid 255; 921600 is not exact on the A7Z UART clock')],
 }
 
 # ====================================================================== missing items and soldering

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check the A7Z <-> FC MAVLink lead from the A7Z side (runs on the A7Z, pyserial only, no pymavlink).
 
-    python3 a7z_link_check.py [--port /dev/ttyAS4] [--baud 921600] [--seconds 15]
+    python3 a7z_link_check.py [--port /dev/ttyAS4] [--baud 500000] [--seconds 15]
 
 Prints one line per second while it runs, so the person at the robot sees each direction come alive:
 - FC -> A7Z (FC TX5 -> A7Z pin 18): MAVLink2 HEARTBEAT frames from the FC (ArduPilot sends one per second on every
@@ -65,7 +65,8 @@ def parse(buf):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--port', default='/dev/ttyAS4')
-    ap.add_argument('--baud', type=int, default=921600)
+    # 500000: exact on the A7Z's 24 MHz UART clock (921600 arrived garbled, 2026-11-24); FC SERIAL5_BAUD 500
+    ap.add_argument('--baud', type=int, default=500000)
     ap.add_argument('--seconds', type=float, default=15)
     a = ap.parse_args()
     s = serial.Serial(a.port, a.baud, timeout=0.05)
@@ -94,8 +95,8 @@ def main():
             nxt += 1.0
     ok_rx, ok_tx = hb > 0, bool(replies)
     print(f'FC -> A7Z (FC TX5 -> pin 18): {"OK" if ok_rx else "NOTHING"}; A7Z -> FC (pin 16 -> FC RX5): {"OK" if ok_tx else "NOTHING"}')
-    if 148 in last and len(last[148]) >= 12:
-        sw = struct.unpack('<I', last[148][8:12])[0]
+    if 148 in last and len(last[148]) >= 20:   # capabilities u64, uid u64, flight_sw_version u32
+        sw = struct.unpack('<I', last[148][16:20])[0]
         print(f'FC firmware {sw >> 24}.{(sw >> 16) & 0xFF}.{(sw >> 8) & 0xFF} (FC sysid {fc_sys})')
     if nbytes == 0:
         print('no bytes at all: check the lead, the FC power, SERIAL5_PROTOCOL 2 on the FC, or try --baud 115200')
