@@ -1596,10 +1596,10 @@
      "id": "S2",
      "kind": "change",
      "status": "approved",
-     "question": "Continuing S1 seed 2 for 1000 iterations on the robot's current model (918 g body, current mesh sole) under the robot's measured sensing and actuation conditions: does adding the brain's heading hold to training, with its gain drawn between 3 and 6 (arm B), give a policy that walks straight steadily on the robot, where the same training without it (arm A, the control arm) does not? Two training seeds per arm; steadiness is judged on the robot only.",
+     "question": "Continuing S1 seed 2 for 1000 iterations on the robot's current model (918 g body, current mesh sole) under the robot's measured sensing and actuation conditions, with half of the straight-walk environments at the robot's press speed 0.25 m/s: does putting the brain's own heading hold into training (arm B) give a policy that walks straight steadily on the robot, where the same training without it (arm A, the control arm) does not? Two training seeds per arm; steadiness is judged on the robot only.",
      "why_now": "Shawn 2026-11-23 16:00: \"我这边再尝试训一训。现在S1的2号种子看起来有希望，经过微调以后能走得更稳定一些\". S1 seed 2 on the robot (2026-11-23 15:20): no zero-command runaway, 3 of 5 walking segments fell, 11.5 action jumps per s in the first 3 s of a press against walk61's 2.33. The sim reproduces that it is several times more agitated than walk61 once the gyro noise is at the measured level (case M, 918 g body, first 3 s: 5.67 against 1.84), so the agitation is a target the sim can measure. S1 never saw that noise in training.",
      "changes_vs_previous": [
-      "the stage's one designed change (arm B against arm A): --heading-hold 0.5 --heading-hold-gain 3 6 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (clamp 1.0, target = heading at command resample), with the gain drawn per environment between 3.0 (the brain's HEADING_KP) and 6.0. The upper end covers the robot's loop: bw-s1-cur-s2 answers turn input at 72 to 74 deg/s per rad/s on the robot against 40.6 in the sim (Y2), a factor of 1.8, so the brain's gain of 3.0 acts on the robot like 5.4 in the sim. Evidence that the loop matters: on the robot the turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
+      "the stage's one designed change (arm B against arm A): --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 on scratch_worker.py: every forward zero-turn environment gets its yaw-rate command from walk_brain.py's straight-walk law (trim + KP x heading error + KI x integral, integral capped at 1.5 rad s with the brain's anti-windup, clamp 1.0, target = heading at command resample, heading 0 to 2 ticks old), KP drawn per environment between 3.0 (the brain's value) and 4.5 with KI = KP x 2/3, start trim drawn within +-0.35 (robot start trims 2026-11-23: -0.375 to +0.082). Evidence that the loop matters: on the robot the turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1); replaying the logged turn input into the sim reproduces most of the swing (Y2)."
      ],
      "depends_on": [
       "Y1",
@@ -1699,7 +1699,7 @@
      },
      "pass": {
       "metric": "robot, walk mode, an S2 policy in the walk slot, robot as it is on the day. From the brain log with straight-stability-20261123's scripts: per straight press at vx 0.25 held at least 5 s, action jumps per s over the first 3 s, slow yaw-rate sd (0.6 s windows), turn-input sd and share of ticks at the 1.0 clamp. Falls by attempts() with IMU tilt deciding.",
-      "threshold": "over 5 straight presses of 5 s each (measures computed as in Y3: a press counts when held at least 1 s and is cut 0.4 s before a fall onset): median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp, median net heading change at most 4.5 deg/s. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall and without walking off (Shawn's eyes; the log holds no position), and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
+      "threshold": "over 5 straight presses of 5 s each (measures computed as in Y3: a press counts when held at least 1 s and is cut 0.4 s before a fall onset): median jumps per s over the first 3 s at most 6.5, median slow yaw-rate sd at most 19 deg/s, median turn-input sd at most 0.40 rad/s and no stretch at the 1.0 clamp, median net heading change at most 4.5 deg/s. Necessary conditions: no fall in those 5 presses, 3 of 3 zero-command stands of 15 s without a fall and without walking off (Shawn's eyes; the log holds no position), and 3 left and 3 right turns in place (6 s at vtheta 0.5) with no fall and each turning in the commanded direction. Before the robot, sim screens that only reject, on the current model, 12 seeds per run on its last save: 6 or more of 12 seeds fall within 20 s of a straight walk at vx 0.25 with the brain's heading hold in the loop, or the deploy gate (deploy_policy.py check) or its walk_zero_walk_guard case rejects. Also rejected: at vx 0.25 with vtheta +0.3 or -0.3 the mean yaw rate over 12 seeds has the wrong sign (the policy ignores or inverts yaw commands). The sim's steadiness numbers are reported beside the robot's and never accept or reject (Y2 failed).",
       "measured_by": "robot: turn-load-20261121/robot-checkup/checkup.sh POLICY --profile s1 with 5 straight presses, then straight-stability-20261123/lag_and_split.py and tables on the brain log, and attempts() in c1_robot_vs_sim.py. Sim: cmu/mac/brain_sim_check.py on the current model and cmu/deploy/deploy_policy.py check.",
       "anchors": [
        {
@@ -1807,6 +1807,10 @@
        {
         "number": "3 s",
         "reason": "window of the jump count, as in Y3"
+       },
+       {
+        "number": "+0.3 or -0.3",
+        "reason": "the robot-tested turn commands while walking (CURRENT-STATE.json walking facts); a sign test, no threshold"
        }
       ],
       "borderline": "the lines are walk61's best week. On 2026-11-04 to 11-06 (37 presses, same policy, old backpack, 21 of them beyond the 1.0 clamp) walk61's own medians were turn-input sd 0.43 (0.41 clipped), slow yaw sd 18.6, jumps 2.66: it would miss the 0.40 line itself. A policy that misses only the turn-input line and stays at or under 0.43 is not a pass; it is reported to Shawn as 'at walk61's 2026-11-04 to 11-06 level' and he decides. Jumps 6.5 sits 0.07 under walk61's bad-day median (6.57): a result between 5.7 and 6.5 is reported with that margin stated."
@@ -1825,8 +1829,8 @@
      "approval": {
       "by": "Shawn",
       "date": "2026-11-23",
-      "words": "方案一，启动",
-      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the two options put to him after yardstick Y2 failed. Option one as written to him: train on the body as it is now (918 g, current sole); arm B's heading-hold gain random between 3 and 6; the sim only rejects fallers and deploy-gate failures, steadiness is judged on the robot only; about 3 hours of free Kaggle quota, 0 USD; up to 4 models on the robot, at most 10 minutes each. Pass lines, continuation from S1 seed 2, seeds and budget as in the sheet he approved earlier the same evening (approval_first_sheet)."
+      "words": "你们商量吧 最后你来定就行",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening. He had approved option one (approval_option_one: 方案一，启动), then asked the agent to consult GPT 6.2 Astra; the agent put the two changes that came out of it to him (press-speed bucket in both arms; arm B on the brain's own PI law with the gain range narrowed from 3-6 to 3-4.5) and asked which version to launch; he left the choice to the agent. The agent chose the changed version (consultation_gpt62astra_20261123.adopted). Pass lines, continuation, seeds and budget are those he approved."
      },
      "route_reviews": [],
      "result": {
@@ -1836,11 +1840,11 @@
      },
      "attempts": [],
      "launcher": {
-      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py), run from microduck_rl/",
-      "smoke_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-smoke-a --pair-run-name bw-s2c-smoke-b -- [arm A flags, seed 1, 64 envs, 6 iterations] -- [arm B flags, seed 1, 64 envs, 6 iterations]",
-      "arm_A_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-a1 --pair-run-name bw-s2c-a2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a",
-      "arm_B_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-b1 --pair-run-name bw-s2c-b2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6",
-      "difference_between_arms": "--heading-hold 0.5 --heading-hold-gain 3 6, nothing else",
+      "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py), run from microduck_rl/; final commands in s2-launch-20261123/COMMANDS.md",
+      "smoke_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-smoke-a --pair-run-name bw-s2c-smoke-b -- [arm A flags, seed 1, smoke sizes] -- [arm B flags, seed 1, smoke sizes]",
+      "arm_A_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-a1 --pair-run-name bw-s2c-a2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5",
+      "arm_B_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-b1 --pair-run-name bw-s2c-b2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --press-speed-share 0.5 --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35",
+      "difference_between_arms": "--heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35, nothing else",
       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
      },
      "mature_route_note": "Standard practice for sim-to-real legged policies is to train the actor with observation noise matched to the hardware while the critic reads clean state (asymmetric actor-critic; legged_gym-style noise tables). The recipe already has the actor/critic split; S2 only replaces one noise level with the measured one. Simpler route considered: a low-pass on the gyro at deploy time; not taken first because it adds lag to an observation the policy was trained to read fresh and walk61 never needed it. It is the first thing to try if S2 fails.",
@@ -2303,7 +2307,7 @@
      "launch_condition_20261123_evening": "training code reviewed, tests pass, team repo main pushed; fresh-context review of this sheet read; Kaggle quota re-read; then attempt 1 is appended with its launch_match and the pushes go out.",
      "robot_steps_named_at_start": "after training, with the robot on, about 10 minutes: 5 straight presses, 3 zero-command stands, 3 left and 3 right turns per policy that passed the screens. Optional 2-minute check on the next power-on, his call: HEADING_KP 3.0 to 1.5 with bw-s1-cur-s2 on straight walks.",
      "status_note": "approved on option one after Y2 failed; becomes running when attempt 1 is appended at launch",
-     "corrections_shared_by_both_arms": "body: cmu/model/current.json as it stands (battery-v2m5-w918-20261123, current mesh sole; no foot-contact layer, because Y2 showed the fitted soft sole cannot stand in the sim and the box sole makes both reference policies fall); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
+     "corrections_shared_by_both_arms": "body: cmu/model/current.json as it stands (battery-v2m5-w918-20261123, current mesh sole; no foot-contact layer, because Y2 showed the fitted soft sole cannot stand in the sim and the box sole makes both reference policies fall); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged. Added after the consultation: --press-speed-share 0.5, half of the forward zero-turn environments walk at 0.25 m/s, the speed of the robot's straight press (the recipe's forward-only environments are 0.3 to 0.4 m/s).",
      "continuation": "continuation: all four runs start from S1 seed 2's model_3999.pt with --init-checkpoint, 1000 iterations, training seeds 1 and 2 per arm; run names bw-s2c-a1, bw-s2c-a2, bw-s2c-b1, bw-s2c-b2.",
      "y2_outcome_20261123": "Y2 failed (see Y2.result and route review). The sheet Shawn approved named a foot contact chosen by Y2 and sim screens on a Y2-validated setting; neither exists. The agent told him beforehand that it would stop and report in this case instead of launching. Launch waits for his decision on the revised arms.",
      "sheet_before_y2_failed": {
@@ -2461,6 +2465,51 @@
        }
       ],
       "numbers_checked": "every number of Y3's result and of S2's anchors was found in straight-stability-20261123/summary.txt by the reviewer; the gain arithmetic (72 to 74 over 40.6 = 1.77 to 1.82; 3.0 x 1.8 = 5.4) holds"
+     },
+     "sheet_before_gpt_consultation": {
+      "question": "Continuing S1 seed 2 for 1000 iterations on the robot's current model (918 g body, current mesh sole) under the robot's measured sensing and actuation conditions: does adding the brain's heading hold to training, with its gain drawn between 3 and 6 (arm B), give a policy that walks straight steadily on the robot, where the same training without it (arm A, the control arm) does not? Two training seeds per arm; steadiness is judged on the robot only.",
+      "changes_vs_previous": [
+       "the stage's one designed change (arm B against arm A): --heading-hold 0.5 --heading-hold-gain 3 6 on scratch_worker.py: on half of the environments a forward walk with zero commanded turn gets its yaw-rate command from heading feedback as walk_brain.py does (clamp 1.0, target = heading at command resample), with the gain drawn per environment between 3.0 (the brain's HEADING_KP) and 6.0. The upper end covers the robot's loop: bw-s1-cur-s2 answers turn input at 72 to 74 deg/s per rad/s on the robot against 40.6 in the sim (Y2), a factor of 1.8, so the brain's gain of 3.0 acts on the robot like 5.4 in the sim. Evidence that the loop matters: on the robot the turn input is beyond 0.35 rad/s on 61 to 64 % of straight-walk ticks and at the clamp on 18 to 22 %, while training has rel_heading_envs = 0 (SIM-AUDIT-20261123.md item 1)."
+      ],
+      "corrections_shared_by_both_arms": "body: cmu/model/current.json as it stands (battery-v2m5-w918-20261123, current mesh sole; no foot-contact layer, because Y2 showed the fitted soft sole cannot stand in the sim and the box sole makes both reference policies fall); --conditions robot (gyro noise K x leg speed with K 0.15 to 0.30, read drops 4 %, BAM friction scale 1.0 to 1.5, joint velocity noise, gravity noise, one-tick-old joint positions, hidden zero offsets, IMU 0 to 2 ticks old). No centre-of-mass offset and no head-mass change (com_tip_test_20261123). Rewards, network and critic unchanged.",
+      "launcher": {
+       "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py), run from microduck_rl/",
+       "smoke_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-smoke-a --pair-run-name bw-s2c-smoke-b -- [arm A flags, seed 1, 64 envs, 6 iterations] -- [arm B flags, seed 1, 64 envs, 6 iterations]",
+       "arm_A_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-a1 --pair-run-name bw-s2c-a2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a",
+       "arm_B_push": "python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s2c-b1 --pair-run-name bw-s2c-b2 -- --model current --seed 1 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6 -- --model current --seed 2 --conditions robot --init-checkpoint cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/bw-s1-cur-s2/model_3999.pt --max-iters 1000 --early-stop-iter 0 --max-hours 2 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --heading-hold 0.5 --heading-hold-gain 3 6",
+       "difference_between_arms": "--heading-hold 0.5 --heading-hold-gain 3 6, nothing else",
+       "note": "kaggle_job pack ships the working tree; another session's uncommitted flight files ride along unused, as in S1."
+      },
+      "approval": {
+       "by": "Shawn",
+       "date": "2026-11-23",
+       "words": "方案一，启动",
+       "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the two options put to him after yardstick Y2 failed. Option one as written to him: train on the body as it is now (918 g, current sole); arm B's heading-hold gain random between 3 and 6; the sim only rejects fallers and deploy-gate failures, steadiness is judged on the robot only; about 3 hours of free Kaggle quota, 0 USD; up to 4 models on the robot, at most 10 minutes each. Pass lines, continuation from S1 seed 2, seeds and budget as in the sheet he approved earlier the same evening (approval_first_sheet)."
+      }
+     },
+     "consultation_gpt62astra_20261123": {
+      "asked_by": "Shawn: 另外 你看你需不需要找gpt 6.2 astra商量一下 你有这个能力",
+      "files": [
+       "s2-launch-20261123/gpt62astra_brief.md",
+       "s2-launch-20261123/gpt62astra_answer.md"
+      ],
+      "verdict": "launch tonight with two changes",
+      "adopted": [
+       "both arms: a straight-walk bucket at the robot's press speed. Verified: mjlab's forward-only envs draw vx = |vx|.clamp(min=0.3) (velocity_command.py line 96) with our range +-0.4, so a straight walk at 0.25 m/s was never trained.",
+       "arm B: the brain's own straight-walk law (PI with trim, integral cap, anti-windup, aged heading) instead of P only. Verified on the 12 bw-s1-cur-s2 presses in res_ticks.json: mean abs error of the reconstructed turn input per press is 0.03 to 0.23 rad/s with P only, 0.003 to 0.035 with the brain's PI and trim (one morning press 0.098).",
+       "the gain range 3 to 6 is dropped: the 72 to 74 deg/s per rad/s slope is a closed-loop regression, inflated when a gait disturbance causes both the command and the reversal; walk61 on the new backpack has robot and sim slopes of 25 and 26.8 while its slow yaw sd is 30.4 against 8.9 (summary.txt). The range is 3.0 to 4.5: the sim under the robot's logged turn input swings 24.8 against 30.6 (evening) and 23.7 against 36.4 (morning), a factor of 1.23 to 1.54.",
+       "sim screen: a walk at vx 0.25 with vtheta +0.3 and -0.3 must yaw in the commanded direction (a policy that learns to ignore yaw commands cannot be steered by the heading hold)."
+      ],
+      "noted_not_acted_on_tonight": [
+       "frozen-actor check by the consultant on evening robot observations: holding the gyro one tick lowers the jumps from 121 to 68, holding the turn command leaves 119: the jump rate comes mostly from gyro sensitivity. Both arms carry the measured gyro noise; arm B is not expected to lower jumps more than arm A.",
+       "actuator identification from the 142,483 logged walking samples (goal to encoder after reversals, breakaway and moving friction per joint) as the first step to a sim that can screen steadiness: this is S2's kill.then stage."
+      ]
+     },
+     "approval_option_one": {
+      "by": "Shawn",
+      "date": "2026-11-23",
+      "words": "方案一，启动",
+      "source": "session 39cf7233-8812-4f63-85df-a56ec0293085, 2026-11-23 evening, in reply to the two options put to him after yardstick Y2 failed. Option one as written to him: train on the body as it is now (918 g, current sole); arm B's heading-hold gain random between 3 and 6; the sim only rejects fallers and deploy-gate failures, steadiness is judged on the robot only; about 3 hours of free Kaggle quota, 0 USD; up to 4 models on the robot, at most 10 minutes each. Pass lines, continuation from S1 seed 2, seeds and budget as in the sheet he approved earlier the same evening (approval_first_sheet)."
      }
     }
    ],
