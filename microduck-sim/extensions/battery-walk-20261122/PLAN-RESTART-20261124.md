@@ -1,4 +1,4 @@
-# Restart plan for walking, sit and bend, 2026-11-24, version 3 (for Shawn's approval; nothing launched)
+# Restart plan for walking, sit and bend, 2026-11-24, version 5 (for Shawn's approval; nothing launched)
 
 Versions 1 and 2 were attacked by GPT 6.2 Astra (`gpt-consult-20261124/answer_r14.md`) and twice by an independent
 reviewer. They rejected: one cause for all three lines, moving the HOME pose, pass lines above what walk61 does, a
@@ -10,6 +10,13 @@ Version 4, 2026-11-24 evening, after the owner's three points on version 3: the 
 (a hip fold, not a squat), the walking section drops the step-rhythm arm on his words and adds a turn arm from the
 reward's own arithmetic on robot turns. GPT round 15 covered the turn and step questions only
 (`gpt-consult-20261124/answer_r15.md`); the sit and bend rewrites have had no outside review.
+
+Version 5, 2026-11-24 night, after the owner asked why the odds were 1 in 3 and whether Pollen's own adjustments can
+be followed. Pollen's development history (`pollen-recipe-history-20261124/timeline.md`) and a review of last
+night's runs (`k1-review-20261124/runs.md`) changed the sit and bend section: the one-round reward changes of
+version 4 are replaced by a ladder (section 2, "The ladder"), the bend pose target (arm H) is withdrawn because Pollen
+tried pose following and abandoned it, and the odds in section 6 are restated per step. Walking is unchanged.
+GPT round 16 on the ladder: `gpt-consult-20261124/brief_r16.md`, answer pending when this was written.
 
 Requirements served: REQUIREMENTS.json R7 (toe-out, short steps, stuttering turns, no backing) and R8 (forehead never
 struck on the floor, ends standing, obeys commands after a failed rise, does not fight when lifted).
@@ -69,6 +76,52 @@ the control's at the same age. Arm T also dies when sim stance toe-out is still 
 
 ## 2. Sit and bend (line K, new attempt)
 
+### The ladder (version 5; replaces the runs described under "Sit" and "Bend" below)
+
+What the two reviews found:
+- Pollen reached both skills by iteration, not by one lucky run. Ground pick: 49 commits on the recipe file from 2026-03-04 to 07-28, 13 failures
+  recorded from play or the real robot (head on the floor, faceplant, a rise that did not transfer to the robot). Sit:
+  three failed runs (hop, back-flop, "head-plank"), then a rebuilt recipe that once "stalled in a head-down forward
+  fold". Their playbook says to expect 2 to 5 rounds per skill (`microduck_rl/AGENTS.md` 92 to 241).
+- Their final recipe is tuned to their body. In our sim their bend on their body folds at the hips and falls 0 of 20;
+  on ours it falls backward 20 of 20 before folding. Their seat holds open loop 18 of 20 on their body, 3 of 20 on
+  ours; our re-measured seat still tips 9 of 20 from the training reset (the knee was never swept, which was Pollen's
+  own fix).
+- We never trained either recipe on Pollen's body with our code (`skill_worker.py` 67 accepts only our body). So it is
+  not known whether last night's failures come from the body, from our robot conditions, or from our pipeline.
+- The squat was predicted before the run: on our body a scripted squat earned 1.034 of the official fold, standing
+  still 0.84 (`k1-launch-20261124/audit-a/gp_pollen.json`; the two terms that pay the bend itself are 1.5 of 9.1 per
+  s). The recipe has no term that prefers a fold to a squat; on our body the fold falls backward, so the squat wins.
+- Version 4's bend arm H (a pose target) is what Pollen tried on 2026-07-24 and abandoned on 07-27: it pushed the
+  head into the floor and struggled to rise. Our own bend4 with pose terms fell 60 of 60. Arm H is withdrawn.
+- One gain from last night is on record: the re-measured seat raised rises that end within 30 deg from 6 to 20 of 100
+  to 22 to 43 of 100. The forehead rest stayed (peak tilt median 31 to 32 deg in every save).
+
+Steps. Each has one question, and its answer names the next step.
+- K-A, reads from files on disk and holds of fixed poses (free to about 0.5 USD, about 3 h):
+  - why Pollen's own sit on Pollen's body falls 35 of 100 in our sit read (`k1-launch-20261124/reads.txt` 08:25). Until
+    that is explained the read cannot be the exam;
+  - the seat on our body swept over knee, hip and ankle, held from the training reset, judged by tilt; target 19 of 20
+    (Pollen's rule: 95 to 100 %, "verify tilt, not z");
+  - fold against squat priced term by term on our body.
+- K-B, baseline on Pollen's 737 g body with our code (needs a stock-body option in the sit and bend worker; the
+  walking worker has one). Sit two seeds (1250 + 1000 iterations), bend two seeds (2000), under official conditions,
+  and one seed each under robot conditions: 6 runs, about 8 USD. Read: hip fold or squat, forehead clearance, every
+  rise counted as stood, on the forehead or fell.
+  - works under both conditions: the body is the cause; go to K-C;
+  - works only under official conditions: one of our 8 condition changes is the cause; bisect them (K-B2);
+  - fails under official conditions too: our pipeline differs from Pollen's; compare with their runs (wandb ids in
+    `docs/sitstand_policy.md`) before anything else.
+- K-C, move the body, not the reward: continue K-B's full checkpoints while the body ramps from 737 g to 918 g (mass,
+  centre of mass, inertia; the mechanism exists for walking, `mdp.py` `pack_mass_ramp`), with the read at each quarter
+  of the ramp. Either the fold and the clean rise survive to our body, or the read says at which body they break.
+- K-D, reward changes on our body, only for what K-B and K-C leave open, one per run against a control, in Pollen's
+  style: state-based costs (forehead clearance in every phase), no pose or keyframe targets. Each change is priced in
+  the audit first; a run starts only when the wanted motion earns at least 1.25 times every degenerate one.
+- Robot: only a save whose sim read shows 0 of 100 rises on the forehead (sit) or a bend with the forehead above the
+  official bend's clearance and the neck up at hand-back. Today's two robot trials would both have been stopped by
+  this rule (11 of 88 rises on the forehead; the 1999 bend save was already a squat in sim).
+
 Sit. The rise is the main fault. Owner, 2026-11-24: "现在起身会用头顶住地面：前倾以后，先站起来，再前倾用头顶住地面，
 然后再回复回坐姿，并且再也起不来了。这比坐下那一次磕头还要更严重。"
 What happens, joint by joint (`rise-analysis-20261124/rise1.txt`, `rise2.txt`; both attempts alike):
@@ -87,8 +140,8 @@ rises, 68 stood, 11 ended resting on the forehead with the right knee bent 0.5 t
 recipe allows the head as a third support, charges nothing for it and has no fall ending. Not explained: the robot
 did it 2 of 2 where the sim did it 1 in 8, and the robot's trunk pitch at 0.55 s (8.7 to 10 deg) is where the sim
 stood up 13 of 14 times.
-The run: Pollen's recipe from scratch with last night's re-measured seat (2250 iterations, two seeds) plus one
-change: a cost of 1 per tick while the forehead is closer than 45 mm to the floor in sim, in every phase, the rise
+Version 4's run, now step K-D's first candidate for the sit and not started before K-A to K-C: Pollen's recipe from
+scratch with last night's re-measured seat (2250 iterations, two seeds) plus one change: a cost of 1 per tick while the forehead is closer than 45 mm to the floor in sim, in every phase, the rise
 included (the model read 16 mm high in the one pose with known truth). Control: bw-k1-sit-rt-s1 and -s2 (saves at
 750, 1250, 2249).
 Reads at 1250 and 2249, 100 cycles under robot conditions, once as is and once with the trunk-pitch reading offset by
@@ -118,7 +171,8 @@ at the hold, joint torque 0.186 N m against 0.538 (`k1-launch-20261124/bend_stat
 cannot be used: on this body it fell backward within 0.9 s in both bends of 2026-11-24 00:01, before the trunk had
 come forward. And Pollen's recipe retrained on this body did not find the hip fold, because its reward names only the
 beak tip's height and no pose.
-The run: Pollen's recipe from scratch (2000 iterations) in two arms against the control bw-k1-bend-p1. Arm H adds one
+Version 4's run. Arm H is withdrawn in version 5 (see the ladder); the forehead cost of arm HF stays as a K-D
+candidate on its own. Text kept for the record: Pollen's recipe from scratch (2000 iterations) in two arms against the control bw-k1-bend-p1. Arm H adds one
 term: a pose target for the descent and the hold, the official bend as the robot holds it (hips 1.32, knees 0.51,
 ankles 1.32, neck -1.25, head pitch -0.21 rad), weight 3.0 (the same as the beak term), tolerance 0.3 rad. Arm HF is H
 plus a forehead cost, zero above 20 mm and rising to 3 at the floor, in every phase, so that a dip in the rise is
@@ -153,11 +207,12 @@ Brain changes, no training, each rehearsed in sim with an injected failure befor
 
 - Walking T: plus stance-foot heading cost. Walking V: speed-tracking width 0.1 to 0.04. Walking R: roll and pitch
   rates taken out of the turn-tracking term.
-- Sit: plus forehead-near-floor cost (1 per tick under 45 mm in sim), in the sit, the hold and the rise.
-- Bend H: plus a pose target for the descent and the hold (the official hip fold as held on the robot). Bend HF: H plus
-  forehead clearance cost.
-Nothing else moves. Code to write first, about 4 h: worker options for T, V and R; the bend pose term; a forehead
-point on the head shell (top-front corner of `top_head_shell`) and its cost term.
+- Sit and bend, steps K-B and K-C: no reward change. K-B changes the body to Pollen's; K-C ramps it to ours.
+- Sit and bend, step K-D (only if needed): forehead clearance cost (sit: 1 per tick under 45 mm in sim; bend: zero
+  above 20 mm rising to 3 at the floor), in every phase. The bend pose target of version 4 is withdrawn.
+Nothing else moves. Code to write first, about 5 h: worker options for T, V and R; a stock-body option and the body
+ramp in the sit and bend worker; the per-rise classification in the sit read; a forehead point on the head shell
+(top-front corner of `top_head_shell`) and its cost term.
 
 ## 5. Evidence
 
@@ -191,14 +246,26 @@ point on the head shell (top-front corner of `top_head_shell`) and its cost term
   b2 (6.6 per s, 17.6 deg/s; walk61 2.8 and 13.0); peak tilt on straight and turn presses not above b2's. Quick steps
   are accepted by the owner and are not a line.
 - Sit: 5 of 5 sit-and-rise cycles on the robot at the default stops, trunk never past 20 deg, forehead clear
-  throughout, stands 10 s after each rise and takes the next command. Odds: 1 in 3. Either way the reads count each
-  rise as stood, on the forehead or fell, so a miss says where.
-- Bend: 5 of 5 on the robot as a hip fold like the official one, no forehead strike on the way down or in the rise,
-  head up at hand-back and no fall after it. Odds: 1 in 3; the pose is sound on this body, but the only earlier run
-  with pose terms (bend4, large weights) fell every time.
+  throughout, stands 10 s after each rise and takes the next command.
+- Bend: 5 of 5 on the robot, no forehead strike on the way down or in the rise, head up at hand-back and no fall
+  after it. A hip fold like the official one is the expected shape, not a pass condition by itself.
+- Odds for sit and bend, version 5. The 1 in 3 of version 4 was my judgment for one round of untested reward changes,
+  taken from last night's record (11 runs, no clean sit or bend); it was not computed. Per step:
+  - K-A gives its three answers with near certainty (they are reads, not training).
+  - K-B reproduces Pollen's result on Pollen's body under official conditions: about 8 in 10 (their recipe, their
+    body; the open risks are the unrecorded iteration count of their bend and the 35 falls in our sit read).
+  - Each later step (K-C, K-D) reaching the robot pass line in one round: still about 1 in 3. Pollen's own record is
+    13 recorded failures on the way to the bend.
+  - Reaching it within three to four rounds, where each round starts from the previous round's read: about 2 in 3 for
+    the sit and for the bend separately (if rounds were independent at 1 in 3, three rounds give 0.70 and four 0.80;
+    they are judgment numbers). One round is about 40 minutes and 1 USD per run, so four rounds fit in two days.
+  - What stays outside these numbers: a body limit. If K-C shows the fold or the rise breaking at a body between
+    Pollen's and ours whatever the reward, the question becomes the backpack's mass and position, and it goes to the
+    owner as a design question with that number.
 - Brain changes: after an injected failed rise, Fix Stand works and a gripped robot goes quiet. Not dependent on
   training.
 
-Cost and time: walking 6 runs about 5.4 USD, sit 4, bend up to 6, reads 2; cap 18 USD of about 110 or more left. About
-7 h from the go to robot candidates; the robot session with the owner is about 40 min. One round: a line that misses
-is not retried with another reward; it comes back with its reading.
+Cost and time: walking 6 runs about 5.4 USD; sit and bend K-A 0.5, K-B 8, K-C 6, K-D up to 8, reads 3; cap 32 USD of
+about 100 left. Walking: about 7 h from the go to robot candidates, one round, a miss comes back with its reading.
+Sit and bend: K-A and K-B take the first day after the go (K-A's reads run while K-B's code is written); K-C and K-D
+the second; no robot time is asked for until a save passes the sim rule above.
