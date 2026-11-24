@@ -2639,6 +2639,20 @@
       "backward": "3 presses at vx -0.4 of 3.1 to 4.5 s, no fall; not part of the pass line",
       "against_pass_line": "not yet judged: the line needs 5 straight presses of at least 5 s (here 1), 3 of 3 zero-command stands of 15 s (here 2) and 3 left plus 3 right turns of 6 s (here turns of 1.4 to 5.7 s). On what there is: slow yaw sd and heading meet their lines, turn sd 0.389 meets 0.40 but two presses had clamp stretches (line: none), jumps 6.59 is 0.09 over 6.5.",
       "kill_line": "not killed: no fall in the first 3 presses; their median slow yaw sd 29.2 deg/s, under the 30 line by 0.8"
+     },
+     "robot_trial_a1_20261123": {
+      "date": "2026-11-23 23:06 to 23:09 EST",
+      "policy": "bw-s2c-a1 (arm A, seed 1, model_4999), two slots, gate passed, brain restarted 23:06 (log duck_wired_log_deploy1123-230623.jsonl)",
+      "driven_by": "Shawn with the phone remote",
+      "shawn_words": "看起来也没有摔，但我的感受是：1. 它的转弯是顿挫的，会转两步，然后停下来再接着转。这个和之前的B2好像也类似。2. 它往前走的时候脚步比较踉跄，会有小碎步，之前都是没有的。3. 它后退比较慢。... 可能B2稍微强一点的是方向保持能力。A2我不知道是不是我们正好测的几组碰到了，感觉它往前走的时候方向保持能力稍微弱一点。 (the policy he drove was a1)",
+      "log": "robot-logs-20261123/s2-a1/log_trim.jsonl (Mac mini mirror), a1_result.json, analyse.py, turns.py, feel.py",
+      "attempts": "one walk attempt of 113 s with 19 presses, outcome 'stopped' (ended by the stop key), no fall; max tilt 11.4 deg",
+      "straight_presses_vx025": "8 counted, none fell; medians: jumps first 3 s 8.19/s, slow yaw sd 30.4 deg/s, turn sd 0.556, |net heading rate| 6.75 deg/s, up to 45 % of a press at the 1.0 clamp; 2 presses of 5 s or more (6.98 and 5.21 s)",
+      "against_b2": "b2 on the same evening: 6.59 / 17.6 / 0.389 / 1.15. a1 is worse on every steadiness measure, which matches Shawn's 'B2 holds direction better'",
+      "kill_line": "KILLED on the robot line: the median slow yaw sd of its first 3 straight presses is 31.6 deg/s (31.6, 48.5, 30.6), over the 30 line; no fall",
+      "turns_in_place": "7 left and 2 right presses (+0.5 / -0.5), all turned the commanded way, no fall. Stop-go measure (yaw rate in 0.2 s windows, presses >= 2.5 s, first 0.5 s cut): share of time under 25 % of the press mean walk61 good days 0.15, S1 seed 2 0.14, b2 0.17, a1 0.21; coefficient of variation 0.70 / 0.74 / 0.72 / 0.82. a1 stutters a little more than walk61, b2 about as much as walk61 on this measure; mean turn rate 35 to 37 deg/s against the commanded 28.6 (walk61 29.5)",
+      "short_steps": "straight presses: step rate walk61 good 3.36 Hz, S1 seed 2 3.33, b2 3.93, a1 3.58; knee-difference amplitude 0.17 / 0.17 / 0.12 / 0.15 rad. Both S2 policies step faster and shorter than walk61, b2 more so: this is the 'small steps' Shawn saw",
+      "backward": "3 presses at vx -0.4 of 3.8 to 6.7 s, no fall; step rate 2.16 Hz (b2 2.41), amplitude 0.10 (b2 0.11). The log has no position, so the backward speed itself is not measured; no walk61 backward presses in the reference set"
      }
     }
    ],
