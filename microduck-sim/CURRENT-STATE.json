@@ -1279,7 +1279,8 @@
       "params": "factory set backed up to extensions/flight-20261110/wiring/fc-params-20261123-232341.json; the 28 numeric parameters of wiring.json written and read back after reboot 2026-11-23 (fc_apply_params.py), plus COMPASS_ENABLE 0, COMPASS_USE/2/3 0, EK3_SRC1_YAW 0 (no compass: four 40 A motors beside it)",
       "not_set": "AHRS_ORIENTATION (after the pack is on the duck, confirmed on the attitude readout), SERVO_BLH_POLES and AM32 KV/poles, FLOW_ORIENT_YAW and EKF flow sources",
       "optical_flow": "MTF-01 on UART4 live 2026-11-23: DISTANCE_SENSOR 9 cm on the bench, OPTICAL_FLOW quality 77, both healthy in SYS_STATUS",
-      "prearm_open": "3D Accel calibration needed (to do once mounted, level), Battery 1 low voltage failsafe (USB only, no pack)"
+      "prearm_open": "3D Accel calibration needed (to do once mounted, level), Battery 1 low voltage failsafe (USB only, no pack)",
+      "motor_test_20261124": "Motor test on the bench (pack off the duck, right pack 16.8 V, USB): outputs A-D spin FR, RR, RL, FL as planned. Airflow down on all four after swapping yellow/black at the bullets of RR and RL (FR, FL unchanged). SERVO_BLH_RVMASK 2 (DShot reverse on output 2) did not reverse RR; reverted to 0, cause not investigated. Fans fitted per guide b-fans-L/R: green FL and RR, red FR and RL (diagonal pairs match). Spin sense versus ArduPilot's expectation (FR CCW from above) not observed: the first tethered hover script stops the fans on a yaw rate over 30 deg/s, and a runaway means FRAME_TYPE 3 (H)."
      }
     },
     "optical_flow_mtf01": {
