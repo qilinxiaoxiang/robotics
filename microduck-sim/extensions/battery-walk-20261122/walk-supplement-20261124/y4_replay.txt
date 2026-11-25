@@ -1,0 +1,52 @@
+Stage Y4 replay of the 2026-11-24 evening hand test (rcn030_w918 in walk61 and stand61, 918 g, real case)
+verdict: not passed
+(1) 17:18:56: 9 of 16 seeds fall at least once; 4 of 12 sim falls at zero command after a release (0.333), 8 while held [robot: 4 falls, 4 of 4 after a release] met False
+(2) 17:01:11: 2 of 16 seeds fall [robot 0] met True
+(3) back -0.2: 7 of 16 seeds under 0.3 swings/s/foot, per seed [0.0, 0.0, None, 0.0, 0.0, None, 0.0, None, 0.0, None, None, 0.0, None, None, None, None] [robot {'n': 1, 'dur_s': 3.99, 'swings_per_s_foot': 0.0, 'odo_v': 0.0001, 'true_v': None}] met False
+(4) back -0.4: 16 of 16 seeds in -0.05..+0.02 m/s on leg odometry (16 on true trunk speed); odo [-0.0288, -0.0207, -0.0214, -0.0136, -0.012, -0.0196, -0.0273, -0.0302, -0.0284, -0.013, -0.0129, -0.0273, -0.0192, -0.0297, -0.0194, -0.0208], true [-0.0022, -0.003, -0.0062, 0.0057, -0.0041, 0.0002, -0.0024, -0.0096, -0.0017, -0.0042, 0.0044, 0.0041, 0.0008, 0.0016, -0.003, 0.0056] met True
+kill: False; cells missing: []
+
+1701_s1 (steprcn030-1124-170111, 383.98 s, wall 557.1 s, all ok True)
+  robot falls: []
+  sim: 2 seeds fall; [[12, 244.4, "nose down", [0.0, 0.0, 0.0], false, 0.4], [15, 82.84, "nose down", [0.0, 0.0, 0.0], false, 1.42]]
+  sim guard stops: [{"seed": 12, "at": 250.4, "why": "body tilt over 30.0 deg"}, {"seed": 15, "at": 88.82, "why": "action over 3.0 rad in 3 of 10 ticks"}]
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[11.75, 4.29, 0.7, 0.23, 2.4, false], [17.35, 57.21, 0.0, 0.01, 2.6, false], [75.86, 4.25, 0.0, 0.24, 3.2, false], [81.43, 4.34, 0.23, 0.35, 3.3, false], [86.59, 134.7, 0.0, 0.01, 2.2, false], [222.3, 6.78, 0.0, 0.07, 3.0, false], [230.39, 11.61, 0.0, 0.13, 3.0, false], [244.02, 6.86, 0.0, 0.15, 3.5, false], [252.19, 131.77, 0.01, 0.01, 2.0, false]]
+  sim zero after release, median over seeds: {'n': 137, 'jumps_s': 0.23, 'swings_per_s_foot': 0.12, 'pitch_mean': 1.7}
+
+1713_s1 (steprcn030-1124-171337, 312.23 s, wall 274.1 s, all ok True)
+  robot falls: []
+  sim: 9 seeds fall; [[2, 92.9, "nose down", [0.25, 0.0, 0.0], true, null], [5, 91.88, "toward +y", [0.25, 0.0, 0.0], true, null], [7, 29.8, "toward +y", [0.0, 0.0, 0.0], false, null], [9, 29.66, "nose down", [0.0, 0.0, 0.0], false, null], [10, 71.04, "nose down", [0.0, 0.0, 0.0], false, null], [12, 30.6, "nose up", [0.0, 0.0, 0.0], false, null], [13, 72.04, "nose down", [0.0, 0.0, 0.0], false, null], [14, 69.44, "nose down", [0.0, 0.0, 0.0], false, null], [15, 70.54, "nose down", [0.0, 0.0, 0.0], false, null]]
+  sim guard stops: [{"seed": 2, "at": 98.9, "why": "body tilt over 30.0 deg"}, {"seed": 5, "at": 97.88, "why": "body tilt over 30.0 deg"}, {"seed": 7, "at": 35.8, "why": "body tilt over 30.0 deg"}, {"seed": 9, "at": 35.66, "why": "body tilt over 30.0 deg"}, {"seed": 10, "at": 77.04, "why": "body tilt over 30.0 deg"}, {"seed": 12, "at": 36.46, "why": "action over 3.0 rad in 3 of 10 ticks"}, {"seed": 13, "at": 78.04, "why": "body tilt over 30.0 deg"}, {"seed": 14, "at": 75.42, "why": "action over 3.0 rad in 3 of 10 ticks"}, {"seed": 15, "at": 76.54, "why": "body tilt over 30.0 deg"}]
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[92.99, 13.86, 0.0, 0.04, 2.5, false], [110.85, 13.87, 0.0, 0.0, 2.4, false], [127.73, 184.49, 0.0, 0.01, 3.5, false]]
+  sim zero after release, median over seeds: {'n': 21, 'jumps_s': 0.0, 'swings_per_s_foot': 0.0, 'pitch_mean': 1.9}
+  robot back presses: [[-0.2, 3.99, 0.0, 0.0001]]
+
+1718_s1 (app1124-171856, 70.38 s, wall 112.0 s, all ok True)
+  robot falls: [[70.36, "nose down", [0.0, 0.0, 0.0], false, 0.25]]
+  sim: 5 seeds fall; [[4, 63.68, "toward +y", [-0.4, 0.0, 0.0], true, null], [7, 63.6, "nose up", [-0.4, 0.0, 0.0], true, null], [8, 52.1, "nose down", [0.25, 0.0, 0.0], true, null], [11, 68.0, "toward +y", [-0.4, 0.0, 0.0], true, null], [12, 67.12, "toward +y", [-0.4, 0.0, 0.0], true, null]]
+  sim guard stops: [{"seed": 4, "at": 69.68, "why": "body tilt over 30.0 deg"}, {"seed": 7, "at": 69.6, "why": "body tilt over 30.0 deg"}, {"seed": 8, "at": 58.1, "why": "body tilt over 30.0 deg"}, {"seed": 11, "at": 74.0, "why": "body tilt over 30.0 deg"}, {"seed": 12, "at": 73.12, "why": "body tilt over 30.0 deg"}]
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[56.87, 1.14, 0.88, 1.32, 5.2, false], [60.99, 1.01, 0.0, 0.99, 4.1, false]]
+  sim zero after release, median over seeds: {'n': 41, 'jumps_s': 2.04, 'swings_per_s_foot': 1.32, 'pitch_mean': 3.7}
+  robot back presses: [[-0.4, 8.13, 1.66, -0.014]]
+
+1718_s2 (app1124-171856, 2.58 s, wall 25.3 s, all ok True)
+  robot falls: [[2.56, "nose down", [0.0, 0.0, 0.0], false, 0.9]]
+  sim: 1 seeds fall; [[10, 2.36, "toward +y", [0.0, 0.0, 0.0], false, 0.68]]
+  sim guard stops: [{"seed": 10, "at": 8.22, "why": "action over 3.0 rad in 3 of 10 ticks"}]
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[1.68, 0.88, 16.97, 1.7, 8.7, true]]
+  sim zero after release, median over seeds: {'n': 16, 'jumps_s': 2.21, 'swings_per_s_foot': 0.74, 'pitch_mean': 3.3}
+  robot back presses: [[-0.4, 1.68, 1.81, -0.0155]]
+
+1718_s3 (app1124-171856, 38.9 s, wall 68.6 s, all ok True)
+  robot falls: [[38.88, "nose down", [0.0, 0.0, 0.0], false, 5.44]]
+  sim: 6 seeds fall; [[2, 24.42, "nose up", [-0.4, 0.0, 0.0], true, null], [3, 12.92, "nose down", [0.0, 0.0, 0.0], false, 0.6], [4, 2.02, "nose down", [0.25, 0.0, 0.0], true, null], [5, 5.22, "toward +y", [0.0, 0.0, 0.0], false, 0.22], [10, 21.92, "toward +y", [-0.4, 0.0, 0.0], true, null], [11, 35.36, "nose down", [0.0, 0.0, 0.0], false, 1.9]]
+  sim guard stops: [{"seed": 2, "at": 30.38, "why": "action over 3.0 rad in 3 of 10 ticks"}, {"seed": 3, "at": 18.9, "why": "action over 3.0 rad in 3 of 10 ticks"}, {"seed": 4, "at": 8.02, "why": "body tilt over 30.0 deg"}, {"seed": 5, "at": 11.22, "why": "body tilt over 30.0 deg"}, {"seed": 10, "at": 27.92, "why": "body tilt over 30.0 deg"}, {"seed": 11, "at": 41.36, "why": "body tilt over 30.0 deg"}]
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[5.01, 1.29, 1.55, 1.16, 6.0, false], [8.32, 1.68, 0.0, 0.3, 3.5, false], [12.32, 1.09, 0.0, 1.38, 4.4, false], [17.01, 1.0, 6.16, 1.5, 3.5, false], [19.14, 1.56, 0.64, 0.64, 3.4, false], [22.18, 1.04, 0.98, 0.96, 4.9, false], [26.57, 0.73, 0.0, 0.0, 4.3, false], [28.0, 0.52, 0.0, 0.0, 4.0, false], [33.46, 5.42, 14.4, 2.12, 7.6, true]]
+  sim zero after release, median over seeds: {'n': 113, 'jumps_s': 1.92, 'swings_per_s_foot': 0.96, 'pitch_mean': 2.8}
+  robot back presses: [[-0.4, 1.48, 1.37, -0.0218], [-0.4, 3.35, 0.0, 0.0018], [-0.4, 0.69, 0.0, 0.0014]]
+
+1718_s4 (app1124-171856, 14.04 s, wall 42.1 s, all ok True)
+  robot falls: [[14.02, "nose down", [0.0, 0.0, 0.0], false, 3.91]]
+  sim: 0 seeds fall; []
+  robot zero after release (start, dur, jumps/s, swings/s/foot, pitch, fall): [[2.47, 1.83, 0.0, 0.82, 3.5, false], [5.57, 0.76, 0.0, 0.66, 5.1, false], [7.33, 1.19, 0.84, 0.84, 4.7, false], [10.13, 3.89, 18.53, 1.54, 7.2, true]]
+  sim zero after release, median over seeds: {'n': 64, 'jumps_s': 1.32, 'swings_per_s_foot': 0.6100000000000001, 'pitch_mean': 2.4}

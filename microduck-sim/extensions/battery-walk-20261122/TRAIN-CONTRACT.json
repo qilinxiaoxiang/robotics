@@ -2531,19 +2531,31 @@
         "brain_sim_check\\.py\\b.*bw-y4-",
         "aws_bw\\.py\\b.*bw-y4-"
        ],
-       "verdict": "running"
+       "verdict": "fail",
+       "finished": "2026-11-24 20:47",
+       "result": "Not passed, kill line not met. Read from the first complete set, AWS run bw-y4-aws-3 (6 cells, 16 seeds each, all exit 0; g4dn.2xlarge on-demand, 27 min, about 0.34 USD; bw-y4-aws-1 and -2 failed before a full set, the Mac mini chain was stopped at 20:52 after 1 h 19 min). Against the four parts of the pass line: (1) 17:18:56 log: 9 of 16 replays fall at least once (line: at least 8, met), but only 4 of 12 sim falls come at zero command after a release (line: 3 of every 4; the robot: 4 of 4), not met. Of the 8 sim falls under a held command 6 are in the middle of a back -0.4 press, sideways or nose up; on the robot the two falls at a back -0.4 release began after the release (pitch max 6.5 and 5.5 deg in the last held second, 23.5 and 28.0 deg in the second after it; robot_test_evening_falls.txt) and the robot held one -0.4 press for 8.1 s. (2) 17:01 burst log: 2 of 16 fall (line: at most 2), met. (3) back -0.2: 7 of 16 under 0.3 swings per s per foot (line: 12), not met by count: the other 9 seeds had fallen earlier in that log; every seed that reached the press read 0.0 (robot 0.0). (4) back -0.4: 16 of 16 between -0.05 and +0.02 m/s (sim leg odometry -0.012 to -0.030, robot -0.014 to -0.022), met. Outside the pass line: in the 17:13 log the robot never fell and 9 of 16 replays fall; 7 of those fall at zero command during the two head look-around commands (head pitch -0.7 rad, yaw +-1.2 rad, at 28.6 to 35.3 s and 70.0 to 76.6 s; sim falls at 29.7 to 30.6 s and 69.4 to 72.0 s), where the robot stood with full policy action (hold scale 1.0, grip 0, action peak 1.66 and 1.18 rad). Stepping on at zero command after a release does reproduce: sim median 0.61 to 1.32 swings per s per foot in the 17:18:56 cells against 0.12 in the 17:01 cell; robot 0.3 to 2.1 before the falls against 0.01 to 0.35 in the burst session.",
+       "against_prediction": "fall count in the mixed log as predicted (9, predicted 6 to 14); share of falls after a release 33 % against a predicted 70 % or more; burst log 2 against a predicted 0 or 1; back -0.4 as predicted; back -0.2 as predicted in the seeds that reached it. Not predicted: sim falls on head look-around commands at rest.",
+       "evidence": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"
       }
      ],
      "route_reviews": [],
+     "stage_end_20261124": {
+      "date": "2026-11-24 20:55",
+      "by": "Fable, session a6fca863",
+      "state": "not passed after 1 of 2 attempts; the one-hour box for building a yardstick (from 19:25) is over, so no second replay is fitted. The owner approved training only if the falls and the backward freeze reproduce; the backward freeze does, the place of the falls does not, so no training launch is covered until he decides.",
+      "what_the_sim_can_judge": "back -0.2 (no stepping) and back -0.4 (crawl of 0.01 to 0.03 m/s) as the robot shows them; stepping on at zero command after a release, by swings per s per foot",
+      "what_it_cannot_judge": "whether and when the robot falls after a release (the sim falls more often, at other moments and in other directions), and standing through head look-around commands (the sim falls in 7 of 16, the robot stood)",
+      "recommendation": "change_route: the walking supplement goes on with the sim judging only the two things it reproduces (backward travel, stepping at zero command after a release); falls after a stop are judged on the robot alone, by the fixed routine. Awaiting the owner's decision; nothing is launched on line W before it."
+     },
      "result": {
-      "number": "",
-      "evidence": "",
-      "date": ""
+      "number": "17:18:56 log 9 of 16 replays fall, 4 of 12 falls after a release (line 3 of 4); 17:01 log 2 of 16; back -0.2 7 of 16 (7 of the 7 that reached the press); back -0.4 16 of 16",
+      "evidence": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt",
+      "date": "2026-11-24"
      },
      "yardstick": {
-      "repeat_spread": "",
-      "min_effect": "",
-      "robot_agreement": ""
+      "repeat_spread": "16 seeds per log; falls per log 0 to 9 of 16 depending on the stretch",
+      "min_effect": "not established: the measure is not accepted",
+      "robot_agreement": "agrees on backward travel (both presses) and on stepping at zero command after a release; disagrees on where falls sit (sim 4 of 12 after a release, robot 4 of 4) and falls in a log where the robot did not (17:13 log, 9 of 16 seeds)"
      },
      "approval": {
       "by": "Shawn",
@@ -3449,9 +3461,30 @@
        "command": "python3 aws_bw.py launch --run bw-kc-bend-pre --repo <worktree microduck_rl-walkstep> --cmd 'bash cmu/finetune/residual/kc_bend_preflight.sh' (preflight); then two runs bw-kc-bend-s1 and bw-kc-bend-s2 with --cmd 'uv run --no-sync train Mjlab-GroundPick-Residual-Trim14-FromGroundpick61-MicroDuck-CMU-Current --agent.max_iterations 1500 --agent.seed N ...' and the exam cells bw-kc-bend-exam-*; exact lines in kc-20261124/bend_task_notes.txt",
        "launch_match": ["aws_bw\\.py\\b.*bw-kc-bend-", "skill_yardstick\\.py\\b.*bw-kc-bend-"],
        "incentive_audit": "Per simulated second under Pollen's bend rewards (kc-20261124/incentive_audit.txt, measured on the K1 audit rollouts) plus a fall cost of -10 once: completing the cycle earns 9.14/s. Falling backward 4 s into an 8 s hold (7.3 s into the episode) earns 9.14 x (7.3 - 0.8) / 7.3 = 8.14/s without the fall cost (0.89 of completing) and 8.14 - 10 / 7.3 = 6.77/s with it (0.74, under the 0.80 gate). Refusing (8.21/s, 0.90) and the squat (9.45/s, 1.03) out-earn or nearly match completing for a free policy, but they sit 1.09 rad from the frozen hold at the hips (1.32 against 0.23) and 0.51 to 0.69 rad at the knees, beyond the 0.30 rad cap, so the capped correction cannot reach either. The preflight's iteration-0 rollout measures the frozen policy's own falls by hold length; the numbers are added here before the training launch.",
-       "verdict": "running"
+       "verdict": "invalid",
+       "finished": "2026-11-24 20:55",
+       "result": "Never launched, 0 USD. The fresh-context review of 2026-11-24 20:53 blocked the stage before the preflight (review_20261124 below); the attempt is withdrawn."
       }
      ],
+     "review_20261124": {
+      "date": "2026-11-24 20:53",
+      "by": "fresh-context reviewer (Opus), read worktree microduck_rl-walkstep at ff76facc and the exam tool at 30b30819",
+      "verdict": "BLOCK",
+      "blocking": [
+       "The hypothesis '27 of 32 fall backward in the hold' is wrong. Timed from the skill start in kt-20261124/out/bw-kt-1/cells/bend_t14_rcn030_s1.json (hold 1.32 to 7.32 s, hand-back at 9.6 s): 2 falls in the descent, 15 in the hold of which 10 within 0.7 s of reaching the bottom, only 3 after 4 s of hold, 13 in the rise or just after the hand-back (7.84 to 10.16 s). The 5.6 s median joins two clusters. The long-hold fault this stage trained against barely exists; the rise is the largest cluster.",
+       "Trim 14 does not keep the official bend-down. With it the sim holds the trunk at a median 9.0 deg (kt_sweep.txt line 13) where the official bend on the robot holds 34.05 deg (bend-compare-20261124/summary.txt), and the exam counts a bend only after 4 s at 25 deg or more (skill_yardstick.py --hold-deg 25 --hold-s 4): the longest such run at trim 14 is 1.96 s. A passing correction would have to add at least 16 deg of fold, the change R10 says not to make.",
+       "The 20 of 32 line has not been shown reachable in this exam: no brain-cycle cell exists for the official groundpick61 on the body it bent well on, and 5 of the 10 good robot bends had the rise commanded 0.86 to 3.21 s after the bend command, so they never held 4 s. A kill below 8 of 32 could come from the exam.",
+       "At review time the training task in the worktree was Pollen's unchanged (0.2 s low hold, no fall cost), so the incentive audit priced a task that was not in the code."
+      ],
+      "not_blocking": [
+       "The 0.30 rad cap is a scalar on all 14 joints at action scale 1.0 (residual_model.py lines 92 to 106); the audit's 'out of reach' distances start from the lighter body's hold pose, and the trim-14 hold is never given as joint angles, so whether refusing lies within the cap is unshown.",
+       "The exam's head contact does cover the forehead (top_head_shell collision geom on body jaw_soft).",
+       "'completed' checks tilt under 12 deg 2 s after the hand-back and no knee or height; the owner's line asks for a 5 s stand, which only the robot stage catches.",
+       "In both robot falls the left hip pitch opened (69 to 28 and 63 to 23 deg in 0.2 s) while the right stayed at 50 to 57 deg; the robot fell at 0.81 to 0.89 s with the brain's phase at about 0.2, before the bottom; no sim comparison looks at joints.",
+       "Numbers confirmed: audit rates 9.14, 8.21, 9.45 per s and 8.14, 6.77, 0.89, 0.74; KY 29 of 32; trim 0 median 0.76 s; good anchor 10 of 10. Wrong: 'hips 65 to 69 deg' is 63 to 69."
+      ],
+      "consequence": "No launch. Before a new bend stage is written: (1) balance arithmetic on the model (can the official fold stand on the 918 g body with a shift of at most 0.30 rad at the ankles, hips or neck), (2) the robot log of the two falls joint by joint (did the left hip give way against its goal, or was it commanded open), (3) an exam cell of the official bend on the body it bent well on. Running in bend-feasibility-20261124/."
+     },
      "route_reviews": [],
      "result": {"number": "", "evidence": "", "date": ""},
      "approval": {
@@ -3538,7 +3571,8 @@
     {
      "id": "P1",
      "kind": "change",
-     "status": "approved",
+     "status": "killed",
+     "status_note_20261124c": "killed 2026-11-24 evening: attempt 2's robot candidate bf-b4-full-3 model_5500 failed the pass line on the robot (both forward walks ended in the tilt guard and a fall, robot-logs-20261124/pack-evening/SUMMARY.txt, commit cae6245c); 2 of 2 attempts used. The take-off and landing work continues in P2 from the same save, which stands with the pack.",
      "question": "Continued for 1500 iterations on the pack body flightpack-v1-w918-20261124 under robot conditions with the fans off, does bw-s2c-b2 stand and walk on the robot with the pack fitted?",
      "changes_vs_previous": [
       "the body: the walking policy bw-s2c-b2 continued on the flight-pack body flightpack-v1-w918-20261124 (918 g robot plus the 905 g pack as weighed, 1823 g; inertia 2.23x roll, 1.32x pitch, 5.28x yaw; in the default stand pose the centre of mass sits on the backward tip point), fans off, the pack's mass, centre of mass and inertia ramped in over the first 500 iterations counted from the fork"
@@ -3721,7 +3755,8 @@
          "training_read": "unchanged from design_full_1_20261124: +250 read on the same 20 starts, at least 14 walk 0.25 m upright and at most 7 fall, else stop."
         }
        },
-       "verdict": "running",
+       "verdict": "fail",
+       "verdict_reason_20261124": "bf-b4-full-3 model_5500 on the robot with the pack: two forward presses, both tilt-guard stops and falls (robot-logs-20261124/pack-evening/SUMMARY.txt)",
        "design_full_1_20261124": {
         "written": "2026-11-24 06:20, before any launch",
         "replaces": "the GR and G arms of this attempt, which failed their own incentive gate and were never launched",
@@ -3915,6 +3950,118 @@
      },
      "status_note_20261124": "set back to proposed 04:22: attempt 1 failed (both seeds stopped), so nothing launches under P1 until its route review and attempt 2 are written; the approval stays as recorded and the stage becomes approved again with attempt 2. The cause reads already queued on the Mac mini (torque and incentive at full pack) finish there.",
      "status_note_20261124b": "approved again 05:10 with attempt 2, on the approval already recorded; the route review of 05:00 is in route_reviews"
+    },
+    {
+     "id": "P2",
+     "kind": "change",
+     "status": "approved",
+     "question": "Continued from bf-b4-full-3 model_5500 (the pack walker on the robot today) with fan thrust in training (ground lift 0 to 0.75 of weight with a lift estimate as a 62nd input) and one take-off and landing per episode in 40 % of environments, with the legs handed over to the stand pose as lift rises from 0.6 to 0.9 of weight and handed back as it falls, does the pack policy take off without struggling and land without falling (Shawn 2026-11-24: '起飞不挣扎 着陆不摔倒'), while still standing at lift 0 to 0.75?",
+     "changes_vs_previous": [
+      "fans in training, as one package: ground lift levels --thrust-lift 0 0.75 with the lift estimate as a 62nd input (--thrust-told); one take-off and landing per episode in 40 % of envs (--thrust-sequence-share 0.4: ramp to 1.05 to 1.30 of weight, lift-off at 2 cm, hold 3 to 8 cm for 0.5 to 3 s, descent 0.2 to 0.4 m/s, spool-down 0.3 to 1 s; airborne is never a fall, a tilt past 45 deg after touchdown ends the episode; profile from flight-20261110/sim/flight.py); and the leg hand-over that comes with lift (--leg-handover --handover-lift 0.6 0.9: leg targets = stand pose + s x policy offset, s from 1 at lift 0.6 to 0 at 0.9, leg kp unchanged; Shawn 2026-11-24 '它升力越多，我的腿就越硬 ... 升力越少，我的腿就变软，然后自己开始负责平衡'). Code and tests in the team repo (test_pack_thrust.py, 43 passed 2026-11-24)."
+     ],
+     "depends_on": [
+      "Y3",
+      "B0"
+     ],
+     "body": "microduck_rl/cmu/model variant flightpack-v1-w918-20261124 (1823 g, manifest sha256 1eca4b94...0d15)",
+     "training": "bf-b4-full-3 model_5500 (p2-launch-20261124/bf-b4-full-3_model_5500.pt, sha256 22d3e9243ec1d19952c7569c785141a03e169ba79c2ba0a80c8495e194c1a587) continued for 1500 iterations with bf-b4-full-3's flags (robot conditions, heading hold, four-term progress gate, fall cost 10, max lr 0.00005) plus the three changes above; two seeds, bf-b5-tl-1 and bf-b5-tl-2, on AWS g5.xlarge on demand",
+     "pre_launch_check": [
+      "AWS smoke bf-b5-smoke (64 envs, 6 iterations): checkpoint padded to 62 inputs and loaded, airborne and landed shares in the metrics rows above 0, ONNX 62 in 14 out pulled to the Mac mini",
+      "incentive audit recorded in attempt 1 preflight before the two launches"
+     ],
+     "pass": {
+      "metric": "sim gate first, then the robot. Sim: take-off and landing read on 60 sequence episodes (seeds 2000 to 2059) of the last save, falls counted through 3 s after the fans stop; 10 s stands at lift 0, 0.25, 0.5 and 0.75. Robot: stands with the pack, then tethered take-offs and landings.",
+      "threshold": "Sim gate before any powered robot trial: at least 54 of 60 take-off and landing episodes without a fall through 3 s after spool-down, and at most 6 of 60 falls in each 10 s stand at lift 0, 0.25, 0.5 and 0.75. Robot, pack fitted: 3 of 3 unaided 10 s stands at zero lift; then 3 tethered take-offs to 3 to 5 cm, each held 2 s and landed, with no fall or tilt stop through 5 s after the fans stop and leg action jumps during the ground ramp at most max(1.5 x, +2) of the same policy standing at zero lift in the same session.",
+      "measured_by": "sim: a take-off and landing read script in p2-launch-20261124 on the Mac mini (the training env with --thrust-sequence-share 1, deterministic policy); robot: walk_wired brain log slice copied to the Mac, flight controller log, Shawn's observation",
+      "anchors": [
+       {
+        "number": "3 of 3 unaided 10 s stands",
+        "measure": "falls or tilt stops in unaided 10 s stands on the robot",
+        "robot_good": {
+         "policy": "walk61 on the 650 mAh body",
+         "value": "stands 34, 1 fell",
+         "source": "../../CURRENT-STATE.json fact walking_stability (stability-scorecard-20261122/scorecard.json)"
+        },
+        "robot_bad": {
+         "policy": "fixed stand on the 918 g body",
+         "value": "tips forward from the fixed stand pose",
+         "source": "../../FAULTS.json fixed-stand-forward-fall-918g"
+        },
+        "yardstick_stage": "Y3"
+       }
+      ],
+      "not_anchored": [
+       {
+        "number": "54 of 60",
+        "reason": "sim gate copied from flight contract B3's full take-off and landing line; it decides whether the robot trial happens and is not a robot number (fq2_1999 reached 27 of 60 on the same kind of read)"
+       },
+       {
+        "number": "6 of 60",
+        "reason": "sim gate copied from flight contract B2 and B3 cells (at most 6 window falls of 60 per cell)"
+       },
+       {
+        "number": "3 tethered take-offs",
+        "reason": "trial size; no policy has flown this robot, so no robot-good reference exists; hover try 2 of 2026-11-24 (fixed-stand legs tipped backward at 46 % throttle) is the robot-bad reference"
+       },
+       {
+        "number": "3 to 5 cm",
+        "reason": "design constant: hover height of a7z_fc_hover.py runs, inside the 12 cm height stop"
+       },
+       {
+        "number": "5 s",
+        "reason": "design constant: the landing failures of the full-sequence read all came after the fans stopped"
+       },
+       {
+        "number": "max(1.5 x, +2)",
+        "reason": "the calm line of flight contract B0T and B3, held to the same policy at zero lift"
+       }
+      ]
+     },
+     "kill": {
+      "condition": "per seed, on the take-off and landing read (20 sequence episodes) and the 10 s stand at lift 0 (20 episodes) of the saves 500 and 1000 iterations after the fork: 8 or more falls in 20 in the take-off and landing read on both saves, or 4 or more falls in 20 in the lift-0 stand on both saves; or the training metrics show an airborne share of 0 at 250 iterations (the profile is not being flown)",
+      "then": "the seed stops; with both seeds dead the stage stops and a route review comes before attempt 2"
+     },
+     "budget": {
+      "usd": 8,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2,
+      "note": "two runs of 1500 iterations at about 2.6 s per iteration on g5.xlarge (bf-b4-smoke-4096), about 1.2 h and 1.25 USD each with setup; caps per run 1.6 h and 1.7 USD; plus about 0.2 USD of smoke. 8 of the 16 on-demand G vCPUs; the battery-walk session's walking seeds use the other 8 (agreed 2026-11-24)."
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "代码过了就开训",
+      "source": "this flight session, 2026-11-24 evening, answering whether to train once the take-off and landing code and tests pass",
+      "note": "the code passed (43 passed, 1 skipped, Mac mini, 2026-11-24); the hand-over follows his message of the same evening"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 evening",
+       "hypothesis": "The pack walker stands at full pack but has never felt thrust. Trained with thrust levels it can read as an input, and with the legs locked to the stand pose while the fans carry most of the weight, the policy only has to balance the ground phases of take-off and landing; the landing after spool-down, where every earlier full-sequence read failed, is trained directly because the hand-back happens in every sequence episode.",
+       "prediction": "written before the launch: the stands at lift 0 to 0.75 hold (at most 6 of 60) in both seeds; the take-off and landing read at 1500 iterations is between 35 and 54 of 60 (less likely than not to reach 54), failures after touchdown; the take-off ramp itself shows no falls because the legs are handed over.",
+       "command": "from battery-walk-20261122: aws_bw.py launch for bf-b5-tl-1 and bf-b5-tl-2, commands in p2-launch-20261124/COMMANDS.md",
+       "launched": "2026-11-24 evening, bf-b5-tl-1 (i-0afc968e8a7170a19) and bf-b5-tl-2 (i-083e7643dc16b9190), g5.xlarge on demand us-east-1a, caps 1.6 h and 1.7 USD each. The separate smoke was folded into the real runs on Shawn's '能不能15分钟搞定': the first metrics rows (airborne share, 62-input load) are the smoke check, and a failure there stops both runs.",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bf-b5-",
+        "scratch_worker\\.py\\b.*--run-name bf-b5-",
+        "brain_sim_check\\.py\\b.*bf-b5-",
+        "sim_batch_worker\\.py\\b.*bf-b5-",
+        "tl_read\\.py\\b"
+       ],
+       "preflight": {
+        "incentive_audit": "Reward terms are those of bf-b4-full-3 unchanged (four-term progress gate, fall cost 10); its audit (p1-launch-20261124/incentive_audit4.txt, c = 10) gives standing still 0.305, creep 0.061 and lunge 0.798 of the walker's 20 s return, all under the 0.85 line. New in P2: with zero actions the 1823 g pack body tips in about 0.5 s (test_pack_thrust.py, 2026-11-24), so doing nothing on the ground ends the episode and loses the rest of its return; inside the hand-over (lift 0.6 to 0.9 and airborne) the policy's leg offset is multiplied by 0, so stillness and any action earn the same there by design, and there is nothing to exploit. Not covered: a landing fall between 45 and 70 deg is ended by pack_landing_fell without the fall cost, so it costs only the lost return. Analytic, not simulated."
+       },
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     }
     }
    ]
   }
