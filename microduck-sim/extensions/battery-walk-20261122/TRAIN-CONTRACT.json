@@ -2772,6 +2772,33 @@
         "../flight-20261110/train/aws/out/bw-t1-s1/out/train.log",
         "../flight-20261110/train/aws/out/bw-t1-s2/out/train.log"
        ]
+      },
+      {
+       "n": 2,
+       "started": "2026-11-24 23:10 EST",
+       "one_change_vs_attempt_1": "the correction starts from rcn030_w918.onnx (worktree commit fd439125, T1_INIT_ONNX) instead of zero; task, rewards, PPO settings, cap 0.30, L1 0.3 and trim 6 deg as in attempt 1 (worktree head 8c89b72a)",
+       "hypothesis": "Attempt 1 failed because it threw away the correction that makes rcn030 stand and walk on the 918 g body and asked PPO, with an exploration std of 0.05, to find it again and the new behaviours at once. Started from rcn030's correction the policy begins as rcn030 (which stands quiet and walks forward steadily in the replay) and only has to add backward walking and settling under the new schedule.",
+       "steps": [
+        "1 start read, no training (bw-t1b-pre, about 12 minutes, about 0.2 USD): t1_pre.py rollout40, 256 envs x one 40 s episode, paired schedule, correction zero against correction from rcn030",
+        "2 probe, only if step 1 does not stop it (bw-t1b-probe-s1, 300 iterations, about 16 minutes, about 0.3 USD): train from rcn030's correction, export the last save, rerun the same paired rollout on it",
+        "3 full run, only if the probe passes: two seeds, 1500 iterations each, with the in-job stop set from step 1's number, then the exam of each last save against rcn030"
+       ],
+       "prediction": "Step 1: first-fall share over 40 s is 0.55 to 0.75 for the zero start and 0.15 to 0.40 for the rcn030 start (the 8-env, 12 s test gave 5 of 8 against 1 of 8); in stand-only episodes the rcn030 start has 0 falls and under 0.5 lifts per s per foot; its backward trunk tracking ratio is 0.4 or more at -0.1 to -0.2 m/s and lower, 0.1 to 0.4, at -0.3 to -0.4 m/s. Step 2: after 300 iterations the first-fall share on the same schedule is at least 20 % below the rcn030 start's (for a start of 0.30: 0.24 or less) and the idle-stepping reward rate is no worse than the rcn030 start's. I hold step 2 at about even odds: nothing so far shows PPO lowering falls on this schedule.",
+       "stops": [
+        "step 1: the rcn030 start's first-fall share is not at least 0.10 below the zero start's: inheriting the correction does not help on this schedule, no probe, the attempt fails",
+        "step 1: the rcn030 start's backward tracking ratio is under 0.1 in every speed bucket: backing up needs more than this correction can give, no probe, the cap or the base goes to the owner with the numbers",
+        "step 2: the first-fall share is not at least 20 % below the rcn030 start's: no full run, the attempt fails and the stage closes",
+        "step 2: falls pass but the idle-stepping rate is worse than the rcn030 start's: gate the air-time reward on an active press (the leak confirmed in mdp.py and rewards.py) and rerun the probe once; no full run before a probe passes both",
+        "step 3: the job stops itself when the training fall share over the last 50 iterations is above the limit written here after step 1"
+       ],
+       "command": "python3 aws_bw.py launch --run bw-t1b-pre --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 0.4 --hours 0.33 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --repo-asset cmu/step/models/rcn030_w918.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/step/models/rcn030_w918.onnx --cmd 'python cmu/finetune/residual/t1_pre.py rollout40 --task Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current --rollout-envs 256 --seconds 40 --seed 1 --init-onnx cmu/step/models/rcn030_w918.onnx --out $OUT/pre_rollout40.json'",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-t1b-",
+        "t1_exam_go\\.sh\\b.*bw-t1-exam-b"
+       ],
+       "incentive_audit": "Rewards unchanged from attempt 1 (walk-supplement-20261124/teleop_audit.txt): under a back command of -0.3 standing still earns +1.47 per s, walking back at the reference +14.84, walking forward -5.73; at zero command stepping in place earns -2.74 per s against +0.95 for standing; a fall costs 10 once. Two leaks are known and left in for the probe so that it has one change: air-time (+3) stays on for 0.34 s after releasing -0.4, and stepping in a chained gap of 0.1 to 0.6 s is never charged. In attempt 1 the trained policy's idle-stepping term got worse (-0.30 to -0.35 and -0.28 to -0.41 per step-average) although the scripted audit says stepping at zero loses 3.69 per s against standing; the probe reads that term from the rcn030 start, and a worse reading triggers the air-time fix before any full run.",
+       "verdict": "running",
+       "launches": []
       }
      ],
      "route_reviews": [
