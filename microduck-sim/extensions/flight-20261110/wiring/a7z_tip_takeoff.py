@@ -289,7 +289,7 @@ def go(a):
                 reason = "roll"
             elif abs(s["pitch"] + imu_pitch(r["gb"]) - offset0) > OFFSET_DRIFT_DEG:
                 reason = "pack moved on the trunk"
-            elif r.get("mode") != "stand" or now - r["t"] > 0.5:
+            elif r.get("mode") != "stand" or now - r["t"] > 1.5:  # tip try 10: one SD-card log stall over 0.5 s
                 reason = "brain left stand or log stale"
             elif now - s["hb"] > 1.0 or now - s["dist_t"] > 1.0:
                 reason = "FC heartbeat or rangefinder lost"
@@ -338,6 +338,9 @@ def go(a):
 def climb(h, HV):
     """Stabilize punch until the rangefinder reads +2 cm (0.6 s at most), then ALT_HOLD hold 3 s and land, as
     a7z_fc_hover.py does after lift-off."""
+    # tip try 11: straightening the hips raised the rangefinder 2 cm, so "+2 cm" was met before the punch and ALT_HOLD
+    # held the feet on the ground while the duck fell back. Measure lift from the height at the trigger.
+    h.base = h.st.get("dist", h.base)
     t = time.time()
     while time.time() - t < 0.6 and h.st.get("dist", h.base) - h.base < 2:
         h.rc(1650, (0.0, 0.0))
@@ -351,10 +354,10 @@ def climb(h, HV):
         h.pump(0.1)
         h.line(phase)
         s, hgt = h.st, h.st.get("dist", h.base) - h.base
-        if max(abs(s.get("roll", 0)), abs(s.get("pitch", 0))) > HV.TILT_MAX or hgt > 40 or \
+        if max(abs(s.get("roll", 0)), abs(s.get("pitch", 0))) > HV.TILT_MAX or hgt > 60 or \
                 abs(s.get("yawspeed", 0)) > HV.YAW_MAX:
             raise KeyboardInterrupt  # forced disarm by the caller
-        if phase == "hold" and hgt > 15:  # tip try 8 still rose 25 cm in hold after the punch
+        if phase == "hold" and hgt > 35:  # Shawn 11-24: table height, up to ~50 cm is fine; cut at 60  # tip try 8 still rose 25 cm in hold after the punch
             # tip try 3 shot to +31 cm and was cut in the air at 25: descend under power instead, cut only at 40
             phase, t = "descend", time.time()
         if phase == "hold" and time.time() - t > 3.0:
