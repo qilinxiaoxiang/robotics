@@ -1,6 +1,6 @@
 {
  "title": "新电池背包：走路、坐下、弯腰一页总览",
- "updated": "2026-11-25 01:56",
+ "updated": "2026-11-25 02:36",
  "goal": {
   "words": "我们走路和站姿用他的模型，当然一会儿我自己再手动测一测。",
   "source": "Shawn 2026-11-24 晚。手测后：后退退不动，走多了也会摔，但步态、稳定性和左右转都强太多。坐下弯腰：官方的下去没问题，只训起身。",
@@ -15,10 +15,10 @@
    "now": "队友 rcn030_w918 真机 -0.2 不迈步。不训练的读数：加上限的修正在这副机身上给不了后退"
   },
   {
-   "need": "走路：走久了松手能站稳",
+   "need": "走路：走的时候动作不抖（松手后摔是它带出来的）",
    "state": "no",
    "kind": "robot",
-   "now": "真机 23 次松手 9 次挣扎。三次加料版都没出更稳的模型。"
+   "now": "真机 11-24 晚：走路模式里 14 % 的时间动作在抖，按着键和松手后一样多。walk61 在旧机身上松手后 18 分钟一次没抖。原因还没查清。"
   },
   {
    "need": "弯腰、坐下后能起身",
@@ -95,8 +95,8 @@
      "source": "TRAIN-CONTRACT.json T1 problem_list"
     },
     {
-     "text": "问题 2：长走后松手停不稳，11 次里 9 次不安静。对策：练 5 到 15 秒长走、连按和停下，零指令还迈步要扣分",
-     "source": "TRAIN-CONTRACT.json T1 problem_list"
+     "text": "问题 2（11-25 改正）：松手后摔不是单独的毛病。13 段抖动有 10 段在按键时开始，4 次摔有 3 次松手前已在抖。练停下的对策撤掉，要治走路时的抖动，原因待查",
+     "source": "walk-supplement-20261124/robot_bursts_read.txt"
     },
     {
      "text": "问题 3：后退 -0.4 按到 8.1 秒时往前栽了一次，原因没查清。对策：不单独加，考试读松手前 2 秒",
@@ -130,14 +130,45 @@
  ],
  "cost": "合同记的：仿真回放约 0.5 美元；走路加料版三次约 3.5 美元（上限 8 美元），后退摔倒读数约 0.33 美元；坐下弯腰试训 0 美元。",
  "links": [
-  ["训练合同", "TRAIN-CONTRACT.json"],
-  ["要求清单", "REQUIREMENTS.json"],
-  ["走路加料版第一次对比结果", "walk-supplement-20261124/t1_compare_s1.txt"],
-  ["走路加料版第二次起点测量", "walk-supplement-20261124/t1b_start_read.txt"],
-  ["走路加料版第三次试训", "walk-supplement-20261124/t1c_probe_read.txt"],
-  ["后退摔倒读数：各模型", "walk-supplement-20261124/y5_fallread_policies.txt"],
-  ["后退摔倒读数：前倾角", "walk-supplement-20261124/y5_fallread_trims.txt"],
-  ["你的手测记录", "michael-compare-20261124/robot_test_evening.txt"],
-  ["弯腰可行性", "bend-feasibility-20261124/bend_feasibility.txt"]
+  [
+   "训练合同",
+   "TRAIN-CONTRACT.json"
+  ],
+  [
+   "要求清单",
+   "REQUIREMENTS.json"
+  ],
+  [
+   "走路加料版第一次对比结果",
+   "walk-supplement-20261124/t1_compare_s1.txt"
+  ],
+  [
+   "走路加料版第二次起点测量",
+   "walk-supplement-20261124/t1b_start_read.txt"
+  ],
+  [
+   "走路加料版第三次试训",
+   "walk-supplement-20261124/t1c_probe_read.txt"
+  ],
+  [
+   "后退摔倒读数：各模型",
+   "walk-supplement-20261124/y5_fallread_policies.txt"
+  ],
+  [
+   "后退摔倒读数：前倾角",
+   "walk-supplement-20261124/y5_fallread_trims.txt"
+  ],
+  [
+   "你的手测记录",
+   "michael-compare-20261124/robot_test_evening.txt"
+  ],
+  [
+   "弯腰可行性",
+   "bend-feasibility-20261124/bend_feasibility.txt"
+  ],
+  [
+   "真机抖动读数",
+   "walk-supplement-20261124/robot_bursts_read.txt"
+  ]
  ]
 }

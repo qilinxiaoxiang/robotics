@@ -370,6 +370,77 @@ def fall_list(d, arm_s=1.0, arm_deg=15.0, fall_deg=30.0):
     return res
 
 
+def burst_list(d, rate=7.0, win=1.0, gap=0.5):
+    """Stretches of walk mode where the action jumps at `rate` per second or more (1 s window), each tagged with the
+    command it started under and whether it ended in a fall. Answers: is the shaking tied to zero command, or to walking?"""
+    t0 = float(d["t_first"])
+    da = np.abs(np.diff(d["act"], axis=0))
+    jmask = np.concatenate([[False], np.isfinite(da).all(axis=1) & (np.nan_to_num(da).max(axis=1) > 0.5)])
+    out, tot = [], dict(cmd_s=0.0, zero_s=0.0, cmd_burst_s=0.0, zero_burst_s=0.0)
+    quiet_pitch = []
+    for lo, hi in stretches(d):
+        t = d["t"][lo:hi]
+        cmd = np.round(d["cmd"][lo:hi], 3)
+        nz = np.any(cmd != 0, axis=1)
+        tl = C.tilt(d["gb"][lo:hi])
+        p, ro = C.pr(d["gb"][lo:hi])
+        over = np.where(tl > 30)[0]
+        n_end = int(over[0]) + 1 if len(over) else len(t)  # nothing after the fall counts
+        cj = np.concatenate([[0], np.cumsum(jmask[lo:hi])])
+        a = np.searchsorted(t, t - win / 2)
+        b = np.searchsorted(t, t + win / 2, side="right")
+        jr = (cj[b] - cj[a]) / win
+        dt = np.diff(t, append=t[-1] + 0.02).clip(0, 0.1)
+        live = np.arange(len(t)) < n_end
+        hot = (jr >= rate) & live
+        tot["cmd_s"] += float(dt[nz & live].sum()); tot["zero_s"] += float(dt[~nz & live].sum())
+        tot["cmd_burst_s"] += float(dt[nz & hot].sum()); tot["zero_burst_s"] += float(dt[~nz & hot].sum())
+        quiet_pitch += list(p[(~nz) & live & (jr == 0) & (tl < 8)])
+        idx = np.where(hot)[0]
+        if not len(idx):
+            continue
+        segs, s, e = [], idx[0], idx[0]
+        for i in idx[1:]:
+            if t[i] - t[e] <= gap:
+                e = i
+            else:
+                segs.append((s, e)); s = e = i
+        segs.append((s, e))
+        rel = np.where(nz[:-1] & ~nz[1:])[0] + 1  # first zero row after a release
+        for s, e in segs:
+            fell = bool(len(over) and t[over[0]] - t[e] <= 1.0)
+            w0 = (t >= t[s] - 1.0) & (t < t[s] - 0.5)
+            w1 = (t >= t[s] - 0.5) & (t < t[s])
+            k = np.arange(s, e + 1)
+            last = rel[rel <= s]
+            rec = dict(log_s=r(t[s] - t0, 2), dur_s=r(t[e] - t[s] + 0.02, 2),
+                       start_cmd="zero" if not nz[s] else Y.kind(tuple(cmd[s])), cmd=[float(x) for x in cmd[s]],
+                       since_release_s=r(t[s] - t[last[-1]], 2) if (not nz[s] and len(last)) else None,
+                       zero_share=r(float((~nz[k]).mean()), 2), jumps_s_peak=r(float(jr[k].max()), 1),
+                       tilt_at_start=r(float(tl[s]), 1), tilt_peak=r(float(tl[k].max()), 1),
+                       pitch_1s_before=r(float(p[w0].mean()), 1) if w0.any() else None,
+                       pitch_half_s_before=r(float(p[w1].mean()), 1) if w1.any() else None,
+                       pitch_peak=r(float(p[k].max()), 1), roll_abs_peak=r(float(np.abs(ro[k]).max()), 1),
+                       ended="fall" if fell else "recovered")
+            out.append(rec)
+    qp = r(float(np.median(quiet_pitch)), 1) if quiet_pitch else None
+    return dict(rate=rate, quiet_pitch_deg=qp, totals={k: r(v, 1) for k, v in tot.items()}, bursts=out)
+
+
+def print_bursts(path, B):
+    T = B["totals"]
+    print(f"## {path}: {len(B['bursts'])} bursts (action jumps >= {B['rate']:.0f} per s over 1 s); quiet-stand pitch {fmt(B['quiet_pitch_deg'], 1)} deg")
+    for lab, a, b in (("command held", "cmd_s", "cmd_burst_s"), ("zero command", "zero_s", "zero_burst_s")):
+        share = 100.0 * T[b] / T[a] if T[a] else float("nan")
+        print(f"   {lab:13s} {T[a]:6.1f} s of walk mode, {T[b]:5.1f} s in bursts ({share:.0f} %)")
+    for x in B["bursts"]:
+        sr = "" if x["since_release_s"] is None else f" {x['since_release_s']:.2f} s after release"
+        print(f"  {x['log_s']:7.2f} s  {x['dur_s']:5.2f} s  starts under {x['start_cmd']:5s}{sr}  zero share {x['zero_share']:.2f}  "
+              f"jumps/s pk {x['jumps_s_peak']:.0f}  tilt start/pk {fmt(x['tilt_at_start'], 1)}/{fmt(x['tilt_peak'], 1)}  "
+              f"pitch -1 s/-0.5 s/pk {fmt(x['pitch_1s_before'], 1)}/{fmt(x['pitch_half_s_before'], 1)}/{fmt(x['pitch_peak'], 1)}  "
+              f"roll pk {fmt(x['roll_abs_peak'], 1)}  {x['ended']}")
+
+
 def clock(tt):
     from datetime import datetime
     from zoneinfo import ZoneInfo
@@ -641,7 +712,7 @@ def build_ref():
 def main(argv=None):
     t_start = T_PROC if argv is None else time.time()
     ap =argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("cmd", choices=["presses", "falls", "joints", "compare", "skills", "build-ref"])
+    ap.add_argument("cmd", choices=["presses", "falls", "bursts", "joints", "compare", "skills", "build-ref"])
     ap.add_argument("logs", nargs="*")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--at")
@@ -700,6 +771,10 @@ def main(argv=None):
                 res[p] = fall_list(d)
                 if not a.json:
                     print_falls(p, res[p], max(1, a.stride))
+            elif a.cmd == "bursts":
+                res[p] = burst_list(d)
+                if not a.json:
+                    print_bursts(p, res[p])
             elif a.cmd == "skills":
                 res[p] = skills(d)
                 if not a.json:

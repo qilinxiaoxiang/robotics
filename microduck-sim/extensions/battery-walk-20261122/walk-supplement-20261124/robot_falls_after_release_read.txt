@@ -32,7 +32,13 @@ release in this log ended within 1.83 s or in a fall, so no release here shows w
 Pitch rate is a 0.1 s slope of pitch from body gravity (gyro axis not checked). The walk_brain.py on disk (sha 7b5f184f) is
 not the version that ran (44ea3536); the log's policy field agrees with the rule read from the current source.
 
-Reading (inference): the falls follow the policy stepping on at zero command, not a hand-over, loop timing or a servo fault,
+CORRECTION 2026-11-25 02:36 EST: the reading below is withdrawn. Shawn: "根本不存在一种叫松手站定的能力。它一定是一个衍生的能力。"
+robot_bursts_read.txt: the action shaking takes 14 % of walk-mode time under a held command and 14 % at zero command; 10 of
+its 13 stretches start while a button is held, and before 3 of these 4 falls it had started before the release. walk61 on the
+650 mAh body shows none in 1080 s at zero command. Stopping is not a training target of its own; the open question is why
+the walk shakes on this body.
+
+Reading (inference, withdrawn): the falls follow the policy stepping on at zero command, not a hand-over, loop timing or a servo fault,
 so a brain-side change is unlikely to help and stopping is a training target: over at least 5 s of zero command after walks
 of 2 to 40 s, swings fall to 0 within about 1 s, action jumps to about 0 per s, pitch returns to the standing value with no
 nose-down drift. Fall 1 corrects the earlier record "no fall while a button was held": one of the four began while back -0.4

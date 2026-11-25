@@ -10,6 +10,9 @@ mtime); every later subcommand on that log reads the cache. Never run it on the 
 - `falls LOG`: tilt > 30 deg after >= 1 s under 15 deg; direction, command, tick rows from 0.6 s before the last
   release (`--stride N` thins them), verdict "released first" (tilt < 10 deg and the 0.5 s tilt slope <= 10 deg/s at
   the release) or "already tipping at the release".
+- `bursts LOG`: stretches of walk mode with 7 or more action jumps per s (1 s window): the command each started under,
+  seconds since the release, share at zero command, peak tilt and pitch, fall or recovered; and the share of walk-mode
+  time in bursts while a command is held against zero command. Answers whether shaking belongs to stopping or to walking.
 - `joints LOG --at T --span S [--joints Lhip,right_knee]`: goal (goal_tick) vs measured angle, gap and current per
   tick over T +- S (T in s after log start or HH:MM:SS.s clock); per joint the peak gap and whether goal or joint moved first.
 - `compare LOG_A LOG_B [--ref walk61]`: the `presses` medians side by side, with the stored walk61 reference.

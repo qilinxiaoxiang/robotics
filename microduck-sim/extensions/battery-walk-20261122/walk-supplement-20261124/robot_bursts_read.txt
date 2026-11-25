@@ -1,0 +1,43 @@
+Robot log read, 2026-11-25: where the action shaking sits (ducklog.py bursts; a burst is 1 s with 7 or more action jumps over 0.5 between ticks)
+Evening hand test of rcn030_w918 on the 918 g body, then the two walk61 good-day logs on the 650 mAh body that are on this MacBook.
+
+## michael-compare-20261124/logs-evening/duck_wired_log_app1124-171856.jsonl: 13 bursts (action jumps >= 7 per s over 1 s); quiet-stand pitch 3.5 deg
+   command held    54.4 s of walk mode,   7.4 s in bursts (14 %)
+   zero command    71.5 s of walk mode,   9.9 s in bursts (14 %)
+    56.09 s   0.28 s  starts under fwd    zero share 0.00  jumps/s pk 7  tilt start/pk 6.1/7.6  pitch -1 s/-0.5 s/pk 6.0/8.9/6.5  roll pk 6.7  recovered
+    67.77 s   0.98 s  starts under back   zero share 0.00  jumps/s pk 11  tilt start/pk 2.5/7.5  pitch -1 s/-0.5 s/pk 3.9/2.7/6.4  roll pk 7.4  recovered
+    71.38 s   1.10 s  starts under back   zero share 0.00  jumps/s pk 11  tilt start/pk 9.5/9.5  pitch -1 s/-0.5 s/pk 3.3/3.6/6.7  roll pk 8.6  recovered
+    75.25 s   0.15 s  starts under back   zero share 0.00  jumps/s pk 7  tilt start/pk 10.5/13.3  pitch -1 s/-0.5 s/pk 5.4/2.2/9.3  roll pk 9.6  fall
+    88.18 s   0.84 s  starts under zero  0.06 s after release  zero share 1.00  jumps/s pk 19  tilt start/pk 6.4/32.1  pitch -1 s/-0.5 s/pk 2.7/3.0/30.4  roll pk 12.7  fall
+    98.78 s   2.28 s  starts under fwd    zero share 0.13  jumps/s pk 28  tilt start/pk 7.5/18.8  pitch -1 s/-0.5 s/pk 7.3/4.5/18.6  roll pk 8.3  recovered
+   101.89 s   1.67 s  starts under zero  1.13 s after release  zero share 0.10  jumps/s pk 16  tilt start/pk 10.1/19.0  pitch -1 s/-0.5 s/pk 3.7/7.4/16.8  roll pk 9.4  recovered
+   110.34 s   0.24 s  starts under fwd    zero share 0.00  jumps/s pk 7  tilt start/pk 1.2/10.7  pitch -1 s/-0.5 s/pk 3.5/4.1/5.2  roll pk 9.4  recovered
+   112.56 s   0.51 s  starts under fwd    zero share 0.62  jumps/s pk 7  tilt start/pk 7.2/7.2  pitch -1 s/-0.5 s/pk 6.2/5.6/6.2  roll pk 4.4  recovered
+   128.50 s   2.49 s  starts under turnR  zero share 0.72  jumps/s pk 24  tilt start/pk 11.0/12.9  pitch -1 s/-0.5 s/pk 5.0/4.1/12.0  roll pk 9.5  recovered
+   131.84 s   2.81 s  starts under zero  2.63 s after release  zero share 1.00  jumps/s pk 27  tilt start/pk 7.0/30.6  pitch -1 s/-0.5 s/pk 8.8/3.0/30.2  roll pk 13.3  fall
+   336.74 s   0.77 s  starts under turnL  zero share 0.00  jumps/s pk 10  tilt start/pk 1.3/10.0  pitch -1 s/-0.5 s/pk -/-1.2/9.5  roll pk 8.1  recovered
+   346.60 s   4.06 s  starts under fwd    zero share 0.96  jumps/s pk 30  tilt start/pk 5.8/31.3  pitch -1 s/-0.5 s/pk 5.0/6.4/28.3  roll pk 18.7  fall
+## stability-scorecard-20261122/ref650/duck_wired_log_app1117-163111.jsonl: 1 bursts (action jumps >= 7 per s over 1 s); quiet-stand pitch -1.7 deg
+   command held    26.6 s of walk mode,   1.0 s in bursts (4 %)
+   zero command   554.8 s of walk mode,   0.0 s in bursts (0 %)
+   152.93 s   1.03 s  starts under fwd    zero share 0.00  jumps/s pk 12  tilt start/pk 3.9/9.0  pitch -1 s/-0.5 s/pk -0.1/0.8/3.2  roll pk 7.4  recovered
+## stability-scorecard-20261122/ref650/duck_wired_log_app1117-192353.jsonl: 0 bursts (action jumps >= 7 per s over 1 s); quiet-stand pitch -0.7 deg
+   command held    11.0 s of walk mode,   0.0 s in bursts (0 %)
+   zero command   525.0 s of walk mode,   0.0 s in bursts (0 %)
+wall 0.32 s (cache hit)
+
+Joints that carry the jumps (scratch count, walk mode only):
+duck_wired_log_app1124-171856.jsonl jump ticks 399
+   head_yaw            160 jumps, median size 0.63, max 1.53; action range in walk -3.03 to 2.92
+   right_hip_roll      154 jumps, median size 0.64, max 2.57; action range in walk -3.37 to 2.46
+   neck_pitch          124 jumps, median size 0.66, max 1.72; action range in walk -3.15 to 3.42
+   right_hip_pitch     117 jumps, median size 0.62, max 1.97; action range in walk -2.23 to 3.10
+   right_hip_yaw        47 jumps, median size 0.60, max 1.35; action range in walk -1.46 to 2.08
+   head_pitch           44 jumps, median size 0.58, max 1.21; action range in walk -1.38 to 0.69
+duck_wired_log_app1117-163111.jsonl jump ticks 65
+   right_knee           17 jumps, median size 0.57, max 0.68; action range in walk -0.53 to 0.51
+   head_yaw             14 jumps, median size 0.57, max 0.74; action range in walk -0.95 to 1.20
+   right_hip_roll       12 jumps, median size 0.57, max 0.72; action range in walk -1.18 to 0.95
+   neck_pitch           11 jumps, median size 0.61, max 0.75; action range in walk -1.11 to 1.16
+   right_hip_yaw         7 jumps, median size 0.57, max 0.71; action range in walk -0.68 to 0.68
+   right_hip_pitch       5 jumps, median size 0.53, max 0.64; action range in walk -0.59 to 1.06
