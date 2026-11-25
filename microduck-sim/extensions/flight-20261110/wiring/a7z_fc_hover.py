@@ -19,7 +19,7 @@ import time
 import a7z_fc_motor_test as M
 
 L = M.L
-L.CRC_EXTRA.update({22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
+L.CRC_EXTRA.update({20: 214, 22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85})  # 20 PARAM_REQUEST_READ (as a7z_fc_param.py)
 ALT_HOLD = 2
 # try 1 stopped on yaw with FRAME_TYPE 1 (wrong spin sense); with FRAME_TYPE 3 yaw stayed under 8 deg/s, so the yaw stop
 # only catches a real runaway now. Tilt 30: try 2 tipped on the ground, a stop there does not help (2026-11-24)
