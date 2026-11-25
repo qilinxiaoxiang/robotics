@@ -21,7 +21,9 @@ import a7z_fc_motor_test as M
 L = M.L
 L.CRC_EXTRA.update({30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
 ALT_HOLD = 2
-TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 20.0, 10, 30.0, 18.0, 14.0, 5.0
+# try 1 stopped on yaw with FRAME_TYPE 1 (wrong spin sense); with FRAME_TYPE 3 yaw stayed under 8 deg/s, so the yaw stop
+# only catches a real runaway now. Tilt 30: try 2 tipped on the ground, a stop there does not help (2026-11-24)
+TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 30.0, 12, 90.0, 18.0, 14.0, 5.0
 
 
 class Hover:
@@ -134,12 +136,13 @@ def main():
     if res != 0:
         h.pump(1.0)
         raise SystemExit(f'FC refused to arm (result {res}); the PreArm line above says why')
-    t0, phase, hold_t, reason = time.time(), 'climb', None, None
+    t0, phase, hold_t, reason, hgt_prev = time.time(), 'climb', None, None, 0
     try:
         while True:
-            thr = {'climb': 1580, 'hold': 1500, 'descend': 1420}[phase]
+            thr = {'climb': 1700 if hgt_prev < 2 else 1580, 'hold': 1500, 'descend': 1420}[phase]  # 1700 ~ 1 m/s off the ground
             h.rc(thr)
             h.pump(0.1)
+            hgt_prev = h.st.get('dist', h.base) - h.base
             s, now = h.st, time.time()
             hgt = s.get('dist', h.base) - h.base
             h.line(phase)
