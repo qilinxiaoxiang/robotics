@@ -89,7 +89,10 @@ def main():
         el = time.time() - t0
         if el >= nxt:
             s.write(request_version(seq, fc_sys))
-            seq += 1
+            # broadcast GCS heartbeat: ArduPilot forwards it to its other links, so a listener on the FC's USB sees
+            # whether the FC receives this lead at all (separates "FC hears nothing" from "FC hears but does not answer")
+            s.write(frame(seq + 1, 0, struct.pack('<IBBBBB', 0, 6, 8, 0, 4, 3)))
+            seq += 2
             print(f'{el:4.0f} s  bytes in {nbytes:6d}  FC->A7Z heartbeats {hb:3d}  '
                   f'A7Z->FC answers: COMMAND_ACK {replies.get(77, 0)}, AUTOPILOT_VERSION {replies.get(148, 0)}', flush=True)
             nxt += 1.0
