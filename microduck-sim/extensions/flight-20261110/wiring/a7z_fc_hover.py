@@ -19,7 +19,7 @@ import time
 import a7z_fc_motor_test as M
 
 L = M.L
-L.CRC_EXTRA.update({20: 214, 22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85})  # 20 PARAM_REQUEST_READ (as a7z_fc_param.py)
+L.CRC_EXTRA.update({20: 214, 22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85, 194: 98})  # 194 PID_TUNING (yaw axis, needs GCS_PID_MASK 4)  # 20 PARAM_REQUEST_READ (as a7z_fc_param.py)
 ALT_HOLD = 2
 # try 1 stopped on yaw with FRAME_TYPE 1 (wrong spin sense); with FRAME_TYPE 3 yaw stayed under 8 deg/s, so the yaw stop
 # only catches a real runaway now. Tilt 30: try 2 tipped on the ground, a stop there does not help (2026-11-24)
@@ -69,6 +69,11 @@ class Hover:
                 elif msgid == 36:
                     p = p + b'\0' * 21
                     self.st['mot'] = struct.unpack('<4H', p[4:12])
+                elif msgid == 194:
+                    p = p + b'\0' * 33
+                    d, a, ff, kp, ki, kd = struct.unpack('<6f', p[0:24])
+                    if p[24] == 3:                       # yaw: a steady I term is a steady yaw disturbance
+                        self.st['ypid'] = (d, a, kp, ki, kd)
                 elif msgid == 253:
                     print('FC:', p[1:51].split(b'\0')[0].decode(errors='replace'), flush=True)
                 elif msgid == 22:
@@ -130,16 +135,19 @@ class Hover:
     def line(self, phase):
         s = self.st
         print(f"{phase:8s} height {s.get('dist', -1) - self.base:+4d} cm  roll {s.get('roll', 0):+5.1f}  pitch {s.get('pitch', 0):+5.1f}  "
-              f"yaw rate {s.get('yawspeed', 0):+5.1f}  motors {s.get('mot', ())}  throttle {s.get('thr', 0):3d} %  {s.get('volt', 0):.2f} V {s.get('amp', 0):5.1f} A", flush=True)
+              f"yaw rate {s.get('yawspeed', 0):+5.1f}  motors {s.get('mot', ())}  throttle {s.get('thr', 0):3d} %  {s.get('volt', 0):.2f} V {s.get('amp', 0):5.1f} A"
+              + ("  yawPID des {:+.2f} act {:+.2f} P {:+.3f} I {:+.3f} D {:+.3f}".format(*s['ypid']) if 'ypid' in s else ''), flush=True)
 
 
 def main():
     go = '--go' in sys.argv
     nums = [a for a in sys.argv[1:] if a.replace('.', '', 1).isdigit()]
     up = min(float(nums[0]) if nums else 5.0, 25.0)   # Shawn 2026-11-24: try a 20 cm hover (EK3_SRC1_POSZ 2, rangefinder height)
-    climb_max = up + 30                                # height stop: 30 cm above the target (Shawn 2026-11-24: watch where it settles, his hand on the battery box)
+    hands_off = '--hands-off' in sys.argv              # Shawn 2026-11-24: his hand on the box corrects it; fly without the hand
+    soft_max = up + (10 if hands_off else 30)          # above this: stop holding and descend under power (no cut in the air)
+    climb_max = up + (25 if hands_off else 40)         # above this: cut the motors
     h = Hover()
-    for mid, us in ((30, 100000), (36, 100000), (132, 100000), (1, 250000), (74, 250000)):
+    for mid, us in ((30, 100000), (36, 100000), (132, 100000), (1, 250000), (74, 250000), (194, 100000)):
         h.k.command(511, mid, us)
     h.pump(2.0)
     s = h.st
@@ -208,7 +216,10 @@ def main():
                 reason = 'FC disarmed itself'
             if reason:
                 break
-            if phase == 'climb' and hgt >= up - 1:
+            if phase != 'descend' and hgt > soft_max:
+                print(f'over {soft_max:.0f} cm: descending under power', flush=True)
+                phase, desc_t = 'descend', now
+            elif phase == 'climb' and hgt >= up - 1:
                 phase, hold_t = 'hold', now
             elif phase == 'hold' and now - hold_t >= HOLD_S:
                 phase, desc_t = 'descend', now
