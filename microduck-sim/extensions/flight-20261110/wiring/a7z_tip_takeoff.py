@@ -230,7 +230,7 @@ def go(a):
         raise SystemExit("FC refused STABILIZE")
     # tip try 4: armed at the start, the FC auto-disarmed after DISARM_DELAY (10 s) at minimum throttle while the hips
     # straightened for 15 s, so the take-off punch spun nothing. Arm late: once the trunk is within ARM_PITCH of level.
-    ARM_PITCH, armed_once = -5.0, False
+    ARM_PITCH, armed_once, rearmed, p_step = -2.5, False, False, None  # tip try 6: armed at -3.8, 10 s ran out in the leg dead band
     thr, t0, t_step, nose_up, reason, fired, prev = 1100, time.time(), None, 0, None, None, None
     try:
         while True:
@@ -256,12 +256,23 @@ def go(a):
                 if h.cmd(400, 1) != 0:
                     reason = "FC refused to arm"
                     break
+                t_arm = time.time()
+                while not h.st.get("armed") and time.time() - t_arm < 1.5:  # tip try 5: the heartbeat lags the ack
+                    h.rc(1100, lean())
+                    h.pump(0.05)
+                if not h.st.get("armed"):
+                    reason = "FC acknowledged the arm but never reported armed"
+                    break
                 armed_once = True
                 print(f"armed at FC pitch {s['pitch']:+.1f}", flush=True)
                 continue
             if armed_once and not s.get("armed"):
-                reason = "FC disarmed itself before the trigger"
-                break
+                if rearmed:
+                    reason = "FC disarmed itself before the trigger"
+                    break
+                rearmed, armed_once = True, False   # one re-arm: the next pass through the arm branch above
+                print("FC auto-disarmed before the trigger: arming again", flush=True)
+                continue
             if s["pitch"] < fc_start - fwd_lim:
                 reason = "tipping forward"
             elif abs(s.get("roll", 0)) > ABORT_ROLL_DEG:
@@ -291,7 +302,11 @@ def go(a):
                     if d + STEP > D_MAX + 1e-9:  # the model end point (d_end) stopped short of the real level pose
                         reason = "end of the plan without a trigger"
                         break
-                    d = round(d + STEP, 4)
+                    # tip try 6: the legs sag about 50 ticks under the pack and the first ~0.06 rad of command moved
+                    # nothing (low current, static friction). While a step turns the trunk under 0.3 deg, step 0.02.
+                    big = p_step is not None and s["pitch"] - p_step < 0.3
+                    p_step = s["pitch"]
+                    d = round(d + (2 * STEP if big else STEP), 4)
                     R, Lg = hip_goals(d)
                     write_cmd({"mode": "stand", "right_hip_pitch": R, "left_hip_pitch": Lg})
                     t_step = now
