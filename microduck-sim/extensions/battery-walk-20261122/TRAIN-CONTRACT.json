@@ -2789,7 +2789,8 @@
         "step 1: the rcn030 start's backward tracking ratio is under 0.1 in every speed bucket: backing up needs more than this correction can give, no probe, the cap or the base goes to the owner with the numbers",
         "step 2: the first-fall share is not at least 20 % below the rcn030 start's: no full run, the attempt fails and the stage closes",
         "step 2: falls pass but the idle-stepping rate is worse than the rcn030 start's: gate the air-time reward on an active press (the leak confirmed in mdp.py and rewards.py) and rerun the probe once; no full run before a probe passes both",
-        "step 3: the job stops itself when the training fall share over the last 50 iterations is above the limit written here after step 1"
+        "step 3: the job stops itself when the training fall share over the last 50 iterations is above the limit written here after step 1",
+        "step 2, added after the start read and before the probe's launch: a lower first-fall share does not count if the backward trunk tracking ratio of the trained correction stays under 0.20 in all nine buckets (rcn030 start: 0.07 to 0.16); then no full run, and the next change is aimed at backing (a backward-speed curriculum or a charge for a trunk that does not follow the reference), written as a new attempt with the owner's word on the attempt limit"
        ],
        "command": "python3 aws_bw.py launch --run bw-t1b-pre --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 0.4 --hours 0.33 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --repo-asset cmu/step/models/rcn030_w918.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/step/models/rcn030_w918.onnx --cmd 'python cmu/finetune/residual/t1_pre.py rollout40 --task Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current --rollout-envs 256 --seconds 40 --seed 1 --init-onnx cmu/step/models/rcn030_w918.onnx --out $OUT/pre_rollout40.json'",
        "launch_match": [
@@ -2799,8 +2800,31 @@
        "incentive_audit": "Rewards unchanged from attempt 1 (walk-supplement-20261124/teleop_audit.txt): under a back command of -0.3 standing still earns +1.47 per s, walking back at the reference +14.84, walking forward -5.73; at zero command stepping in place earns -2.74 per s against +0.95 for standing; a fall costs 10 once. Two leaks are known and left in for the probe so that it has one change: air-time (+3) stays on for 0.34 s after releasing -0.4, and stepping in a chained gap of 0.1 to 0.6 s is never charged. In attempt 1 the trained policy's idle-stepping term got worse (-0.30 to -0.35 and -0.28 to -0.41 per step-average) although the scripted audit says stepping at zero loses 3.69 per s against standing; the probe reads that term from the rcn030 start, and a worse reading triggers the air-time fix before any full run.",
        "verdict": "running",
        "launches": [
-        "bw-t1b-pre 2026-11-24 23:08 EST, g5.xlarge on-demand, start read only (t1_pre.py rollout40, no training), caps 0.40 USD and 19 min"
-       ]
+        "bw-t1b-pre 2026-11-24 23:08 EST, g5.xlarge on-demand, start read only (t1_pre.py rollout40, no training), caps 0.40 USD and 19 min",
+        "bw-t1b-probe-s1: 300 iterations from rcn030's correction, then the paired rollout of the trained save; g5.xlarge on-demand, caps 0.60 USD and 30 min"
+       ],
+       "start_read": {
+        "run": "bw-t1b-pre, 2026-11-24 23:08 to 23:18 EST, 10 min, about 0.17 USD; 256 envs x one 40 s episode, seed 1, paired schedule",
+        "first_fall_share": "zero start 0.652 (167 of 256); rcn030 start 0.258 (66 of 256)",
+        "falls_by_press_kind_started_during_after": {
+         "zero": "burst 252/6/10, back 223/31/5, long forward 129/15/0, long backward 106/41/4, turn 134/9/1, stand-only 24 of 48 envs",
+         "rcn030": "burst 348/1/0, back 307/14/4, long forward 180/8/1, long backward 145/29/2, turn 180/2/0, stand-only 3 of 48 envs"
+        },
+        "backward_trunk_tracking_ratio": {
+         "note": "trunk displacement over raw command x press length; the task's reference runs at 0.4 of the command, so 0.4 means the trunk keeps up with the reference",
+         "zero": "0.36 to 0.54 in all nine speed and length buckets (n 9 to 47)",
+         "rcn030": "0.07 to 0.10 at -0.1 to -0.2 m/s, 0.07 to 0.13 at -0.2 to -0.3, 0.15 to 0.16 at -0.3 to -0.4 (n 17 to 65)"
+        },
+        "stand_only": "lifts per s per foot 1.82 zero, 0.62 rcn030 (counted from the reset, landing included)",
+        "reward_rates_per_s": "step_idle_stepping -0.636 zero, -0.165 rcn030; step_settled_speed -0.285 zero, -0.087 rcn030",
+        "against_prediction": "First-fall shares as predicted (0.55 to 0.75 and 0.15 to 0.40). Stand-only for the rcn030 start: 3 falls of 48 and 0.62 lifts, predicted 0 and under 0.5. Backward was predicted the wrong way round: the frozen base with zero correction backs up as fast as the reference at every speed (0.36 to 0.54) and falls doing it (41 of 106 long backward presses); rcn030's correction almost stops the backing (0.07 to 0.16) and still falls under backward commands: 49 of its 66 first falls are in back and long backward presses. Forward, turn, burst and stand-only together give 15 falls.",
+        "what_it_settles": "Neither stop is met: the rcn030 start falls 0.39 less than the zero start, and backing up is within the 0.30 rad cap because the zero correction already does it. The supplement is a backward problem: keep the base's backing, add the balance that rcn030's correction gives. Attempt 1 ended where rcn030 is (legs move, trunk does not back up), so a fall count alone can be passed by not backing.",
+        "evidence": [
+         "walk-supplement-20261124/t1b_start_read.json",
+         "walk-supplement-20261124/t1b_start_read.txt"
+        ]
+       },
+       "probe_pass_numbers": "first-fall share 0.206 or less (0.8 x 0.258) on the same paired schedule, idle-stepping rate no worse than -0.165 per s, and a backward tracking ratio of 0.20 or more in at least one bucket"
       }
      ],
      "route_reviews": [
