@@ -1927,6 +1927,13 @@
      "why": "Shawn 2026-11-23: the soles now carry inner-tube rubber; when the hot glue was replaced is not recorded"
     }
    ]
+  },
+  "battery_gauge": {
+   "value": "Remote charge and runtime gauge for the Crazepony 2S 3000 mAh backpack (deployed 2026-11-25 13:40 to the Mac mini robot page): charge % and torque-on minutes left to the 6.8 V stop read from the 10 s median of battery_dv (duck-telemetry.py battery_judged_dv). Fit on all five charge cycles 11-22 to 11-24: a full pack gives about 100 min of torque-on use (standing and walking mixed); torque-off time does not move the reading; fit RMS 0.067 V; table 8.0 V 89 % 94 min, 7.6 V 58 % 59 min, 7.4 V 33 % 32 min, 7.2 V 15 % 12 min, 7.0 V 8 % 5 min. Measured down to 7.1 V; below is a standard LiPo shape.",
+   "verified_at": "2026-11-25",
+   "source": "extensions/battery-walk-20261122/battery-gauge-20261125/fit.py and fit.json over series.csv (43 brain logs since 2026-11-22 18:48); live stream read 2026-11-25 13:42: battery_judged_dv 76, page line 'battery 7.6 V, about 58%, about 59 min of torque-on time left'",
+   "max_age_days": 30,
+   "measure": "rerun extract.py on the Mac mini over the new brain logs and fit.py; a run down to the 6.8 V stop checks the bottom of the curve"
   }
  },
  "sim_real_condition": "The as-built suite's 'real' cases take every sensor and supply flag from these facts through robot_state_check.py --print-sim-args (--volt from servo_rail_v, IMU hold only if imu_rate_hz < 49, read drops only if servo_read_drop_fraction > 0, extra sensor delay only if imu_added_delay_ms > 0). Cases with harsher settings are 'stress' cases: report them, never accept or reject a policy on them."
