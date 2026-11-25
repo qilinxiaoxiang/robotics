@@ -1,0 +1,54 @@
+Stage T1 launch lines (prepared 2026-11-24, none run). Run from
+/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122 on the MacBook, one line per launch,
+in this order: preflight, read $OUT/preflight.json, then both seeds, then one exam per finished seed.
+Scripts: microduck_rl-walkstep/cmu/finetune/residual/{t1_preflight.sh,t1_train.sh,t1_pre.py,t1_hb.py}.
+
+Market and type: on-demand. Tonight the spot quota was full and every Y4 attempt (bw-y4-aws-1..3,
+train/aws/launches.jsonl) ran on demand. Training and preflight use g5.xlarge (A10G, the type every measured
+iteration speed is from); the exam uses g4dn.2xlarge as bw-y4-aws-3 did (CPU-bound, 8 workers).
+On-demand G quota is 16 vCPUs: preflight 4, both seeds 8 at once, an exam 8. Both seeds plus one exam do not fit
+together if anything else holds G vCPUs; the launcher checks and refuses.
+walk61.onnx must ride as a --repo-asset: the launcher's pack drops every *.onnx (aws_train.py IGNORE), and the
+teleop actor loads cmu/whole/runtime-overlay/models/walk61.onnx as its frozen base.
+
+Prices (aws_train.py ON_DEMAND_H plus 75 GB gp3 and IPv4): g5.xlarge 1.006 + 0.008 + 0.005 = 1.019 USD/h all-in;
+g4dn.2xlarge 0.752 + 0.008 + 0.005 = 0.765 USD/h.
+
+1. Preflight (cap 0.5 USD, 0.4 h = 24 min wall; expected about 6 min setup + about 8-10 min work, about 0.3 USD):
+
+python3 aws_bw.py launch --run bw-t1-pre --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 0.5 --hours 0.4 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --cmd 'bash cmu/finetune/residual/t1_preflight.sh'
+
+2. Training, two seeds (cap 2.5 USD and 2.0 h each). Estimate: 2048 envs at about 1.5 s per iteration on g5.xlarge
+(not measured for this task: half the env count of the measured 2.4-2.6 s at 4096 envs), 1500 iterations about
+38 min, plus 2-8 min setup and about 2 min of exports: about 45-50 min, about 0.8 USD each. If 2048 envs run no
+faster than 4096 (2.6 s/it) it is about 75 min, about 1.3 USD. The 2.0 h cap (2.04 USD worst case) is below the
+dollar cap's 2.37 h and leaves 1.6x the slow case.
+
+python3 aws_bw.py launch --run bw-t1-s1 --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 2.5 --hours 2.0 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --cmd 'bash cmu/finetune/residual/t1_train.sh 1'
+
+python3 aws_bw.py launch --run bw-t1-s2 --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 2.5 --hours 2.0 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --cmd 'bash cmu/finetune/residual/t1_train.sh 2'
+
+Outputs after `python3 aws_bw.py fetch --run bw-t1-sN`: /Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/train/aws/out/bw-t1-sN/out/
+  t1_sN_1499.onnx, t1_sN_1000.onnx, t1_sN_1499.pt, t1_sN_1000.pt, train.log, export_1499.log, export_1000.log,
+  heartbeat.json, latest.pt, params/ (aws_train.py cmd_fetch: LOCAL/out/<run>/ mirrors the Mac mini dir, whose out/
+  is the instance's /opt/mdt/out).
+
+3. Exam of one finished ONNX with tonight's Y4 replay (cap 0.8 USD, 1.0 h; bw-y4-aws-3 took 27 min, about 0.34 USD).
+Which files go where: everything as in y4_aws_assets.args, except the two slots y4_aws.sh reads as the walking and
+standing policy: y4/models-rcn030/walk61.onnx AND y4/models-rcn030/stand61.onnx both = the new t1_sN_1499.onnx
+(as rcn030_w918.onnx filled both slots for Y4). The directory keeps the name models-rcn030 because y4_aws.sh
+hard-codes --models $Y/models-rcn030. The other eight skill ONNX come from the worktree's runtime-overlay unchanged.
+Sources are given as absolute paths here (repo_asset_map resolves a relative SRC against --repo, the worktree).
+Line for seed 1 at iteration 1499 (for another seed or the 1000 save, change bw-t1-exam-s1 and the two
+t1_s1_1499.onnx sources):
+
+python3 aws_bw.py launch --run bw-t1-exam-s1 --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g4dn.2xlarge --dollars 0.8 --hours 1.0 --cmd 'bash y4/y4_aws.sh' --repo-asset y4/y4_cell.py=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4_cell.py --repo-asset y4/y4_metrics.py=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4_metrics.py --repo-asset y4/y4_combine.py=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4_combine.py --repo-asset y4/y4_hb.py=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4_hb.py --repo-asset y4/y4_aws.sh=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4_aws.sh --repo-asset y4/compare.py=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/michael-compare-20261124/compare.py --repo-asset y4/out/stretches.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/stretches.json --repo-asset y4/out/replays/1701_s1.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1701_s1.json --repo-asset y4/out/replays/1713_s1.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1713_s1.json --repo-asset y4/out/replays/1718_s1.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1718_s1.json --repo-asset y4/out/replays/1718_s2.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1718_s2.json --repo-asset y4/out/replays/1718_s3.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1718_s3.json --repo-asset y4/out/replays/1718_s4.json=/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/walk-supplement-20261124/y4-out/replays/1718_s4.json --repo-asset y4/models-rcn030/dock_commander.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/dock_commander.onnx --repo-asset y4/models-rcn030/groundpick61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/groundpick61.onnx --repo-asset y4/models-rcn030/kick_left61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/kick_left61.onnx --repo-asset y4/models-rcn030/kick_right61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/kick_right61.onnx --repo-asset y4/models-rcn030/nudge61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/nudge61.onnx --repo-asset y4/models-rcn030/seepick61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/seepick61.onnx --repo-asset y4/models-rcn030/seepickpix_dk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/seepickpix_dk61.onnx --repo-asset y4/models-rcn030/sitstand61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/sitstand61.onnx --repo-asset y4/models-rcn030/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/train/aws/out/bw-t1-s1/out/t1_s1_1499.onnx --repo-asset y4/models-rcn030/stand61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/train/aws/out/bw-t1-s1/out/t1_s1_1499.onnx
+
+Exam outputs: $OUT/y4_replay.json and y4_replay.txt (combine), $OUT/cells/bw-t1-exam-s1/<cell>/cell.json,
+$OUT/heartbeat.json, fetched to train/aws/out/bw-t1-exam-s1/out/.
+
+Not verified without running: the 2048-env iteration speed; that the launcher's pack holds every non-ONNX file the
+teleop env reads (the preflight's train20 step is the check); that the Linux x86 instance reproduces the golden
+sha256 test in tests/test_walk_teleop.py (written on the Mac; a failure there is a platform-float question,
+not a task defect, read pytest.log); that the fetch layout is out/<run>/out/ (from cmd_fetch and AWS.md, not from a
+fetched T1 run).
