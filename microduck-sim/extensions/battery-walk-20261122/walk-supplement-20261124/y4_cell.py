@@ -75,7 +75,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--python", default=sys.executable)
     a = ap.parse_args()
-    assert a.run_name.startswith("bw-y4-"), "Y4 run names start with bw-y4-"
+    assert a.run_name.startswith(("bw-y4-", "bw-t1-exam-")), "Y4 / T1 exam run names start with bw-y4- or bw-t1-exam-"
     bsc = os.path.abspath(a.bsc)
     wt = os.path.dirname(os.path.dirname(os.path.dirname(bsc)))
     noisy = os.path.join(wt, "cmu", "simcheck", "noisy_check.py")
