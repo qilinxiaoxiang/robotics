@@ -1,0 +1,167 @@
+{
+ "log": "/opt/mdt/out/train.log",
+ "last_iteration": 299,
+ "fall_share_window": 50,
+ "fall_share": {
+  "50": {
+   "fall_share": 0.2565,
+   "newest_iteration": 50,
+   "iterations_used": 50
+  },
+  "100": {
+   "fall_share": 0.2828,
+   "newest_iteration": 100,
+   "iterations_used": 50
+  },
+  "200": {
+   "fall_share": 0.3099,
+   "newest_iteration": 200,
+   "iterations_used": 50
+  },
+  "299": {
+   "fall_share": 0.3393,
+   "newest_iteration": 299,
+   "iterations_used": 50
+  }
+ },
+ "reward_terms": {
+  "step_idle_stepping": {
+   "first": {
+    "mean": -0.016235,
+    "n": 20,
+    "iterations": [
+     1,
+     20
+    ]
+   },
+   "last": {
+    "mean": -0.22763,
+    "n": 20,
+    "iterations": [
+     280,
+     299
+    ]
+   }
+  },
+  "step_settled_speed": {
+   "first": {
+    "mean": -0.008975,
+    "n": 20,
+    "iterations": [
+     1,
+     20
+    ]
+   },
+   "last": {
+    "mean": -0.10973,
+    "n": 20,
+    "iterations": [
+     280,
+     299
+    ]
+   }
+  }
+ },
+ "rollout40": {
+  "file": "/opt/mdt/out/probe_rollout40.json",
+  "paired_schedule_identical": true,
+  "zero": {
+   "first_fall_prob": 0.66015625,
+   "falls": 169,
+   "stand_only": {
+    "envs": 48,
+    "falls": 28,
+    "foot_lifts_per_s_per_foot": 1.738144939712041,
+    "measured_by": "feet_ground_contact current_air_time > 0, count of contact->air transitions per foot over each stand-only env's counted time (from reset, landing included)"
+   },
+   "reward_rate_mean": {
+    "step_idle_stepping": -0.6147486836736676,
+    "step_settled_speed": -0.27540470601144185
+   },
+   "init_onnx": "",
+   "presses": {
+    "burst": {
+     "started": 258,
+     "falls_during": 9,
+     "falls_within_2s_after_release": 7,
+     "falls_per_started_press": 0.06201550387596899
+    },
+    "back": {
+     "started": 221,
+     "falls_during": 30,
+     "falls_within_2s_after_release": 8,
+     "falls_per_started_press": 0.17194570135746606
+    },
+    "long_forward": {
+     "started": 133,
+     "falls_during": 17,
+     "falls_within_2s_after_release": 4,
+     "falls_per_started_press": 0.15789473684210525
+    },
+    "long_backward": {
+     "started": 110,
+     "falls_during": 40,
+     "falls_within_2s_after_release": 1,
+     "falls_per_started_press": 0.37272727272727274
+    },
+    "turn": {
+     "started": 129,
+     "falls_during": 3,
+     "falls_within_2s_after_release": 4,
+     "falls_per_started_press": 0.05426356589147287
+    }
+   }
+  },
+  "init": {
+   "first_fall_prob": 0.41015625,
+   "falls": 105,
+   "stand_only": {
+    "envs": 48,
+    "falls": 6,
+    "foot_lifts_per_s_per_foot": 0.7876079233697778,
+    "measured_by": "feet_ground_contact current_air_time > 0, count of contact->air transitions per foot over each stand-only env's counted time (from reset, landing included)"
+   },
+   "reward_rate_mean": {
+    "step_idle_stepping": -0.22343513330000522,
+    "step_settled_speed": -0.11161754727643773
+   },
+   "init_onnx": "/opt/mdt/out/t1_s1_299.onnx",
+   "presses": {
+    "burst": {
+     "started": 297,
+     "falls_during": 1,
+     "falls_within_2s_after_release": 3,
+     "falls_per_started_press": 0.013468013468013467
+    },
+    "back": {
+     "started": 265,
+     "falls_during": 24,
+     "falls_within_2s_after_release": 8,
+     "falls_per_started_press": 0.12075471698113208
+    },
+    "long_forward": {
+     "started": 156,
+     "falls_during": 14,
+     "falls_within_2s_after_release": 1,
+     "falls_per_started_press": 0.09615384615384616
+    },
+    "long_backward": {
+     "started": 140,
+     "falls_during": 34,
+     "falls_within_2s_after_release": 4,
+     "falls_per_started_press": 0.2714285714285714
+    },
+    "turn": {
+     "started": 172,
+     "falls_during": 7,
+     "falls_within_2s_after_release": 0,
+     "falls_per_started_press": 0.040697674418604654
+    }
+   }
+  }
+ },
+ "trained_first_fall_prob": 0.41015625,
+ "train_exit": 0,
+ "rollout40_exit": 0,
+ "init_onnx": "cmu/step/models/rcn030_w918.onnx"
+}

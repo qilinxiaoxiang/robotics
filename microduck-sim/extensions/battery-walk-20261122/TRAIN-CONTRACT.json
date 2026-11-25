@@ -2592,7 +2592,7 @@
     {
      "id": "T1",
      "kind": "change",
-     "status": "approved",
+     "status": "killed",
      "leaves_untouched": "The owner's open complaints about the walking base rcn030_w918, in his order (R9): it does not walk backward on a backward press; after walking for a while it does not stand quiet and goes down. This stage is aimed at both, with one training change. It leaves untouched: head posing (R4), toe-out and step length (R7; rcn030 already matches walk61 there), sit and bend (line K).",
      "question": "On the 918 g body, does Michael's frozen walk61 with the 6 deg trim and a correction capped at 0.30 rad, trained on the phone app's command pattern (backward presses, walks of 5 to 15 s, turns to 0.5, stops after them) with the reference following the command and a cost on stepping at zero command, walk backward on a backward press and come to a quiet stand after a release, while keeping rcn030's steadiness in forward presses?",
      "changes_vs_previous": [
@@ -2798,7 +2798,7 @@
         "t1_exam_go\\.sh\\b.*bw-t1-exam-b"
        ],
        "incentive_audit": "Rewards unchanged from attempt 1 (walk-supplement-20261124/teleop_audit.txt): under a back command of -0.3 standing still earns +1.47 per s, walking back at the reference +14.84, walking forward -5.73; at zero command stepping in place earns -2.74 per s against +0.95 for standing; a fall costs 10 once. Two leaks are known and left in for the probe so that it has one change: air-time (+3) stays on for 0.34 s after releasing -0.4, and stepping in a chained gap of 0.1 to 0.6 s is never charged. In attempt 1 the trained policy's idle-stepping term got worse (-0.30 to -0.35 and -0.28 to -0.41 per step-average) although the scripted audit says stepping at zero loses 3.69 per s against standing; the probe reads that term from the rcn030 start, and a worse reading triggers the air-time fix before any full run.",
-       "verdict": "running",
+       "verdict": "fail",
        "launches": [
         "bw-t1b-pre 2026-11-24 23:08 EST, g5.xlarge on-demand, start read only (t1_pre.py rollout40, no training), caps 0.40 USD and 19 min",
         "bw-t1b-probe-s1: 300 iterations from rcn030's correction, then the paired rollout of the trained save; g5.xlarge on-demand, caps 0.60 USD and 30 min"
@@ -2824,7 +2824,31 @@
          "walk-supplement-20261124/t1b_start_read.txt"
         ]
        },
-       "probe_pass_numbers": "first-fall share 0.206 or less (0.8 x 0.258) on the same paired schedule, idle-stepping rate no worse than -0.165 per s, and a backward tracking ratio of 0.20 or more in at least one bucket"
+       "probe_pass_numbers": "first-fall share 0.206 or less (0.8 x 0.258) on the same paired schedule, idle-stepping rate no worse than -0.165 per s, and a backward tracking ratio of 0.20 or more in at least one bucket",
+       "probe_read": {
+        "run": "bw-t1b-probe-s1, 2026-11-24 23:20 to 23:39 EST, 20 min, about 0.33 USD; 300 iterations (50 critic warm-up, 250 on the correction) from rcn030's correction, then the paired 40 s rollout of save 299 (256 envs, seed 1)",
+        "first_fall_share": "trained 0.410 (105 of 256) against the rcn030 start's 0.258; needed 0.206 or less. The zero start reread in the same run: 0.660 (0.652 in the start read, so the run-to-run spread of this number is about 0.01)",
+        "falls_by_press_kind_started_during_after": "burst 297/1/3, back 265/24/8, long forward 156/14/1, long backward 140/34/4, turn 172/7/0, stand-only 6 of 48 envs (rcn030 start: 348/1/0, 307/14/4, 180/8/1, 145/29/2, 180/2/0, 3 of 48)",
+        "backward_trunk_tracking_ratio": "0.32 to 0.47 in all nine buckets (rcn030 start 0.07 to 0.16; zero start 0.33 to 0.53): after 250 updates the trunk backs up almost as fast as the bare base",
+        "idle_stepping_rate_per_s": "-0.223 against the rcn030 start's -0.165 (worse); stand-only lifts per s per foot 0.79 against 0.62",
+        "training_fall_share_last_50": "0.257 at iteration 50, 0.283 at 100, 0.310 at 200, 0.339 at 299: it rose while mean reward rose from 69 to 100 to 120",
+        "judgement": "Not passed: the first-fall share rose by 59 % instead of falling by 20 %, and idle stepping is worse. The backward line alone is met.",
+        "evidence": [
+         "walk-supplement-20261124/t1b_probe_read.txt",
+         "walk-supplement-20261124/t1b_probe.json",
+         "walk-supplement-20261124/t1b_probe_rollout40.json",
+         "../flight-20261110/train/aws/out/bw-t1b-probe-s1/out"
+        ]
+       },
+       "ended": "2026-11-24 23:39 EST",
+       "result": "Failed at the probe by its written stop; no full run was launched. From rcn030's correction PPO learned to back up within 250 updates (trunk tracking ratio 0.07-0.16 to 0.32-0.47) and paid for it in falls: first-fall share over 40 s 0.258 to 0.410, training fall share rising 0.26 to 0.34, idle stepping -0.165 to -0.223 per s. Attempt 2 cost about 0.5 USD (start read 0.17, probe 0.33); the stage about 3.2 of 8 USD.",
+       "evidence": [
+        "walk-supplement-20261124/t1b_start_read.txt",
+        "walk-supplement-20261124/t1b_start_read.json",
+        "walk-supplement-20261124/t1b_probe_read.txt",
+        "walk-supplement-20261124/t1b_probe.json",
+        "walk-supplement-20261124/t1b_probe_rollout40.json"
+       ]
       }
      ],
      "route_reviews": [
@@ -2855,12 +2879,34 @@
         "walk-supplement-20261124/consult_t1_20261124_answer.txt",
         "../../microduck_rl-walkstep (branch walk-supplement) commits 7956cef8 and fd439125"
        ]
+      },
+      {
+       "date": "2026-11-24 23:41",
+       "by": "Fable, session a6fca863",
+       "after_attempt": 2,
+       "finding": "Both failures are one trade. On the 918 g body the frozen base backs up at the reference speed and falls doing it (zero correction: 41 of 106 long backward presses, first-fall share 0.65 to 0.66); rcn030's correction is steady because it almost stops the backing (ratio 0.07 to 0.16), and it still falls in 31 of 145 long backward presses. Training moves along the line between the two: attempt 1 from zero ended near 'legs move, trunk does not back up' and unstable; attempt 2 from rcn030 took 250 updates to restore the backing (0.32 to 0.47) and the falls came with it (long backward 38 of 140, first-fall share 0.41). The rewards explain the direction: a held backward press pays about 13 per s more for following the reference than for standing, 67 to 200 over a 5 to 15 s press, while a fall costs 10 once; with about a third of long backward presses ending in a fall, backing and falling still earns more than not backing. The audit showed these numbers before attempt 1 (fall 10 once against 14.84 per s) and the stage went ahead on them.",
+       "shared_by_both_failures": [
+        "the fall cost (10 once) is far below what a single backward press pays, so the trained policy accepts falls for backing",
+        "no reading before attempt 1 of where the frozen base falls on the new schedule by press kind; the start read of attempt 2 gave it in 10 minutes for 0.17 USD",
+        "forward, turn, burst and stand were never the problem from rcn030's start (15 falls of 256 envs in 40 s); both attempts trained on the full mixed schedule and disturbed them (idle stepping worse in both)"
+       ],
+       "what_worked_as_method": "The start read and the 300-iteration probe with written stops ended attempt 2 after 30 minutes and 0.5 USD with a cause, where attempt 1 took two full seeds and three exams (2.7 USD) to show less. The probe also shows the backing itself is learnable from rcn030's start in 10 minutes.",
+       "mature_routes_reopened": "Route unchanged: frozen walk61, 6 deg trim, correction capped at 0.30 rad, started from rcn030's correction. What the published practice adds for this trade is a termination cost sized against the task reward (legged_gym-style termination penalties are of the order of the return of a whole command segment, not of one second) and a command curriculum that widens the backward range only while falls stay low.",
+       "decision": "change_route",
+       "next_stage_proposal": "A new change stage on the same route, one change against attempt 2: the fall cost raised so that one fall costs more than a whole backward press pays (from 10 to about 200), everything else as the probe. First a 300-iteration probe from rcn030's correction (about 20 minutes, about 0.35 USD) with the same paired rollout; it passes only if the backward tracking ratio reaches 0.20 in at least one bucket AND the first-fall share is 0.258 or lower; if backing disappears again (ratio back under 0.20) with falls at the start's level, a capped correction cannot make this base's backward gait safe on this body and the choice (slower backward speed, a wider cap, or a base trained to back up on this body) is the owner's. Not launched: the stage's two approved attempts are used, a further run needs the owner's word. A GPT consult on the size of the fall cost and on a backward curriculum is taken before it is written as a stage.",
+       "evidence": [
+        "walk-supplement-20261124/t1b_start_read.txt",
+        "walk-supplement-20261124/t1b_probe_read.txt",
+        "walk-supplement-20261124/t1b_probe.json",
+        "walk-supplement-20261124/t1_trainlog_s1.txt",
+        "walk-supplement-20261124/teleop_audit.txt"
+       ]
       }
      ],
      "result": {
-      "number": "",
-      "evidence": "",
-      "date": ""
+      "number": "attempt 1: after-release swings 1.12 and 1.13 per s per foot against rcn030's 0.00 (kill line 0.6); attempt 2 probe: first-fall share 0.410 against a start of 0.258 (needed 0.206 or less)",
+      "evidence": "walk-supplement-20261124/t1_compare_s1.txt, walk-supplement-20261124/t1_compare_s2.txt, walk-supplement-20261124/t1b_start_read.txt, walk-supplement-20261124/t1b_probe_read.txt",
+      "date": "2026-11-24"
      },
      "approval": {
       "by": "Shawn",
@@ -2913,7 +2959,8 @@
       ],
       "other": "anchor wording corrected (10 to 22 jumps sustained in two falls, not three; swings 0.0 to 2.12). The reviewer's note that the sim's leg odometry is not true speed is kept as a report line. The owner's words after the block, about 21:14: '一会拦这个，一会拦那个，结果训出来的东西，妈的一坨屎' and '如果有用的就留着，没用的考核他妈就删掉': the exam was cut to one side-by-side replay per policy and no second review round was run."
      },
-     "settle_read_20261124": "walk-supplement-20261124/settle/settle_after_release.txt: steadiness in the last 2 s before a release separates the releases that struggled from those that settled only weakly (robot: best single measure 18 of 23 right against 14 of 23 for always guessing settled; struggled against settled medians: jumps 3.09 against 2.29 per s, pitch sd 2.04 against 1.58 deg). What separates them is the session: 9 of 9 releases settled after short bursts, 9 of 11 never went quiet after long mixed walking."
+     "settle_read_20261124": "walk-supplement-20261124/settle/settle_after_release.txt: steadiness in the last 2 s before a release separates the releases that struggled from those that settled only weakly (robot: best single measure 18 of 23 right against 14 of 23 for always guessing settled; struggled against settled medians: jumps 3.09 against 2.29 per s, pitch sd 2.04 against 1.58 deg). What separates them is the session: 9 of 9 releases settled after short bursts, 9 of 11 never went quiet after long mixed walking.",
+     "status_note_20261124_night": "two attempts failed; closed by the route review of 2026-11-24 23:41. No model for the robot; rcn030_w918 stays the walking policy."
     }
    ],
    "unavailable_routes": [
