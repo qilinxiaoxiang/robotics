@@ -2875,6 +2875,135 @@
       "onset_read": "walk-supplement-20261124/robot_burst_onset_read.txt: in all 25 tracking-gap and current events that precede a burst the goal moved more than the joint over the 3 ticks into it (0 the other way); spot check at 74.98 s: left hip yaw goal -10 to +30 deg in 0.15 s with the joint at -6 deg. The shaking starts in the policy's output, not in servos failing to follow (the 3-tick test is coarse)",
       "by_press_read": "walk-supplement-20261124/robot_burst_by_press_read.txt, the two rcn030 robot logs of 2026-11-24. Presses inside what the correction trained on (recipe.md: forward 0.25 m/s for 0.2 to 1.0 s with turn to 0.3 in 85 % of pulses, 1.5 to 5 s walks in 15 %; no backward): 1 of 12 with a burst, 0 falls. Outside it: forward longer than 1.35 s 4 of 5, backward 2 of 3, turn at 0.5 2 of 6, together 8 of 14, and all 4 falls follow one of these. Burst share of walk-mode time in the 17:01 short-pulse test: 3 % under command, 0.4 % of 372 s at zero command; in the 17:18 hand test 14 % and 14 %"
      }
+    },
+    {
+     "id": "B1",
+     "kind": "baseline",
+     "status": "proposed",
+     "leaves_untouched": "Every open complaint of the owner about rcn030_w918 (R9: no backward walking, falls after walking for a while; turns at 0.5). This stage adds no ability. It answers whether our code can produce Michael's model at all.",
+     "question": "Does Michael's round-7 recipe, run unchanged by our launcher and our export on the 918 g body, give a policy that scores like his rcn030_w918 on his own three exams?",
+     "why_now": "No run of ours has trained his task unchanged. T1 differed from it in 12 places at once (walk-supplement-20261124/recipe_diff_20261125.txt) and failed three times, so nothing says whether the failures came from the changes or from our pipeline. The rerun was dropped on the owner's words of 2026-11-24 21:10 ('那又拐到复现Michael配方上了'); T1's baseline_note said it becomes the next stage if T1 fails. Reopening it is the owner's decision.",
+     "changes_vs_previous": [
+      "none against Michael's run walk_step_r7/rcn_l30: his task Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current, his command line, his inputs (walk61.onnx sha e36332d3, variant battery-v2m5-w918-20261123, read noise 1 to 3); ours are the launcher (aws_bw.py, g5.xlarge) and the seeds 42 (his default, inferred) and 1"
+     ],
+     "depends_on": [
+      "B0",
+      "Y3"
+     ],
+     "training": {
+      "task": "Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current",
+      "settings": "uv run --no-sync train Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current --env.scene.num-envs 2048 --agent.max_iterations 1500 --agent.actor.cap 0.30 --agent.actor.l1 0.3 --agent.actor.base-trim-deg 6 --agent.seed N (cmu/step/queues/round7.sh lines 23 to 33)",
+      "seeds": [
+       42,
+       1
+      ],
+      "iterations": 1500,
+      "envs": 2048,
+      "speed": "2.0 s per iteration on g5.xlarge (bw-t1-s1: 3007 s for 1500), about 0.90 USD per seed"
+     },
+     "pass": {
+      "metric": "his three scripts as they are in worktree microduck_rl-walkstep cmu/step: diag_suite.py --stand-s 0 (deploy gate, 918 g body, 10 cases of which 5 real), noise_eval.py (40 runs per condition, read noise levels 0 to 3), runtime_check.py (800 bursts through the brain); model_1499 of each seed and his own models/rcn030_w918.onnx (sha e77abb22) are scored in the same job",
+      "threshold": "both seeds at iteration 1499: falls 0 of 40 at read noise levels 0, 1 and 2; backward bursts at noise 2 at most 5 of 40; action jumps at noise 2 at most 10.0 per 10 s; no fall in the gate's 5 real cases; runtime_check falls at most 8 of 800",
+      "measured_by": "diag_suite.py, noise_eval.py, runtime_check.py (cmu/step), unchanged",
+      "his_numbers": "rcn_l30 @ 1499: falls 0 / 0 / 0 / 0 at noise 0 to 3, backward 2 of 40 and jumps 6.5 per 10 s at noise 2, gate falls 3 of 10 (stress cases only), runtime_check 0 of 800; his sibling runs: backward 2 to 13, jumps 6.3 to 10.3 (microduck_rl origin/pick-and-rise cmu/step/RESULTS.md lines 208 to 246 (round 7))",
+      "anchors": [],
+      "not_anchored": [],
+      "anchors_note": "to be filled before activation: jumps per 10 s on robot logs for rcn030 (ranked good, 2026-11-24 17:01) and walk61 on the 918 g body (ranked bad, 16:58), yardstick Y3; the fall and backward counts are his exam's counts"
+     },
+     "kill": {
+      "condition": "his own rcn030_w918.onnx scored in the same job does not read falls 0 of 40 at noise 0 to 2 and backward at most 5 of 40 at noise 2 (our scoring differs from his); or both seeds fall at noise 0 to 2 or do not walk in the gate's nominal real case",
+      "then": "no change stage is launched. Route review: what differs between his environment and ours (lock file, mjlab version, export, seed)."
+     },
+     "extra_read": "no decision in this stage: rcn030 and each seed through the brain sim on forward 0.25 held 5 s and 10 s and turn 0.5 held 5 s (40 runs each, 5 s of zero command after) against 1.0 s pulses, burst share as ducklog.py bursts counts it. Robot: 14 % on the hand test against 3 % on short pulses (walk-supplement-20261124/robot_burst_by_press_read.txt). It tells whether the sim shows the robot's shaking on long presses, which fixes how W1 is judged.",
+     "budget": {
+      "usd": 3,
+      "gpu_hours": 0,
+      "wall_hours": 2,
+      "max_attempts": 2
+     },
+     "launcher": {
+      "run_names": "start with bw-b1-",
+      "where": "AWS through aws_bw.py, cost cap per run, heartbeat, watcher in the main session"
+     }
+    },
+    {
+     "id": "W1",
+     "kind": "change",
+     "status": "proposed",
+     "leaves_untouched": "Backward walking (R9, first complaint): stage Y5 read that a capped correction on this base does not back up on this body; it is not in this stage. Aimed at the second complaint, falls after walking for a while, read on the robot as shaking on presses outside the trained commands.",
+     "question": "With only the command schedule widened to the presses the owner uses, does the same recipe keep its scores on Michael's exams and stop the action shaking on long presses?",
+     "changes_vs_previous": [
+      "the command schedule only, against B1. Arm A: long forward walks from 15 % of pulses of 1.5 to 5 s to 50 % of 2 to 10 s. Arm B: arm A plus turn rates to 0.5 rad/s and 15 % turns in place of 1 to 5 s. Rewards, reference point, rests, episode length, cap, L1, trim, noise, iterations and seeds are B1's. No backward command."
+     ],
+     "depends_on": [
+      "B1"
+     ],
+     "training": {
+      "task": "his step task with the two schedule options (StepBurstCommandCfg fields; every default keeps his task)",
+      "seeds": [
+       42,
+       1
+      ],
+      "arms": [
+       "A long walks",
+       "B long walks and turn 0.5"
+      ],
+      "iterations": 1500,
+      "envs": 2048
+     },
+     "pass": {
+      "metric": "his three scripts as they are in worktree microduck_rl-walkstep cmu/step: diag_suite.py --stand-s 0 (deploy gate, 918 g body, 10 cases of which 5 real), noise_eval.py (40 runs per condition, read noise levels 0 to 3), runtime_check.py (800 bursts through the brain), plus B1's extra read (burst share on long presses through the brain sim)",
+      "threshold": "an arm passes when both its seeds at iteration 1499 hold B1's lines (falls 0 of 40 at read noise levels 0, 1 and 2; backward bursts at noise 2 at most 5 of 40; action jumps at noise 2 at most 10.0 per 10 s; no fall in the gate's 5 real cases; runtime_check falls at most 8 of 800) and, if B1's extra read showed rcn030's burst share on long presses at least 2 times its share on 1.0 s pulses, a burst share on long presses at most half of B1's on the same runs. If the sim did not show that difference, the sim line is the exams alone and the robot stage R1 decides.",
+      "measured_by": "diag_suite.py, noise_eval.py, runtime_check.py; brain sim runs read with ducklog.py bursts",
+      "anchors": [],
+      "not_anchored": [],
+      "anchors_note": "to be filled before activation from walk-supplement-20261124/robot_burst_by_press_read.txt and robot_bursts_read.txt (burst share, yardstick Y3: action jumps on robot logs)"
+     },
+     "kill": {
+      "condition": "the iteration-0 rollout of the preflight shows the widened pulses are not drawn; or both seeds of both arms fall at noise 0 to 2 or exceed 10 backward bursts of 40 at noise 2",
+      "then": "route review; no further arm on this recipe without the owner"
+     },
+     "budget": {
+      "usd": 5,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "launcher": {
+      "run_names": "start with bw-w1-",
+      "where": "AWS through aws_bw.py, cost cap per run, heartbeat, watcher in the main session"
+     }
+    },
+    {
+     "id": "R1",
+     "kind": "transfer",
+     "status": "proposed",
+     "question": "On the robot, in the owner's hand test with long presses, does the passing W1 arm shake less than rcn030_w918 while walking as steadily?",
+     "changes_vs_previous": [
+      "the walking policy file in the walk and stand slots; installed by the deployment session"
+     ],
+     "depends_on": [
+      "W1"
+     ],
+     "pass": {
+      "metric": "one hand-test session of the owner with rcn030_w918 and the new policy, each with at least 5 forward presses of 3 s or more and 3 turns at 0.5; read with ducklog.py bursts and presses",
+      "threshold": "burst share at most 5 % of walk-mode time under a held command and at most 5 % at zero command; medians over presses of pitch sd at most 2.1 deg and tilt peak at most 10.2 deg",
+      "measured_by": "microduck-sim/guide/firmware/mac/ducklog/ducklog.py bursts and presses",
+      "robot_numbers": "rcn030 hand test 2026-11-24 17:18: 14 % and 14 %, pitch sd 2.07, tilt peak 10.2; rcn030 short pulses 17:01: 3 % and 0.4 %; walk61 on the 650 mAh body: 0 to 4 % and 0 %",
+      "anchors": [],
+      "not_anchored": []
+     },
+     "kill": {
+      "condition": "burst share over 10 % in either state, or a press median worse than rcn030's in the same session",
+      "then": "rcn030_w918 goes back in; route review"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 0.5,
+      "max_attempts": 1
+     },
+     "owner_time": "about 10 minutes at the robot, once"
     }
    ],
    "unavailable_routes": [
@@ -2890,7 +3019,12 @@
      }
     }
    ],
-   "next_proposed": null
+   "next_proposed": "B1",
+   "envelope_20261125": {
+    "usd": 8,
+    "covers": "B1 (2 runs), W1 (4 runs), their scoring jobs and one rerun; no further money ask on this line",
+    "approval": null
+   }
   },
   {
    "id": "K",

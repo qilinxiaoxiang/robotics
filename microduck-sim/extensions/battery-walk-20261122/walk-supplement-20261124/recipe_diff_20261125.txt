@@ -1,0 +1,29 @@
+Michael's rcn030 recipe against our stage T1 task, read 2026-11-25 (helper digest; file and line sources checked by the helper)
+His task: Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current (microduck_rl origin/pick-and-rise, cmu_walk_step_env_cfg.py,
+cmu/step/queues/round7.sh lines 23 to 33). Ours: Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current
+(worktree microduck_rl-walkstep, cmu_walk_teleop_env_cfg.py; line numbers in brackets).
+
+His command schedule: forward pulses vx 0.24 to 0.26, vy +-0.01, wz +-0.3 with 30 % at wz 0, each 0.2 to 1.0 s; 15 % of pulses are
+walks of 1.5 to 5.0 s at vx 0.18 to 0.32; after every pulse zero command for 1.5 to 4.0 s; 20 % of episodes only stand. No
+backward, no sideways, no turn in place, no turn above 0.3 rad/s.
+
+Differences, his against ours:
+ 1. pulse kinds: 100 % forward bursts (15 % long) against 30 % burst, 25 % back, 30 % long, 15 % turn in place (35-40)
+ 2. backward: none against vx -0.4 to -0.1 for 0.3 to 2 s or 2 to 5 s (42-45)
+ 3. long walks: 1.5 to 5 s forward against 5 to 15 s, half of them backward (46-47)
+ 4. turning: wz +-0.3 against +-0.5, plus turns in place at 0.2 to 0.5 for 1 to 5 s (48-51)
+ 5. rests: 1.5 to 4 s against 5 to 8 s after pulses of 2 s or more; in ours 40 % of pulses are followed by a 0.1 to 0.6 s gap (52-55)
+ 6. episode length: 20 s (inferred from mjlab's default) against 40 s (56, 99)
+ 7. reference point: +0.10 m/s whatever the command against 0.4 x vx signed, with a leash of 0.08 m and 0.3 rad (58-60)
+ 8. progress reward: step_burst_progress against step_teleop_progress signed by the command, both +8 (101)
+ 9. settled-speed cost: charged in pulses too against in rests only (103)
+10. new in ours: step_idle_stepping -3.0 per foot off the ground per s (62, 104)
+11. fall cost: -500 in both; our attempt 3 used -5000
+12. starting weights: zero correction in both for attempt 1; our attempts 2 and 3 started from rcn030's correction
+13. seeds: 42 (inferred) against 1 and 2
+Unchanged: frozen walk61, trim 6 deg, cap 0.30 rad, L1 0.3, read noise 1 to 3, robot conditions, loop timing, observations and
+actions, learning rate, 2048 envs, 1500 iterations.
+
+Reproduction: no run of ours trained his task unchanged (TRAIN-CONTRACT.json W/T1 baseline_note). Our worktree holds every
+input of his task and registers it; his three scoring scripts (diag_suite.py, noise_eval.py, runtime_check.py) are in its cmu/step.
+Cost: bw-t1-s1 ran 1500 iterations at 2048 envs in 3007 s on g5.xlarge (1.0192 USD per hour): about 0.90 USD and 53 minutes per seed.
