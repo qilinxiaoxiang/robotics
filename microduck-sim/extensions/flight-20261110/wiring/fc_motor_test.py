@@ -10,7 +10,10 @@ import time
 
 from pymavlink import mavutil
 
-PORT = "/dev/cu.usbmodem101"
+import glob
+# the macOS name moves with the hub port (usbmodem101 on 11-23, usbmodem1101 on 11-24); take the one FC port present
+_ports = sorted(glob.glob("/dev/cu.usbmodem*"))
+PORT = _ports[0] if len(_ports) == 1 else "/dev/cu.usbmodem101"
 NAMES = {"A": "右前", "B": "右后", "C": "左后", "D": "左前"}
 
 
