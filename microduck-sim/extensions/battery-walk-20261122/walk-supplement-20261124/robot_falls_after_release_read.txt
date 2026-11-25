@@ -1,0 +1,39 @@
+Robot log read, 2026-11-25 (helper digest, read-only): the four nose-down falls of the 2026-11-24 evening hand test
+Policy rcn030_w918 in the walk and stand slots (same network, sha e77abb228c975be2), 918 g body.
+Log: michael-compare-20261124/logs-evening/duck_wired_log_app1124-171856.jsonl
+Tools: microduck-sim/guide/firmware/mac/ducklog/ducklog.py (falls, presses, gait), duck_posture.py (posture)
+
+Fall 1, 17:20:13.8 (log 75.73 s): back -0.4 held 8.1 s, released 0.23 s before the fall. Walk mode for over 40 s.
+  ducklog verdict "already tipping at the release": tilt 15.4, pitch +11.4, roll +10.6 deg at the release, so this fall began
+  while the button was held. Last 2 s: pitch per 0.5 s +3.0 / +5.5 / +2.2 / +13.1, 1.75 swings/s/foot, 1.5 jumps/s.
+Fall 2, 17:20:27.1 (89.00 s): back -0.4 for 1.7 s, released 0.9 s before. Open-loop stand pose until 2.57 s before the fall
+  (the duck had been put upright after fall 1), then walk mode. Tilt 1.8 at the release. Last 2 s: pitch +1.9 / +3.9 / +3.2 /
+  +13.4, 1.75 swings/s/foot, 7.5 jumps/s.
+Fall 3, 17:21:12.7 (134.63 s): turn -0.5 released 5.4 s before. Walk mode since -38.9 s. Tilt 5.9 at the release. Pitch swung
+  0 to +15 about once a second before it diverged. Last 2 s: pitch +10.7 / +11.7 / +2.0 / +14.7, rate +22 deg/s, 1.75
+  swings/s/foot (2.5 in the last 1 s), 12.5 jumps/s.
+Fall 4, 17:24:48.8 (350.64 s): forward bursts, released 3.9 s before. Walk mode since -14.0 s. Roll swung -13 to +17 deg in the
+  last 3 s. Last 2 s: pitch +11.4 / +4.4 / +4.3 / +13.6, rate +12 deg/s, 1.5 swings/s/foot, 15 jumps/s.
+
+Releases that did not fall:
+  after back -0.4 (press at 116.44 s, 1.48 s long): zero command 1.04 s then the next press; pitch +2.0 / +3.4 / +6.1 / +3.5,
+  rate 0, 1.25 swings/s/foot (1.0 in the last 1 s), 0.5 jumps/s.
+  after about 19 s of mixed walking (release at 114.88 s): zero command 1.56 s, quiet after 0.54 s; pitch +4.7 / +4.8 / +3.6 /
+  +2.4, rate 0, 1.0 swings/s/foot (0 in the last 1 s), 1.0 jumps/s.
+
+What separates falls from non-falls in the last 2 s: action jumps 7.5 to 15 per s (falls 2 to 4) against 0.5 to 1.0; pitch
+creeping nose down at +6 to +22 deg/s against 0; stepping 1.5 to 2.5 swings/s/foot in the last second against 0 to 1.0.
+What does not differ: tick timing (no tick over 40 ms in any last 2 s window), missing servo reads (0 to 3 rows in both
+groups), hardware faults (none). In the 10 s before every fall the walk slot was active; no slot change in the 40 s before
+falls 1, 3 and 4.
+
+Caveats: both comparison zero stretches were cut by the next press after 1.0 to 1.6 s; every zero stretch after a moving
+release in this log ended within 1.83 s or in a fall, so no release here shows whether the duck settles over 4 s or more.
+Pitch rate is a 0.1 s slope of pitch from body gravity (gyro axis not checked). The walk_brain.py on disk (sha 7b5f184f) is
+not the version that ran (44ea3536); the log's policy field agrees with the rule read from the current source.
+
+Reading (inference): the falls follow the policy stepping on at zero command, not a hand-over, loop timing or a servo fault,
+so a brain-side change is unlikely to help and stopping is a training target: over at least 5 s of zero command after walks
+of 2 to 40 s, swings fall to 0 within about 1 s, action jumps to about 0 per s, pitch returns to the standing value with no
+nose-down drift. Fall 1 corrects the earlier record "no fall while a button was held": one of the four began while back -0.4
+was held.
