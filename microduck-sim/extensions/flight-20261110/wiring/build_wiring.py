@@ -586,7 +586,7 @@ PARAMS = {
         ('FLOW_TYPE', 5, 'MAVLink flow'), ('RNGFND1_TYPE', 10, 'MAVLink rangefinder'), ('RNGFND1_MIN_CM', 1, ''), ('RNGFND1_MAX_CM', 800, ''), ('RNGFND1_ORIENT', 25, 'down'),
         ('FS_THR_ENABLE', 0, 'no RC'), ('ARMING_CHECK', 1047998, 'all checks except RC Channels (bit 6)'),
         ('FS_GCS_ENABLE', 5, 'Land when A7Z heartbeats stop'), ('FS_GCS_TIMEOUT', 2, 'seconds (minimum)'),
-        ('AHRS_ORIENTATION', 'board stands vertical, arrow down', 'pick from the list at setup and confirm on the HUD (derivation suggests 29 Roll180Pitch90; inference)'),
+        ('AHRS_ORIENTATION', 34, 'Roll180Pitch270, set on the robot 2026-11-24 over the A7Z lead: duck standing with an 8.7 deg forward lean (duck_posture.py) read FC pitch -9.0 (nose down), roll +4.5; 0 read pitch -81, 29 and 24 read upside down (roll 176), 25 read pitch +7.6 (heading reversed)'),
     ],
     'AM32 (each of the 4 ESCs)': [('Motor KV', 4650, 'seller claim; default 2220'), ('Motor poles', 'counted on the bench', 'default 14; affects the low-RPM throttle limit only, not commutation'), ('Reversed', 'per motor test', 'only if a fan blows the wrong way and the leads are not swapped')],
     'A7Z (Radxa OS)': [('overlay', 'Enable UART4 (sun60iw2p1-uart4) in rsetup -> Overlay -> Manage overlays', 'pins 16/18 -> /dev/ttyAS4; reboot'),
