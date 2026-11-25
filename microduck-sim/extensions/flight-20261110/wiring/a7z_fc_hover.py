@@ -166,6 +166,10 @@ def main():
         raise SystemExit(f'flight battery under {V_MIN} V')
     if max(abs(s.get('roll', 99)), abs(s.get('pitch', 99))) > 15:
         raise SystemExit('tilted more than 15 deg at the start: stand the duck straight first')
+    if hands_off and abs(s.get('pitch', 99)) > 4:
+        # try 9 (2026-11-24, tethered, no hand): started at pitch -8.8 and tipped forward over the toes at 23-37 % throttle,
+        # as try 3 did; tries 7-8 flew because the hand held the lean. Level the duck (fans vertical, pitch near 0) first.
+        raise SystemExit(f"pitch {s.get('pitch', 0):+.1f} deg: level the duck to within 4 deg (fans vertical) before a no-hand take-off")
     if not go:
         print('checks passed; nothing armed (add --go to fly)')
         return
