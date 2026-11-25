@@ -2712,15 +2712,13 @@
     {
      "id": "Y5",
      "kind": "yardstick",
-     "status": "proposed",
+     "status": "approved",
      "leaves_untouched": "all four walking complaints stay open during this stage: it trains nothing and gives no model. It decides which route the next training stage takes for backward walking.",
      "question": "On the 918 g body under backward presses, at which commanded speed and how long into a press do the falls come, does the trunk tip forward or backward before them, does the correction sit at its 0.30 rad cap on a joint before the pitch runs away, and does another pitch trim of the frozen base remove the falls while the trunk still backs up?",
      "changes_vs_previous": [
       "no training. The paired 256 x 40 s rollout of the T1 start read (t1_pre.py rollout40) with extra readings: falls by speed bucket and time into the press, pitch and pitch rate before each fall, per-joint cap saturation, and five arms with the base's pitch trim at 2, 4, 8, 10 and 12 deg (6 deg is the task's value)."
      ],
-     "depends_on": [
-      "T1"
-     ],
+     "depends_on": [],
      "reproduces": "the T1 start read on the same seed and schedule: first-fall share 0.652 to 0.660 for zero correction and 0.258 for rcn030's correction (walk-supplement-20261124/t1b_start_read.txt)",
      "problem_list": [
       {
@@ -2767,7 +2765,37 @@
       "tool": "t1_pre.py fallread, t1_fallread.sh, t1_fallread_read.py in the walk-supplement worktree"
      },
      "consult": "walk-supplement-20261124/consult_t1b_20261124_answer.txt, item 5 (the cheap discriminating read)",
-     "attempts": []
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-25 01:33 EST",
+       "hypothesis": "The backward falls of this base on the 918 g body have one readable shape (a tip direction, a speed range, a time into the press), and that shape names the lever: the commanded speed, the lean the base is shown, or a joint at the correction's cap.",
+       "prediction": "Written before the run. Validity: zero arm 0.62 to 0.69 first-fall share, rcn030 arm 0.23 to 0.29. (a) not met: zero-arm long backward presses at -0.1 to -0.2 fall in 25 to 40 % of those started (the completed-upright counts of the start read fall only mildly with speed). Tip: 60 % or more of the backward-press falls are nose down, as the robot showed under a held back -0.4. (b) not met: no joint is at the cap before half of the probe arm's falls. (c): a lower trim (2 or 4 deg) lowers the long-backward fall rate to 20 to 30 %, short of 15 %, and raises the long-forward falls. My odds: (d) about 45 %, (c) about 30 %, (a) about 15 %, (b) about 10 %.",
+       "command": "python3 aws_bw.py launch --run bw-y5-fallread --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 0.9 --hours 0.75 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --repo-asset cmu/step/models/rcn030_w918.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/step/models/rcn030_w918.onnx --repo-asset cmu/finetune/residual/in/t1b_s1_299.onnx=/Users/xiangzheng/code/robotics/microduck-sim/extensions/flight-20261110/train/aws/out/bw-t1b-probe-s1/out/t1_s1_299.onnx --cmd \"FR_PROBE=cmu/finetune/residual/in/t1b_s1_299.onnx bash cmu/finetune/residual/t1_fallread.sh\"",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-y5-"
+       ],
+       "tool_commit": "walk-supplement worktree b376f5ec (15 tests on the pure functions and a scripted fake env; the real env is first met in the job's 3 s self-check per arm)",
+       "timing_basis": "the attempt 2 probe's two-arm rollout40 took 193 s including the env build; eight arms plus two self-checks are expected inside 20 minutes; timeouts 900 s and 1500 s, launcher caps 0.9 USD and 45 min",
+       "stops": [
+        "self-check failure (exit 30) or a failed arm (exit 31): the job ends, step 1 files stay; the tool is fixed and the reading repeated once inside the stage budget",
+        "validity range missed: no decision is drawn",
+        "the reading is read once on the four written lines; it launches nothing: the next training stage needs the owner's word"
+       ],
+       "verdict": "running",
+       "launches": [
+        "bw-y5-fallread 2026-11-25 01:33 EST, g5.xlarge on-demand, caps 0.90 USD and 45 min"
+       ]
+      }
+     ],
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-25 01:27 EST",
+      "words": "同意读数",
+      "source": "session a6fca863, his answer to the question '批一次不训练的后退摔倒读数（约 30 分钟、0.5 美元）吗？'",
+      "covers": "one no-training reading on AWS, about 30 minutes and 0.5 USD (stage cap 1.0 USD); no training"
+     },
+     "follows": "T1 (killed 2026-11-25); this reading needs no passed stage: it reruns the T1 start read with more recorded"
     }
    ],
    "unavailable_routes": [
