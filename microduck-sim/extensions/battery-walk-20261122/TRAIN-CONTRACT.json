@@ -2548,7 +2548,11 @@
        "what_this_changes": "No further replay fitting. The next stage (T1) trains the supplement directly and is judged on steadiness numbers with robot anchors: action jumps per s in presses and in the 2 s before and the seconds after a release, stepping at zero command, backward speed. The rerun of Michael's recipe (B1) is dropped on the owner's words '那又拐到复现Michael配方上了': the training code is his own branch at a frozen lock file, and the preflight plus his own exams on the T1 result cover what the rerun would have shown. Whether the steadiness before a release predicts the struggle after it is being computed from the robot logs (walk-supplement-20261124/settle/) and decides which window the exam leads with.",
        "mature_routes_reopened": "no: the route stays the frozen walk61 with a 6 deg trim and a correction capped at 0.30 rad (route 4 of the S3 review); only the command schedule and two reward terms change",
        "decision": "change_route",
-       "evidence": ["walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt", "michael-compare-20261124/robot_test_evening_falls.txt", "REQUIREMENTS.json"]
+       "evidence": [
+        "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt",
+        "michael-compare-20261124/robot_test_evening_falls.txt",
+        "REQUIREMENTS.json"
+       ]
       }
      ],
      "helper_report_20261124": {
@@ -2592,63 +2596,126 @@
      "leaves_untouched": "The owner's open complaints about the walking base rcn030_w918, in his order (R9): it does not walk backward on a backward press; after walking for a while it does not stand quiet and goes down. This stage is aimed at both, with one training change. It leaves untouched: head posing (R4), toe-out and step length (R7; rcn030 already matches walk61 there), sit and bend (line K).",
      "question": "On the 918 g body, does Michael's frozen walk61 with the 6 deg trim and a correction capped at 0.30 rad, trained on the phone app's command pattern (backward presses, walks of 5 to 15 s, turns to 0.5, stops after them) with the reference following the command and a cost on stepping at zero command, walk backward on a backward press and come to a quiet stand after a release, while keeping rcn030's steadiness in forward presses?",
      "changes_vs_previous": [
-      "one task swap against Michael's rcn030 recipe: Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current is replaced by Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current (worktree microduck_rl-walkstep, commit 85cc0b77): the command schedule of the phone app, the reference point following the commanded direction, and a cost on stepping at zero command. Frozen base, trim, cap 0.30 rad, L1 0.3, learning rate, 2048 envs and 1500 iterations are his, unchanged."
+      "one task swap against Michael's rcn030 recipe: Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current is replaced by Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current (worktree microduck_rl-walkstep, commit f206a204): the command schedule of the phone app (backward pulses, walks of 5 to 15 s, turns to 0.5, rests after them, 40 % of pulses followed by a 0.1 to 0.6 s gap, 40 s episodes), the reference point following the commanded direction, and a cost on stepping at zero command. Frozen base, trim, cap 0.30 rad, L1 0.3, learning rate, 2048 envs and 1500 iterations are his, unchanged. It trains a new correction on frozen walk61; it does not continue rcn030's weights (his .pt is not available)."
      ],
-     "depends_on": ["B0", "Y3"],
+     "depends_on": [
+      "B0",
+      "Y3"
+     ],
      "baseline_note": "The reference this change is compared with is Michael's own checkpoint rcn030_w918, not a rerun of his recipe by our launcher. The rerun (B1 of the 19:05 sheet) is dropped on the owner's words of 2026-11-24 about 21:10: '那又拐到复现Michael配方上了'. The training code is his branch at a frozen lock file; the preflight (tests, a 20-iteration run, export and reload) and his own exams run on the T1 result stand in for it. If T1 fails his own exams where rcn030 passes them, the rerun becomes the next stage. B0 and Y3 are listed because the checker asks for a passed baseline and yardstick in the line: Y3 validated action jumps per s on robot logs.",
      "training": {
       "task": "Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current",
       "settings": "uv run --no-sync train <task> --env.scene.num-envs 2048 --agent.max_iterations 1500 --agent.actor.cap 0.30 --agent.actor.l1 0.3 --agent.actor.base-trim-deg 6 --agent.seed N (his line of cmu/step/queues/round7.sh, with the task swapped)",
-      "seeds": [1, 2],
-      "preflight": "bw-t1-pre, at most 15 minutes: tests, 20 iterations at 512 envs, export and reload against walk61's input and output sizes, an iteration-0 rollout that prints per command kind the time share, speed along the command, air-time share and per-term reward",
+      "seeds": [
+       1,
+       2
+      ],
+      "preflight": "bw-t1-pre, at most 15 minutes: tests, 20 iterations at 512 envs, export and reload against walk61's input and output sizes, an iteration-0 rollout that prints per command kind the time share, speed along the command, air-time share and per-term reward. The tests passed on the MacBook at commit f206a204 (14 of 14), so the preflight is launched alongside the two seeds; the seeds are stopped if it fails.",
       "where": "AWS through aws_bw.py from the worktree; run names bw-t1-pre, bw-t1-s1, bw-t1-s2, bw-t1-exam-*; launch lines in walk-supplement-20261124/t1_launch.txt"
      },
      "pass": {
-      "metric": "steadiness numbers with the robot-log definitions (michael-compare-20261124/compare.py, walk-supplement-20261124/y4_metrics.py), read on the replay of the evening's logged commands through the brain sim (cells 1701_s1 and 1718_s1 to 1718_s4 of stage Y4, 16 seeds each, robot conditions, the T1 policy in the walk and stand slots): action jumps per s in forward presses; action jumps per s and swings per s per foot after a release; leg-odometry speed under back -0.4. Falls are reported in one line and do not decide.",
-      "threshold": "for the last save (iteration 1499) of each of the two training seeds, medians over the 16 replay seeds: forward presses at 3.5 jumps per s or fewer; in the 5 s after a release at 1.0 jumps per s or fewer and, from 1 s after the release, at 0.35 swings per s per foot or fewer; under back -0.4 a leg-odometry speed of -0.08 m/s or further backward",
-      "measured_by": "walk-supplement-20261124/y4_aws.sh with the new ONNX in both slots, then the settle script of walk-supplement-20261124/settle/ for the windows around each release; Michael's runtime_check.py and noise_eval.py are run on the same ONNX and reported beside rcn030's recorded values",
+      "metric": "one sim replay per policy through the brain sim, read side by side with Michael's rcn030_w918 in the same replay (the five logged-command cells of stage Y4 plus a scripted set of long walks, back -0.2 presses and turns in place, 16 seeds each, robot conditions, the policy in the walk and stand slots). Gains are read as absolute numbers on the measures the Y4 replay reproduced for rcn030 (backward leg odometry, stepping and action jumps after a release); what must not get worse is read as a ratio to rcn030 on the same cells, because the sim reads action jumps in presses about three times the robot's. Falls are reported in one line and do not decide.",
+      "threshold": "for the last save (iteration 1499) of each of the two training seeds, medians over the 16 replay seeds. Gains: under back -0.4 a leg-odometry speed of -0.08 m/s or further backward; under back -0.2 at 1.0 swings per s per foot or more; after a release in the mixed cells and after the scripted long walks, at 1.0 jumps per s or fewer in the 5 s after it and, from 1 s after it, at 0.35 swings per s per foot or fewer. Nothing lost, against rcn030 on the same cells: forward presses at no more than 1.2 times its action jumps and at least 0.8 times its leg-odometry speed; turns in place at 0.5 rad/s at least 0.8 times its share of the command; the last 2 s before each release at no more than 1.2 times its action jumps",
+      "measured_by": "walk-supplement-20261124/t1_exam.sh (the Y4 replay plus the scripted set) and t1_compare.py, which prints each line for the new policy and for rcn030 with pass or fail; about 30 minutes per policy on AWS, seconds to read. The robot check after the stage is the owner's 5 minutes at the phone.",
       "anchors": [
-       {
-        "number": "3.5 jumps per s",
-        "measure": "action jumps per s in forward presses at vx 0.25, from the brain log",
-        "robot_good": {"policy": "walk61 on the 650 mAh body (15 full presses) and rcn030_w918 on the 918 g body (7 bursts)", "value": "3.11 and 2.29", "source": "michael-compare-20261124/robot_numbers.txt"},
-        "robot_bad": {"policy": "S3 wh-2 and S2 b2 on the 918 g body", "value": "5.08 to 6.84 and 4.56 to 6.83", "source": "michael-compare-20261124/robot_numbers.txt"},
-        "yardstick_stage": "Y3"
-       },
        {
         "number": "1.0 jumps per s",
         "measure": "action jumps per s at zero command in the seconds after a release",
-        "robot_good": {"policy": "walk61 (14 releases) and rcn030_w918 after short bursts (7 releases)", "value": "0.00 and 0.00", "source": "michael-compare-20261124/robot_numbers.txt"},
-        "robot_bad": {"policy": "rcn030_w918 after long mixed walking, evening hand test", "value": "10 to 22 in the seconds before it went down, three times", "source": "michael-compare-20261124/robot_test_evening_falls.txt"},
+        "robot_good": {
+         "policy": "walk61 (14 releases) and rcn030_w918 after short bursts (7 releases)",
+         "value": "0.00 and 0.00",
+         "source": "michael-compare-20261124/robot_numbers.txt"
+        },
+        "robot_bad": {
+         "policy": "rcn030_w918 after long mixed walking, evening hand test",
+         "value": "0.84 median over 11 releases (range to 1.26 at the 75th percentile); 10 to 22 sustained before two of the falls and one 1 s bin at 18.2 before a third",
+         "source": "walk-supplement-20261124/settle/settle_after_release.txt"
+        },
         "yardstick_stage": "Y3"
        },
        {
         "number": "0.35 swings per s per foot",
         "measure": "foot swings per s per foot at zero command after a release",
-        "robot_good": {"policy": "rcn030_w918 in the 17:01 burst session (9 releases)", "value": "0.01 to 0.35", "source": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"},
-        "robot_bad": {"policy": "rcn030_w918 in the 17:18 mixed session", "value": "0.3 to 2.1, 1.5 to 2.1 before the three struggles", "source": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"},
+        "robot_good": {
+         "policy": "rcn030_w918 in the 17:01 burst session (9 releases)",
+         "value": "0.01 to 0.35",
+         "source": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"
+        },
+        "robot_bad": {
+         "policy": "rcn030_w918 in the 17:18 mixed session",
+         "value": "0.0 to 2.12; 1.54 to 2.12 before the three struggles; median 0.99 over 11 releases",
+         "source": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"
+        },
         "yardstick_stage": "Y3"
        },
        {
         "number": "-0.08 m/s",
         "measure": "leg-odometry speed under a held back -0.4 press (under-reads true speed by about a third)",
-        "robot_good": {"policy": "walk61 on the 650 mAh body", "value": "backs at 1.23 of its forward odometry speed of 0.110 m/s, about -0.135 m/s", "source": "REQUIREMENTS.json"},
-        "robot_bad": {"policy": "rcn030_w918, evening hand test", "value": "-0.014 to -0.022 m/s, or frozen", "source": "michael-compare-20261124/robot_test_evening.txt"},
+        "robot_good": {
+         "policy": "walk61 on the 650 mAh body",
+         "value": "backs at 1.23 of its forward odometry speed of 0.110 m/s, about -0.135 m/s",
+         "source": "REQUIREMENTS.json"
+        },
+        "robot_bad": {
+         "policy": "rcn030_w918, evening hand test",
+         "value": "-0.014 to -0.022 m/s, or frozen",
+         "source": "michael-compare-20261124/robot_test_evening.txt"
+        },
+        "yardstick_stage": "Y3"
+       },
+       {
+        "number": "1.0 swings per s per foot",
+        "measure": "foot swings per s per foot while a backward press is held",
+        "robot_good": {
+         "policy": "rcn030_w918 stepping under back -0.4 (3 presses) and walk61 walking forward",
+         "value": "1.4 to 1.8 and 1.92",
+         "source": "michael-compare-20261124/robot_test_evening.txt"
+        },
+        "robot_bad": {
+         "policy": "rcn030_w918 under back -0.2, evening hand test",
+         "value": "0 swings in 4.0 s (frozen)",
+         "source": "michael-compare-20261124/robot_test_evening.txt"
+        },
         "yardstick_stage": "Y3"
        }
       ],
-      "anchors_note": "Y3 validated action jumps per s on robot presses. Swings per s per foot and backward odometry were not validated by a passed yardstick stage; the Y4 replay reproduced both for rcn030 (swings 0.12 in the burst cell against 0.61 to 1.32 in the mixed cells; back -0.4 at -0.012 to -0.030 m/s against the robot's -0.014 to -0.022), and Y4 itself was closed for judging on falls. The robot stays the judge of both.",
+      "anchors_note": "Y3 validated action jumps per s on robot presses. The Y4 replay and the settle read of 2026-11-24 (walk-supplement-20261124/settle/settle_after_release.txt) showed for rcn030 that the sim puts the burst and the mixed session in the robot's order on all five after-release measures (swings 0.23 against 0.86 in sim, 0.2 against 0.99 on the robot) and reads back -0.4 at -0.012 to -0.030 m/s against the robot's -0.014 to -0.022. Inside presses the sim reads 6.8 to 8.5 jumps per s where the robot reads 2.3 to 3.1, so no absolute robot number is applied to presses; those lines are ratios to rcn030 in the same replay. The robot stays the judge.",
       "not_anchored": [
-       {"number": "1499", "reason": "the last save of his 1500-iteration recipe; a design constant"},
-       {"number": "16", "reason": "replay seeds per cell, as in stage Y4; a design constant"},
-       {"number": "5 s", "reason": "length of the window after a release; a design constant"},
-       {"number": "1 s", "reason": "the stopping step is left out of the swing count, as in the task's own cost; a design constant"}
+       {
+        "number": "1499",
+        "reason": "the last save of his 1500-iteration recipe; a design constant"
+       },
+       {
+        "number": "16",
+        "reason": "replay seeds per cell, as in stage Y4; a design constant"
+       },
+       {
+        "number": "5 s",
+        "reason": "length of the window after a release; a design constant"
+       },
+       {
+        "number": "1 s",
+        "reason": "the stopping step is left out of the swing count, as in the task's own cost; a design constant"
+       },
+       {
+        "number": "2 s",
+        "reason": "length of the window before a release; a design constant"
+       },
+       {
+        "number": "1.2 times",
+        "reason": "ratio to rcn030 in the same replay, set above the seed spread of the Y4 cells; no robot number transfers to presses in sim"
+       },
+       {
+        "number": "0.8 times",
+        "reason": "ratio to rcn030 in the same replay; guards against a policy that passes by not stepping or not turning"
+       }
       ],
-      "robot_lines_after_this_stage": "as shown to the owner at 19:05, with the fall counts replaced by steadiness: back -0.4 held 4 s reads -0.08 m/s or more backward on leg odometry; after each of 10 walks of 5 to 15 s the steps stop within 2 s of the release and action jumps stay at 1.0 per s or fewer; forward presses at 3 jumps per s or fewer"
+      "robot_lines_after_this_stage": "as shown to the owner at 19:05, with the fall counts replaced by steadiness: back -0.4 held 4 s reads -0.08 m/s or more backward on leg odometry; after each of 10 walks of 5 to 15 s the steps stop within 2 s of the release and action jumps stay at 1.0 per s or fewer; forward presses at 3 jumps per s or fewer",
+      "report_only": "true trunk speed under back -0.4 (the sim's leg odometry read -0.012 to -0.030 m/s where the trunk moved -0.010 to +0.006); falls per cell; steadiness in the 2 s before a release for both policies"
      },
      "kill": {
-      "condition": "the preflight's iteration-0 rollout shows no backward commands drawn, or per-term rewards that disagree in sign with walk-supplement-20261124/teleop_audit.txt (the change does not take effect); or, at iteration 1499 in both seeds, backward speed slower than -0.03 m/s and more than 3 jumps per s after a release (no gain on either gap)",
-      "then": "preflight: fix the task before any training run. No gain: route review; the first question is whether frozen walk61 with a 0.30 rad correction can step backward at all (the iteration-0 backward speed tells), and if it cannot, the cap or the base is the owner's decision"
+      "condition": "the preflight's iteration-0 rollout shows no backward commands drawn, or per-term rewards that disagree in sign with walk-supplement-20261124/teleop_audit.txt (the change does not take effect); or, at iteration 1499 in both seeds, a back -0.4 leg-odometry speed slower than -0.03 m/s (no gain on backward; rcn030 reads -0.021 in the replay); or, in both seeds, 0.6 swings per s per foot or more after a release in the mixed cells (no gain on stopping; rcn030 reads 0.61 to 1.32 there)",
+      "then": "preflight: the two seeds launched alongside it are stopped and the task is fixed before a relaunch. No gain: route review; the first question is whether frozen walk61 with a 0.30 rad correction can step backward at all (the iteration-0 backward speed tells), and if it cannot, the cap or the base is the owner's decision"
      },
      "budget": {
       "usd": 8,
@@ -2661,16 +2728,78 @@
       "run_names": "start with bw-t1-",
       "where": "AWS through aws_bw.py, cost cap per run in the launcher, heartbeat in the run's output folder, a watcher in the main session"
      },
-     "attempts": [],
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 21:18 EST",
+       "hypothesis": "rcn030 does not back up and does not stop stepping after long walking because its training never asked for either (no backward command, a reference that always moves forward, no chained or long presses, no cost on stepping at zero command). The same frozen walk61 with the same 0.30 rad correction, trained on the phone's command pattern with those two reward edits, backs up and stands quiet after a release without losing rcn030's forward walk and turns.",
+       "prediction": "both seeds pass the after-release lines (mixed cells from rcn030's 0.61 to 1.32 swings per s per foot to 0.35 or fewer) and move backward under -0.4 at -0.05 to -0.10 m/s on leg odometry, so at least one seed reaches -0.08; back -0.2 steps at 1.0 swings per s per foot or more. The lines most at risk are the nothing-lost ratios on forward presses, because his short forward bursts fall from 85 % of pulses to 30 %; predicted inside 1.2 times in at least one seed. If the iteration-0 rollout shows frozen walk61 with the trim cannot step backward at all, backward stays under -0.03 m/s and the stage is killed on the first kill line.",
+       "command": "from extensions/battery-walk-20261122: python3 aws_bw.py launch --run bw-t1-pre|bw-t1-s1|bw-t1-s2 --repo <worktree microduck_rl-walkstep at f206a204> --market on-demand --types g5.xlarge --dollars 0.5|2.5|2.5 --hours 0.4|2.0|2.0 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=<worktree path> --cmd 'bash cmu/finetune/residual/t1_preflight.sh' | 'bash cmu/finetune/residual/t1_train.sh 1' | '... 2' (full lines in walk-supplement-20261124/t1_launch.txt); exams bw-t1-exam-* with walk-supplement-20261124/t1_exam.sh",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-t1-"
+       ],
+       "incentive_audit": "walk-supplement-20261124/teleop_audit.txt, reward per second: under back -0.3 standing still earns +1.47, walking back at the reference +14.84, walking forward -5.73, backing at a tenth of the reference +3.13 (the reviewer's sum for stepping in place is about +2.3, so the first step backward beats it by about 0.8). At zero command after a release, stepping in place earns -2.74 against +0.95 for standing. Under forward 0.25 standing earns +1.47 against +14.84 for walking, so standing still is not the best answer to any press. A fall costs 10 once; a stiff freeze through a push costs 0 against about 0.75 for a recovery step, so freezing is preferred unless it falls in more than about 7.5 % of pushes: the exam's forward-speed and turn ratios catch a policy that stops stepping.",
+       "verdict": "running"
+      }
+     ],
      "route_reviews": [],
-     "result": {"number": "", "evidence": "", "date": ""},
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
      "approval": {
       "by": "Shawn",
       "date": "2026-11-24",
       "words": "那又拐到复现Michael配方上了",
       "source": "session a6fca863-5a50-4e7b-beb5-9c6a415a2297, 2026-11-24 about 21:10 EST; the money was approved in session a88cd480 at about 19:05 with '同意' to the question '走路补训要开训练并花钱（上限 10 美元），同意吗？'",
       "note": "His words of 21:10 answer my message that the supplement would first rerun Michael's recipe and then train the extended version; they remove the rerun. The sheet he approved at 19:05 is this stage's content: base and cap unchanged; commands extended with backward -0.1 to -0.4 and releases, walks of 5 to 15 s, stops after walks and turns, turns to 0.5; two reward edits; cap 10 USD. Its condition 'do not train if the sim does not reproduce the falls and the backward freeze' was met for the backward freeze and, read his way (R11: judge by steadiness, not by where falls sit), for the stepping that goes on after a release. I asked him once at about 20:57 whether to train on that basis; his replies set how to judge and told me to stop circling, and did not say no. Launching on this is the agent's reading and is stated to him in the launch message."
-     }
+     },
+     "problem_list": [
+      {
+       "n": 1,
+       "problem": "backward does not walk (back -0.2: 0 swings in 4.0 s; back -0.4: -0.014 to -0.022 m/s on leg odometry)",
+       "cause": "his recipe draws no backward command and its reference point moves forward at 0.10 m/s whatever the command",
+       "countermeasure": "backward pulses -0.4 to -0.1 are about 40 % of pulses; the reference moves at 0.4 x the commanded speed with its sign"
+      },
+      {
+       "n": 2,
+       "problem": "after long mixed walking it does not stand quiet after a release (9 of 11 releases never quiet; stepping 0.8 to 1.35 swings per s per foot)",
+       "cause": "his recipe has no walk-then-stop episodes, no chained presses and no cost on stepping at zero command",
+       "countermeasure": "walks of 5 to 15 s and rests of 5 to 8 s; 40 % of pulses followed by a 0.1 to 0.6 s gap (chained presses, 40 s episodes); stepping at zero command costs 3 per foot per s from 1 s after a release"
+      },
+      {
+       "n": 3,
+       "problem": "it tipped forward once at the end of an 8.1 s back -0.4 press (pitch +2 to +9.8 deg in the last 0.3 s)",
+       "cause": "not established; one event, pitch does not drift in the other held back presses",
+       "countermeasure": "none of its own: backward presses of 2 to 15 s are trained (problem 1) and the exam reads the last 2 s before each release; if it shows there, it becomes the next stage's target"
+      },
+      {
+       "n": 4,
+       "problem": "turns were trained to 0.3 rad/s, the phone app sends 0.5",
+       "cause": "his turn range",
+       "countermeasure": "turns in place at 0.2 to 0.5 rad/s are 15 % of pulses"
+      }
+     ],
+     "problem_list_source": "walk-supplement-20261124/problems_t1.json (each line checked against the robot logs and the task code at commit 43930550)",
+     "review_20261124": {
+      "by": "fresh-context reviewer (agent a21b50a2128802df7), 2026-11-24 about 21:10 EST",
+      "verdict": "BLOCK on the exam; the training code does what the stage says",
+      "blocking_findings": [
+       "no check on long walks or before a release: the replayed evening presses have a median of 1.2 s and a maximum of 5.4 s",
+       "stiff standing passes the forward line: no minimum forward speed and no turn measure",
+       "back -0.2 is never tested although R9 names it",
+       "the kill's AND can never be true on the unchanged policy (after-release jumps 1.32 to 2.21 per s)"
+      ],
+      "resolved_in_stage": [
+       "a scripted set of walks of 5 to 15 s forward and back, each followed by 8 s of zero command; after-release lines read there too, and the last 2 s before each release compared with rcn030",
+       "forward leg-odometry speed and turn share must stay at 0.8 times rcn030's or more",
+       "two back -0.2 presses of 4 s in the scripted set, with a stepping line",
+       "the kill is now either gap showing no gain"
+      ],
+      "other": "anchor wording corrected (10 to 22 jumps sustained in two falls, not three; swings 0.0 to 2.12). The reviewer's note that the sim's leg odometry is not true speed is kept as a report line. The owner's words after the block, about 21:14: '一会拦这个，一会拦那个，结果训出来的东西，妈的一坨屎' and '如果有用的就留着，没用的考核他妈就删掉': the exam was cut to one side-by-side replay per policy and no second review round was run."
+     },
+     "settle_read_20261124": "walk-supplement-20261124/settle/settle_after_release.txt: steadiness in the last 2 s before a release separates the releases that struggled from those that settled only weakly (robot: best single measure 18 of 23 right against 14 of 23 for always guessing settled; struggled against settled medians: jumps 3.09 against 2.29 per s, pitch sd 2.04 against 1.58 deg). What separates them is the session: 9 of 9 releases settled after short bursts, 9 of 11 never went quiet after long mixed walking."
     }
    ],
    "unavailable_routes": [
@@ -3514,11 +3643,13 @@
     {
      "id": "KB",
      "kind": "baseline",
-     "status": "approved",
+     "status": "killed",
      "leaves_untouched": "This stage is the bend only. It leaves untouched: the sit and its rise (R10: the robot sat and held the seat 2 of 2 and failed only the rise; the sim tips at the seat, so the sit waits for a sim that shows the robot's seat), the brain changes after a failed rise (R8: obeys Fix Stand, does not fight when lifted), and every walking complaint (R7, R9).",
      "question": "On the 918 g body, does Michael's recipe (frozen groundpick61, a 14 deg pitch trim on its inputs, a learned correction capped at 0.30 rad per joint with an L1 cost of 0.3), trained on Pollen's bend task with the bottom hold lengthened to what the brain commands and a one-off fall cost, carry the whole bend as the brain runs it: fold, 6 s hold, rise, hand-back to the walking policy, without a fall, a brain stop or head contact?",
      "changes_vs_previous": [],
-     "depends_on": ["KT"],
+     "depends_on": [
+      "KT"
+     ],
      "kind_note": "The checker allows only a baseline on this line (no passed baseline yet). It is a baseline in this sense: the reference is the official bend the robot completed on the 650 mAh body, and the stage asks whether a recipe that has worked on this body for walking reproduces it on the 918 g body. Against Pollen's bend task three things differ and are named here, not hidden: the actor (frozen policy plus trim plus capped correction), the hold length (the brain's, drawn up to 8 s; Pollen's low hold is under 1 s) and a fall cost (Pollen's task has none). The last two are needed for the run to be able to teach anything: with the trim the frozen policy survives the fold and falls in the long hold (KT: median 5.6 s), which Pollen's short cycle never shows, and without a fall cost a fall 4 s into the hold still earns about 0.89 of completing.",
      "reproduces": {
       "what": "the official bend as the robot did it on the 650 mAh backpack body, 2026-11-02 to 11-17",
@@ -3540,23 +3671,46 @@
        {
         "number": "20 of 32",
         "measure": "bend-and-rise cycles completed out of cycles commanded (down, hold, up, standing after the hand-back)",
-        "robot_good": {"policy": "groundpick61 on the 650 mAh backpack body, 2026-11-02 to 11-17", "value": "10 of 10 bends completed, each handing back to walk with pitch -2.5 to +1.0 deg 1 s after", "source": "bend-compare-20261124/bend_metrics.json"},
-        "robot_bad": {"policy": "groundpick61 on the 918 g body, 2026-11-24 00:26", "value": "0 of 2 completed: both fell backward, at 0.8 and 0.9 s", "source": "robot-logs-20261123/s2-night/owner_bend_sit.txt"},
+        "robot_good": {
+         "policy": "groundpick61 on the 650 mAh backpack body, 2026-11-02 to 11-17",
+         "value": "10 of 10 bends completed, each handing back to walk with pitch -2.5 to +1.0 deg 1 s after",
+         "source": "bend-compare-20261124/bend_metrics.json"
+        },
+        "robot_bad": {
+         "policy": "groundpick61 on the 918 g body, 2026-11-24 00:26",
+         "value": "0 of 2 completed: both fell backward, at 0.8 and 0.9 s",
+         "source": "robot-logs-20261123/s2-night/owner_bend_sit.txt"
+        },
         "yardstick_stage": "KT",
         "note": "KT's sim agrees with the bad case in direction and time (median 0.76 s backward at trim 0). Its good-body cell was not validated against the robot, so 20 of 32 selects a save for the robot and does not replace the robot stage."
        }
       ],
       "not_anchored": [
-       {"number": "32", "reason": "episodes per exam cell, the KT yardstick's count; its repeat spread resolves 8 of 32"},
-       {"number": "1499", "reason": "the last iteration of Michael's 1500-iteration recipe"}
+       {
+        "number": "32",
+        "reason": "episodes per exam cell, the KT yardstick's count; its repeat spread resolves 8 of 32"
+       },
+       {
+        "number": "1499",
+        "reason": "the last iteration of Michael's 1500-iteration recipe"
+       }
       ]
      },
      "kill": {
       "condition": "the preflight fails (tests, or the iteration-0 rollout shows no falls in the long holds, or the 20-iteration run cannot be exported and loaded); or at iteration 1499 both seeds complete fewer than 8 of 32 on exam seed 1",
       "then": "no second run of the same recipe. A route review states what the reads show (where in the cycle the falls sit, how much of the cap the correction uses) and chooses between a wider cap on the hips and ankles and the fallback (Pollen's recipe on our body, PLAN-RESTART-20261124.md ladder)."
      },
-     "budget": {"usd": 3.5, "gpu_hours": 0, "wall_hours": 3, "max_attempts": 2, "note": "inside the 6 USD the owner approved for the sit and bend pilot: preflight about 0.3, two training runs at a cap of 1.4 each, exams about 0.3. The sit keeps 2.5 USD."},
-     "launcher": {"run_names": "start with bw-kc-bend-", "where": "AWS through aws_bw.py launch --repo (worktree microduck_rl-walkstep) --cmd, cost cap per run in the launcher"},
+     "budget": {
+      "usd": 3.5,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2,
+      "note": "inside the 6 USD the owner approved for the sit and bend pilot: preflight about 0.3, two training runs at a cap of 1.4 each, exams about 0.3. The sit keeps 2.5 USD."
+     },
+     "launcher": {
+      "run_names": "start with bw-kc-bend-",
+      "where": "AWS through aws_bw.py launch --repo (worktree microduck_rl-walkstep) --cmd, cost cap per run in the launcher"
+     },
      "attempts": [
       {
        "n": 1,
@@ -3564,7 +3718,10 @@
        "hypothesis": "With the 14 deg trim the frozen bend folds as the official one does and then tips slowly backward in the hold (KT: 27 of 32 backward, median 5.6 s). That is a slow balance error at a nearly static pose, the kind of error a small feedback correction on hips and ankles removed for walking on this body (rcn030: frozen walk61 plus trim plus a 0.30 rad correction, falls 69 of 800 to 0 of 800 in sim, and steady on the robot). Trained with long holds and a fall cost, the correction should learn to hold the fold and to rise from it.",
        "prediction": "written 2026-11-24 20:50, before any run. Preflight, iteration 0 (trim 14, correction zero) in the training task: cycles with a hold of 4 s or more fall in at least half of the cases, cycles with a hold under 2 s in fewer than a quarter. After 1500 iterations: each seed completes between 12 and 26 of 32 in the KT cycle, backward falls in the hold drop from 27 to under 8 of 32, and the chance that both seeds reach 20 of 32 on both exam seeds is about 1 in 2. No capped correction on a bend or sit policy is on record anywhere, so this number is a judgment. The robot is not predicted here.",
        "command": "python3 aws_bw.py launch --run bw-kc-bend-pre --repo <worktree microduck_rl-walkstep> --cmd 'bash cmu/finetune/residual/kc_bend_preflight.sh' (preflight); then two runs bw-kc-bend-s1 and bw-kc-bend-s2 with --cmd 'uv run --no-sync train Mjlab-GroundPick-Residual-Trim14-FromGroundpick61-MicroDuck-CMU-Current --agent.max_iterations 1500 --agent.seed N ...' and the exam cells bw-kc-bend-exam-*; exact lines in kc-20261124/bend_task_notes.txt",
-       "launch_match": ["aws_bw\\.py\\b.*bw-kc-bend-", "skill_yardstick\\.py\\b.*bw-kc-bend-"],
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-kc-bend-",
+        "skill_yardstick\\.py\\b.*bw-kc-bend-"
+       ],
        "incentive_audit": "Per simulated second under Pollen's bend rewards (kc-20261124/incentive_audit.txt, measured on the K1 audit rollouts) plus a fall cost of -10 once: completing the cycle earns 9.14/s. Falling backward 4 s into an 8 s hold (7.3 s into the episode) earns 9.14 x (7.3 - 0.8) / 7.3 = 8.14/s without the fall cost (0.89 of completing) and 8.14 - 10 / 7.3 = 6.77/s with it (0.74, under the 0.80 gate). Refusing (8.21/s, 0.90) and the squat (9.45/s, 1.03) out-earn or nearly match completing for a free policy, but they sit 1.09 rad from the frozen hold at the hips (1.32 against 0.23) and 0.51 to 0.69 rad at the knees, beyond the 0.30 rad cap, so the capped correction cannot reach either. The preflight's iteration-0 rollout measures the frozen policy's own falls by hold length; the numbers are added here before the training launch.",
        "verdict": "invalid",
        "finished": "2026-11-24 20:55",
@@ -3590,8 +3747,28 @@
       ],
       "consequence": "No launch. Before a new bend stage is written: (1) balance arithmetic on the model (can the official fold stand on the 918 g body with a shift of at most 0.30 rad at the ankles, hips or neck), (2) the robot log of the two falls joint by joint (did the left hip give way against its goal, or was it commanded open), (3) an exam cell of the official bend on the body it bent well on. Running in bend-feasibility-20261124/."
      },
-     "route_reviews": [],
-     "result": {"number": "", "evidence": "", "date": ""},
+     "route_reviews": [
+      {
+       "date": "2026-11-24 21:18",
+       "by": "Fable, session a6fca863",
+       "after_attempt": 1,
+       "finding": "The pilot was designed on a wrong reading and was stopped by its fresh-context review before any launch. It assumed the frozen bend at a 14 deg trim folds as the official one and then tips slowly backward in the hold; the KT cells show the 14 deg trim makes the fold shallow (hold pitch about 9 deg against the official 34) and that the falls sit mostly at the bottom and in the rise, and its pass line (20 of 32) was never shown reachable. The owner's correction R10 says the official sit-down and bend-down are kept and only the rise is trained. Three reads since then, none of them a training run: the official bend hold is statically balanced on the 918 g body (heel margin +10.1 mm, bend-feasibility-20261124/bend_feasibility.txt); this body's centre of mass sits 7.2 to 7.3 mm further back than the 650 mAh body's in every pose; and in the robot's two bend falls the policy itself reversed the hip goals at pitch 12 to 17 deg while currents stayed under 1.33 A of a 1750 mA ceiling (bend-feasibility-20261124/bend_fall_joints.txt), so it is a policy reaction, no servo limit.",
+       "what_this_changes": "No trim on the bend base. The next bend stage first tries, without training, a fixed ankle lean of about +0.11 rad with the matching IMU pitch offset on frozen groundpick61 and sitstand61 (it moves the centre of mass forward by about the 7 mm this body lost), with the official bend on the 650 mAh body as the control cell of the brain-cycle exam; a correction is trained only for what that leaves, and only after the stand-up command (rise only, R10).",
+       "mature_routes_reopened": "yes: the frozen base plus bounded correction route stays, but its first step (a fixed trim sweep without training) is redone with a pose offset on the ankles instead of the IMU trim that changed the fold",
+       "decision": "change_route",
+       "evidence": [
+        "kt-20261124/kt_sweep.txt",
+        "bend-feasibility-20261124/bend_feasibility.txt",
+        "bend-feasibility-20261124/bend_fall_joints.txt",
+        "REQUIREMENTS.json"
+       ]
+      }
+     ],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
      "approval": {
       "by": "Shawn",
       "date": "2026-11-24",
@@ -3599,7 +3776,8 @@
       "source": "session a6fca863-5a50-4e7b-beb5-9c6a415a2297, 2026-11-24 about 20:33 EST",
       "note": "It answered the question asked once in session a88cd480 at about 20:29: '同意开坐下和弯腰的修正量试训吗（要花钱，上限 6 美元）？'. The sheet he had seen: both skills as frozen original policy plus fixed compensation plus a small learned correction; bend 14 deg compensation, correction cap 17 deg; sit 8 deg compensation, ankle cap 26 deg; pass: sim at least 20 of 32 completed, repeated on a second seed; robot 5 sit-and-rise and 5 bend-and-rise with no fall, forehead never on the floor, ending standing. After the approval he corrected the picture (R10): keep the official sit-down and bend-down, train only what fails. The bend stage follows that; the sit part of the sheet is withdrawn and gets its own stage."
      },
-     "not_in_this_stage": "the sit; any robot step; any change to the deployed policies or the brain"
+     "not_in_this_stage": "the sit; any robot step; any change to the deployed policies or the brain",
+     "status_note_20261124_night": "closed without a launch (0 USD spent of the 6 USD the owner approved with '同意试训'); the next bend stage is not written yet"
     }
    ]
   },

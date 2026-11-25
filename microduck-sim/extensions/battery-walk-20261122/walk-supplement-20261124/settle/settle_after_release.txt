@@ -1,0 +1,87 @@
+SELF-CHECK robot whole-stretch swings_per_s_foot vs y4_replay.json robot_zero_after_release: all equal (28 stretches)
+Struggled-after rule: fall in the stretch, or time to quiet over 2.0 s (or never), or pitch range over 10 deg in release..release+5 s. Before window: up to 2.0 s before the release while the press's command was held.
+robot: best single before-release measure roll_sd (>= 3.57 -> struggle): 18 of 23 right, against 14 of 23 for always guessing the larger group
+sim: best single before-release measure press_s (>= 2.34 -> struggle): 180 of 238 right, against 169 of 238 for always guessing the larger group
+ROBOT all three logs: 23 scored releases with a held press before them, 9 struggled after, 14 settled; 14 had a press shorter than 2.0 s (window = whole press)
+  pre pitch_sd: struggled 2.04 [1.23, 4.75]; settled 1.58 [0, 2.25]; best threshold struggled if pitch_sd >= 1.7: 17 of 23 right (always-majority guess 14 of 23)
+  pre roll_sd: struggled 3.57 [2.39, 4.16]; settled 2.62 [0.03, 4.23]; best threshold struggled if roll_sd >= 3.57: 18 of 23 right (always-majority guess 14 of 23)
+  pre peak_tilt: struggled 10.2 [8.8, 18.8]; settled 8.75 [2.45, 13.1]; best threshold struggled if peak_tilt >= 8.8: 17 of 23 right (always-majority guess 14 of 23)
+  pre jumps_s: struggled 3.09 [2.02, 18.5]; settled 2.29 [0, 6.8]; best threshold struggled if jumps_s >= 3.02: 17 of 23 right (always-majority guess 14 of 23)
+  pre sw: struggled 1.77 [1.37, 2.02]; settled 1.82 [0, 2.32]; best threshold struggled if sw <= 0: 13 of 23 right (always-majority guess 14 of 23)
+  pre press_s: struggled 2.32 [0.99, 5.01]; settled 1.31 [0.82, 3.99]; best threshold struggled if press_s >= 1.48: 17 of 23 right (always-majority guess 14 of 23)
+  pre vx: struggled 0.25 [-0.4, 0.25]; settled 0.25 [-0.2, 0.25]; best threshold struggled if vx <= -0.4: 15 of 23 right (always-majority guess 14 of 23)
+  pre vtheta: struggled 0 [-0.5, 0]; settled 0 [-0.3, 0.5]; best threshold struggled if vtheta <= -0.5: 17 of 23 right (always-majority guess 14 of 23)
+SIM pooled over seeds: 238 scored releases with a held press before them, 69 struggled after, 169 settled; 165 had a press shorter than 2.0 s (window = whole press)
+  pre pitch_sd: struggled 1.8 [0.79, 3.16]; settled 1.51 [0.06, 2.74]; best threshold struggled if pitch_sd >= 2.36: 178 of 238 right (always-majority guess 169 of 238)
+  pre roll_sd: struggled 3.55 [2.43, 5.62]; settled 3.26 [0.05, 5.49]; best threshold struggled if roll_sd >= 4.44: 177 of 238 right (always-majority guess 169 of 238)
+  pre peak_tilt: struggled 9.41 [6.49, 15.3]; settled 8.41 [1.1, 14.9]; best threshold struggled if peak_tilt >= 11.5: 173 of 238 right (always-majority guess 169 of 238)
+  pre jumps_s: struggled 8.5 [3.5, 13]; settled 6.82 [0, 13.1]; best threshold struggled if jumps_s >= 9.5: 178 of 238 right (always-majority guess 169 of 238)
+  pre sw: struggled 2.02 [1.25, 2.27]; settled 1.88 [0, 2.42]; best threshold struggled if sw >= 2.02: 171 of 238 right (always-majority guess 169 of 238)
+  pre press_s: struggled 2.34 [0.82, 5.02]; settled 1.32 [0.82, 5.02]; best threshold struggled if press_s >= 2.34: 180 of 238 right (always-majority guess 169 of 238)
+  pre vx: struggled 0.25 [-0.4, 0.25]; settled 0.25 [-0.2, 0.25]; best threshold struggled if vx <= -0.4: 174 of 238 right (always-majority guess 169 of 238)
+  pre vtheta: struggled 0 [-0.5, 0.5]; settled 0 [-0.5, 0.5]; best threshold struggled if vtheta <= -0.5: 171 of 238 right (always-majority guess 169 of 238)
+Definitions: release = end of a nonzero walk press; scored = zero stretch >= 1.0 s; steadiness window = release to min(stretch end, release + 5.0 s); time to quiet = first time with 1.0 s of no foot swing and tilt within 3 deg of its 1 s mean (never if the stretch ends first). Values: median [p25, p75].
+Sim seeds left out of the sim pools (31): 1718_s2 seed 0 (no tick log); 1718_s2 seed 1 (no tick log); 1718_s2 seed 2 (no tick log); 1718_s2 seed 3 (no tick log); 1718_s2 seed 4 (no tick log); 1718_s2 seed 5 (no tick log); 1718_s2 seed 6 (no tick log); 1718_s2 seed 7 (no tick log); 1718_s2 seed 8 (no tick log); 1718_s2 seed 9 (no tick log); 1718_s2 seed 10 (no tick log); 1718_s2 seed 11 (no tick log); 1718_s2 seed 12 (no tick log); 1718_s2 seed 13 (no tick log); 1718_s2 seed 14 (no tick log); 1718_s2 seed 15 (no tick log); 1718_s3 seed 8 (truncated local copy); 1718_s3 seed 9 (truncated local copy); 1718_s3 seed 11 (truncated local copy); 1718_s3 seed 12 (truncated local copy); 1718_s3 seed 13 (truncated local copy); 1718_s3 seed 14 (truncated local copy); 1718_s3 seed 15 (truncated local copy); 1718_s4 seed 8 (truncated local copy); 1718_s4 seed 9 (truncated local copy); 1718_s4 seed 10 (truncated local copy); 1718_s4 seed 11 (truncated local copy); 1718_s4 seed 12 (truncated local copy); 1718_s4 seed 13 (truncated local copy); 1718_s4 seed 14 (truncated local copy); 1718_s4 seed 15 (truncated local copy)
+Sim zero stretches run 0.5 s past the robot stretch end (y4_cell TAIL_S), so a robot release cut short by the stretch end can be a scored release in the sim.
+
+STEADINESS after release (scored releases)
+robot burst n=9: pitch range 5.41 [4.67, 6.6] deg; pitch sd 1.03 [0.9, 1.36] deg; peak tilt 8.94 [8.28, 9.23] deg; jumps/s 0.0 [0.0, 0.2]; swings/s/foot 0.2 [0.2, 0.235]; time to quiet 0.64 [0.52, 0.69] never 0 s
+robot mixed n=11: pitch range 5.6 [4.9, 9.985] deg; pitch sd 1.85 [1.495, 2.385] deg; peak tilt 9.85 [8.85, 10.82] deg; jumps/s 0.844 [0.0, 1.264]; swings/s/foot 0.987 [0.831, 1.35]; time to quiet never [never, never] never 9 s
+robot 1713  n=3: pitch range 5.06 [2.56, 5.61] deg; pitch sd 0.91 [0.47, 1.02] deg; peak tilt 8.16 [5.305, 8.395] deg; jumps/s 0.0 [0.0, 0.0]; swings/s/foot 0.1 [0.05, 0.2]; time to quiet 0.33 [0.17, 0.54] never 0 s
+sim   burst n=137: pitch range 5.8 [4.7, 7.4] deg; pitch sd 1.06 [0.84, 1.31] deg; peak tilt 7.58 [6.39, 9.1] deg; jumps/s 0.598 [0.199, 0.996]; swings/s/foot 0.233 [0.118, 0.3]; time to quiet 0.64 [0.42, 0.92] never 1 s
+sim   mixed n=80: pitch range 6.71 [4.638, 7.963] deg; pitch sd 1.685 [1.228, 2.143] deg; peak tilt 7.82 [6.807, 9.82] deg; jumps/s 1.695 [0.562, 4.184]; swings/s/foot 0.862 [0.385, 1.183]; time to quiet never [0.76, never] never 53 s
+sim   1713  n=21: pitch range 5.17 [1.32, 6.32] deg; pitch sd 0.84 [0.25, 1.03] deg; peak tilt 6.62 [2.14, 7.54] deg; jumps/s 0.0 [0.0, 0.398]; swings/s/foot 0.1 [0.0, 0.2]; time to quiet 0.38 [0.00, 0.76] never 0 s
+
+ORDER burst vs mixed (median mixed minus burst; robot and sim same sign?)
+  pitch_range: robot burst 5.41 mixed 5.6 (diff 0.1899999999999995); sim burst 5.8 mixed 6.71 (diff 0.9100000000000001); same order True
+  pitch_sd: robot burst 1.03 mixed 1.85 (diff 0.8200000000000001); sim burst 1.06 mixed 1.685 (diff 0.625); same order True
+  peak_tilt: robot burst 8.94 mixed 9.85 (diff 0.9100000000000001); sim burst 7.58 mixed 7.82 (diff 0.2400000000000002); same order True
+  jumps_s: robot burst 0.0 mixed 0.844 (diff 0.844); sim burst 0.598 mixed 1.695 (diff 1.097); same order True
+  sw5: robot burst 0.2 mixed 0.987 (diff 0.7869999999999999); sim burst 0.233 mixed 0.862 (diff 0.629); same order True
+  t_quiet: robot burst 0.64 mixed nan (diff nan); sim burst 0.64 mixed nan (diff nan); same order None
+
+GOOD REFERENCE walk61 (robot), same five numbers
+  missing on this MacBook (compare.py GROUPS walk61, 11-17..21): duck_wired_log_app1117-204457.jsonl, duck_wired_log_app1117-nooffset.jsonl, duck_wired_log_app1119-174443.jsonl, duck_wired_log_walk61.jsonl, duck_wired_log_w61apptest.jsonl, duck_wired_log_w61apptest2.jsonl, duck_wired_log_w61appball.jsonl, duck_wired_log_w61appball2.jsonl, duck_wired_log_w61appball3.jsonl, duck_wired_log_w61appball4.jsonl, duck_wired_log_walk611121-193057.jsonl
+  walk61 good 11-17 (2 of 13 logs on this MacBook): n=8 scored releases (5 short listed): pitch range 2.84 [2.625, 3.173]; pitch sd 0.605 [0.51, 0.792]; peak tilt 6.39 [5.265, 6.845]; jumps/s 0.0 [0.0, 0.225]; swings/s/foot 0.35 [0.299, 0.603]; time to quiet 0.79 [0.75, never] never 2 s; settled 6 of 8; falls 0
+  walk61 650 mAh 11-04..06 (extra good set): n=48 scored releases (49 short listed): pitch range 5.795 [3.777, 11.258]; pitch sd 1.39 [0.68, 2.325]; peak tilt 8.54 [7.223, 10.992]; jumps/s 0.387 [0.0, 4.088]; swings/s/foot 0.567 [0.3, 0.893]; time to quiet 1.06 [0.65, never] never 16 s; settled 40 of 48; falls 3
+
+SETTLED / FALL shares (context). settled = no fall and swings/s/foot < 0.3 from release+1.0 s to min(end, release+5.0 s) [windowed, reported]; whole-stretch version in brackets
+robot burst: settled 9 of 9 [whole 8 of 9]; fall 0 of 9; short (<1.0 s, not scored) []
+sim   burst: settled 131 of 137 (96 %) [whole 119 of 137]; fall 1 of 137; per-seed settled share 0.75..1.00, fall share 0.00..0.25
+    1701_s1 release at 11.75 s (robot dur 4.29, scored True): sim seeds reaching it 16 of 16 usable, fallen before it 0
+    1701_s1 release at 17.35 s (robot dur 57.21, scored True): sim seeds reaching it 16 of 16 usable, fallen before it 0
+    1701_s1 release at 75.86 s (robot dur 4.25, scored True): sim seeds reaching it 16 of 16 usable, fallen before it 0
+    1701_s1 release at 81.43 s (robot dur 4.34, scored True): sim seeds reaching it 16 of 16 usable, fallen before it 0
+    1701_s1 release at 86.59 s (robot dur 134.7, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1701_s1 release at 222.3 s (robot dur 6.78, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1701_s1 release at 230.39 s (robot dur 11.61, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1701_s1 release at 244.02 s (robot dur 6.86, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1701_s1 release at 252.19 s (robot dur 131.77, scored True): sim seeds reaching it 14 of 16 usable, fallen before it 2
+robot mixed: settled 4 of 11 [whole 1 of 11]; fall 2 of 11; short (<1.0 s, not scored) [(48.02, 0.14), (53.56, 0.29), (70.13, 0.23), (1.68, 0.88), (7.41, 0.02), (17.01, 1.0), (26.57, 0.73), (28.0, 0.52), (1.14, 0.09), (5.57, 0.76)]
+sim   mixed: settled 36 of 80 (45 %) [whole 17 of 80]; fall 0 of 80; per-seed settled share 0.00..0.55, fall share 0.00..0.00
+    1718_s1 release at 48.02 s (robot dur 0.14, scored False): sim seeds reaching it 16 of 16 usable, fallen before it 0
+    1718_s1 release at 53.56 s (robot dur 0.29, scored False): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1718_s1 release at 56.87 s (robot dur 1.14, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1718_s1 release at 60.99 s (robot dur 1.01, scored True): sim seeds reaching it 15 of 16 usable, fallen before it 1
+    1718_s1 release at 70.13 s (robot dur 0.23, scored False): sim seeds reaching it 11 of 16 usable, fallen before it 5
+    1718_s2 release at 1.68 s (robot dur 0.88, scored False): sim seeds reaching it 0 of 0 usable, fallen before it 0
+    1718_s3 release at 5.01 s (robot dur 1.29, scored True): sim seeds reaching it 8 of 9 usable, fallen before it 1
+    1718_s3 release at 7.41 s (robot dur 0.02, scored False): sim seeds reaching it 7 of 9 usable, fallen before it 2
+    1718_s3 release at 8.32 s (robot dur 1.68, scored True): sim seeds reaching it 7 of 9 usable, fallen before it 2
+    1718_s3 release at 12.32 s (robot dur 1.09, scored True): sim seeds reaching it 7 of 9 usable, fallen before it 2
+    1718_s3 release at 17.01 s (robot dur 1.0, scored False): sim seeds reaching it 6 of 9 usable, fallen before it 3
+    1718_s3 release at 19.14 s (robot dur 1.56, scored True): sim seeds reaching it 6 of 9 usable, fallen before it 3
+    1718_s3 release at 22.18 s (robot dur 1.04, scored True): sim seeds reaching it 5 of 9 usable, fallen before it 4
+    1718_s3 release at 26.57 s (robot dur 0.73, scored False): sim seeds reaching it 4 of 9 usable, fallen before it 5
+    1718_s3 release at 28.0 s (robot dur 0.52, scored False): sim seeds reaching it 4 of 9 usable, fallen before it 5
+    1718_s3 release at 33.46 s (robot dur 5.42, scored True): sim seeds reaching it 4 of 9 usable, fallen before it 5
+    1718_s4 release at 1.14 s (robot dur 0.09, scored False): sim seeds reaching it 8 of 8 usable, fallen before it 0
+    1718_s4 release at 2.47 s (robot dur 1.83, scored True): sim seeds reaching it 8 of 8 usable, fallen before it 0
+    1718_s4 release at 5.57 s (robot dur 0.76, scored False): sim seeds reaching it 8 of 8 usable, fallen before it 0
+    1718_s4 release at 7.33 s (robot dur 1.19, scored True): sim seeds reaching it 8 of 8 usable, fallen before it 0
+    1718_s4 release at 10.13 s (robot dur 3.89, scored True): sim seeds reaching it 8 of 8 usable, fallen before it 0
+robot 1713: settled 3 of 3 [whole 3 of 3]; fall 0 of 3; short (<1.0 s, not scored) []
+sim   1713: settled 20 of 21 (95 %) [whole 21 of 21]; fall 0 of 21; per-seed settled share 0.67..1.00, fall share 0.00..0.00
+    1713_s1 release at 92.99 s (robot dur 13.86, scored True): sim seeds reaching it 7 of 16 usable, fallen before it 9
+    1713_s1 release at 110.85 s (robot dur 13.87, scored True): sim seeds reaching it 7 of 16 usable, fallen before it 9
+    1713_s1 release at 127.73 s (robot dur 184.49, scored True): sim seeds reaching it 7 of 16 usable, fallen before it 9

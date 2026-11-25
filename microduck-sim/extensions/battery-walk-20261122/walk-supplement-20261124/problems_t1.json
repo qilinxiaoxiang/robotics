@@ -1,0 +1,101 @@
+{
+  "checked": "2026-11-24, read only. Task code at microduck_rl-walkstep (branch walk-supplement) commit 43930550 'Skill residual bend: brain-cycle long hold and fall cost as options, off by default'. Paths: B = microduck-sim/extensions/battery-walk-20261122, W = microduck-sim/microduck_rl-walkstep/src/mjlab_microduck/tasks. Shares below are of pulses, computed from TELEOP_KIND_PROBS and the uniform ranges in draw_teleop_pulses.",
+  "problems": [
+    {
+      "id": 1,
+      "problem": "Backward does not walk.",
+      "robot_evidence": [
+        "B/michael-compare-20261124/robot_test_evening.txt:38-39: back -0.2 for 4.0 s frozen, 0 swings, 0 odometry, action sd 0.005",
+        "B/michael-compare-20261124/robot_test_evening.txt:40-42: back -0.4, 3 of 5 presses stepped in place at 1.4-1.8 swings/s/foot, odometry -0.014 to -0.022 m/s (forward 0.25 reads +0.07 to +0.13), about a tenth of forward's share",
+        "B/michael-compare-20261124/robot_test_evening.txt:42-43: the other 2 of 5 (3.3 s, 0.7 s) froze",
+        "B/michael-compare-20261124/robot_test_evening_raw.txt:111,114,117,120,123: per-press odometry -0.014, -0.016, -0.022, +0.002, +0.001 m/s"
+      ],
+      "cause": [
+        "W/cmu_walk_step_env_cfg.py:43-44 BURST_VX (0.24, 0.26), LONG_VX (0.18, 0.32): no negative vx is ever drawn",
+        "W/mdp.py:8610 (ref_per_cmd None branch): reference advances +REF_SPEED 0.10 m/s along its heading whatever the command sign",
+        "W/mdp.py:8749-8753 step_burst_progress, weight PROGRESS_WEIGHT 8 (W/cmu_walk_step_env_cfg.py:63,172): backing pays -8/s",
+        "B/walk-supplement-20261124/teleop_audit.txt:8-10,33: under back -0.3 his task pays stand +1.05/s, back -7.11/s, forward +13.88/s"
+      ],
+      "countermeasure_code": [
+        "W/cmu_walk_teleop_env_cfg.py:34 BACK_SHARE 0.25; :39 BACK_VX (-0.4, -0.1); :40-42 BACK_SHORT_S (0.3, 2.0), BACK_LONG_S (2.0, 5.0), BACK_LONG_FRAC 0.5; :36,43-44 LONG_SHARE 0.30 with LONG_WALK_S (5, 15) and LONG_BACK_FRAC 0.5 (backward long walks draw BACK_VX, W/mdp.py:8693-8695)",
+        "W/cmu_walk_teleop_env_cfg.py:53 REF_PER_CMD = 0.10/0.25 = 0.4; W/mdp.py:8612-8613 and 8712-8714: reference velocity = 0.4 x commanded vx, signed",
+        "W/cmu_walk_teleop_env_cfg.py:84-85 step_progress -> step_teleop_progress, weight 8; W/mdp.py:8771-8782: progress signed by the command",
+        "B/walk-supplement-20261124/teleop_audit.txt:3-6,33: under back -0.3 new task pays back +14.84/s, stand +1.47/s, forward -5.73/s"
+      ],
+      "verdict": "covered",
+      "missing": "Code answers the cause. Backward is 0.40 of pulses (0.25 back + 0.15 long backward); vx uniform in -0.4..-0.1, so the robot-frozen -0.2 is inside the range. Open risk, not a code gap: whether frozen walk61 plus a 0.30 rad correction can step backward at all; at the robot's tenth-of-reference speed the margin over standing is only +1.66/s (+3.13 vs +1.47, teleop_audit.txt:13 vs :4), so backing slowly is barely preferred. Half of backward pulses carry wz in +-0.5 (TELEOP_STRAIGHT_PROB 0.5), so straight backing is 0.20 of pulses."
+    },
+    {
+      "id": 2,
+      "problem": "After walking it does not stand quiet after the release (keeps stepping, rocks, action jumps, falls nose-down).",
+      "robot_evidence": [
+        "B/michael-compare-20261124/robot_test_evening.txt:24-26: fall 17:21:12, 38.9 s in walk mode, released 5.5 s before, 2.1 swings/s/foot, jumps 10-22/s, pitch +4.0 rising to +11.2 then 28.8",
+        "B/michael-compare-20261124/robot_test_evening.txt:27-28: fall 17:24:48, 14 s in walk mode, released 3.9 s before, 1.5 swings/s/foot, jumps 16-20/s, pitch +5.4 to +8.9",
+        "B/michael-compare-20261124/robot_test_evening_falls.txt:90-95: zero-command runs after release: 14.9/14.5/13.3 jumps/s at 2.12 swings/s/foot (5.4 s), 18.1/19.4 jumps/s at 1.54 (3.9 s)",
+        "B/michael-compare-20261124/robot_test_evening.txt:31-33: from a cold start zero command stood 45.7 s with 0 jumps; 3 of 5 short zero gaps settled",
+        "B/REQUIREMENTS.json:92-97 (R11 robot_check_20261124): three falls released first, then stepping and rocking 0 to 17 deg for 0.88, 5.42 and 3.89 s"
+      ],
+      "cause": [
+        "W/cmu_walk_step_env_cfg.py:48-49,86-87 PULSE_S (0.2, 1.0), REST_S (1.5, 4.0) after every pulse, LONG_PROB 0.15 of LONG_PULSE_S (1.5, 5.0): no walk over 5 s and no long rest after one",
+        "B/walk-supplement-20261124/port_digest.md:15: episode about 20 s (mjlab default), too short for a 15 s walk plus its stop",
+        "W/mdp.py:8756-8768 step_settled_speed sees only trunk planar speed; nothing prices stepping in place with a still trunk (port_digest.md:21-26); teleop_audit.txt:20-23: in his task smooth stepping in place at zero costs only -0.22 to +0.29/s against +0.95/s for standing"
+      ],
+      "countermeasure_code": [
+        "W/cmu_walk_teleop_env_cfg.py:36,43 LONG_SHARE 0.30, LONG_WALK_S (5.0, 15.0) forward or backward",
+        "W/cmu_walk_teleop_env_cfg.py:49-50 LONG_REST_S (5.0, 8.0) after any pulse of LONG_REST_AFTER_S 2.0 s or more; W/mdp.py:8583-8586,8704-8709",
+        "W/cmu_walk_teleop_env_cfg.py:51,82 EPISODE_S 30.0 (first rest <= 2 + walk <= 15 + rest <= 8 = 25)",
+        "W/cmu_walk_teleop_env_cfg.py:57,87-89 step_idle_stepping weight IDLE_STEP_WEIGHT -3.0 per foot in the air per s, from ws.SETTLE_S 1.0 s after a release (W/cmu_walk_step_env_cfg.py:61); W/mdp.py:8785-8795",
+        "W/cmu_walk_teleop_env_cfg.py:86 step_settled_speed rest_only=True (W/mdp.py:8765-8766), weight -8 per m/s",
+        "B/walk-supplement-20261124/teleop_audit.txt:17-19,35: stand vs step in place at zero, margin +3.69/s new against +1.17/s his"
+      ],
+      "verdict": "partly covered",
+      "missing": "(a) The cost starts 1.0 s after the release (SETTLE_S): the 0.88 s fall in R11 lies inside the free window, and nothing prices the rocking or action jumps in that first second beyond the inherited action_rate/action_acc/step_over terms. (b) The robot falls followed 14 to 39 s of mixed presses joined by gaps under 0.6 s (robot_test_evening.txt:16,24,27); training rests are 1.5-4.0 s after short pulses and 5-8 s after long ones, so back-to-back press chains are never drawn. (c) The fall is preceded by pitch creeping +4 to +11 deg while stepping; no term in the task targets that state, only upright (weight 1.0) and fall (-10 once). (d) Pulses of 2 s or more, which get the long rest, are about 0.54 of pulses (long 0.30 + back long 0.125 + turns of 2 s or more 0.1125); a 15 s walk plus its full 5-8 s rest fits in 30 s only when it is the first pulse."
+    },
+    {
+      "id": 3,
+      "problem": "It tips forward by itself during a held back -0.4 press.",
+      "robot_evidence": [
+        "B/REQUIREMENTS.json:92-97 (R11 robot_check_20261124): first fall, end of an 8 s back -0.4 press, pitch rose from +2 to +9.8 deg in the last 0.3 s of the press, +11.5 at the release, past 30 deg 0.22 s later",
+        "B/michael-compare-20261124/robot_test_evening_raw.txt:66-68: fall 17:20:13, pitch at -1, -0.5, 0 s: +3.3, +4.4, +30.7",
+        "B/michael-compare-20261124/robot_test_evening_falls.txt:9-17: the press held -0.4 for 8 s at pitch means +2.3 to +4.7, jumps 11.0/s in -8..-7 s; tipping only in the last bin",
+        "Counter-evidence: B/michael-compare-20261124/robot_test_evening.txt:34-35 and robot_test_evening_raw.txt:104,107: pitch inside held back presses does not drift (+3.2/+5.1/+4.0 at 1/3/5 s of the 8.1 s press; +3.8/+4.4 in the 3.3 s press). One occurrence in 5 back presses, the longest one."
+      ],
+      "cause": [
+        "Inference, not in a file: in his task the reference runs forward at +0.10 m/s under any command (W/mdp.py:8610) and the position terms pull the foot midpoint forward (W/cmu_walk_step_env_cfg.py:55-60, POS_WEIGHT 6, POS_STD 0.025), so a backward press rewards leaning or stepping forward while backward steps are paid -8 (mdp.py:8753); no backward training at all (cmu_walk_step_env_cfg.py:43-44)"
+      ],
+      "countermeasure_code": [
+        "Same as problem 1: W/cmu_walk_teleop_env_cfg.py:39,53 and W/mdp.py:8612-8613 (reference moves backward under a backward command), W/cmu_walk_teleop_env_cfg.py:84-85 (signed progress)",
+        "Long backward walks: W/cmu_walk_teleop_env_cfg.py:36,43-44 LONG_SHARE 0.30 x LONG_BACK_FRAC 0.5 = 0.15 of pulses, 5-15 s; plus BACK_LONG_S (2, 5) x BACK_LONG_FRAC 0.5 x BACK_SHARE 0.25 = 0.125",
+        "Inherited only: fall -500 x dt = -10 (W/cmu_walk_step_env_cfg.py:106), upright weight 1.0 (:70)"
+      ],
+      "verdict": "partly covered",
+      "missing": "No term in the task addresses forward pitch during backing; coverage rests on the inferred cause (forward-running reference) being the real one. Backward presses of 4 s or more are 0.175 of pulses (0.025 back long + 0.15 long backward); of 8 s or more, 0.105, and only 0.0525 straight (wz 0 half the time). The robot event is a single occurrence and robot_test_evening.txt:34 reports no pitch drift inside held presses, so 'covered by 1' is an untested assumption; it needs its own sim check (pitch in the last second of 8 s back presses) rather than being folded into problem 1."
+    },
+    {
+      "id": 4,
+      "problem": "Turns trained only to 0.3 rad/s while the phone app sends 0.5.",
+      "robot_evidence": [
+        "B/michael-compare-20261124/robot_test_evening.txt:14-15: app sends turn +-0.5 (x3 left 4.7 s, x3 right 10.2 s), no combined commands",
+        "B/michael-compare-20261124/robot_test_evening.txt:48-50: at 0.5 rad/s share of command 0.77 to 0.89, yaw-rate sd 0.51 to 0.73, 4 stalls of 0.25 s or more in 14.8 s; the -0.3 steplook turn reached 0.51",
+        "B/michael-compare-20261124/robot_test_evening.txt:24: fall 17:21:12 came 5.5 s after releasing a 4.9 s turn -0.5"
+      ],
+      "cause": [
+        "W/cmu_walk_step_env_cfg.py:46 BURST_WZ (-0.3, 0.3), and every pulse draws vx from BURST_VX or LONG_VX (W/mdp.py:8592-8599), so there is no turn in place with vx 0 (port_digest.md:14)"
+      ],
+      "countermeasure_code": [
+        "W/cmu_walk_teleop_env_cfg.py:36,47-48 TURN_SHARE 0.15, TURN_WZ (0.2, 0.5) with sign 50/50, TURN_S (1.0, 5.0); W/mdp.py:8692,8695-8697: vx = vy = 0 for this kind",
+        "W/cmu_walk_teleop_env_cfg.py:45-46 TELEOP_WZ (-0.5, 0.5) on back pulses and long walks, TELEOP_STRAIGHT_PROB 0.5; W/mdp.py:8691",
+        "W/mdp.py:8608,8712-8714: in a turn in place the reference heading turns at wz and its position holds (ref speed 0); progress pays 0 (mdp.py:8780)"
+      ],
+      "verdict": "covered",
+      "missing": "In-place turns with vx 0 are drawn (0.15 of pulses); |wz| of 0.4 to 0.5 is about 0.05 of pulses, and turns of 2 s or more (which also get the 5-8 s rest) about 0.11. Burst pulses keep +-0.3. Nothing in the reward scores the turn rate itself during a turn in place: only step_heading (std 0.2 rad, weight 1) against a reference leashed to 0.3 rad, so the turn is paid by heading tracking alone."
+    }
+  ],
+  "unrelated_changes": [
+    "Burst share cut: his short forward bursts were 85 % of pulses (1 - LONG_PROB 0.15, W/cmu_walk_step_env_cfg.py:86); now BURST_SHARE 0.30 (W/cmu_walk_teleop_env_cfg.py:33). This dilutes the training that produced the gait he wants kept (R9); teleop_audit.txt:51 lists it as something a run must check.",
+    "Forward long walks 5-15 s at LONG_VX 0.18-0.32 (0.15 of pulses, W/cmu_walk_teleop_env_cfg.py:43-44): answers the evening item 'continuous walks of 5 to 15 s' (robot_test_evening.txt:57-59, jumps rising after 2 s) but none of the four problems directly; it does feed problem 2's walk-then-stop.",
+    "Reference leash REF_LEASH_M 0.08 m and HEADING_LEASH 0.3 rad while a pulse runs (W/cmu_walk_teleop_env_cfg.py:54-55,74-75; W/mdp.py:8614-8616,8717-8730): changes the position and heading terms on every pulse, including his bursts; it is support for long walks, not a fix for any listed problem.",
+    "step_settled_speed rest_only=True (W/cmu_walk_teleop_env_cfg.py:86; W/mdp.py:8760-8766): his task also charged trunk speed during most pulses; the new task removes that cost while walking. This changes the pressure on walking speed and is not one of the four countermeasures.",
+    "Training does not continue rcn030: the task trains a new 0.30 rad correction on frozen walk61 with his actor settings (W/cmu_walk_teleop_env_cfg.py:59-63,93-98); his .pt is not available (port_digest.md:7), so rcn030's learned correction is not the starting point. The 'parent policy' is his recipe, not his weights."
+  ]
+}
