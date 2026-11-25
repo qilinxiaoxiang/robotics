@@ -334,6 +334,11 @@ NAMES = [ID_TO_NAME[i] for i in IDS]
 
 sys.path.insert(0, os.path.join(HERE, "..", "pi"))
 from stand_pose import NEUTRAL_POSE as NEUTRAL, STAND_POSE as STAND  # noqa: E402  (same pose as pi/stand.py)
+from stand_pose import STAND_BODY, STAND_HEAD_RAMP_S, STAND_LEG_KP, STAND_LEG_RAMP_S  # noqa: E402
+STAND_RAMP_S = {n: STAND_LEG_RAMP_S if n.startswith(("left_", "right_")) else STAND_HEAD_RAMP_S for n in NAMES}
+# stand-mode P gain: legs STAND_LEG_KP for the body (stand_pose.py), head and neck KP_DEFAULT; one int when they agree
+STAND_KP = KP_DEFAULT if STAND_LEG_KP == KP_DEFAULT else \
+    {n: STAND_LEG_KP if n.startswith(("left_", "right_")) else KP_DEFAULT for n in NAMES}
 from joint_signs import MOTOR_OFFSET as OFFSET, MOTOR_SIGN as SIGN  # noqa: E402  (same signs as pi/stand.py)
 # Measured 2026-10-14 by tilting the held robot: forward tilt read as body +y and left tilt as body -x with the
 # community IMU_MOUNT_QUAT, i.e. this BNO085 is turned 90 deg about the robot's vertical axis. MOUNT_FIX maps this
@@ -939,8 +944,12 @@ class Brain:
                     # Keeping those goals while the gain steps to KP_DEFAULT doubled the knee torque on one tick
                     # (currents 94/-128 -> 224/-351 mA) and threw the robot over in 0.6 s (FAULTS.json
                     # fall-on-switch-policy-stand-to-open-loop-stand). Scale the lead by the gain ratio instead.
-                    start = {n: q[n] + (self.goal[n] - q[n]) * KP_RL / KP_DEFAULT for n in NAMES}
-                self.ramp = (now, dict(start), dict(STAND), 2.0)
+                    skp = STAND_KP if isinstance(STAND_KP, dict) else {n: STAND_KP for n in NAMES}
+                    start = {n: q[n] + (self.goal[n] - q[n]) * KP_RL / skp[n] for n in NAMES}
+                # legs over STAND_LEG_RAMP_S, head and neck over STAND_HEAD_RAMP_S (stand_pose.py, 2026-11-24): with
+                # the old 2.0 s for every joint the torque-on sag from a forward set-down pose tipped the robot over
+                # before the legs had moved (00:35:43, COM 20 -> 27 mm in 0.35 s). Rollback: both 2.0.
+                self.ramp = (now, dict(start), dict(STAND), STAND_RAMP_S)
             elif self.mode == "groundpick":
                 # from stand61/walk61 (the trained start is the standing default pose): hold the present pose until
                 # the first fresh upright sample, phase 0 = standing; the last action carries over between policies
@@ -1012,14 +1021,14 @@ class Brain:
             return None, kp, info
         if self.ramp is not None:
             t0, a0, a1, dur = self.ramp
-            s = min(1.0, (now - t0) / dur)
-            s = s * s * (3 - 2 * s)
-            self.goal = {n: a0[n] + (a1[n] - a0[n]) * s for n in NAMES}
-            kp = KP_DEFAULT
-            if s >= 1.0:
+            durs = dur if isinstance(dur, dict) else {n: dur for n in NAMES}  # per joint, e.g. STAND_RAMP_S
+            s = {n: min(1.0, (now - t0) / durs[n]) for n in NAMES}
+            self.goal = {n: a0[n] + (a1[n] - a0[n]) * s[n] * s[n] * (3 - 2 * s[n]) for n in NAMES}
+            kp = STAND_KP if self.mode == "stand" else KP_DEFAULT
+            if min(s.values()) >= 1.0:
                 self.ramp = None
             return self.goal, kp, info
-        kp = KP_RL if self.mode in self.POLICY_MODES else KP_DEFAULT
+        kp = KP_RL if self.mode in self.POLICY_MODES else (STAND_KP if self.mode == "stand" else KP_DEFAULT)
         # graded hold (hold.py): in walk mode want["hold"] = {"s": policy authority, "kp": {joint: P gain}}; the gains
         # apply on every tick, also while the policy step is skipped (carried past 60 deg), the authority below
         hold = want.get("hold") if self.mode == "walk" else None
