@@ -228,8 +228,9 @@ def go(a):
     h.rc(1100, lean())
     if h.cmd(176, 1, STABILIZE) != 0:
         raise SystemExit("FC refused STABILIZE")
-    if h.cmd(400, 1) != 0:
-        raise SystemExit("FC refused to arm")
+    # tip try 4: armed at the start, the FC auto-disarmed after DISARM_DELAY (10 s) at minimum throttle while the hips
+    # straightened for 15 s, so the take-off punch spun nothing. Arm late: once the trunk is within ARM_PITCH of level.
+    ARM_PITCH, armed_once = -5.0, False
     thr, t0, t_step, nose_up, reason, fired, prev = 1100, time.time(), None, 0, None, None, None
     try:
         while True:
@@ -250,6 +251,17 @@ def go(a):
             # 3.5 deg further forward, then stood still (gb steady 15 s); only a lifting fan can tip it over the toes,
             # so the tight forward limit applies only under lift
             fwd_lim = ABORT_FWD_DEG if s.get("thr", 0) > 5 else 15.0
+            if not armed_once and s["pitch"] >= ARM_PITCH:
+                h.rc(1100, lean())
+                if h.cmd(400, 1) != 0:
+                    reason = "FC refused to arm"
+                    break
+                armed_once = True
+                print(f"armed at FC pitch {s['pitch']:+.1f}", flush=True)
+                continue
+            if armed_once and not s.get("armed"):
+                reason = "FC disarmed itself before the trigger"
+                break
             if s["pitch"] < fc_start - fwd_lim:
                 reason = "tipping forward"
             elif abs(s.get("roll", 0)) > ABORT_ROLL_DEG:
@@ -285,7 +297,9 @@ def go(a):
                     t_step = now
             print(f"d {d:+.3f} FC pitch {s['pitch']:+5.1f} rate {ps if ps is not None else 0:+5.1f} model cx {cx:5.1f} "
                   f"L want {want:.2f} thr {s.get('thr', 0)} %", flush=True)
-        if fired:
+        if fired and not armed_once:
+            reason = "trigger before arming"
+        elif fired:
             print(f"TAKE-OFF: {fired} at d {d:+.3f}, FC pitch {h.st['pitch']:+.1f}", flush=True)
             climb(h, HV)
     except KeyboardInterrupt:
