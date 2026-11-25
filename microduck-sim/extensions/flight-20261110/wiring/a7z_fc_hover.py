@@ -136,7 +136,8 @@ class Hover:
 def main():
     go = '--go' in sys.argv
     nums = [a for a in sys.argv[1:] if a.replace('.', '', 1).isdigit()]
-    up = min(float(nums[0]) if nums else 5.0, 8.0)
+    up = min(float(nums[0]) if nums else 5.0, 25.0)   # Shawn 2026-11-24: try a 20 cm hover (EK3_SRC1_POSZ 2, rangefinder height)
+    climb_max = up + 8                                 # height stop: 8 cm above the target
     h = Hover()
     for mid, us in ((30, 100000), (36, 100000), (132, 100000), (1, 250000), (74, 250000)):
         h.k.command(511, mid, us)
@@ -171,7 +172,11 @@ def main():
     t0, phase, hold_t, reason, hgt_prev, lift_t, desc_t = time.time(), 'climb', None, None, 0, None, None
     try:
         while True:
-            thr = {'climb': 1700 if hgt_prev < 2 else 1580, 'hold': 1500, 'descend': 1420}[phase]  # 1700 ~ 1 m/s off the ground
+            # try 4: motors sat at idle ~2 s while AltHold wound its throttle up to 98 %, then jumped and climbed +2 -> +14 cm
+            # in 0.3 s. Climb gently (1580) until the motors really spin, then hold (1500) as soon as height rises 2 cm.
+            # try 5 (baro height) still climbed at 1500; with EK3_SRC1_POSZ 2 the FC holds on the rangefinder, so the climb
+            # runs to the target at 1580 and the hold below starts at target - 1 cm
+            thr = {'climb': 1580, 'hold': 1500, 'descend': 1420}[phase]
             if lift_t is None and hgt_prev >= 2:
                 lift_t = time.time()
             if desc_t is not None:
@@ -187,7 +192,7 @@ def main():
             h.line(phase)
             if max(abs(s.get('roll', 0)), abs(s.get('pitch', 0))) > TILT_MAX:
                 reason = 'tilt'
-            elif hgt > CLIMB_MAX_CM:
+            elif hgt > climb_max:
                 reason = 'too high'
             elif abs(s.get('yawspeed', 0)) > YAW_MAX:
                 reason = 'yaw rate'
