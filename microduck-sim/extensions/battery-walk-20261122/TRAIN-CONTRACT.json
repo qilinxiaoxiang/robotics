@@ -2740,7 +2740,7 @@
         "t1_exam_go\\.sh\\b.*bw-t1-exam-"
        ],
        "incentive_audit": "walk-supplement-20261124/teleop_audit.txt, reward per second: under back -0.3 standing still earns +1.47, walking back at the reference +14.84, walking forward -5.73, backing at a tenth of the reference +3.13 (the reviewer's sum for stepping in place is about +2.3, so the first step backward beats it by about 0.8). At zero command after a release, stepping in place earns -2.74 against +0.95 for standing. Under forward 0.25 standing earns +1.47 against +14.84 for walking, so standing still is not the best answer to any press. A fall costs 10 once; a stiff freeze through a push costs 0 against about 0.75 for a recovery step, so freezing is preferred unless it falls in more than about 7.5 % of pushes: the exam's forward-speed and turn ratios catch a policy that stops stepping.",
-       "verdict": "running",
+       "verdict": "fail",
        "preflight_result": {
         "run": "bw-t1-pre, 2026-11-24 21:19 to 21:28 EST, about 0.2 USD",
         "steps": "base ONNX present, 20-iteration training, save, export, ONNX reload (61 inputs, 14 outputs, as walk61) and rollout all exit 0; pytest 29 passed, 1 failed",
@@ -2753,11 +2753,57 @@
         "bw-t1-pre 2026-11-24 21:19 EST (ended 21:28)",
         "bw-t1-s1 2026-11-24 21:20 EST, g5.xlarge on-demand; 1.9 s per iteration, iteration 245 at 21:33",
         "bw-t1-s2 2026-11-24 21:34 EST, g5.xlarge on-demand (the on-demand quota of 16 G vCPUs had no room until the preflight ended)",
-        "bw-t1-exam-rcn030 on spot: no spot capacity for g4dn.2xlarge in 10 minutes, no instance; it goes on demand when 8 vCPUs are free"
+        "bw-t1-exam-rcn030 on spot: no spot capacity for g4dn.2xlarge in 10 minutes, no instance; it goes on demand when 8 vCPUs are free",
+        "bw-t1-exam-s1 full, on demand, 19 min, about 0.25 USD",
+        "bw-t1-exam-rcn030 long, on demand, 2026-11-24 22:35 to 22:47 EST, about 0.23 USD",
+        "bw-t1-exam-s2 full, on demand, 2026-11-24 22:37 to 22:51 EST, about 0.21 USD"
+       ],
+       "ended": "2026-11-24 22:51 EST",
+       "result": "Not passed in either seed, and the kill line on stepping after a release is met. Both saves at iteration 1499 are worse than rcn030 in the same replay. New against rcn030 (seed 1 / seed 2 | rcn030): a back -0.4 leg odometry -0.161 / -0.151 | -0.022 m/s, but true trunk speed -0.006 / -0.009 | -0.002 (the legs shuffle, the body does not back up; line needs <= -0.05): FAIL. b back -0.2 swings per s per foot 1.88 / 1.85 | 0.56: PASS. c1 after a release in the mixed cells, swings 1.12 / 1.13 | 0.00 and jumps 7.85 / 7.44 | 2.39: FAIL, and both seeds are above the kill line of 0.6. c2 after a release in the long set, swings 1.12 / 1.18 | 0.01 and jumps 7.61 / 7.48 | 0.73: FAIL. d forward jumps 9.55 / 9.55 | 8.79 and odometry +0.037 / +0.040 | +0.049 (0.76 / 0.82 times): seed 1 FAIL, seed 2 PASS. e turn share 0.94 / 0.90 | 0.90: PASS. f last 2 s before a release, jumps 9.77 / 9.94 | 6.85: FAIL. Report only: seeds with a fall, long cells 6 to 16 of 16 against 0 to 3 of 16 for rcn030. Standing: at zero command after the hand-over from the scripted stand the new policy keeps stepping in place and rocking (about 1.0 Hz, 13 deg peak to peak, growing) and falls 1.3 to 9.4 s later in 12 of 16 seeds; rcn030 is still within 0.8 s. Training: the share of episodes ending in a fall (last 50 iterations) was 0.70 at iteration 100, 0.63 at 300, 0.60 / 0.62 at 600 and 0.55 / 0.53 at 1499 while mean reward rose from 37 to 64 (seed 1); the idle-stepping term went from -0.30 to -0.35 (seed 1) and -0.28 to -0.41 (seed 2); action std 0.05 to 0.03. The prediction (backward speed gained with nothing lost) was wrong on every line but the two that only need the legs to move. Cost about 2.7 USD of the 8 USD budget (preflight 0.2, two seeds 1.8, three exams 0.7).",
+       "evidence": [
+        "walk-supplement-20261124/t1_compare_s1.txt",
+        "walk-supplement-20261124/t1_compare_s2.txt",
+        "walk-supplement-20261124/t1_trainlog_s1.txt",
+        "walk-supplement-20261124/t1_trainlog_s2.txt",
+        "walk-supplement-20261124/t1_s1_standing_falls.txt",
+        "../flight-20261110/train/aws/out/bw-t1-exam-s1/out",
+        "../flight-20261110/train/aws/out/bw-t1-exam-s2/out",
+        "../flight-20261110/train/aws/out/bw-t1-exam-rcn030/out",
+        "../flight-20261110/train/aws/out/bw-t1-s1/out/train.log",
+        "../flight-20261110/train/aws/out/bw-t1-s2/out/train.log"
        ]
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-24 22:58",
+       "by": "Fable, session a6fca863",
+       "after_attempt": 1,
+       "finding": "Attempt 1 met the kill line (after a release in the mixed cells both seeds step 1.12 and 1.13 times per s per foot; rcn030 0.00) and is worse than rcn030 on standing, forward steadiness and falls. Four problems, each with what answers it: (1) The new policy cannot hold a stand at zero command. Attempt 1 started the correction at zero and so threw away the correction that makes rcn030 stand on this body. Answer: start the correction from rcn030's exported weights (import checked: our actor matches his ONNX to 8.9e-7 rad over 2000 observations, commit fd439125); the first read of any new save is the zero-command stand against rcn030 on the same seeds. (2) Training never learned to fall less: fall share 0.70 to 0.55 over 1500 iterations with reward rising. It was visible at iteration 300 and nobody was looking. Answer: the job now stops itself on the fall share (commit 7956cef8; replayed on both logs, it stops at iteration 300, ten minutes in); the limit is set from the starting policy's own fall share on this schedule, measured in the preflight, because the 0.35 I first wrote was never calibrated (consult item 7). (3) Under back -0.4 the legs shuffle and the trunk does not move (true speed -0.006 and -0.009 m/s; rcn030 -0.002). Whether frozen walk61 with a 0.30 rad correction can back up on the 918 g body at all is not yet read: the iteration-0 rollout gave speed along the command averaged over all backward presses (0.143 of 0.245) with 84 falls. Answer: the preflight reads trunk displacement per backward speed and press length for the zero and the rcn030 starting points; where it breaks sets the first range of a backward curriculum, and if it does not back up at any speed the cap or the base goes to the owner (as the kill line says). (4) Two reward leaks, confirmed in the code: stepping in a chained gap (0.1 to 0.6 s) is never charged because both settling penalties start 1.0 s into a rest (mdp.py 8773, 8804), and the +3 air-time reward stays on for 0.34 s after releasing -0.4 because it is gated on the filtered command (0.8^k decay, threshold 0.01). Answer: gate air-time on an active press; held back from the probe so that the probe has one change, and applied before the full run if the probe's idle-stepping term gets worse from the rcn030 start. A third claim of the consult (position reward follows the feet midpoint, so shuffling can farm it) is only partly true: the reference runs 0.16 m/s and outruns leg reach within a second, so it is not the cause of the shuffle.",
+       "what_failed_in_method": "The two seeds were launched alongside the preflight, so its iteration-0 reading (the frozen base falls 84 times on backward presses and 30 times in the first rest, 256 envs x 20 s) decided nothing; the fall share in the training log was not a stop condition; and the stage changed the schedule and the starting point together (zero instead of rcn030's correction) while calling it one change.",
+       "sim_reading_note": "In this replay rcn030 is quiet after long walks (0.01 swings per s per foot in the long set), while on the robot it stayed unquiet after 9 of 11 long chained walks. The long set therefore does not yet reproduce that complaint on the parent; lines c1 and c2 can show a new policy is worse than rcn030, they cannot show the complaint is fixed. That stays the robot's read (ducklog presses) until a cell built from the robot's own long chained session reproduces it.",
+       "consult": "walk-supplement-20261124/consult_t1_20261124_answer.txt (GPT 6.2 Astra, read-only on the worktree; its three code claims were checked: two confirmed, one partly)",
+       "mature_routes_reopened": "Not changed: frozen walk61 plus the 6 deg trim plus a correction capped at 0.30 rad stays the route (the only one that has walked on this body). What changes is the starting point: continue from rcn030's correction (actor only; critic, optimizer and std are new, the runner's 50-iteration critic warm-up covers the critic). His .pt and his training log exist only on his machine.",
+       "decision": "continue",
+       "attempt_2_conditions": [
+        "preflight first, read before anything else is launched: 40 s paired rollouts of the zero and the rcn030 starting points on the new schedule (first-fall share, falls per press kind, backward trunk displacement by speed and length, stand-only episodes)",
+        "one change against attempt 1: the correction starts from rcn030_w918.onnx (T1_INIT_ONNX)",
+        "a 300-iteration probe on one seed (about 10 minutes, about 0.3 USD) before any full run; it passes only if the fall share over the last 50 iterations is at least 20 % below the rcn030 starting point's and the idle-stepping term is no worse than at the start",
+        "the stop rule inside the job is set from the preflight's number, written into the attempt before the launch",
+        "a full run only after the probe passes; a second failure closes the stage"
+       ],
+       "evidence": [
+        "walk-supplement-20261124/t1_compare_s1.txt",
+        "walk-supplement-20261124/t1_compare_s2.txt",
+        "walk-supplement-20261124/t1_trainlog_s1.txt",
+        "walk-supplement-20261124/t1_trainlog_s2.txt",
+        "walk-supplement-20261124/t1_s1_standing_falls.txt",
+        "walk-supplement-20261124/consult_t1_20261124_question.txt",
+        "walk-supplement-20261124/consult_t1_20261124_answer.txt",
+        "../../microduck_rl-walkstep (branch walk-supplement) commits 7956cef8 and fd439125"
+       ]
+      }
+     ],
      "result": {
       "number": "",
       "evidence": "",
@@ -4351,7 +4397,8 @@
        "preflight": {
         "incentive_audit": "Reward terms are those of bf-b4-full-3 unchanged (four-term progress gate, fall cost 10); its audit (p1-launch-20261124/incentive_audit4.txt, c = 10) gives standing still 0.305, creep 0.061 and lunge 0.798 of the walker's 20 s return, all under the 0.85 line. New in P2: with zero actions the 1823 g pack body tips in about 0.5 s (test_pack_thrust.py, 2026-11-24), so doing nothing on the ground ends the episode and loses the rest of its return; inside the hand-over (lift 0.6 to 0.9 and airborne) the policy's leg offset is multiplied by 0, so stillness and any action earn the same there by design, and there is nothing to exploit. Not covered: a landing fall between 45 and 70 deg is ended by pack_landing_fell without the fall cost, so it costs only the lost return. Analytic, not simulated."
        },
-       "verdict": "running"
+       "verdict": "fail",
+       "verdict_reason_20261124": "Kill line crossed on both seeds (p2-launch-20261124/reads.txt, tl_read.py MD5 d43b0cdb, N 20, seed 2000): take-off/landing falls 20/20 at model_6000 and 20/20 at model_6500 on bf-b5-tl-1 and bf-b5-tl-2; every fall is pack_landing_fell in the descent or spool-down; airborne 20/20 (19/20 seed 2 at 6000), median peak rise 0.09-0.10 m, no episode reached fans off. Lift-0 stands 0/20 on all four reads; lift 0.5 stand falls fell from 10/20 (parent) to 1-6/20; lift 0.75 stands 19-20/20. Ground falls before lift-off at 0.4-0.9 of weight 0/40 at 6000 and 0/40 at 6500. Both runs reached iteration 7000 (DONE, 1.17 h each); the 7000 saves were not read because the kill applies. Lead for the next attempt, from this attempt's own preflight: a landing fall between 45 and 70 deg ends the episode through pack_landing_fell without the fall cost, so the policy loses only the remaining return by falling on landing, and every recorded fall is of that kind."
       }
      ],
      "route_reviews": [],

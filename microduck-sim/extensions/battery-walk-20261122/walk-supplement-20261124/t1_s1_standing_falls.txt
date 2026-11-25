@@ -1,0 +1,160 @@
+t1_s1_standing_falls: NEW = t1_s1_1499.onnx (bw-t1-exam-s1), OLD = rcn030_w918 (bw-y4-aws-3), cell 1701_s1
+t = s after the hand-over from the 6.0 s scripted stand. Command zero until 10.431 s (first press); head_pitch 0.85 command at 7.276 s.
+pitch + = nose down, from gb, no IMU trim. Script: t1_s1_standing_falls.py (definitions in its docstring).
+Log holds only the final action (no base-policy action column): correction size NOT readable.
+
+== seed 1 NEW: first fall 1.2800000000000002 s (to 1.3 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.186 -0.097 -0.133 -0.046 +0.110 -0.342 +0.133 -0.081 -0.021 -0.048
+     peak 0-0.5s -0.502 -0.816 +0.877 -0.471 +0.242 +0.600 +0.632 +1.308 -0.293 -0.365
+     mean 0-0.5s -0.091 +0.100 +0.094 -0.088 +0.020 -0.008 -0.055 +0.183 +0.009 -0.055
+     |peak| max 1.308 rad at L_hpit; sum|mean| 0.703 rad
+  Q2 0->1.3 s: pitch +8.2+-5.2 deg, roll +4.4+-3.8 deg, swings L 1.56 R 2.34 /s, airborne L 16% R 19%, max lift L 18.7 R 20.1 mm, jumps 13.28 /s, pitch osc 0.78 Hz ~7.2 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.3/+1.8 +7.3/+5.8 +9.2/+2.6 +11.0/+2.8 +14.0/+4.0 +10.6/+12.4
+  Q3 tilt>5 at 0.24 s (pitch +4.9, roll +4.6); first lift after it: L foot at 0.24 s, tilt 6.7 deg (pitch +4.9, roll +4.6); any lift before tilt>5: yes; swings tilt5->fall L 1 R 3 in 1.04 s; last 1 s before fall: swings L 1 R 2, airborne L 10% R 20%, last lift at 1.28 s, tilt 31.6 deg, tilt 1 s before fall 9.8 deg
+
+== seed 1 OLD: first fall none s (to 10.5 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.379 -0.109 -0.121 -0.046 +0.109 -0.364 +0.144 -0.091 -0.023 -0.048
+     peak 0-0.5s +0.494 -0.913 +0.781 -0.285 +0.215 +0.649 +0.529 +0.828 -0.275 -0.291
+     mean 0-0.5s +0.018 -0.008 +0.042 -0.018 +0.008 -0.071 -0.007 +0.091 -0.012 -0.013
+     |peak| max 0.913 rad at R_knee; sum|mean| 0.288 rad
+  Q2 0->10.0 s: pitch +1.6+-0.8 deg, roll +0.3+-0.6 deg, swings L 0.00 R 0.10 /s, airborne L 1% R 1%, max lift L 2.8 R 7.9 mm, jumps 0.40 /s, pitch osc 0.40 Hz ~2.1 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.4/+3.0 +4.1/+1.4 +1.0/+1.1 +0.4/+0.6 +0.6/+0.6 +0.9/+0.3 +1.2/+0.3 +1.4/+0.3 +1.5/+0.3 +1.5/+0.3 +1.5/+0.3 +1.6/+0.3 +1.6/+0.3 +1.7/+0.3 +1.7/+0.3 +1.7/+0.3 +1.7/+0.3 +1.7/+0.3 +1.7/+0.3 +1.7/+0.3 +1.8/+0.3 +1.8/+0.3 +1.8/+0.3 +1.8/+0.3 +1.8/+0.3 +1.8/+0.3 +1.8/+0.2 +1.7/+0.2 +1.7/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.1 +1.8/+0.2 +1.8/+0.1 +1.8/+0.1 +1.7/+0.0 +1.5/+0.1 +1.5/+0.0 +1.4/-0.0 +1.3/-0.0 +1.3/-0.0 +1.3/+0.1 +1.2/+0.0 +1.2/-0.0 +1.3/-0.0 +1.3/+0.1 +1.2/-0.0
+  Q3 tilt>5 at 0.22 s (pitch +3.2, roll +4.5); first lift after it: R foot at 0.22 s, tilt 5.5 deg (pitch +3.2, roll +4.5); any lift before tilt>5: no
+
+== seed 11 NEW: first fall 2.1799999999999997 s (to 2.2 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.181 -0.095 -0.132 -0.041 +0.110 -0.334 +0.133 -0.084 -0.026 -0.046
+     peak 0-0.5s -0.753 +0.943 +1.091 -0.471 +0.253 -0.548 +0.738 +1.434 +0.388 -0.436
+     mean 0-0.5s -0.168 +0.064 +0.100 -0.115 +0.032 -0.021 -0.065 +0.218 +0.055 -0.103
+     |peak| max 1.434 rad at L_hpit; sum|mean| 0.942 rad
+  Q2 0->2.2 s: pitch +5.0+-7.5 deg, roll -1.1+-5.9 deg, swings L 2.29 R 2.29 /s, airborne L 29% R 27%, max lift L 46.1 R 21.5 mm, jumps 17.43 /s, pitch osc 0.46 Hz ~21.1 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +3.2/+0.5 +11.3/+2.7 +13.1/-0.6 +9.2/+1.2 +5.5/+4.1 -2.9/+1.0 -3.2/+4.9 -4.1/-3.3 +5.3/-15.6 +12.6/-9.1
+  Q3 tilt>5 at 0.24 s (pitch +5.6, roll +2.5); first lift after it: L foot at 0.24 s, tilt 6.1 deg (pitch +5.6, roll +2.5); any lift before tilt>5: yes; swings tilt5->fall L 4 R 5 in 1.94 s; last 1 s before fall: swings L 2 R 2, airborne L 43% R 33%, last lift at 2.18 s, tilt 36.5 deg, tilt 1 s before fall 2.1 deg
+
+== seed 11 OLD: first fall none s (to 10.5 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.374 -0.106 -0.121 -0.041 +0.110 -0.354 +0.143 -0.092 -0.026 -0.046
+     peak 0-0.5s -0.629 -0.779 +1.065 -0.437 +0.213 -0.574 +0.690 +1.098 +0.347 -0.436
+     mean 0-0.5s -0.050 -0.049 +0.060 -0.051 +0.027 -0.010 -0.051 +0.157 +0.021 -0.051
+     |peak| max 1.098 rad at L_hpit; sum|mean| 0.527 rad
+  Q2 0->10.0 s: pitch +1.7+-1.3 deg, roll +0.2+-0.9 deg, swings L 0.30 R 0.10 /s, airborne L 2% R 2%, max lift L 6.1 R 12.0 mm, jumps 0.50 /s, pitch osc 0.50 Hz ~3.6 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +4.2/+2.0 +7.4/+1.6 +3.9/-1.7 +0.1/+0.5 +3.1/+1.5 +4.0/+0.3 +2.2/+0.6 +1.3/+0.6 +1.1/+0.4 +1.0/+0.3 +1.0/+0.3 +1.0/+0.2 +1.1/+0.3 +1.2/+0.2 +1.3/+0.2 +1.3/+0.2 +1.3/+0.3 +1.4/+0.3 +1.4/+0.2 +1.5/+0.3 +1.5/+0.2 +1.6/+0.2 +1.5/+0.2 +1.7/+0.2 +1.7/+0.2 +1.6/+0.2 +1.7/+0.2 +1.7/+0.1 +1.6/+0.2 +1.5/+0.1 +1.6/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.1 +1.6/+0.1 +1.7/+0.2 +1.7/+0.1 +1.6/+0.1 +1.5/-0.0 +1.5/-0.0 +1.5/-0.0 +1.5/-0.0 +1.4/-0.0 +1.4/-0.0 +1.4/-0.0 +1.4/-0.0 +1.4/-0.0 +1.4/-0.0 +1.4/+0.0 +1.4/-0.1
+  Q3 tilt>5 at 0.22 s (pitch +5.8, roll +3.3); first lift after it: R foot at 0.24 s, tilt 8.4 deg (pitch +6.9, roll +4.7); any lift before tilt>5: yes
+
+== seed 0 NEW: first fall 2.2200000000000006 s (to 2.2 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.183 -0.091 -0.132 -0.044 +0.112 -0.331 +0.140 -0.081 -0.020 -0.040
+     peak 0-0.5s -0.833 +1.143 +0.923 -0.471 +0.365 +0.647 +0.908 +1.229 +0.353 +0.354
+     mean 0-0.5s -0.177 +0.084 +0.058 -0.125 +0.049 +0.007 -0.053 +0.234 +0.060 -0.069
+     |peak| max 1.229 rad at L_hpit; sum|mean| 0.916 rad
+  Q2 0->2.2 s: pitch +5.2+-8.3 deg, roll +5.2+-5.6 deg, swings L 2.25 R 2.70 /s, airborne L 41% R 48%, max lift L 29.7 R 46.2 mm, jumps 26.13 /s, pitch osc 0.90 Hz ~23.3 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.6/+0.3 +10.7/+5.1 +12.7/+3.5 +14.5/+5.2 +12.1/+12.1 -6.7/-2.9 -10.1/+10.4 +1.3/-2.9 +5.9/+2.0 +15.7/+13.0 +14.4/+25.0
+  Q3 tilt>5 at 0.24 s (pitch +5.1, roll +2.7); first lift after it: L foot at 0.24 s, tilt 5.7 deg (pitch +5.1, roll +2.7); any lift before tilt>5: yes; swings tilt5->fall L 4 R 6 in 1.98 s; last 1 s before fall: swings L 2 R 3, airborne L 52% R 54%, last lift at 2.22 s, tilt 32.1 deg, tilt 1 s before fall 9.0 deg
+
+== seed 0 OLD: first fall none s (to 10.5 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.379 -0.101 -0.118 -0.044 +0.110 -0.354 +0.150 -0.089 -0.020 -0.041
+     peak 0-0.5s +0.518 -0.796 +0.781 -0.295 -0.202 +0.678 +0.689 +0.736 -0.296 -0.273
+     mean 0-0.5s -0.044 +0.015 +0.019 +0.004 -0.008 -0.030 -0.038 +0.097 -0.014 -0.025
+     |peak| max 0.796 rad at R_knee; sum|mean| 0.295 rad
+  Q2 0->10.0 s: pitch +1.7+-1.1 deg, roll +0.1+-0.7 deg, swings L 0.00 R 0.10 /s, airborne L 2% R 2%, max lift L 3.4 R 6.0 mm, jumps 0.50 /s, pitch osc 2.00 Hz ~3.1 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +3.0/+2.0 +6.1/-1.0 +2.1/+0.0 +0.3/-0.5 +5.0/+2.3 -0.1/+0.9 +2.6/-0.1 +1.9/+0.1 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.5/+0.2 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.6/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.1 +1.7/+0.2 +1.7/+0.1 +1.8/+0.1 +1.8/+0.1 +1.7/+0.1 +1.7/+0.1 +1.7/+0.1 +1.8/+0.0 +1.8/+0.0 +1.8/-0.0 +1.7/-0.1 +1.6/-0.2 +1.5/-0.1 +1.4/-0.1 +1.3/-0.1 +1.3/-0.2 +1.3/-0.2 +1.3/-0.2 +1.3/-0.2 +1.3/-0.2 +1.3/-0.1 +1.2/-0.1 +1.3/-0.1
+  Q3 tilt>5 at 0.22 s (pitch +4.2, roll +3.3); first lift after it: R foot at 0.24 s, tilt 7.0 deg (pitch +5.4, roll +4.4); any lift before tilt>5: no
+
+== seed 13 NEW: first fall 2.8000000000000007 s (to 3.0 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.178 -0.098 -0.127 -0.040 +0.106 -0.330 +0.130 -0.081 -0.031 -0.046
+     peak 0-0.5s +0.591 -0.983 +0.873 -0.471 +0.383 +1.078 +0.931 +1.112 -0.296 -0.268
+     mean 0-0.5s -0.055 -0.045 -0.020 -0.037 +0.050 -0.037 +0.040 +0.115 +0.029 -0.037
+     |peak| max 1.112 rad at L_hpit; sum|mean| 0.465 rad
+  Q2 0->2.8 s: pitch +5.6+-5.4 deg, roll +2.7+-3.9 deg, swings L 2.14 R 1.43 /s, airborne L 24% R 24%, max lift L 13.1 R 30.2 mm, jumps 9.64 /s, pitch osc 1.07 Hz ~10.6 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.4/-1.2 +5.7/+3.1 +3.3/-0.5 -2.7/+0.7 +1.4/+8.6 +10.0/-2.4 +6.0/+1.0 -0.7/-0.1 +6.4/+9.1 +5.3/+7.3 +10.0/+1.3 +10.8/+1.3 +14.3/+3.3 +29.7/+11.8
+  Q3 tilt>5 at 0.26 s (pitch +4.1, roll +3.4); first lift after it: R foot at 0.30 s, tilt 8.4 deg (pitch +6.4, roll +5.5); any lift before tilt>5: yes; swings tilt5->fall L 5 R 4 in 2.54 s; last 1 s before fall: swings L 1 R 1, airborne L 12% R 28%, last lift at 2.80 s, tilt 31.3 deg, tilt 1 s before fall 13.0 deg
+
+== seed 13 OLD: first fall none s (to 10.5 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.373 -0.110 -0.117 -0.040 +0.104 -0.350 +0.140 -0.089 -0.032 -0.046
+     peak 0-0.5s +0.534 -0.657 +0.913 -0.471 +0.222 +0.635 +0.854 +0.979 -0.296 -0.345
+     mean 0-0.5s -0.009 +0.026 -0.002 -0.014 -0.000 -0.041 -0.023 +0.084 -0.007 -0.007
+     |peak| max 0.979 rad at L_hpit; sum|mean| 0.213 rad
+  Q2 0->10.0 s: pitch +1.8+-1.3 deg, roll +0.2+-0.7 deg, swings L 0.10 R 0.10 /s, airborne L 2% R 2%, max lift L 4.5 R 5.8 mm, jumps 0.20 /s, pitch osc 1.10 Hz ~3.5 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +3.7/+0.3 +7.1/+0.8 +2.1/+0.1 +0.6/+0.1 +0.5/-0.1 +7.0/+4.2 +2.6/-0.5 +0.4/+0.2 +1.3/+0.5 +1.5/+0.4 +1.9/+0.2 +1.6/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.7/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.8/+0.2 +1.9/+0.2 +1.9/+0.2 +1.9/+0.2 +1.9/+0.2 +1.9/+0.2 +1.9/+0.2 +1.9/+0.1 +1.9/+0.1 +1.9/+0.2 +1.9/+0.1 +1.9/+0.1 +2.0/+0.1 +2.0/+0.1 +1.9/+0.1 +1.8/-0.0 +1.4/-0.1 +1.3/-0.1 +1.2/-0.1 +1.2/-0.1 +1.3/-0.1 +1.1/-0.1 +1.1/-0.1 +1.1/-0.1 +1.1/-0.1 +1.0/-0.0 +1.0/-0.0 +1.0/-0.1
+  Q3 tilt>5 at 0.24 s (pitch +4.8, roll +3.3); first lift after it: R foot at 0.28 s, tilt 8.2 deg (pitch +6.3, roll +5.3); any lift before tilt>5: yes
+
+== seed 8 NEW: first fall 2.9399999999999995 s (to 3.0 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.178 -0.118 -0.147 -0.043 +0.109 -0.345 +0.109 -0.101 -0.032 -0.046
+     peak 0-0.5s +0.581 -0.466 +0.974 -0.471 +0.281 -0.592 +0.707 +1.339 -0.296 -0.403
+     mean 0-0.5s -0.024 -0.004 +0.044 -0.025 +0.004 -0.024 -0.074 +0.152 +0.011 -0.056
+     |peak| max 1.339 rad at L_hpit; sum|mean| 0.419 rad
+  Q2 0->2.9 s: pitch +3.7+-6.7 deg, roll +2.4+-7.1 deg, swings L 2.04 R 1.70 /s, airborne L 32% R 33%, max lift L 34.3 R 42.3 mm, jumps 19.73 /s, pitch osc 0.68 Hz ~18.8 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.2/-1.8 +6.3/+5.4 +0.8/+0.5 +0.4/-0.1 +6.5/-1.2 +0.4/+0.5 +4.7/+6.5 +12.0/+13.3 +10.9/+9.5 +19.0/+11.5 +6.9/-6.8 -0.1/-5.9 -5.5/-5.4 -9.0/+2.6
+  Q3 tilt>5 at 0.26 s (pitch +5.2, roll +2.2); first lift after it: L foot at 0.26 s, tilt 5.6 deg (pitch +5.2, roll +2.2); any lift before tilt>5: yes; swings tilt5->fall L 5 R 5 in 2.68 s; last 1 s before fall: swings L 2 R 2, airborne L 37% R 37%, last lift at 2.94 s, tilt 33.9 deg, tilt 1 s before fall 24.7 deg
+
+== seed 8 OLD: first fall none s (to 10.5 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.373 -0.129 -0.133 -0.043 +0.107 -0.367 +0.120 -0.107 -0.034 -0.048
+     peak 0-0.5s +0.543 -0.350 +0.824 -0.333 +0.204 -0.614 +0.529 +0.885 -0.296 -0.318
+     mean 0-0.5s +0.039 +0.015 +0.057 -0.031 -0.004 -0.014 -0.055 +0.128 +0.003 -0.014
+     |peak| max 0.885 rad at L_hpit; sum|mean| 0.360 rad
+  Q2 0->10.0 s: pitch +1.7+-0.9 deg, roll +0.2+-0.6 deg, swings L 0.10 R 0.10 /s, airborne L 1% R 1%, max lift L 4.1 R 5.9 mm, jumps 0.00 /s, pitch osc 0.40 Hz ~2.5 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +3.0/+0.1 +4.8/+3.0 +0.6/+0.9 +1.2/+0.0 +1.4/+0.1 +1.6/+0.2 +1.7/+0.1 +1.8/+0.2 +1.8/+0.1 +1.8/+0.1 +1.8/+0.1 +1.9/+0.1 +1.8/+0.1 +1.8/+0.1 +1.8/+0.1 +1.8/+0.1 +1.9/+0.1 +1.8/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.9/+0.1 +1.8/+0.1 +1.5/-0.1 +1.4/-0.1 +1.3/-0.0 +1.2/-0.0 +1.2/-0.1 +1.1/-0.1 +1.1/-0.1 +1.1/-0.1 +1.1/-0.1 +1.1/-0.0 +1.0/-0.0 +1.0/-0.1
+  Q3 tilt>5 at 0.24 s (pitch +5.3, roll +2.6); first lift after it: R foot at 0.28 s, tilt 8.6 deg (pitch +6.7, roll +5.4); any lift before tilt>5: yes
+
+== seed 2 NEW: first fall none s (to 26.0 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.178 -0.106 -0.132 -0.041 +0.107 -0.337 +0.124 -0.086 -0.029 -0.049
+     peak 0-0.5s +0.561 -0.492 +1.009 -0.275 +0.236 -0.583 +0.664 +1.417 +0.313 -0.397
+     mean 0-0.5s -0.086 +0.034 +0.092 -0.041 -0.013 -0.027 -0.119 +0.187 +0.005 -0.067
+     |peak| max 1.417 rad at L_hpit; sum|mean| 0.673 rad
+  Q2 0->10.0 s: pitch +2.9+-3.2 deg, roll +0.6+-2.7 deg, swings L 1.70 R 1.00 /s, airborne L 16% R 19%, max lift L 14.6 R 33.1 mm, jumps 5.40 /s, pitch osc 1.40 Hz ~8.6 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.5/+0.7 +8.9/+6.5 +5.5/-0.2 +0.1/-0.1 +2.1/-2.4 +9.3/+1.8 +4.6/-1.9 +0.2/-0.3 +2.1/+0.2 +9.5/+1.9 +4.2/-2.9 -0.2/-0.9 +3.2/+2.2 +6.5/+0.1 +4.5/-1.1 -1.0/-0.2 +2.4/+1.1 +7.3/+0.3 +3.0/-0.2 -1.3/-2.4 +8.9/+3.9 +3.6/-1.7 -0.5/-0.5 +2.5/-0.2 +0.9/-0.1 -0.4/-0.9 +6.4/+3.2 +6.7/+0.5 +2.6/-2.2 -1.2/-3.3 +8.5/+4.1 +8.3/+3.0 +4.1/+5.6 -1.7/+0.9 +0.1/+1.9 +6.1/+11.0 +2.1/+0.0 +1.5/-0.3 +2.6/+2.7 +1.2/+0.5 +1.2/+0.3 +1.2/+0.2 +1.1/+0.2 +1.0/+0.1 +0.9/+0.1 +0.9/+0.1 +0.9/+0.1 +0.8/+0.1 +0.7/-0.0 +0.7/-0.1
+  Q3 tilt>5 at 0.24 s (pitch +4.7, roll +3.3); first lift after it: L foot at 0.24 s, tilt 5.7 deg (pitch +4.7, roll +3.3); any lift before tilt>5: yes
+  Q4 zero cmd 0.00-10.44 s: pitch +2.8+-3.1 deg, roll +0.6+-2.7 deg, swings L 1.63 R 0.96 /s, airborne L 15% R 18%, max lift L 14.6 R 33.1 mm, jumps 5.17 /s, pitch osc 1.44 Hz ~8.5 deg p-p
+  Q4 zero cmd 11.76-16.06 s: pitch +1.6+-1.3 deg, roll +0.6+-1.8 deg, swings L 0.70 R 0.23 /s, airborne L 15% R 14%, max lift L 5.8 R 14.4 mm, jumps 3.49 /s, pitch osc 2.09 Hz ~3.6 deg p-p
+  Q4 zero cmd 17.36-26.00 s: pitch +1.9+-2.2 deg, roll -0.1+-2.1 deg, swings L 1.16 R 0.46 /s, airborne L 12% R 11%, max lift L 16.2 R 12.3 mm, jumps 3.82 /s, pitch osc 1.50 Hz ~6.1 deg p-p
+
+== seed 2 OLD: first fall none s (to 26.0 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.373 -0.118 -0.120 -0.041 +0.106 -0.357 +0.135 -0.095 -0.031 -0.049
+     peak 0-0.5s +0.514 -0.526 +1.034 -0.324 +0.207 -0.607 +0.617 +1.101 +0.325 -0.365
+     mean 0-0.5s -0.011 +0.033 +0.086 -0.018 -0.013 -0.005 -0.082 +0.144 -0.001 -0.024
+     |peak| max 1.101 rad at L_hpit; sum|mean| 0.417 rad
+  Q2 0->10.0 s: pitch +1.8+-1.1 deg, roll +0.5+-1.0 deg, swings L 0.10 R 0.10 /s, airborne L 2% R 1%, max lift L 4.5 R 7.9 mm, jumps 0.30 /s, pitch osc 0.50 Hz ~3.1 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +2.9/+2.1 +6.4/+4.0 +1.8/-0.0 +0.6/-0.7 +1.5/+1.5 +4.7/+3.8 +2.6/+1.1 +1.5/+0.9 +0.6/+0.4 +1.0/+0.1 +2.2/+0.6 +1.9/+0.6 +2.1/+0.5 +1.9/+0.5 +2.0/+0.5 +2.0/+0.5 +2.0/+0.5 +2.0/+0.4 +2.0/+0.4 +2.0/+0.4 +2.0/+0.3 +2.0/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.3 +2.1/+0.2 +2.1/+0.2 +2.1/+0.2 +2.1/+0.2 +2.1/+0.2 +2.1/+0.2 +2.1/+0.2 +1.9/+0.1 +2.2/+0.1 +1.4/+0.1 +1.3/+0.0 +1.1/+0.0 +1.1/+0.0 +1.0/+0.0 +1.0/+0.0 +1.0/+0.0 +1.0/+0.0 +0.9/+0.0 +0.9/+0.0 +0.9/+0.0 +0.9/-0.1
+  Q3 tilt>5 at 0.22 s (pitch +4.3, roll +3.5); first lift after it: R foot at 0.24 s, tilt 7.6 deg (pitch +5.6, roll +5.2); any lift before tilt>5: yes
+  Q4 zero cmd 0.00-10.44 s: pitch +1.8+-1.1 deg, roll +0.5+-1.0 deg, swings L 0.10 R 0.10 /s, airborne L 2% R 1%, max lift L 4.5 R 7.9 mm, jumps 0.29 /s, pitch osc 0.48 Hz ~3.0 deg p-p
+  Q4 zero cmd 11.76-16.06 s: pitch +1.7+-1.2 deg, roll +0.1+-1.2 deg, swings L 0.23 R 0.23 /s, airborne L 5% R 7%, max lift L 7.8 R 12.6 mm, jumps 0.23 /s, pitch osc 1.63 Hz ~2.9 deg p-p
+  Q4 zero cmd 17.36-26.00 s: pitch +1.2+-0.8 deg, roll -0.4+-0.7 deg, swings L 0.12 R 0.00 /s, airborne L 3% R 2%, max lift L 12.5 R 10.6 mm, jumps 0.23 /s, pitch osc 0.46 Hz ~2.2 deg p-p
+
+== seed 6 NEW: first fall 21.34 s (to 21.3 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.176 -0.118 -0.140 -0.046 +0.104 -0.342 +0.109 -0.092 -0.034 -0.051
+     peak 0-0.5s -0.741 -0.870 +0.838 -0.471 +0.314 +0.649 +0.937 +1.227 +0.354 -0.359
+     mean 0-0.5s -0.097 +0.007 +0.036 -0.029 +0.032 -0.002 -0.069 +0.141 +0.022 -0.032
+     |peak| max 1.227 rad at L_hpit; sum|mean| 0.466 rad
+  Q2 0->10.0 s: pitch +1.4+-1.5 deg, roll -0.2+-1.3 deg, swings L 0.40 R 0.20 /s, airborne L 7% R 4%, max lift L 9.7 R 11.9 mm, jumps 1.70 /s, pitch osc 1.60 Hz ~4.2 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +3.0/+0.1 +6.4/+2.5 -0.2/-0.5 +1.1/-4.6 +3.0/-0.7 +1.4/+1.7 +2.5/+0.5 +3.0/+1.0 -1.2/+1.5 +4.8/-5.9 +5.1/+0.5 -1.0/+1.9 +2.8/-3.5 +3.5/+1.1 +1.8/+0.4 +1.1/-0.2 +1.0/-0.2 +0.9/-0.2 +0.8/-0.3 +0.7/-0.3 +0.7/-0.3 +0.7/-0.3 +0.8/-0.3 +0.8/-0.3 +0.8/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.3 +0.9/-0.2 +0.9/-0.3 +1.1/-0.3 +1.4/-0.3 +1.4/-0.3 +1.4/-0.3 +1.4/-0.3 +1.3/-0.3 +1.3/-0.3 +1.3/-0.3 +1.3/-0.3 +1.3/-0.3 +1.3/-0.3 +1.1/-0.3 +0.9/-0.3
+  Q3 tilt>5 at 0.24 s (pitch +4.6, roll +3.0); first lift after it: L foot at 0.24 s, tilt 5.5 deg (pitch +4.6, roll +3.0); any lift before tilt>5: yes; swings tilt5->fall L 18 R 15 in 21.10 s; last 1 s before fall: swings L 1 R 2, airborne L 69% R 24%, last lift at 21.34 s, tilt 33.7 deg, tilt 1 s before fall 6.4 deg
+  Q4 zero cmd 0.00-10.44 s: pitch +1.4+-1.5 deg, roll -0.3+-1.2 deg, swings L 0.38 R 0.19 /s, airborne L 6% R 4%, max lift L 9.7 R 11.9 mm, jumps 1.63 /s, pitch osc 1.63 Hz ~4.1 deg p-p
+  Q4 zero cmd 11.76-16.06 s: pitch +2.1+-1.8 deg, roll +0.6+-2.0 deg, swings L 0.93 R 0.47 /s, airborne L 15% R 13%, max lift L 10.8 R 19.0 mm, jumps 2.33 /s, pitch osc 1.40 Hz ~4.7 deg p-p
+  Q4 zero cmd 17.36-21.34 s: pitch +4.8+-4.9 deg, roll -2.1+-5.3 deg, swings L 1.51 R 1.76 /s, airborne L 39% R 28%, max lift L 41.8 R 17.6 mm, jumps 11.81 /s, pitch osc 1.01 Hz ~13.7 deg p-p
+
+== seed 6 OLD: first fall none s (to 26.0 s read), slot at hand-over 'stand', pitch at hand-over -3.4 deg
+  Q1 goal - last stand goal (rad), legs R_ank R_knee R_hpit R_hrol R_hyaw L_ank L_knee L_hpit L_hrol L_hyaw
+     first tick +0.370 -0.129 -0.127 -0.046 +0.103 -0.362 +0.118 -0.100 -0.034 -0.051
+     peak 0-0.5s -0.787 -0.963 +0.844 -0.471 +0.288 -0.621 +0.770 +1.019 +0.298 -0.371
+     mean 0-0.5s -0.048 -0.007 +0.029 -0.038 +0.022 +0.023 -0.050 +0.144 +0.011 -0.026
+     |peak| max 1.019 rad at L_hpit; sum|mean| 0.398 rad
+  Q2 0->10.0 s: pitch +1.5+-1.1 deg, roll +0.2+-0.8 deg, swings L 0.10 R 0.10 /s, airborne L 2% R 2%, max lift L 5.5 R 12.5 mm, jumps 0.40 /s, pitch osc 0.40 Hz ~3.0 deg p-p
+     pitch/roll every 0.2 s: -3.4/-0.1 +4.1/+2.1 +5.6/+2.4 +0.7/-0.2 +1.8/-1.1 +2.1/-0.5 +3.3/+0.5 +1.5/+0.3 +1.1/+0.3 +1.0/+0.3 +1.0/+0.3 +1.0/+0.2 +1.0/+0.2 +1.0/+0.2 +1.1/+0.2 +1.1/+0.2 +1.3/+0.2 +1.4/+0.2 +1.4/+0.2 +1.4/+0.2 +1.5/+0.2 +1.4/+0.2 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.4/+0.1 +1.5/+0.1 +1.6/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.1 +1.5/+0.0 +1.5/-0.1 +1.5/-0.0 +1.5/-0.1 +1.4/-0.1 +1.4/-0.1 +1.4/-0.1 +1.4/-0.1 +1.4/-0.1 +1.4/-0.1 +1.4/+0.0 +1.3/+0.1 +1.3/-0.0
+  Q3 tilt>5 at 0.22 s (pitch +4.8, roll +3.5); first lift after it: R foot at 0.26 s, tilt 8.9 deg (pitch +6.8, roll +5.8); any lift before tilt>5: yes
+  Q4 zero cmd 0.00-10.44 s: pitch +1.5+-1.0 deg, roll +0.2+-0.7 deg, swings L 0.10 R 0.10 /s, airborne L 2% R 2%, max lift L 5.5 R 12.5 mm, jumps 0.38 /s, pitch osc 0.48 Hz ~2.9 deg p-p
+  Q4 zero cmd 11.76-16.06 s: pitch +1.8+-1.2 deg, roll -0.1+-0.9 deg, swings L 0.00 R 0.23 /s, airborne L 6% R 4%, max lift L 9.9 R 10.5 mm, jumps 0.47 /s, pitch osc 0.47 Hz ~2.9 deg p-p
+  Q4 zero cmd 17.36-26.00 s: pitch +1.6+-1.0 deg, roll -0.7+-1.1 deg, swings L 0.12 R 0.12 /s, airborne L 5% R 3%, max lift L 19.6 R 9.5 mm, jumps 0.35 /s, pitch osc 0.46 Hz ~2.3 deg p-p
+
+== Q5 summary, mean over the 7 seeds (0-1 s and 0-min(fall,10) s)
+  NEW: 0-1 s pitch +4.5 roll +1.7 deg; whole: pitch +4.6+-5.4 roll +2.0+-4.3 deg, swings L 1.77 R 1.67 /s, jumps 13.33 /s, pitch osc 0.98 Hz 13.4 deg p-p
+  OLD: 0-1 s pitch +2.2 roll +1.0 deg; whole: pitch +1.7+-1.1 roll +0.3+-0.7 deg, swings L 0.10 R 0.10 /s, jumps 0.33 /s, pitch osc 0.76 Hz 3.0 deg p-p
