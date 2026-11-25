@@ -189,6 +189,11 @@ def main():
             # try 5 (baro height) still climbed at 1500; with EK3_SRC1_POSZ 2 the FC holds on the rangefinder, so the climb
             # runs to the target at 1580 and the hold below starts at target - 1 cm
             thr = {'climb': 1580, 'hold': 1500, 'descend': 1420}[phase]
+            if phase == 'climb' and lift_t is not None:
+                # try 11 (X frame): the AltHold throttle wound up on the planted feet, so the duck shot from +4 to +44 cm
+                # in under a second after lift-off (tries 7-8 also overshot to 47-50 cm). Centre the stick for 1.5 s
+                # from lift-off so the FC unwinds, then creep up at 1540 to the target.
+                thr = 1500 if time.time() - lift_t < 1.5 else 1540
             if lift_t is None and hgt_prev >= 2:
                 lift_t = time.time()
             if desc_t is not None:
