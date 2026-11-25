@@ -27,7 +27,8 @@ def main():
     idle = h.st.get("amp", 0.0)
     print(f"idle current {idle:.1f} A, battery {h.st.get('volt', 0):.2f} V, test {pct:.0f} % for {secs:.0f} s each", flush=True)
     res = {}
-    for m in (1, 2, 3, 4):
+    order = [int(x) for x in sys.argv[3].split(',')] if len(sys.argv) > 3 else [1, 2, 3, 4]
+    for m in order:
         r = h.cmd(209, m, 0, pct, secs, 1, 2)
         if r != 0:
             print(f"motor {m} ({NAMES[m]}): FC refused the test (result {r})", flush=True)
