@@ -182,9 +182,9 @@ fc_view = [(pcb(xf_pcb0, xf_pcb1), '#1d4f9e'),
            (box((xf_pcb0 - 1.0, yc + 7, zc + 4), (xf_pcb0, yc + 11, zc + 8)), CHIP),            # IMU
            (box((xf_pcb1, yc - 10, zc - 10), (xf_pcb1 + 1.5, yc + 10, zc + 10)), CHIP),         # underside BECs
            (box((xf_pcb0 - 3.0, yc - 5.0, zc - 17.6), (xf_pcb0, yc + 5.0, zc - 14.2)), WHITE),  # ESC 8-pin, bottom edge
-           (box((xf_pcb0 - 3.0, yc - 3.2, zc + 14.2), (xf_pcb0, yc + 3.2, zc + 17.6)), WHITE),  # UART1, top edge (unused)
+           (box((xf_pcb0 - 3.0, yc - 3.2, zc + 14.2), (xf_pcb0, yc + 3.2, zc + 17.6)), WHITE),  # UART1, top edge (A7Z lead)
            # outboard edge, centres from the ArduPilot port photo (27.4 px/mm): UART5 10.9 mm and UART4 18.4 mm from the ESC edge
-           (box((xf_pcb0 - 3.0, yc - 17.6, zc - 10.6), (xf_pcb0, yc - 14.2, zc - 3.6)), WHITE),  # UART5 (A7Z lead)
+           (box((xf_pcb0 - 3.0, yc - 17.6, zc - 10.6), (xf_pcb0, yc - 14.2, zc - 3.6)), WHITE),  # UART5 (unused)
            (box((xf_pcb0 - 3.0, yc - 17.6, zc - 3.1), (xf_pcb0, yc - 14.2, zc + 3.9)), WHITE)]   # UART4 (MTF lead)
 for y, z in HOLES:                                 # the four rubber grommets stay in the holes
     ring = trimesh.boolean.difference([xcyl(2.7, xf_pcb0 - 0.5, xf_pcb1 + 0.5, y, z), xcyl(1.6, xf_pcb0 - 1, xf_pcb1 + 1, y, z)], engine='manifold')
@@ -317,7 +317,7 @@ for nm, zh in (('FL', '左前'), ('RL', '左后'), ('FR', '右前'), ('RR', '右
 # the bench-made lead (step b-a7zlead); Shawn 2026-11-24 sets its length himself ("长度我自己把控"), so no length is printed
 A7Z_MM = L['A7Z to FC']['needed_mm']
 cable('c-a7z', 'A7Z ↔ 飞控线（SH1.0 转杜邦，三根）', 'uart', '#1f9d55', L['A7Z to FC']['pts'], 1.5, A7Z_MM,
-      frm='飞控 UART5', to='A7Z 14、16、18 号针')
+      frm='飞控 UART1', to='A7Z 14、16、18 号针')
 # the 3 cm SH1.0 8-pin lead from the kit: ESC socket (bottom edge) down, across under both boards, up into the FC socket
 _ex, _fx = xe_pcb - 1.5, xf_pcb0 - 1.5
 cable('c-escfc', '电调 ↔ 飞控 8 针线（3 cm，两头白色 SH1.0 插头）', 'i2c', '#5b6270',
@@ -356,13 +356,13 @@ BENCH_SIGNAL = W.bench_signal()
 # The A7Z lead is made on the bench (step b-a7zlead, 2026-11-12: Shawn "线我们可以自己做"): three pre-crimped SH1.0 kit
 # wires in a 4-pin housing at positions 1, 3, 4; the other end of each is cut, stripped and crimped into a Dupont female
 # terminal (2026-11-24, no solder), tagged 1 / 3 / 4 because his wires are one colour. Position 2 (FC 5 V) stays empty.
-KIT_COL = {'mvGND': ('#1d1d1f', '黑', 1), 'mvTX5': ('#1f6fd1', '蓝', 3), 'mvRX5': ('#c99a00', '黄', 4)}
+KIT_COL = {'mvGND': ('#1d1d1f', '黑', 1), 'mvTX1': ('#1f6fd1', '蓝', 3), 'mvRX1': ('#c99a00', '黄', 4)}
 for w in BENCH_SIGNAL['wires']:
     if w['id'] in KIT_COL:
         col, zh, pos = KIT_COL[w['id']]
         w['color'] = col
-        a7z = {'mvGND': '14', 'mvTX5': '18', 'mvRX5': '16'}[w['id']]
-        role = {'mvGND': '地', 'mvTX5': '飞控发 → A7Z 收', 'mvRX5': 'A7Z 发 → 飞控收'}[w['id']]
+        a7z = {'mvGND': '14', 'mvTX1': '18', 'mvRX1': '16'}[w['id']]
+        role = {'mvGND': '地', 'mvTX1': '飞控发 → A7Z 收', 'mvRX1': 'A7Z 发 → 飞控收'}[w['id']]
         w['label'] = f'SH 插头第 {pos} 位（杜邦头写着“{pos}”）→ A7Z {a7z} 号针（{role}）'
 
 
@@ -595,8 +595,8 @@ step(id='b-a7zlead', still='making a loose lead on the bench (wiring drawing)', 
               dict(item='杜邦母端子（小金属片）', qty=3, kind='other'), dict(item='杜邦 1 针黑色塑料壳', qty=3, kind='other'),
               dict(item='夹线钳', qty=1, kind='other')],
      instructions=['三根 SH 线，每根两头都带压好的小金属端子。每根只留一头的端子，另一头连端子剪掉，剥出 2 到 3 mm 铜丝。',
-                   '找到飞控上写着 UART5 的插座：在 TF 卡槽旁边那条边上，这条边有三个插座，UART5 是离 ESC 座（8 针那个）最近的一个。',
-                   '白色 4 针外壳按插进去的方向，对着 UART5 插座比一下：插座靠 ESC 座那头是 GND（接线图里第 1 位），对着它的孔是第 1 位，往另一头依次是第 2、3、4 位。用笔在第 1 位旁边点一下。',
+                   '找到飞控上写着 UART1 的插座：ESC 座（8 针那个）在下沿时，它在上沿。',
+                   '白色 4 针外壳按插进去的方向，对着 UART1 插座比一下：对着插座 GND 针（接线图里第 1 位）的孔是第 1 位，往另一头依次是第 2、3、4 位。用笔在第 1 位旁边点一下。',
                    '看端子：一面有个翘起来的小倒刺。看外壳：有一面开着一排小方窗。倒刺朝着小方窗那一面。',
                    '三根线留着的端子，分别推进第 1、3、4 位，听到“咔”一声，轻拉不掉出来。第 2 位空着。',
                    '每根线剥出铜丝的那头，用夹线钳压一个杜邦母端子：前面一对小翅膀咬住铜丝，后面一对抱住线皮。铜丝太细压不紧，就剥长一点对折再压。',
@@ -604,7 +604,7 @@ step(id='b-a7zlead', still='making a loose lead on the bench (wiring drawing)', 
                    '在三个杜邦头上贴胶带，按它在 SH 插头里的位置写上“1”“3”“4”。'],
      checks=['SH 插头第 2 位是空的。', '三根线轻拉都不会从 SH 外壳里掉出来。', '三个杜邦端子轻拉都不会从线上掉下来。', '三个杜邦头上写着 1、3、4。'],
      warnings=['SH 线头上压好的小金属片不能直接插飞控，要先推进白色外壳。', '杜邦端子不能包在 SH 小金属片外面压，那样接触不牢，也塞不进黑色塑料壳。',
-               '这根线只插飞控的 UART5。飞控背面的 I2C 插座第 3 位是 5V，插错会把 5V 送进 A7Z 的 18 号针。'])
+               '这根线只插飞控的 UART1。飞控背面的 I2C 插座第 3 位是 5V，插错会把 5V 送进 A7Z 的 18 号针。'])
 
 step(id='b-bracket', chapter='bench', bench=True, title='支架拧到翼板右臂背后', show=['fc_bracket', 'mtf01'], add=['wing_plate'],
      approach={'wing_plate': [30, 0, 0]}, screws=screws_for('FC bracket on wing (before the stack)', 'b-bracket'),
@@ -650,19 +650,19 @@ step(id='b-fc', chapter='bench', bench=True, title='飞控插好两根线，扣�
      screws=screws_for('stack', 'b-fc', ids=['fc-screw']), cables=['c-escfc'],
      marks=[dict(text='ESC 插座在下沿（和电调同一边）', short='ESC 座在下沿', at=[xf_pcb0 - 3.0, yc + 5.0, zc - 16.0], dir=[-6, 12, -8], part='fc'),
             dict(text='UART4 在外侧边中间：插光流线', short='UART4 外侧边中间', at=[xf_pcb0 - 3.0, yc - 17.6, zc + 0.4], dir=[-4, -14, 4], part='fc'),
-            dict(text='UART5 在外侧边靠下：空着，留给 A7Z 线', short='UART5（空着）', at=[xf_pcb0 - 3.0, yc - 17.6, zc - 7.1], dir=[-4, -14, -6], part='fc'),
+            dict(text='UART1 在上沿：空着，留给 A7Z 线', short='UART1 上沿（空着）', at=[xf_pcb0 - 3.0, yc, zc + 17.6], dir=[-4, 6, 12], part='fc'),
             dict(text='胶圈留在孔里，不要压扁', short='胶圈留在孔里', at=[xf_pcb0 - 0.5, yc + 15.25, zc + 15.25], dir=[-6, 10, 8], part='fc')],
      wiring=only(BENCH_SIGNAL, groups={'escfc', 'mtf'}, title='电调 ↔ 飞控，飞控 ↔ 光流', caption='两根都是直通线：第 1 位对第 1 位。'),
      prepare=[dict(item='MicoAir743v2 飞控（带四个胶圈）', qty=1, kind='electronic')],
      instructions=['看一眼飞控四个角孔：每个孔里都有一个橡胶圈，留在孔里，不要拿掉。',
-                   '拿起飞控，元件面朝你，ESC 插座（8 针白色小插座）在下沿，和电调的 8 针插座在同一边；UART4、UART5 这时在外侧边（离鸭子远的那边），UART5 在下面。',
+                   '拿起飞控，元件面朝你，ESC 插座（8 针白色小插座）在下沿，和电调的 8 针插座在同一边；UART1 插座这时在上沿，UART4 在外侧边（离鸭子远的那边）中间。',
                    '把电调上垂着的 8 针线另一头插进飞控下沿的 ESC 插座，插到底。',
                    '光流线的另一头插进飞控外侧边中间的 UART4 插座（不是下面的 UART5）；线多出来的部分顺着支架外侧边理好，不要夹在飞控和电调中间。',
                    '保持这个方向，四个胶圈孔对准四个隔离柱，平着推上去，贴住隔离柱的六角。',
                    '8 针线在两块板的下沿弯成一个小 U 形，不要塞进两块板中间。',
                    '四颗 M3 × 8 螺丝穿过胶圈，拧进隔离柱，拧到飞控不晃就停，胶圈不要压扁。'],
      checks=['飞控和电调元件面都朝外，两个 8 针插座都在下沿，8 针线没有被夹在两块板中间。',
-             '四个胶圈都在孔里，没被压扁。', '飞控 UART5 插座（外侧边靠下）空着，留给 A7Z 线。'])
+             '四个胶圈都在孔里，没被压扁。', '飞控 UART1 插座（上沿）空着，留给 A7Z 线。'])
 
 step(id='b-cap', chapter='bench', bench=True, title='一条泡棉胶把电容粘在右臂顶上',
      show=['wing_plate', 'fc_bracket', 'mtf01', 'esc', 'fc'],
@@ -824,19 +824,19 @@ step(id='r-spin', still='powered direction check, nothing installed', chapter='r
      warnings=['如果风向都对、但绿色电机从上看是逆时针：卖家说的 CW 是从电机那头看的。那就要把每个机舱里前后两个风扇对调（拧下这个机舱的四颗耳朵螺丝，前后两个风扇换位置，再拧回去），这一步还没测到之前不要飞。',
                '转向检查是这一章唯一一次通电。首次正式上电和起飞见飞行设置文档（不在本章）。'])
 
-step(id='r-a7z', still='plugging a flexible lead (drawn as a cable and a wiring drawing)', chapter='robot', title='A7Z ↔ 飞控线：一头插飞控 UART5，三根杜邦头插 A7Z 的 14、16、18 号针',
+step(id='r-a7z', still='plugging a flexible lead (drawn as a cable and a wiring drawing)', chapter='robot', title='A7Z ↔ 飞控线：一头插飞控 UART1，三根杜邦头插 A7Z 的 14、16、18 号针',
      context=OPEN_CTX + ['sd_dupont_housings'], show=FLIGHT_FRAME + BP_FRAME, cables=['c-a7z'],
-     wiring=only(BENCH_SIGNAL, groups={'mav'}, title='飞控 UART5 → A7Z 排针',
+     wiring=only(BENCH_SIGNAL, groups={'mav'}, title='飞控 UART1 → A7Z 排针',
                  caption='A7Z 从上往下看。SH 插头第 2 位（5 V）空着。'),
      prepare=[dict(item='第 1 章自己做的 A7Z ↔ 飞控线', qty=1, kind='cable')],
-     instructions=['SH 插头插进飞控外侧边（离鸭子远的那边）靠下的 UART5 插座，就是光流线那个插座下面的一个。',
+     instructions=['SH 插头插进飞控上沿的 UART1 插座。',
                    'A7Z 排针：靠前边的那一排，从左边（天线座那头）数第 7、8、9 根针，就是 14、16、18 号针。',
                    '写着“1”的杜邦头插 14 号针（地）。',
                    '写着“4”的杜邦头插 16 号针。',
                    '写着“3”的杜邦头插 18 号针。',
                    '线从排针往右，在座盖前面翻过 A7Z 座的右侧壁。',
                    '然后贴着右侧壁外侧的上棱往后走，在座盖边的外面，不要压在座盖上。',
-                   '到座子后面，越过电调和飞控顶上，绕到飞控外侧边，顺着光流线往下到 UART5 插座；多出来的线绕成小圈，用扎带扎在支架上。'],
+                   '到座子后面，越过电调顶上，到飞控上沿的 UART1 插座；多出来的线绕成小圈，用扎带扎在支架上。'],
      checks=['A7Z 上原来插着的线一根都没动。', 'SH 插头第 2 位是空的。'],
      warnings=['先开鸭子、后开飞行电池；关的时候先拔飞行电池。'])
 

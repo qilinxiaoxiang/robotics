@@ -72,17 +72,13 @@ CAP_SLOT_X = (-55.5, -52.5)
 # side-entry plug clears the board gap edge-on.
 STACK = dict(esc_pcb=1.6, esc_h=6.0, spacer=8.0, fc_pcb=1.6, fc_h=8.0, fc_under=2.0, grommet=1.0)
 # A7Z-to-FC lead centreline (guide frame). Header pin pair k sits at y = 24.13 - 2.54 (k - 1) (pin 1 at robot left):
-# pins 14/16/18 = pairs 7/8/9 at y 8.89 / 6.35 / 3.81. Ends on the UART5 plug on the FC outboard edge (Shawn
-# 2026-11-24 "我想改到UART5上"). UART5 is the outboard-edge socket nearest the ESC edge: in the ArduPilot port photo
-# (wiring/sources/micoair743v2-ports-ardupilot.jpg, 27.4 px/mm) its centre is 10.9 mm from the ESC edge, UART4's 18.4,
-# so with the ESC edge at the bottom (z 22) the UART5 plug centre is z 33. Same pin order as UART1 (GND 5V TX RX).
+# pins 14/16/18 = pairs 7/8/9 at y 8.89 / 6.35 / 3.81. Ends on the UART1 plug on the FC top edge (z 58 + 6 mm plug).
+# Shawn 2026-11-24 moved it to UART5 and then back ("我还是换回UART1吧"); UART1 has the same pin order (GND 5V TX RX).
 # Over the right saddle wall in front of the lid (lid x <= -19.6), then rearward outboard of the lid edge (|y| 34.4) at
-# y -36.3 along the wall's outer top corner, behind the transition column, over the ESC and FC tops (above the left
-# battery tail) to the FC's outboard top corner, then down the outboard edge, inside the existing UART4/MTF plug
-# keep-out (y -84..-74), into the UART5 plug's back face (y -80).
+# y -36.3 along the wall's outer top corner, behind the transition column, over the ESC top (above the left battery tail)
+# and down into the plug.
 A7Z_LINK = [(-15.2, 6.35, 67.0), (-15.2, -33.4, 68.6), (-15.6, -36.4, 68.4), (-17.5, -36.4, 66.5), (-46.8, -36.3, 66.5), (-48.8, -36.3, 64.0),
-            (-76.0, -36.3, 64.0), (-82.0, -38.0, 68.5), (-89.6, -50.0, 66.0), (-89.6, -78.0, 63.0), (-89.6, -81.5, 59.0),
-            (-89.6, -81.5, 33.0)]
+            (-76.0, -36.3, 64.0), (-82.0, -38.0, 68.5), (-88.6, -50.0, 68.0), (-88.6, -56.0, 65.0)]
 
 
 def tube_path(r, pts):
@@ -519,18 +515,18 @@ def dummies():
     xf1 = xf0 - st["fc_h"]
     esc = L.box((xe1, yc - 20.5, zc - 20.5), (xe0, yc + 20.5, zc + 20.5))
     fc = L.box((xf1, yc - 18.0, zc - 18.0), (xf0, yc + 18.0, zc + 18.0))
-    # UART4 (MTF lead) and UART5 (A7Z lead) SH plugs with their wire bends, outboard edge; the top edge stays free
-    plugs = L.box((xf1, yc - 18.0 - 10.0, zc - 18.0), (xf0, yc - 18.0, zc + 18.0))
-    D["fc_esc_stack"] = esc + fc + plugs
+    plugs = L.box((xf1, yc - 18.0 - 10.0, zc - 18.0), (xf0, yc - 18.0, zc + 18.0))   # UART4 SH plug + MTF lead, outboard edge
+    uart1 = L.box((xf1, yc - 5.0, zc + 18.0 - 0.01), (xf0, yc + 5.0, zc + 18.0 + 6.0))  # UART1 SH plug on the top edge
+    D["fc_esc_stack"] = esc + fc + plugs + uart1
     zt_tape = W["arm_z"][1] + CAP_TAPE["t"]          # can on the foam tape strip, not on the bare flange
     D["esc_capacitor"] = L.cyl(Pm.CAP["d"] / 2, (CAP_AXIS["x0"], CAP_AXIS["y"], zt_tape + Pm.CAP["d"] / 2), (-1, 0, 0), Pm.CAP["h"])
     D["cap_tape"] = L.box((CAP_TAPE["x"][0], CAP_AXIS["y"] - CAP_TAPE["w"] / 2, W["arm_z"][1]),
                           (CAP_TAPE["x"][1], CAP_AXIS["y"] + CAP_TAPE["w"] / 2, zt_tape))
-    # A7Z-to-FC lead (A7Z header pins 14 GND, 16 UART4 TX, 18 RX -> FC UART5; SH1.0 to Dupont, 3 wires, bundle d 3).
+    # A7Z-to-FC lead (A7Z header pins 14 GND, 16 UART4 TX, 18 RX -> FC UART1; SH1.0 to Dupont, 3 wires, bundle d 3).
     # Dupont housings on the edge row (world sd_dupont_housings models housings on all 40 pins: x -17.7..-12.7, z to
     # 64.1); wires leave the housing tops, run along the header strip (not over the 6530B fan intake) to the right saddle
     # side wall, along its top edge rearward, drop outboard of the saddle rear window (|y| < 30), run behind the right
-    # transition column inboard of the arm flange (y -35) to the stack, and end in the UART5 plug on the FC outboard edge.
+    # transition column inboard of the arm flange (y -35) to the stack, and end in the UART1 plug on the FC top edge.
     D["a7z_link"] = L.union([L.box((-17.7, 2.5, 64.1 - 0.01), (-12.7, 10.2, 68.0))] + tube_path(1.5, A7Z_LINK))
     mx, my = MTF_C
     sz = MTF01["size"]

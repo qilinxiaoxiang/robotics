@@ -4,9 +4,9 @@
     python3 a7z_link_check.py [--port /dev/ttyAS4] [--baud 500000] [--seconds 15]
 
 Prints one line per second while it runs, so the person at the robot sees each direction come alive:
-- FC -> A7Z (FC TX5 -> A7Z pin 18): MAVLink2 HEARTBEAT frames from the FC (ArduPilot sends one per second on every
+- FC -> A7Z (FC TX1 -> A7Z pin 18): MAVLink2 HEARTBEAT frames from the FC (ArduPilot sends one per second on every
   MAVLink port).
-- A7Z -> FC (A7Z pin 16 -> FC RX5): every second it sends COMMAND_LONG MAV_CMD_REQUEST_MESSAGE asking for
+- A7Z -> FC (A7Z pin 16 -> FC RX1): every second it sends COMMAND_LONG MAV_CMD_REQUEST_MESSAGE asking for
   AUTOPILOT_VERSION; the FC answers with COMMAND_ACK and AUTOPILOT_VERSION only if it received the request.
 Exit 0 when both directions were seen, 1 otherwise. If nothing arrives at all, try the other baud (115200).
 """
@@ -65,7 +65,7 @@ def parse(buf):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--port', default='/dev/ttyAS4')
-    # 500000: exact on the A7Z's 24 MHz UART clock (921600 arrived garbled, 2026-11-24); FC SERIAL5_BAUD 500
+    # 500000: exact on the A7Z's 24 MHz UART clock (921600 arrived garbled, 2026-11-24); FC SERIAL1_BAUD 500
     ap.add_argument('--baud', type=int, default=500000)
     ap.add_argument('--seconds', type=float, default=15)
     a = ap.parse_args()
@@ -97,12 +97,12 @@ def main():
                   f'A7Z->FC answers: COMMAND_ACK {replies.get(77, 0)}, AUTOPILOT_VERSION {replies.get(148, 0)}', flush=True)
             nxt += 1.0
     ok_rx, ok_tx = hb > 0, bool(replies)
-    print(f'FC -> A7Z (FC TX5 -> pin 18): {"OK" if ok_rx else "NOTHING"}; A7Z -> FC (pin 16 -> FC RX5): {"OK" if ok_tx else "NOTHING"}')
+    print(f'FC -> A7Z (FC TX1 -> pin 18): {"OK" if ok_rx else "NOTHING"}; A7Z -> FC (pin 16 -> FC RX1): {"OK" if ok_tx else "NOTHING"}')
     if 148 in last and len(last[148]) >= 20:   # capabilities u64, uid u64, flight_sw_version u32
         sw = struct.unpack('<I', last[148][16:20])[0]
         print(f'FC firmware {sw >> 24}.{(sw >> 16) & 0xFF}.{(sw >> 8) & 0xFF} (FC sysid {fc_sys})')
     if nbytes == 0:
-        print('no bytes at all: check the lead, the FC power, SERIAL5_PROTOCOL 2 on the FC, or try --baud 115200')
+        print('no bytes at all: check the lead, the FC power, SERIAL1_PROTOCOL 2 on the FC, or try --baud 115200')
     elif not ok_rx:
         print('bytes but no valid frames: baud mismatch (try the other one) or TX/RX swapped')
     sys.exit(0 if ok_rx and ok_tx else 1)

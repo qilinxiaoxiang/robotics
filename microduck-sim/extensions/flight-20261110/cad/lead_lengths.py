@@ -94,7 +94,7 @@ def main():
         mass[side] += g
     a7z = length(A7Z_LINK) + 3.0
     out["leads"]["A7Z to FC"] = dict(route_mm=round(a7z), lead_mm=300, needed_mm=up10(a7z + 30),
-                                     path="housing tops, along the header strip, over the right saddle wall in front of the lid, outboard of the lid edge along the wall's outer top corner (y -36.3), behind the transition column, over the ESC top, over the FC top to its outboard corner, down the outboard edge to FC UART5 (z 33)",
+                                     path="housing tops, along the header strip, over the right saddle wall in front of the lid, outboard of the lid edge along the wall's outer top corner (y -36.3), behind the transition column, over the ESC top, FC UART1 on the top edge",
                                      pts=A7Z_LINK, note="needed = route + 15 mm slack at each plug; the 300 mm lead leaves the rest coiled and tied")
     mass["right"] += 3.0
     out["capacitor"] = dict(end_face=cap_end, to_plus_tab_mm=round(math.dist(cap_end, TAB["+"]), 1),

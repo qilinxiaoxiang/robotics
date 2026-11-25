@@ -230,7 +230,7 @@ def battery_route(side):
 
 
 def a7z_route():
-    """Unused early estimate (the length now comes from cad/checks/lead_lengths.json, ending at FC UART5). Not modelled in CAD: the lead
+    """Unused early estimate (the length now comes from cad/checks/lead_lengths.json, ending at FC UART1 on the top edge). Not modelled in CAD: the lead
     follows the A7Z 5 V lead down the saddle floor opening into the torso and back to the backpack gap, then across
     to the FC; 1.25 slack because the path is not routed in CAD."""
     pin = (-15.0, 8.0, 50.0)
@@ -326,7 +326,7 @@ BOARDS = {
                connectors={
                    'ESC': dict(type='JST-SH 1.0 mm 8-pin socket (board), plug lead needed', pins=['Curr', 'RX7', 'M4', 'M3', 'M2', 'M1', 'VBAT', 'GND'], sources=['ap_ports', 'mico_esc_wiring']),
                    'UART4': dict(type='JST-SH 1.0 mm 4-pin socket', pins=['GND', '5V', 'TX4', 'RX4'], sources=['ap_ports', 'mico_mtf_wiring']),
-                   'UART5': dict(type='JST-SH 1.0 mm 4-pin socket', pins=['GND', '5V', 'TX5', 'RX5'], sources=['ap_ports', 'ap_readme']),
+                   'UART1': dict(type='JST-SH 1.0 mm 4-pin socket', pins=['GND', '5V', 'TX1', 'RX1'], sources=['ap_ports', 'ap_readme']),
                    'USB': dict(type='USB Type-C', pins=['USB'], sources=['ap_ports'])}),
     'esc': dict(name='MicoAir 55A AM32 4in1 ESC (bottom board of the stack)', where='stack behind the right arm, component side toward the rear, battery tabs UP',
                 connectors={
@@ -436,21 +436,21 @@ for i, (f, m) in enumerate(zip(['GND', '5V', 'TX4', 'RX4'], ['GND', '5V', 'Rx', 
              source='MTF-01 box lead if included (not stated); else SH kit 10 cm leads + 2 x 4-pin housings (cart)'),
         ['ap_ports', 'mico_mtf_pins', 'mico_mtf_wiring'], True, 'straight lead; the TX/RX cross is in the pin names', f'4 针线第 {i + 1} 位：飞控 UART4 {f} ↔ 光流 {m}')
 
-# --- FC UART5 <-> A7Z UART4 (MAVLink). Shawn 2026-11-24: "我想改到UART5上" (was UART1; same pin order, lead unchanged)
-A7Z_LINK = [('GND', '14 GND', 'p14', 'ground', 'black'), ('TX5', '18 PJ25 UART4-RX', 'p18', 'FC TX -> A7Z RX', 'yellow'),
-            ('RX5', '16 PJ24 UART4-TX', 'p16', 'A7Z TX -> FC RX', 'green')]
+# --- FC UART1 <-> A7Z UART4 (MAVLink). Shawn 2026-11-24 moved it to UART5, then back: "我还是换回UART1吧" (same pin order, lead unchanged)
+A7Z_LINK = [('GND', '14 GND', 'p14', 'ground', 'black'), ('TX1', '18 PJ25 UART4-RX', 'p18', 'FC TX -> A7Z RX', 'yellow'),
+            ('RX1', '16 PJ24 UART4-TX', 'p16', 'A7Z TX -> FC RX', 'green')]
 for f, a, pid, sig, col in A7Z_LINK:
-    pos = ['GND', '5V', 'TX5', 'RX5'].index(f) + 1
+    pos = ['GND', '5V', 'TX1', 'RX1'].index(f) + 1
     add(f'mav_{f.lower()}', 'signal',
-        end('fc', 'UART5', pos, f, 'JST-SH 4-pin', 'plug on the lead', 'plugged'),
+        end('fc', 'UART1', pos, f, 'JST-SH 4-pin', 'plug on the lead', 'plugged'),
         end('a7z', 'J11', int(a.split()[0]), a, '2.54 mm Dupont', 'female housing on the lead', 'plugged'),
         dict(gauge_awg=28, colour=col, length_mm=300, length_basis=f'CAD route {LL["leads"]["A7Z to FC"]["route_mm"]} mm, needed {A7Z_LEN} mm with plug slack ({LL["leads"]["A7Z to FC"]["path"]}); the 300 mm lead leaves the rest tied',
              source='SH1.0 4-pin to Dupont female cable, 30 cm: NOT in a cart (MISSING.md); extra length: RoboClub M-F jumper'),
-        ['ap_ports', 'radxa_pins', 'radxa_uart4', 'a7z_logic'], True, 'UART5 position 2 (5 V) stays empty: no 5 V joins the duck',
-        f'飞控 UART5 {f} ↔ A7Z {a.split()[0]} 号针（{sig}）')
+        ['ap_ports', 'radxa_pins', 'radxa_uart4', 'a7z_logic'], True, 'UART1 position 2 (5 V) stays empty: no 5 V joins the duck',
+        f'飞控 UART1 {f} ↔ A7Z {a.split()[0]} 号针（{sig}）')
 
 OPEN_PINS = [
-    dict(where='fc UART5 position 2 (5V)', why='5 V rails of the two supplies must never be joined; pull the contact out of the housing or cut that wire at the housing and shrink it'),
+    dict(where='fc UART1 position 2 (5V)', why='5 V rails of the two supplies must never be joined; pull the contact out of the housing or cut that wire at the housing and shrink it'),
     dict(where='a7z pins 2 and 4 (5V)', why='unchanged duck supply; nothing from the flight pack touches them'),
     dict(where='batt_L / batt_R balance leads (JST-XH 5-pin)', why='used only on the charger; tucked under the strap in flight'),
     dict(where='fc 12V pads, VTX/camera sockets, GPS socket, UART5, UART6, I2C', why='not used (no receiver, no GPS, no compass, no camera)'),
@@ -491,7 +491,7 @@ CHECKS = [
          evidence=('Free A7Z pins: 14 (GND), 16 (PJ24, UART4-TX), 18 (PJ25, UART4-RX); not in the as-built 19-wire map (used: 1 2 3 4 5 6 7 9 11 12 17 25 29 31 34 35 38 39 40). '
                    'UART2 (pins 7/11) carries the servo bus and is not touched; UART3 is on the IMU pins 3/5; UART0 (8/10) is the debug console. Radxa\'s stock overlay '
                    'sun60iw2p1-uart4 ("Enable UART4", compatible radxa,cubie-a7z, "pin 16 and pin 18") gives /dev/ttyAS4. Levels: PJ bank VCC-PJ = VCC33-LCD 3.3 V (schematic V1.11); '
-                   'STM32H743 UART at 3.3 V; no level shifter needed. FC: SERIAL5 (UART5, default "User"), set to MAVLink2 by SERIAL5_PROTOCOL 2.'),
+                   'STM32H743 UART at 3.3 V; no level shifter needed. FC: SERIAL1 (UART1, default MAVLink2), at 500000 by SERIAL1_BAUD 500 (the 2026-11-24 bench pass ran the same lead on UART5 with SERIAL5_PROTOCOL 2).'),
          sources=['radxa_pins', 'radxa_uart4', 'a7z_logic', 'a7z_bench', 'ap_readme', 'current_state'],
          open=('A spare UART has never been enabled on this A7Z: CURRENT-STATE lists only the TWI7, TWI0, I2S0 overlays and UART2; no session enabled uart4 '
                '(transcript search "ttyAS4": documentation mentions only). The A7Z was offline on 2026-11-10 (ssh timeout), so /dev/ttyAS* was not read. '
@@ -522,9 +522,9 @@ CHECKS = [
          sources=['mico_esc_wiring', 'lead_lengths', 'esc_lead_practice'],
          open='The capacitor (Amazon B0FVG77HZV) was unticked in the 2026-11-10 Amazon checkout readback (procurement.json fan_change_2026_11_10): tick it before placing that order (MISSING.md).'),
     dict(id='grounds', title='Ground and supply separation between duck and flight pack', status='pass',
-         evidence=('Joined: exactly one conductor, FC UART5 position 1 (GND) to A7Z pin 14 (GND), plus the two UART signal lines. Open: FC UART5 position 2 (5V); A7Z 5 V pins 2/4 untouched; '
+         evidence=('Joined: exactly one conductor, FC UART1 position 1 (GND) to A7Z pin 14 (GND), plus the two UART signal lines. Open: FC UART1 position 2 (5V); A7Z 5 V pins 2/4 untouched; '
                    'no other conductor between the systems (printed frame, no metal path). No loop in flight: the only return path between the two negatives is that one 28 AWG wire, '
-                   'and no load current has a reason to flow in it. Back-feed: no 5 V or VBAT crosses. The one weak case: with the A7Z off and the FC powered, FC TX5 idles at 3.3 V '
+                   'and no load current has a reason to flow in it. Back-feed: no 5 V or VBAT crosses. The one weak case: with the A7Z off and the FC powered, FC TX1 idles at 3.3 V '
                    'into PJ25 of an unpowered SoC (through its protection diode, a few mA). Rule: duck on before the flight packs, flight packs off first (or unplug the 3-pin lead).'),
          sources=['ap_ports', 'radxa_pins', 'a7z_logic'],
          open='If the FC USB and an A7Z USB cable go to the same Mac at the same time, the Mac ground joins them a second time: harmless at bench currents, do not hover like that.'),
@@ -580,8 +580,8 @@ PARAMS = {
         ('BATT_MONITOR', 4, 'analog voltage and current'), ('BATT_VOLT_MULT', 21.12, 'hwdef default'),
         ('BATT_AMP_PERVLT', 78.43, '1000 / 12.75 mV/A (MicoAir 55A ESC)'), ('BATT_CAPACITY', 2600, 'two 1300 mAh in parallel'),
         ('MOT_BAT_CURR_MAX', 110, 'keeps the right XT60 at or under 60 A'),
-        ('SERIAL5_PROTOCOL', 2, 'MAVLink2 to the A7Z (UART5; factory -1, off)'), ('SERIAL5_BAUD', 500, '500000: exact on the A7Z 24 MHz UART clock; 921600 arrived garbled on the A7Z (bench 2026-11-24)'),
-        ('SERIAL1_PROTOCOL', -1, 'UART1 unused since the A7Z lead moved to UART5 (factory 2)'),
+        ('SERIAL1_PROTOCOL', 2, 'MAVLink2 to the A7Z (UART1, factory 2)'), ('SERIAL1_BAUD', 500, '500000: exact on the A7Z 24 MHz UART clock; 921600 arrived garbled on the A7Z (bench 2026-11-24)'),
+        ('SERIAL5_PROTOCOL', -1, 'UART5 unused since the A7Z lead went back to UART1 (factory -1)'),
         ('SERIAL4_PROTOCOL', 1, 'MTF-01 (maker guide)'), ('SERIAL4_BAUD', 115, ''), ('SERIAL4_OPTIONS', 1024, "don't forward MAVLink"),
         ('FLOW_TYPE', 5, 'MAVLink flow'), ('RNGFND1_TYPE', 10, 'MAVLink rangefinder'), ('RNGFND1_MIN_CM', 1, ''), ('RNGFND1_MAX_CM', 800, ''), ('RNGFND1_ORIENT', 25, 'down'),
         ('FS_THR_ENABLE', 0, 'no RC'), ('ARMING_CHECK', 1047998, 'all checks except RC Channels (bit 6)'),
@@ -604,7 +604,7 @@ MISSING = [
     dict(item='Heat-shrink tubing', qty='about 1 m mixed', why='insulates the 12 bullet joints and the XT60 cups',
          spec='5 mm (3.5 mm bullets), 6 mm (12 AWG at the XT60), 2:1, polyolefin',
          source='not in INVENTORY.md and not named by Shawn on 2026-11-10 (sourcing-policy.json lists heat-shrink as RoboClub supply from 2026-09-13; bin stock not asserted)'),
-    dict(item='SH1.0 4-pin to 2.54 mm Dupont female lead, about 25 cm (made on the bench)', qty='1', why=f'FC UART5 (JST-SH) to A7Z pins 14/16/18 (Dupont); the SH kit leads are SH on both ends and at most 15 cm, the route needs {A7Z_LEN} mm',
+    dict(item='SH1.0 4-pin to 2.54 mm Dupont female lead, about 25 cm (made on the bench)', qty='1', why=f'FC UART1 (JST-SH) to A7Z pins 14/16/18 (Dupont); the SH kit leads are SH on both ends and at most 15 cm, the route needs {A7Z_LEN} mm',
          spec='three pre-crimped SH kit wires in a 4-pin SH housing at positions 1, 3, 4 (position 2, FC 5 V, empty); the other end of each cut, stripped and crimped into a Dupont female terminal in a 1-pin housing, tagged 1 / 3 / 4 (Shawn 2026-11-24: he sets the length)',
          source='made by hand (Shawn 2026-11-12: "线我们可以自己做 有夹线器"); guide step b-a7zlead. The Minidodca Qwiic kit was removed from the Amazon cart'),
     dict(item='M3 metal standoffs, spacers and screws for the stack', qty='4 M3 x 6 male-female standoffs + 4 M3 x 8 male-female spacers + 4 M3 x 8 screws (cad/build/screws.json; no nuts)',
@@ -652,7 +652,7 @@ def wiring_json():
         parameters={k: [dict(name=a, value=b, why=c) for a, b, c in v] for k, v in PARAMS.items()},
         missing=MISSING, checked_not_missing=NOT_MISSING, soldering=SOLDER,
         notes_for_cad=['ESC orientation chosen here: component side to the rear, battery tabs up (toward the capacitor). Pad sets 1/2 outboard, 3/4 inboard; FC turned the same way (ESC socket at the bottom edge).',
-                       'FC SH sockets used: UART4 (MTF-01) and UART5 (A7Z, nearest the ESC edge) on the outboard edge, ESC on the bottom edge; the top edge (UART1) is free (CAD keep-out box sits only on the outboard edge).',
+                       'FC SH sockets used: UART4 (MTF-01) on the outboard edge, UART1 (A7Z) on the top edge, ESC on the bottom edge; UART5 on the outboard edge is free (CAD keep-out boxes: outboard edge and the UART1 plug).',
                        f'Fan leads are about {FAN_LEAD} mm (seller): RR has about {FAN_LEN["RR"]["spare_fan_lead_mm"]} mm and FR about {FAN_LEN["FR"]["spare_fan_lead_mm"]} mm of spare lead to fold and tie in the arm bay; leave room for it.',
                        'The ARESWEI leads leave the motor end of the unit (seller images), not the duct ring; lead_lengths.json fan exits should follow the real fan when it arrives.'],
     )
@@ -737,9 +737,9 @@ def fc_module():
         role = 'ground' if nm == 'GND' else 'power' if nm == '5V' else 'signal'
         pins.append(pin(f'U4_{k + 1}', nm, f'UART4 第 {k + 1} 位：{nm}', role, (445 - box[0]) / k_, (600 - box[1]) / k_ + (k - 1.5),
                         None if nm == 'GND' else 5 if nm == '5V' else 3.3))
-    for k, nm in enumerate(['GND', '5V', 'TX5', 'RX5']):    # UART5 centre at image y 502 (UART4 at 600), GND toward the ESC edge
+    for k, nm in enumerate(['GND', '5V', 'TX1', 'RX1']):
         role = 'ground' if nm == 'GND' else 'power' if nm == '5V' else 'signal'
-        pins.append(pin(f'U5_{k + 1}', nm, f'UART5 第 {k + 1} 位：{nm}', role, (445 - box[0]) / k_, (502 - box[1]) / k_ + (k - 1.5),
+        pins.append(pin(f'U1_{k + 1}', nm, f'UART1 第 {k + 1} 位：{nm}', role, (645 - box[0]) / k_ + (k - 1.5), (780 - box[1]) / k_,
                         None if nm == 'GND' else 5 if nm == '5V' else 3.3,
                         note='这一位空着：不接 A7Z' if nm == '5V' else ''))
     return photo_module('fc', 'MicoAir743v2 飞控', '堆叠上层；本图已按从机器人后面看的方向转好（ESC 座在下沿）', '飞控', im, im.width / k_, pins)
@@ -846,9 +846,9 @@ def bench_signal():
         wires.append({'id': f'mt{k + 1}', 'from': f'fc.U4_{k + 1}', 'to': f'mtf.J{k + 1}', 'color': c, 'group': 'mtf',
                       'label': f'4 针直通线第 {k + 1} 位：飞控 UART4 {fn} ↔ 光流 {mn}'})
     for fn, an, pid, sig, col in A7Z_LINK:
-        pos = ['GND', '5V', 'TX5', 'RX5'].index(fn) + 1
-        wires.append({'id': f'mv{fn}', 'from': f'fc.U5_{pos}', 'to': f'a7z.{pid}', 'color': {'black': BLK, 'yellow': YEL, 'green': GRN}[col], 'group': 'mav',
-                      'label': f'飞控 UART5 {fn} → A7Z {an.split()[0]} 号针（{ {"GND": "地", "TX5": "飞控发、A7Z 收", "RX5": "A7Z 发、飞控收"}[fn] }），自己做的 SH 转杜邦线'})
+        pos = ['GND', '5V', 'TX1', 'RX1'].index(fn) + 1
+        wires.append({'id': f'mv{fn}', 'from': f'fc.U1_{pos}', 'to': f'a7z.{pid}', 'color': {'black': BLK, 'yellow': YEL, 'green': GRN}[col], 'group': 'mav',
+                      'label': f'飞控 UART1 {fn} → A7Z {an.split()[0]} 号针（{ {"GND": "地", "TX1": "飞控发、A7Z 收", "RX1": "A7Z 发、飞控收"}[fn] }），自己做的 SH 转杜邦线'})
     return {'modules': [e, f, m, a],
             'placements': [{'module': 'esc', 'rotation': 180, 'x': 0, 'y': 52}, {'module': 'fc', 'rotation': 180, 'x': 2, 'y': 0},
                            {'module': 'mtf', 'x': 0, 'y': 108}, {'module': 'a7z', 'x': 80, 'y': 0}],
@@ -918,7 +918,7 @@ ZH_CHECK = {
     'a7z_link': ('A7Z 和飞控的 MAVLink 线', 'A7Z 的 14（地）、16（UART4 发）、18（UART4 收）三根针现在都空着；舵机用的 UART2（7、11）不动。Radxa 自带“Enable UART4”覆盖，指名 A7Z 的 16、18 号针，设备是 /dev/ttyAS4。两边都是 3.3 V。这块 A7Z 以前从没开过备用串口；今天 A7Z 不在线，没能读设备列表。'),
     'power_path': ('电池并联和电流', f'按总重 {C["total_g_nominal"]:.0f}～{C["total_g_heavy"]:.0f} 克算，每个风扇悬停要 {C["hover_thrust_per_fan_g"][0]}～{C["hover_thrust_per_fan_g"][1]} 克推力（卖家标 980 克的一半不到），悬停电流每个 {C["hover_A_per_fan"][0]}～{C["hover_A_per_fan"][1]} A，合计 {C["hover_A_total"][0]}～{C["hover_A_total"][1]} A；满油门每个 40 A（卖家说法），合计 {C["peak_A_total_uncapped"]:.0f} A。电调每路 55 A，比 40 A 多 15 A 余量；电池 130C×1.3 Ah=169 A，够。右电池尾线短，分到 {C["pack_share_right"]:.0%}。XT60 额定 30 A、最大 60 A：估算低的一头右边 XT60 约 {C["hover_A_right_pack"][0]} A，接近额定，限流 110 A 还有约 1.8 倍余量；高的一头约 {C["hover_A_right_pack"][1]} A，贴着最大值，光悬停就碰到 110 A 限流、爬不上去，那时改成电池线直接焊尾线或换 XT90，现在要买的东西不变。实际落在哪一边，看第一次拴绳悬停读到的电流。'),
     'capacitor': ('电容', f'跨在电调电池片上，长脚接 +。CAD 已经把电容挪到离两片各 {CAP_GAP} mm 处，脚直接焊在片上，和两根尾线一起，不用加长线。左电池引线较长，1000 µF 低内阻电容放在片上就够。注意：2026-11-10 的 Amazon 结账页里电容没勾选，下单前要勾上。'),
-    'grounds': ('两套电源只共一根地线', '只连三根：飞控 UART5 的地 ↔ A7Z 14 号针，加两根信号线。飞控 UART5 的 5V 位空着，A7Z 的 5 V 针不碰。没有第二条地线回路，没有 5 V 或电池电压过去。顺序：先开鸭子，再插飞行电池；先拔飞行电池，再关鸭子。'),
+    'grounds': ('两套电源只共一根地线', '只连三根：飞控 UART1 的地 ↔ A7Z 14 号针，加两根信号线。飞控 UART1 的 5V 位空着，A7Z 的 5 V 针不碰。没有第二条地线回路，没有 5 V 或电池电压过去。顺序：先开鸭子，再插飞行电池；先拔飞行电池，再关鸭子。'),
     'motor_leads': ('风扇引线长度', f'卖家说风扇自带线约 {FAN_LEAD} mm、头上已装 3.5 mm 公子弹头（图上标的“55.1 inch”是小数点错位）。按 CAD 走线长度：'
                     + '，'.join((f'{ZHF[k]}走线 {v["route_mm"]} mm，接 {v["ext_mm"]} mm 延长线' if not v['stub_only'] else f'{ZHF[k]}走线 {v["route_mm"]} mm，自带线够长，只焊 {v["ext_mm"]} mm 短线挂母头，多出约 {v["spare_fan_lead_mm"]} mm 折好扎在臂舱里') for k, v in FAN_LEN.items())
                     + '。四组焊盘都要焊三根 16 AWG 线配母子弹头：母头要有线才能焊，风扇也要能在机舱处拔下。16 AWG 悬停够用，满油门只能是几秒的冲刺。到货后量一下线长，短了左边两根延长线相应加长。'),
@@ -942,7 +942,7 @@ def page():
         ('电容：Amazon 购物车里有，但结账页没勾选', '2026-11-10 读回的 Amazon 结账页里，电容（B0FVG77HZV，1000 µF 35 V）在车里但没勾，这一单不包含它。下单前勾上。'),
         ('3.5 mm 母子弹头 12 个（加几个备用）', '卖家说风扇线头已装 3.5 mm 公子弹头，焊盘线另一头要配母头，风扇才能在机舱处拔下来。2.0 mm 那套不用买了。'),
         ('热缩管约 1 米', '5 mm（3.5 mm 子弹头）、6 mm（XT60 上的 12 AWG）。俱乐部清单里没有，今天你也没提。'),
-        ('SH1.0 4 针转杜邦母头线，1 根（自己做）', '飞控 UART5 是 SH 插座，A7Z 是 2.54 mm 排针；套件里的线两头都是 SH，一头剪掉改压杜邦母端子。'),
+        ('SH1.0 4 针转杜邦母头线，1 根（自己做）', '飞控 UART1 是 SH 插座，A7Z 是 2.54 mm 排针；套件里的线两头都是 SH，一头剪掉改压杜邦母端子。'),
         ('M3 尼龙柱和螺丝', '堆叠盒里只写“1 个 743 V2 堆叠”。CAD 现在列的是：4 个 M3×6 公母柱、4 个 M3×8 公母隔离柱、4 个 M3×8 尼龙螺丝，不用螺母。一盒 M3 尼龙柱套装就全有。'),
         ('要在俱乐部确认的线规', '12 AWG 和 16 AWG 硅胶线你说俱乐部有，但没说线规；下单前看一眼有没有这两种。USB-C 数据线用现有的就行。')])
     solder = ''.join(f'<li><b>{esc_(z)}</b>：{esc_(d)}</li>' for z, d in [
@@ -970,14 +970,14 @@ def page():
 <p>每个风扇三根线，任意顺序接三块焊盘，转向等电机测试后再调（对调两根子弹头，或在 AM32 里勾 Reversed）。绿色电机（顺时针）放左前和右后，红色（逆时针）放右前和左后，装进机舱前按“检查结果”里的转向步骤逐个确认。左边两个风扇的线走背包外侧、从背包盖后面横过来；右后风扇自带线有富余，折好扎在臂舱里。</p>
 {bench_html('b-fans', bench_fans())}
 <h2 id="signal">三、信号：电调、飞控、光流、A7Z</h2>
-<p>电调和飞控之间一根 8 针直通线；飞控 UART4 到光流一根 4 针直通线；飞控 UART5（外侧边靠 ESC 座的那个插座）到 A7Z 三根线（地、两根串口线），UART5 的 5V 那一位空着。</p>
+<p>电调和飞控之间一根 8 针直通线；飞控 UART4 到光流一根 4 针直通线；飞控 UART1（上沿那个插座）到 A7Z 三根线（地、两根串口线），UART1 的 5V 那一位空着。</p>
 {bench_html('b-signal', bench_signal())}
 
 <h2 id="list">四、逐根清单（做完一根勾一根）</h2>
 <h3>电源</h3>{wire_cards({'power'})}
 <h3>风扇</h3>{wire_cards({'fans'})}
 <h3>信号</h3>{wire_cards({'signal'})}
-<div class="card"><b>空着不接的：</b>飞控 UART5 第 2 位（5V，插头这一位不放端子）；A7Z 2、4 号 5 V 针（不动）；两块电池的平衡头（只给充电器用，飞行时压在绑带下）；飞控的 12V、图传、GPS、UART1、UART6、I2C（不用；I2C 第 3 位是 5V，A7Z 线千万不能插它）。</div>
+<div class="card"><b>空着不接的：</b>飞控 UART1 第 2 位（5V，插头这一位不放端子）；A7Z 2、4 号 5 V 针（不动）；两块电池的平衡头（只给充电器用，飞行时压在绑带下）；飞控的 12V、图传、GPS、UART5、UART6、I2C（不用；I2C 第 3 位是 5V，A7Z 线千万不能插它）。</div>
 
 <h2 id="solder">五、焊点（共 {n_solder} 个）</h2>
 <ul class="tight">{solder}</ul>

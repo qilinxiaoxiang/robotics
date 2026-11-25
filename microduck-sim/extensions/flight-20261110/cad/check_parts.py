@@ -73,7 +73,7 @@ DESIGNED = {   # contacts by design (face contact or a bought part seated in its
     ("dummy:cap_tape", "dummy:esc_capacitor"): "can stuck on the foam tape strip",
     ("dummy:a7z_link", "sd_dupont_housings"): "the lead's Dupont housings are on the header (world block covers all 40 pins)",
     ("dummy:a7z_link", "saddle_body"): "lead lies on the right side wall top edge",
-    ("dummy:a7z_link", "dummy:fc_esc_stack"): "lead runs down the outboard plug keep-out and ends in the UART5 plug",
+    ("dummy:a7z_link", "dummy:fc_esc_stack"): "lead ends in the UART1 plug",
 }
 EXISTING = {   # world-part relations the wing plate inherits unchanged from today's backpack front plate at x -45
     ("wing_plate", "bp_swap_plugs"),

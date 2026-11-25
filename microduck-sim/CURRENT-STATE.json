@@ -1295,12 +1295,19 @@
    ]
   },
   "a7z_fc_mavlink_link": {
-   "value": "A7Z UART4 (pins 16 TX / 18 RX, 14 GND; /dev/ttyAS4, Radxa stock overlay sun60iw2p1-uart4 in /boot/extlinux/extlinux.conf, backup extlinux.conf.before-uart4-20261124) to the flight controller's UART5 (SERIAL5_PROTOCOL 2 MAVLink2, SERIAL5_BAUD 500; SERIAL1_PROTOCOL -1) at 500000 baud. Both directions pass on the bench: HEARTBEAT from the FC every second, COMMAND_ACK and AUTOPILOT_VERSION back for each request. 921600 does not work (bytes arrive garbled: the A7Z UART clock cannot make it).",
+   "value": "A7Z UART4 (pins 16 TX / 18 RX, 14 GND; /dev/ttyAS4, Radxa stock overlay sun60iw2p1-uart4 in /boot/extlinux/extlinux.conf, backup extlinux.conf.before-uart4-20261124) to the flight controller UART1 (Shawn 2026-11-24 \"我还是换回UART1吧\"; same GND 5V TX RX order, same lead) at 500000 baud: FC SERIAL1_PROTOCOL 2, SERIAL1_BAUD 500, SERIAL5_PROTOCOL -1 (read back after reboot). Both directions pass with the pack on the robot: 10 of 10 requests answered (COMMAND_ACK and AUTOPILOT_VERSION, FC 4.6.2) plus HEARTBEAT in. The first try failed A7Z to FC on a loose contact; it passed after Shawn reseated the plug. 921600 does not work (A7Z UART clock).",
    "meaning": "Whether the duck computer can talk to the flight controller over the bench-made SH-to-Dupont lead, on which ports and at which speed.",
    "verified_at": "2026-11-24",
-   "source": "bench test 2026-11-24 about 13:45, FC on Mac USB, lead plugged by Shawn ('线插好了，飞控USB也插上Mac了'); run with python3 /home/radxa/a7z_link_check.py --baud 500000 on the A7Z (source microduck-sim/extensions/flight-20261110/wiring/a7z_link_check.py); FC parameters read back over USB.",
+   "source": "main session 2026-11-24 about 19:30 EST: FC params written over USB and read back after reboot; python3 /home/radxa/a7z_link_check.py on the A7Z with the lead in FC UART1, pack on the robot (source microduck-sim/extensions/flight-20261110/wiring/a7z_link_check.py). Earlier bench pass on UART5 2026-11-24 13:45 (superseded entry).",
    "max_age_days": 30,
-   "measure": "ssh a7z 'python3 /home/radxa/a7z_link_check.py --seconds 5' with the FC powered: both lines OK"
+   "measure": "ssh a7z 'python3 /home/radxa/a7z_link_check.py --seconds 5' with the FC powered: both lines OK",
+   "superseded": [
+    {
+     "value": "A7Z UART4 (pins 16 TX / 18 RX, 14 GND; /dev/ttyAS4, Radxa stock overlay sun60iw2p1-uart4 in /boot/extlinux/extlinux.conf, backup extlinux.conf.before-uart4-20261124) to the flight controller's UART5 (SERIAL5_PROTOCOL 2 MAVLink2, SERIAL5_BAUD 500; SERIAL1_PROTOCOL -1) at 500000 baud. Both directions pass on the bench: HEARTBEAT from the FC every second, COMMAND_ACK and AUTOPILOT_VERSION back for each request. 921600 does not work (bytes arrive garbled: the A7Z UART clock cannot make it).",
+     "until": "2026-11-24",
+     "why": "Shawn moved the lead back to FC UART1 (\"我还是换回UART1吧\"); retested there the same evening"
+    }
+   ]
   },
   "parts_flight_pack": {
    "value": {
