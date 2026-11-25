@@ -1,0 +1,51 @@
+Reward per second of held behaviour (steady state; + pays, - costs). Terms equal for both behaviours omitted.
+
+(a)-(c) command back -0.3, NEW task (reference -0.12 m/s, leash 0.08 m):
+  (a) stand still                               +1.47/s   [step_position_l1 -0.48, step_heading +1.00, pose +0.95]
+  (b) walk back at the reference (-0.12)       +14.84/s   [step_position +4.19, step_position_l1 -0.09, step_heading +0.94, step_progress +8.00, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+  (c) walk forward at 0.12                      -5.73/s   [step_position_l1 -0.48, step_heading +0.94, step_progress -8.00, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+(a)-(c) same command, HIS task (reference +0.10 m/s whatever the command):
+  (a) stand still                               +1.05/s   [step_position_l1 -0.90, step_heading +1.00, pose +0.95]
+  (b) walk back at 0.12                         -7.11/s   [step_position_l1 -0.90, step_heading +0.94, step_progress -8.00, step_settled_speed -0.96, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+  (c) walk forward at 0.12                     +13.88/s   [step_position +4.19, step_position_l1 -0.09, step_heading +0.94, step_progress +8.00, step_settled_speed -0.96, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+
+(b') NEW task, back -0.3, the policy reaches only part of the reference speed (robot: about a tenth):
+  walk back at 0.10 x 0.12 m/s                  +3.13/s   [step_position_l1 -0.48, step_heading +1.00, step_progress +0.80, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+  walk back at 0.25 x 0.12 m/s                  +4.33/s   [step_position_l1 -0.48, step_heading +1.00, step_progress +2.00, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+  walk back at 0.50 x 0.12 m/s                  +6.33/s   [step_position_l1 -0.48, step_heading +1.00, step_progress +4.00, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+
+(d) zero command, 1 s or more after a release, NEW task:
+  stepping in place (2.1 swings/s/foot, trunk 0.03 m/s)  -2.74/s   [step_idle_stepping -2.52, step_settled_speed -0.24, pose +0.55, jitter (15 jumps/s) -0.53]
+  standing still                                +0.95/s   [pose +0.95]
+(d) same, HIS task (no idle-stepping term):
+  stepping in place                             -0.22/s   [step_settled_speed -0.24, pose +0.55, jitter (15 jumps/s) -0.53]
+  stepping in place, smooth (no jumps)          +0.29/s   [step_settled_speed -0.24, pose +0.55, jitter -0.02]
+  standing still                                +0.95/s   [pose +0.95]
+
+(e) command forward 0.25, NEW task (reference +0.10 m/s):
+  stand still                                   +1.47/s   [step_position_l1 -0.48, step_heading +1.00, pose +0.95]
+  walk at the reference (0.10)                 +14.84/s   [step_position +4.19, step_position_l1 -0.09, step_heading +0.94, step_progress +8.00, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+(e) same, HIS task:
+  stand still                                   +1.05/s   [step_position_l1 -0.90, step_heading +1.00, pose +0.95]
+  walk at the reference (0.10)                 +14.04/s   [step_position +4.19, step_position_l1 -0.09, step_heading +0.94, step_progress +8.00, step_settled_speed -0.80, pose +0.70, air_time +1.50, foot_terms -0.20, jitter -0.19]
+
+Margins (wanted minus degenerate, per second):
+  (b)-(a) back vs stand under back -0.3:      new +13.37   his -8.16
+  (b)-(c) back vs forward under back -0.3:    new +20.58   his -21.00
+  (d) stand vs step in place at zero:         new +3.69   his +1.17 (with jumps), +0.66 (smooth)
+  (e) walk vs stand under forward 0.25:       new +13.37   his +12.99
+  idle-stepping term alone, stepping in place: -2.52/s; a fall costs -500 x 0.02 = -10 once
+
+Weights chosen:
+- IDLE_STEP_WEIGHT -3 per foot in the air: the same rate air_time pays a foot in its window under a command, so a
+  step at zero command costs about what it would earn under one. Stepping in place then costs about -2.5/s from this
+  term alone, against roughly 0 to -0.5/s from his terms for smooth stepping (settled_speed sees only the trunk).
+  Off for 1 s after a release, so the stopping step is free; a push-recovery step of 0.25 s costs about -0.75.
+- PROGRESS_WEIGHT kept at his 8, now signed by the command: backward under a backward command pays as forward does.
+- REF_PER_CMD 0.4 (his 0.10 per 0.25), REF_LEASH_M 0.08 and HEADING_LEASH 0.3 rad: the leash bounds standing's
+  position cost at -0.48/s (his reaches the 0.15 m cap, -0.9/s) and keeps step_position_l1 below its cap, so a
+  lagging robot on a 15 s walk still has a position gradient; progress, not position, is what separates walking.
+What a run must show: whether frozen walk61 plus a 0.30 rad correction can back at any useful share of 0.04-0.16 m/s
+(the robot backs at about a tenth of its command); the real air fractions, pose values and jitter (assumed here);
+whether -3 makes the policy freeze stiffly through pushes at rest (watch falls in rests and step_idle_stepping);
+whether short bursts keep his step quality with 30 % of pulses (compare his yardsticks on both tasks).
