@@ -3393,6 +3393,75 @@
       "note": "his message was the two characters 同意; the bracket is the question it answered, added because the checker asks for at least 4 characters. The check was described to him as: no training, frozen sit and bend policies with a fixed forward-lean compensation of 0 to 10 deg in sim, about 0.3 USD at most."
      },
      "not_in_this_stage": "no training, no robot step, no change to the deployed policies; the walking supplement stage on Michael's recipe is a separate stage that needs its own sheet and approval"
+    },
+    {
+     "id": "KB",
+     "kind": "baseline",
+     "status": "approved",
+     "leaves_untouched": "This stage is the bend only. It leaves untouched: the sit and its rise (R10: the robot sat and held the seat 2 of 2 and failed only the rise; the sim tips at the seat, so the sit waits for a sim that shows the robot's seat), the brain changes after a failed rise (R8: obeys Fix Stand, does not fight when lifted), and every walking complaint (R7, R9).",
+     "question": "On the 918 g body, does Michael's recipe (frozen groundpick61, a 14 deg pitch trim on its inputs, a learned correction capped at 0.30 rad per joint with an L1 cost of 0.3), trained on Pollen's bend task with the bottom hold lengthened to what the brain commands and a one-off fall cost, carry the whole bend as the brain runs it: fold, 6 s hold, rise, hand-back to the walking policy, without a fall, a brain stop or head contact?",
+     "changes_vs_previous": [],
+     "depends_on": ["KT"],
+     "kind_note": "The checker allows only a baseline on this line (no passed baseline yet). It is a baseline in this sense: the reference is the official bend the robot completed on the 650 mAh body, and the stage asks whether a recipe that has worked on this body for walking reproduces it on the 918 g body. Against Pollen's bend task three things differ and are named here, not hidden: the actor (frozen policy plus trim plus capped correction), the hold length (the brain's, drawn up to 8 s; Pollen's low hold is under 1 s) and a fall cost (Pollen's task has none). The last two are needed for the run to be able to teach anything: with the trim the frozen policy survives the fold and falls in the long hold (KT: median 5.6 s), which Pollen's short cycle never shows, and without a fall cost a fall 4 s into the hold still earns about 0.89 of completing.",
+     "reproduces": {
+      "what": "the official bend as the robot did it on the 650 mAh backpack body, 2026-11-02 to 11-17",
+      "reference_number": "10 of 10 bends completed: a hip fold (hips 1.32 rad, knees 0.51, trunk 34 deg nose down at the hold), hands back standing with pitch -2.5 to +1.0 deg 1 s after",
+      "evidence": "bend-compare-20261124/summary.txt"
+     },
+     "owner_correction_20261124": "Shawn, 2026-11-24 evening (REQUIREMENTS.json R10): the bend-down itself is fine, the trouble is the weight behind. Robot log check: 2 of 2 folded down within 0.4 s (hips 65 to 69 deg, trunk +11 to +14 deg), then tipped backward and fell at 0.8 and 0.9 s with the command still 'down'; no rise was commanded. So this stage keeps the official fold (frozen policy, cap 0.30 rad: a squat is 0.7 to 1.1 rad away) and trains only a small correction for the hold at the bottom and the rise.",
+     "training": {
+      "task": "Mjlab-GroundPick-Residual-Trim14-FromGroundpick61-MicroDuck-CMU-Current in the worktree microduck_rl-walkstep (branch walk-supplement), bend variant with the brain's hold schedule and the fall cost (kc-20261124/bend_task_notes.txt)",
+      "settings": "Michael's rcn030 settings: 1500 iterations, fixed learning rate 3e-4, entropy 0, no symmetry, 50-iteration critic warm-up with the correction frozen, correction MLP 256-128-64, init std 0.05; body battery-v2m5-w918-20261123, robot conditions",
+      "seeds": "two training seeds, 1 and 2, same recipe; judged on the last save of each, never on the better save of one run",
+      "preflight": "one AWS run of at most 15 minutes before any training: the new tests and the golden checks that Pollen's and Michael's tasks are unchanged; an iteration-0 rollout (trim 14, correction zero) that must show falls concentrated in the long holds; a 20-iteration training run exported to ONNX and loaded by the exam tool. Any failure stops the launch."
+     },
+     "pass": {
+      "metric": "bend-and-rise cycles completed in the KT yardstick's brain cycle (stander 2 s, phase to 0.33, hold 6 s, phase to 1.0, hand-back to the stander, 2 s standing), 918 g body, robot conditions, entry rcn030_w918; a cycle with a fall, a brain stop, head contact, a refusal or no return is not completed",
+      "threshold": "for the last save (iteration 1499) of each of the two training seeds: at least 20 of 32 cycles completed on exam seed 1 and again on exam seed 2. A pass here sends the save to a robot stage (5 bend-and-rise cycles over a soft pad, no fall, forehead never on the floor, ending standing); it is not the robot result.",
+      "measured_by": "microduck_rl cmu/finetune/kaggle/skill_yardstick.py --cycle brain (the KT tool, residual loader load_policy), run names bw-kc-bend-*",
+      "anchors": [
+       {
+        "number": "20 of 32",
+        "measure": "bend-and-rise cycles completed out of cycles commanded (down, hold, up, standing after the hand-back)",
+        "robot_good": {"policy": "groundpick61 on the 650 mAh backpack body, 2026-11-02 to 11-17", "value": "10 of 10 bends completed, each handing back to walk with pitch -2.5 to +1.0 deg 1 s after", "source": "bend-compare-20261124/bend_metrics.json"},
+        "robot_bad": {"policy": "groundpick61 on the 918 g body, 2026-11-24 00:26", "value": "0 of 2 completed: both fell backward, at 0.8 and 0.9 s", "source": "robot-logs-20261123/s2-night/owner_bend_sit.txt"},
+        "yardstick_stage": "KT",
+        "note": "KT's sim agrees with the bad case in direction and time (median 0.76 s backward at trim 0). Its good-body cell was not validated against the robot, so 20 of 32 selects a save for the robot and does not replace the robot stage."
+       }
+      ],
+      "not_anchored": [
+       {"number": "32", "reason": "episodes per exam cell, the KT yardstick's count; its repeat spread resolves 8 of 32"},
+       {"number": "1499", "reason": "the last iteration of Michael's 1500-iteration recipe"}
+      ]
+     },
+     "kill": {
+      "condition": "the preflight fails (tests, or the iteration-0 rollout shows no falls in the long holds, or the 20-iteration run cannot be exported and loaded); or at iteration 1499 both seeds complete fewer than 8 of 32 on exam seed 1",
+      "then": "no second run of the same recipe. A route review states what the reads show (where in the cycle the falls sit, how much of the cap the correction uses) and chooses between a wider cap on the hips and ankles and the fallback (Pollen's recipe on our body, PLAN-RESTART-20261124.md ladder)."
+     },
+     "budget": {"usd": 3.5, "gpu_hours": 0, "wall_hours": 3, "max_attempts": 2, "note": "inside the 6 USD the owner approved for the sit and bend pilot: preflight about 0.3, two training runs at a cap of 1.4 each, exams about 0.3. The sit keeps 2.5 USD."},
+     "launcher": {"run_names": "start with bw-kc-bend-", "where": "AWS through aws_bw.py launch --repo (worktree microduck_rl-walkstep) --cmd, cost cap per run in the launcher"},
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 20:50",
+       "hypothesis": "With the 14 deg trim the frozen bend folds as the official one does and then tips slowly backward in the hold (KT: 27 of 32 backward, median 5.6 s). That is a slow balance error at a nearly static pose, the kind of error a small feedback correction on hips and ankles removed for walking on this body (rcn030: frozen walk61 plus trim plus a 0.30 rad correction, falls 69 of 800 to 0 of 800 in sim, and steady on the robot). Trained with long holds and a fall cost, the correction should learn to hold the fold and to rise from it.",
+       "prediction": "written 2026-11-24 20:50, before any run. Preflight, iteration 0 (trim 14, correction zero) in the training task: cycles with a hold of 4 s or more fall in at least half of the cases, cycles with a hold under 2 s in fewer than a quarter. After 1500 iterations: each seed completes between 12 and 26 of 32 in the KT cycle, backward falls in the hold drop from 27 to under 8 of 32, and the chance that both seeds reach 20 of 32 on both exam seeds is about 1 in 2. No capped correction on a bend or sit policy is on record anywhere, so this number is a judgment. The robot is not predicted here.",
+       "command": "python3 aws_bw.py launch --run bw-kc-bend-pre --repo <worktree microduck_rl-walkstep> --cmd 'bash cmu/finetune/residual/kc_bend_preflight.sh' (preflight); then two runs bw-kc-bend-s1 and bw-kc-bend-s2 with --cmd 'uv run --no-sync train Mjlab-GroundPick-Residual-Trim14-FromGroundpick61-MicroDuck-CMU-Current --agent.max_iterations 1500 --agent.seed N ...' and the exam cells bw-kc-bend-exam-*; exact lines in kc-20261124/bend_task_notes.txt",
+       "launch_match": ["aws_bw\\.py\\b.*bw-kc-bend-", "skill_yardstick\\.py\\b.*bw-kc-bend-"],
+       "incentive_audit": "Per simulated second under Pollen's bend rewards (kc-20261124/incentive_audit.txt, measured on the K1 audit rollouts) plus a fall cost of -10 once: completing the cycle earns 9.14/s. Falling backward 4 s into an 8 s hold (7.3 s into the episode) earns 9.14 x (7.3 - 0.8) / 7.3 = 8.14/s without the fall cost (0.89 of completing) and 8.14 - 10 / 7.3 = 6.77/s with it (0.74, under the 0.80 gate). Refusing (8.21/s, 0.90) and the squat (9.45/s, 1.03) out-earn or nearly match completing for a free policy, but they sit 1.09 rad from the frozen hold at the hips (1.32 against 0.23) and 0.51 to 0.69 rad at the knees, beyond the 0.30 rad cap, so the capped correction cannot reach either. The preflight's iteration-0 rollout measures the frozen policy's own falls by hold length; the numbers are added here before the training launch.",
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {"number": "", "evidence": "", "date": ""},
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "同意试训",
+      "source": "session a6fca863-5a50-4e7b-beb5-9c6a415a2297, 2026-11-24 about 20:33 EST",
+      "note": "It answered the question asked once in session a88cd480 at about 20:29: '同意开坐下和弯腰的修正量试训吗（要花钱，上限 6 美元）？'. The sheet he had seen: both skills as frozen original policy plus fixed compensation plus a small learned correction; bend 14 deg compensation, correction cap 17 deg; sit 8 deg compensation, ankle cap 26 deg; pass: sim at least 20 of 32 completed, repeated on a second seed; robot 5 sit-and-rise and 5 bend-and-rise with no fall, forehead never on the floor, ending standing. After the approval he corrected the picture (R10): keep the official sit-down and bend-down, train only what fails. The bend stage follows that; the sit part of the sheet is withdrawn and gets its own stage."
+     },
+     "not_in_this_stage": "the sit; any robot step; any change to the deployed policies or the brain"
     }
    ]
   },
