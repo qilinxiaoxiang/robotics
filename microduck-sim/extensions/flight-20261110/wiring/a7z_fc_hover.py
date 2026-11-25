@@ -19,7 +19,7 @@ import time
 import a7z_fc_motor_test as M
 
 L = M.L
-L.CRC_EXTRA.update({30: 39, 70: 124, 74: 20, 132: 85})
+L.CRC_EXTRA.update({30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
 ALT_HOLD = 2
 TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN = 20.0, 10, 30.0, 15.0, 14.0
 
@@ -63,6 +63,9 @@ class Hover:
                 elif msgid == 74:
                     p = p + b'\0' * 20
                     self.st['thr'] = struct.unpack('<H', p[18:20])[0]
+                elif msgid == 36:
+                    p = p + b'\0' * 21
+                    self.st['mot'] = struct.unpack('<4H', p[4:12])
                 elif msgid == 253:
                     print('FC:', p[1:51].split(b'\0')[0].decode(errors='replace'), flush=True)
                 elif msgid == 77:
@@ -97,7 +100,7 @@ class Hover:
     def line(self, phase):
         s = self.st
         print(f"{phase:8s} height {s.get('dist', -1) - self.base:+4d} cm  roll {s.get('roll', 0):+5.1f}  pitch {s.get('pitch', 0):+5.1f}  "
-              f"yaw rate {s.get('yawspeed', 0):+5.1f}  throttle {s.get('thr', 0):3d} %  {s.get('volt', 0):.2f} V {s.get('amp', 0):5.1f} A", flush=True)
+              f"yaw rate {s.get('yawspeed', 0):+5.1f}  motors {s.get('mot', ())}  throttle {s.get('thr', 0):3d} %  {s.get('volt', 0):.2f} V {s.get('amp', 0):5.1f} A", flush=True)
 
 
 def main():
@@ -105,7 +108,7 @@ def main():
     nums = [a for a in sys.argv[1:] if a.replace('.', '', 1).isdigit()]
     up = min(float(nums[0]) if nums else 5.0, 8.0)
     h = Hover()
-    for mid, us in ((30, 100000), (132, 100000), (1, 250000), (74, 250000)):
+    for mid, us in ((30, 100000), (36, 100000), (132, 100000), (1, 250000), (74, 250000)):
         h.k.command(511, mid, us)
     h.pump(2.0)
     s = h.st

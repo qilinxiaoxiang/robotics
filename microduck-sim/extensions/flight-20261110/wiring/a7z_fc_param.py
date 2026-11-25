@@ -63,7 +63,7 @@ def main():
         k.send(23, struct.pack('<fBB16sB', val, k.fc, 1, name16(name), 9))  # PARAM_SET, REAL32
         time.sleep(0.5)
         print('after', get(k, name))
-        if name == 'AHRS_ORIENTATION':
+        if name in ('AHRS_ORIENTATION', 'FRAME_TYPE', 'FRAME_CLASS'):
             k.command(246, 1)                     # MAV_CMD_PREFLIGHT_REBOOT_SHUTDOWN: reboot autopilot
             time.sleep(8)
             k.read(5, {0})
