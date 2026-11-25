@@ -124,6 +124,23 @@
      "thrust"
     ]
    }
+  },
+  {
+   "id": "FP-R9",
+   "date": "2026-11-24",
+   "words": "2026-11-24 20:20, battery-walk session: 并行训练个起飞着陆姿势出来 尽快 / 2026-11-24 20:24, same session: 起飞不挣扎 着陆不摔倒",
+   "meaning": "A leg policy for the two moments of a flight, wanted as soon as possible and in parallel with the walking work. Take-off: while the fans take the weight off the legs and the feet leave the floor, the legs do not struggle (no flailing, no pushing against the fans). Landing: when the feet come back to the floor and the fans hand the weight back, the robot does not fall. This narrows FP-R8 to the take-off and landing part and makes it the next thing to deliver; walking under thrust is not part of this requirement.",
+   "acceptance": "open: no pass line approved yet. On the robot he will see: during a take-off the legs stay quiet (no visible kicking), and after a landing the robot stands. Numbers for 'quiet' and 'stands' are to be set from robot logs (fixed-stand hover tries of 2026-11-24) and the thrust yardstick, in the stage sheet.",
+   "status": "NOT met 2026-11-24: no trained policy has seen thrust that changes inside an episode. Robot hover tries on 2026-11-24 ran on the fixed stand, not on a policy (commits fc842e73, cf19b291: try 2 tipped backward on the ground at 46 % throttle).",
+   "coverage": {
+    "gate_cells": [
+     "thrust_takeoff_stand",
+     "thrust_landing_stand"
+    ],
+    "train_terms": [
+     "thrust"
+    ]
+   }
   }
  ]
 }
