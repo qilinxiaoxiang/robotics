@@ -68,6 +68,31 @@ def main():
             time.sleep(8)
             k.read(5, {0})
             print('after reboot', get(k, name))
+    elif act == 'flow':                           # is the MTF-01 on UART4 talking? counts OPTICAL_FLOW and DISTANCE_SENSOR
+        M.L.CRC_EXTRA.update({100: 175, 132: 85})
+        k.command(511, 100, 200000)
+        k.command(511, 132, 200000)
+        n, last, t = {100: 0, 132: 0}, {}, time.time()
+        while time.time() - t < (float(sys.argv[2]) if len(sys.argv) > 2 else 5):
+            k.heartbeat()
+            r = k.read(1.0, {100, 132})
+            if r:
+                n[r[0]] += 1
+                last[r[0]] = r[1]
+        print('OPTICAL_FLOW', n[100], 'DISTANCE_SENSOR', n[132])
+        if 132 in last:
+            p = last[132] + b'\0' * 14
+            print('distance cm', struct.unpack('<H', p[8:10])[0], 'orientation', p[12])
+        if 100 in last:
+            print('flow quality', (last[100] + b'\0' * 26)[25])
+        k.command(512, 1)                         # SYS_STATUS: bit 64 optical flow, bit 256 laser (rangefinder)
+        r = k.read(3, {1})
+        if r:
+            pres, ena, health = struct.unpack('<III', (r[1] + b'\0' * 12)[:12])
+            for bit, nm in ((64, 'flow'), (256, 'rangefinder')):
+                print(f'{nm}: present {bool(pres & bit)}, enabled {bool(ena & bit)}, healthy {bool(health & bit)}')
+        for name in ('SERIAL4_PROTOCOL', 'SERIAL4_BAUD', 'RNGFND1_TYPE', 'RNGFND1_ORIENT', 'FLOW_TYPE'):
+            print(name, get(k, name))
     elif act == 'attitude':
         attitude(k, float(sys.argv[2]) if len(sys.argv) > 2 else 6)
     else:
