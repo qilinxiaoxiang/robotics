@@ -2592,7 +2592,7 @@
     {
      "id": "T1",
      "kind": "change",
-     "status": "killed",
+     "status": "approved",
      "leaves_untouched": "The owner's open complaints about the walking base rcn030_w918, in his order (R9): it does not walk backward on a backward press; after walking for a while it does not stand quiet and goes down. This stage is aimed at both, with one training change. It leaves untouched: head posing (R4), toe-out and step length (R7; rcn030 already matches walk61 there), sit and bend (line K).",
      "question": "On the 918 g body, does Michael's frozen walk61 with the 6 deg trim and a correction capped at 0.30 rad, trained on the phone app's command pattern (backward presses, walks of 5 to 15 s, turns to 0.5, stops after them) with the reference following the command and a cost on stepping at zero command, walk backward on a backward press and come to a quiet stand after a release, while keeping rcn030's steadiness in forward presses?",
      "changes_vs_previous": [
@@ -2721,8 +2721,15 @@
       "usd": 8,
       "gpu_hours": 0,
       "wall_hours": 4,
-      "max_attempts": 2,
-      "note": "inside the 10 USD the owner approved for the walking supplement at 19:05; stage Y4 used about 0.5"
+      "max_attempts": 3,
+      "note": "inside the 10 USD the owner approved for the walking supplement at 19:05; stage Y4 used about 0.5",
+      "max_attempts_approval": {
+       "by": "Shawn",
+       "date": "2026-11-25 01:00 EST",
+       "words": "同意试训",
+       "source": "session a6fca863, his answer to the question '再批一次 10 分钟试训（约 0.35 美元），只改摔倒代价吗？'",
+       "covers": "one 300-iteration probe with the fall cost as the only change; no full run"
+      }
      },
      "launcher": {
       "run_names": "start with bw-t1-",
@@ -2849,6 +2856,29 @@
         "walk-supplement-20261124/t1b_probe.json",
         "walk-supplement-20261124/t1b_probe_rollout40.json"
        ]
+      },
+      {
+       "n": 3,
+       "started": "2026-11-25 01:00 EST",
+       "one_change_vs_attempt_2": "the fall reward weight for the teleop task is -5000 instead of -500 (x dt 0.02: one fall costs 100 instead of 10), by T1_FALL_WEIGHT (worktree commit 5a246f4a); start from rcn030's correction, schedule, other rewards, PPO settings, cap, L1 and trim as the attempt 2 probe",
+       "hypothesis": "The attempt 2 probe traded falls for backing because backing pays about 13 per s more than standing while a fall cost 10 once. With a fall at 100 the same policy still gains from backing but has ten times the reason to lower its fall rate while it backs, so the correction should keep the backing it learns and add balance instead of giving the falls away.",
+       "prediction": "On the paired 256 x 40 s rollout of save 299 I expect 70 to 95 first falls (attempt 2 probe 105, rcn030 start 66) with backward ratios of 0.25 to 0.45: better than the last probe and short of the gates. I put a pass on all five gates at about one in three. If the backing disappears instead (ratios back under 0.20) the fall cost has only moved the policy back to rcn030.",
+       "probe_gates": "all five on save 299, paired schedule, seed 1 (t1_probe_gate.py): first falls 66 of 256 or fewer; stand-only falls 3 of 48 or fewer; long-backward falls during plus within 2 s after release at a rate of 0.2138 (31 of 145) or lower; backward ratio of presses completed upright 0.30 or more in each of the nine speed and length buckets; backward ratio over every started press 0.25 or more in each bucket",
+       "stops": [
+        "inside the job: from iteration 200 the training fall share over the last 50 iterations above 0.30 stops the probe (T1_PROBE_STOP 200:0.30,250:0.30); the attempt 2 probe read 0.310 at 200",
+        "any missed gate at save 299: no full run; the attempt fails and the stage closes for good on this recipe",
+        "gates missed with the backing gone (ratios under 0.20) and falls at the start's level: a capped correction on this base does not give a safe backward gait on this body by reward weights alone; backward speed, cap or base is the owner's choice, with these numbers",
+        "all five gates met: the result goes to the owner with the cost of a full run (two seeds and their exams, about 2.3 USD); nothing further is launched on this approval"
+       ],
+       "command": "python3 aws_bw.py launch --run bw-t1c-probe-s1 --repo /Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep --market on-demand --types g5.xlarge --dollars 0.6 --hours 0.5 --repo-asset cmu/whole/runtime-overlay/models/walk61.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/whole/runtime-overlay/models/walk61.onnx --repo-asset cmu/step/models/rcn030_w918.onnx=/Users/xiangzheng/code/robotics/microduck-sim/microduck_rl-walkstep/cmu/step/models/rcn030_w918.onnx --cmd \"T1_INIT_ONNX=cmu/step/models/rcn030_w918.onnx T1_FALL_WEIGHT=-5000 T1_PROBE_STOP='200:0.30,250:0.30' bash cmu/finetune/residual/t1_probe.sh 1\"",
+       "launch_match": [
+        "aws_bw\\.py\\b.*bw-t1c-"
+       ],
+       "incentive_audit": "Rewards as walk-supplement-20261124/teleop_audit.txt except the fall: under a back command of -0.3 standing still earns +1.47 per s and walking back at the reference +14.84, a gain of 13.4 per s. The attempt 2 probe policy fell in 38 of 140 long backward presses of 5 to 15 s, about 0.03 falls per s while backing. Expected fall cost while backing: 0.3 per s at a fall cost of 10, 3 per s at 100. Backing and falling at that rate still nets about +10 per s over standing still, so not backing is not the best policy; halving the fall rate is now worth 1.5 per s instead of 0.15. At zero command stepping in place earns -2.74 per s against +0.95 for standing, unchanged. Consult: walk-supplement-20261124/consult_t1b_20261124_answer.txt (fall cost 100 before 200: the critic fits returns in raw units).",
+       "verdict": "running",
+       "launches": [
+        "bw-t1c-probe-s1 2026-11-25 01:00 EST, g5.xlarge on-demand, caps 0.60 USD and 30 min"
+       ]
       }
      ],
      "route_reviews": [
@@ -2960,7 +2990,8 @@
       "other": "anchor wording corrected (10 to 22 jumps sustained in two falls, not three; swings 0.0 to 2.12). The reviewer's note that the sim's leg odometry is not true speed is kept as a report line. The owner's words after the block, about 21:14: '一会拦这个，一会拦那个，结果训出来的东西，妈的一坨屎' and '如果有用的就留着，没用的考核他妈就删掉': the exam was cut to one side-by-side replay per policy and no second review round was run."
      },
      "settle_read_20261124": "walk-supplement-20261124/settle/settle_after_release.txt: steadiness in the last 2 s before a release separates the releases that struggled from those that settled only weakly (robot: best single measure 18 of 23 right against 14 of 23 for always guessing settled; struggled against settled medians: jumps 3.09 against 2.29 per s, pitch sd 2.04 against 1.58 deg). What separates them is the session: 9 of 9 releases settled after short bursts, 9 of 11 never went quiet after long mixed walking.",
-     "status_note_20261124_night": "two attempts failed; closed by the route review of 2026-11-24 23:41. No model for the robot; rcn030_w918 stays the walking policy."
+     "status_note_20261124_night": "two attempts failed; closed by the route review of 2026-11-24 23:41. No model for the robot; rcn030_w918 stays the walking policy.",
+     "status_note_20261125": "reopened for one probe only (attempt 3) on the owner's word after the route review of 2026-11-24 23:41; a full run after it needs his word again"
     }
    ],
    "unavailable_routes": [
