@@ -230,7 +230,9 @@ def go(a):
         raise SystemExit("FC refused STABILIZE")
     # tip try 4: armed at the start, the FC auto-disarmed after DISARM_DELAY (10 s) at minimum throttle while the hips
     # straightened for 15 s, so the take-off punch spun nothing. Arm late: once the trunk is within ARM_PITCH of level.
-    ARM_PITCH, armed_once, rearmed, p_step = -2.5, False, False, None  # tip try 6: armed at -3.8, 10 s ran out in the leg dead band
+    # tip try 7: armed late (at -1.6) the punch 2 s later left the motors at 1000 although the FC was armed; tries 3-4,
+    # armed at the start, spun them. Arm at the start again, with DISARM_DELAY 0 on the FC so the straightening is not cut
+    ARM_PITCH, armed_once, rearmed, p_step = -90.0, False, False, None
     thr, t0, t_step, nose_up, reason, fired, prev = 1100, time.time(), None, 0, None, None, None
     try:
         while True:
@@ -263,8 +265,16 @@ def go(a):
                 if not h.st.get("armed"):
                     reason = "FC acknowledged the arm but never reported armed"
                     break
+                # tip try 7: armed, the trigger 0.2 s later spun nothing: ArduCopter holds the motors shut down for
+                # ARMING_DELAY (2 s) after arming. Wait until the fans really idle before any hip step.
+                while max(h.st.get("mot", (1000,))) < 1050 and time.time() - t_arm < 4.0:
+                    h.rc(1100, lean())
+                    h.pump(0.05)
+                if max(h.st.get("mot", (1000,))) < 1050:
+                    reason = "armed but the fans never started idling"
+                    break
                 armed_once = True
-                print(f"armed at FC pitch {s['pitch']:+.1f}", flush=True)
+                print(f"armed and idling at FC pitch {s['pitch']:+.1f}, motors {h.st.get('mot')}", flush=True)
                 continue
             if armed_once and not s.get("armed"):
                 if rearmed:
@@ -311,7 +321,7 @@ def go(a):
                     write_cmd({"mode": "stand", "right_hip_pitch": R, "left_hip_pitch": Lg})
                     t_step = now
             print(f"d {d:+.3f} FC pitch {s['pitch']:+5.1f} rate {ps if ps is not None else 0:+5.1f} model cx {cx:5.1f} "
-                  f"L want {want:.2f} thr {s.get('thr', 0)} %", flush=True)
+                  f"L want {want:.2f} thr {s.get('thr', 0)} % armed {s.get('armed')} mot {s.get('mot', ())}", flush=True)
         if fired and not armed_once:
             reason = "trigger before arming"
         elif fired:
