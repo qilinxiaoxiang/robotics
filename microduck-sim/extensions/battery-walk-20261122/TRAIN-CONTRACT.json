@@ -2715,7 +2715,9 @@
      "status": "proposed",
      "leaves_untouched": "all four walking complaints stay open during this stage: it trains nothing and gives no model. It decides which route the next training stage takes for backward walking.",
      "question": "On the 918 g body under backward presses, at which commanded speed and how long into a press do the falls come, does the trunk tip forward or backward before them, does the correction sit at its 0.30 rad cap on a joint before the pitch runs away, and does another pitch trim of the frozen base remove the falls while the trunk still backs up?",
-     "changes_vs_previous": "no training. The paired 256 x 40 s rollout of the T1 start read (t1_pre.py rollout40) with extra readings: falls by speed bucket and time into the press, pitch and pitch rate before each fall, per-joint cap saturation, and five arms with the base's pitch trim at 2, 4, 8, 10 and 12 deg (6 deg is the task's value).",
+     "changes_vs_previous": [
+      "no training. The paired 256 x 40 s rollout of the T1 start read (t1_pre.py rollout40) with extra readings: falls by speed bucket and time into the press, pitch and pitch rate before each fall, per-joint cap saturation, and five arms with the base's pitch trim at 2, 4, 8, 10 and 12 deg (6 deg is the task's value)."
+     ],
      "depends_on": [
       "T1"
      ],
@@ -2740,7 +2742,8 @@
      "pass": {
       "metric": "validity of the reading, then four decision lines read once on its numbers (seed 1, paired schedule, 256 envs x 40 s per arm)",
       "threshold": "valid when the schedule is identical across arms, the zero arm's first-fall share is 0.62 to 0.69 and the rcn030 arm's 0.23 to 0.29. Decision lines: (a) slower backward: in the zero arm, long backward presses commanded at -0.1 to -0.2 fall (during plus 2 s after) in 10 % or fewer of those started (rcn030 long forward: 9 of 180, 5 %); (b) cap: in the probe arm one joint was at 0.285 rad or more for 10 ticks before the pitch onset in half or more of the backward falls, and in 15 % or fewer of the backward presses completed upright; (c) lean: one trim arm has long backward falls in 15 % or fewer of those started (6 deg: 42 %) with a backward ratio of 0.30 or more in every bucket; its long-forward fall rate is reported beside it; (d) none of a to c: a capped correction on this base does not give backward walking on this body.",
-      "not_anchored": "all numbers are sim readings on one seed; they choose the next training route and accept no policy. The robot anchor stays the 2026-11-24 evening hand test (rcn030 tips forward under a held back -0.4), which the rcn030 arm must show as falls during long backward presses (start read: 31 of 145)."
+      "not_anchored": "all numbers are sim readings on one seed; they choose the next training route and accept no policy. The robot anchor stays the 2026-11-24 evening hand test (rcn030 tips forward under a held back -0.4), which the rcn030 arm must show as falls during long backward presses (start read: 31 of 145).",
+      "measured_by": "t1_pre.py fallread (walk-supplement worktree) read by t1_fallread_read.py: fallread_policies.txt for lines a and b, fallread_trims.txt for line c; validity from first_fall_prob and the press-log sha1 of each arm"
      },
      "kill": {
       "condition": "the self-check before the arms fails, or the schedule differs between arms, or the zero or rcn030 arm misses its validity range",
