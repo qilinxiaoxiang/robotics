@@ -1,0 +1,31 @@
+Pack walks 2026-11-24 evening, bf-b4-full-3-5500 with the flight pack fitted. Brain log a7z:~/duck-logs/duck_wired_log_pack1124-191805.jsonl
+(copied here whole, 25304 rows, 19:18:07 to 19:26:43 A7Z clock) and its stdout duck_wired_pack1124-191805.out. Script: pack_evening.py
+(reuses straight_stability.metrics and fall_anatomy.jumps_per_s unchanged; window = first nonzero walk command to leaving walk mode, cut 0.4 s
+before tilt 30 deg, because both presses were shorter than straight_stability's 1 s minimum). Per-press numbers: presses.jsonl. Posture:
+duck_posture.py --segments. Tilt + pitch = nose down.
+
+Two walk attempts, both vx 0.25 straight, both short taps, both ended in the 30 deg tilt guard and a fall:
+1. 19:23:10 (302.5 s). Command held 0.66 s, then zero command with the walk policy still stepping for 1.46 s. Pitch went nose-down to +10 deg within
+   0.5 s of the start and rocked -6 to +12 deg (pitch rate up to 2.7 rad/s); tilt guard (30 deg) at 2.15 s switched to stand; fell face down at
+   306.3 s (75.8 deg). Action jumps 22.7/s (10.7/s while commanded, 30.0/s in the coast). Yaw -20.6 deg (right) in 1.8 s; turn input mean -0.27.
+2. 19:25:05 (417.5 s). Command held 0.93 s, coast 2.36 s. Pitch rocked -1 to +17 deg at about 2 to 3 Hz, then pitched back: tilt guard at 3.37 s,
+   fell on its back at 420.9 s. Action jumps 20.9/s (18.3 commanded, 22.1 coast). Yaw +25.7 deg (left) in 3.0 s, yaw-rate sd 15.2 deg/s; turn
+   input mean -0.30, at the 1.0 clamp 9 % of ticks.
+
+Against references (same jump rule: one joint's action changes > 0.5 rad in one tick):
+- walk61 good robot days (11-17..21): 2.9 jumps/s, pitch sd 1.7 deg. Tonight 21-23 jumps/s, pitch sd 5.0-5.1 deg: 7x the jumps, 3x the pitch sd.
+- the same policy in its deploy-gate sim (flight-pack body, robot noise, 10 s walks): 116-197 jumps per 10 s (about 12-20/s), max tilt 12.6-19.5 deg,
+  no falls in any real case; walk-zero-walk (8 s walk, then zero) passed. So the jumpiness is mostly the policy's own (sim already 4-6x walk61);
+  what the robot adds is the forward pitch rocking that grows to 30 deg within 2-3.4 s, which sim never showed.
+- walk61 in sim on the pack body falls within 0.6-1.1 s, so walk61 is no fallback with the pack on.
+
+Ruled out by the log: supply (battery 7.3-7.4 V resting, single 5.8-6.4 V readings while falling; sim volt6.3 walks), IMU (180-200/s, age <= 34 ms),
+loop rate (45-48 Hz, joint age 17 ms, the same as the 13:04 walks today), servo dropouts (2 and 4 ticks with a missing servo).
+
+Not settled by the log: why the robot rocks when sim does not. Both falls came after a release under 1 s from the start; the gate only tested
+release after 8 s of steady walking. Discriminating checks: (a) sim brain rehearsal of this policy with a 0.7 s and a 1.0 s press then zero, on the
+pack body; (b) on the robot, one press held 4 s or more.
+
+Separate defect found: the persistent yaw trim (~/.duck_yaw_trim.json, one file for every policy) started this run at -0.244 rad/s inherited from
+earlier policies and was learned further from the two falling walks: -0.244 -> -0.322 -> -0.466 (stdout lines 316 and 436). The next walk starts
+with a -0.47 rad/s right-turn input; the policy's own sim trim settled at -0.12 to -0.26.
