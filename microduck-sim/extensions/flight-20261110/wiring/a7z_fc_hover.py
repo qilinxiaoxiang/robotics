@@ -23,7 +23,7 @@ L.CRC_EXTRA.update({20: 214, 22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85}
 ALT_HOLD = 2
 # try 1 stopped on yaw with FRAME_TYPE 1 (wrong spin sense); with FRAME_TYPE 3 yaw stayed under 8 deg/s, so the yaw stop
 # only catches a real runaway now. Tilt 30: try 2 tipped on the ground, a stop there does not help (2026-11-24)
-TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 30.0, 12, 90.0, 18.0, 14.0, 5.0
+TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 40.0, 12, 150.0, 22.0, 14.0, 5.0  # looser stops, hand-guarded (2026-11-24)
 BLEND_S = 1.5   # after lift-off the lean target goes from the stance lean to level over this many seconds
 
 
@@ -137,7 +137,7 @@ def main():
     go = '--go' in sys.argv
     nums = [a for a in sys.argv[1:] if a.replace('.', '', 1).isdigit()]
     up = min(float(nums[0]) if nums else 5.0, 25.0)   # Shawn 2026-11-24: try a 20 cm hover (EK3_SRC1_POSZ 2, rangefinder height)
-    climb_max = up + 8                                 # height stop: 8 cm above the target
+    climb_max = up + 30                                # height stop: 30 cm above the target (Shawn 2026-11-24: watch where it settles, his hand on the battery box)
     h = Hover()
     for mid, us in ((30, 100000), (36, 100000), (132, 100000), (1, 250000), (74, 250000)):
         h.k.command(511, mid, us)
