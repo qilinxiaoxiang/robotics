@@ -346,14 +346,15 @@ def climb(h, HV):
     h.cmd(176, 1, ALT_HOLD)
     t, phase = time.time(), "hold"
     while True:
-        h.rc(1500 if phase == "hold" else 1420, (0.0, 0.0))
+        # tip try 8: 1420 sits inside the FC's THR_DZ 100 band (1400-1600 = hold height), so 'descend' kept climbing to 41 cm
+        h.rc(1500 if phase == "hold" else 1300, (0.0, 0.0))
         h.pump(0.1)
         h.line(phase)
         s, hgt = h.st, h.st.get("dist", h.base) - h.base
         if max(abs(s.get("roll", 0)), abs(s.get("pitch", 0))) > HV.TILT_MAX or hgt > 40 or \
                 abs(s.get("yawspeed", 0)) > HV.YAW_MAX:
             raise KeyboardInterrupt  # forced disarm by the caller
-        if phase == "hold" and hgt > 25:
+        if phase == "hold" and hgt > 15:  # tip try 8 still rose 25 cm in hold after the punch
             # tip try 3 shot to +31 cm and was cut in the air at 25: descend under power instead, cut only at 40
             phase, t = "descend", time.time()
         if phase == "hold" and time.time() - t > 3.0:
