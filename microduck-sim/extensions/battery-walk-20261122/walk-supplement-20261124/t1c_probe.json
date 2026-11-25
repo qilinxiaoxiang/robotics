@@ -1,0 +1,70 @@
+{
+ "log": "/opt/mdt/out/train.log",
+ "last_iteration": 206,
+ "fall_share_window": 50,
+ "fall_share": {
+  "50": {
+   "fall_share": 0.2648,
+   "newest_iteration": 50,
+   "iterations_used": 50
+  },
+  "100": {
+   "fall_share": 0.2813,
+   "newest_iteration": 100,
+   "iterations_used": 50
+  },
+  "200": {
+   "fall_share": 0.4805,
+   "newest_iteration": 200,
+   "iterations_used": 50
+  },
+  "299": {
+   "fall_share": 0.4705,
+   "newest_iteration": 206,
+   "iterations_used": 50
+  }
+ },
+ "reward_terms": {
+  "step_idle_stepping": {
+   "first": {
+    "mean": -0.01618,
+    "n": 20,
+    "iterations": [
+     1,
+     20
+    ]
+   },
+   "last": {
+    "mean": null,
+    "n": 0,
+    "iterations": [
+     280,
+     299
+    ]
+   }
+  },
+  "step_settled_speed": {
+   "first": {
+    "mean": -0.00889,
+    "n": 20,
+    "iterations": [
+     1,
+     20
+    ]
+   },
+   "last": {
+    "mean": null,
+    "n": 0,
+    "iterations": [
+     280,
+     299
+    ]
+   }
+  }
+ },
+ "train_exit": 7,
+ "stopped_early": true,
+ "init_onnx": "cmu/step/models/rcn030_w918.onnx",
+ "fall_weight": "-5000",
+ "probe_stop": "200:0.30,250:0.30"
+}
