@@ -2712,7 +2712,7 @@
     {
      "id": "Y5",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "killed",
      "leaves_untouched": "all four walking complaints stay open during this stage: it trains nothing and gives no model. It decides which route the next training stage takes for backward walking.",
      "question": "On the 918 g body under backward presses, at which commanded speed and how long into a press do the falls come, does the trunk tip forward or backward before them, does the correction sit at its 0.30 rad cap on a joint before the pitch runs away, and does another pitch trim of the frozen base remove the falls while the trunk still backs up?",
      "changes_vs_previous": [
@@ -2782,9 +2782,33 @@
         "validity range missed: no decision is drawn",
         "the reading is read once on the four written lines; it launches nothing: the next training stage needs the owner's word"
        ],
-       "verdict": "running",
+       "verdict": "pass",
        "launches": [
         "bw-y5-fallread 2026-11-25 01:33 EST, g5.xlarge on-demand, caps 0.90 USD and 45 min"
+       ],
+       "ended": "2026-11-25 01:50 EST",
+       "read": {
+        "run": "bw-y5-fallread, 2026-11-25 01:34 to 01:53 EST (job 01:37 to 01:50), exit 0, about 0.33 USD; eight arms, 256 envs x 40 s, seed 1",
+        "validity": "valid: every arm's press-log sha1 is cbb0513c80.., the start read's; zero arm first-fall share 0.668 (171 of 256; range 0.62 to 0.69), rcn030 arm 0.254 (65; range 0.23 to 0.29); the zero arm's three long-backward buckets sum to 106 started",
+        "line_a": "not met. Zero arm, long backward at -0.1 to -0.2: 15 of 45 started fall during or within 2 s after (33 %; line 10 %). The other buckets: 8 of 30 (27 %) and 20 of 31 (65 %)",
+        "line_b": "not met. No joint was at 0.285 rad for 10 ticks before the pitch onset in any backward fall of the probe arm or the rcn030 arm (share 0.0 on every joint, an upper bound by the reviewer's note); pitch onset not found in 12 of 88 probe falls and 2 of 65 rcn030 falls. Baseline: at most 0.3 % of backward presses completed upright hold such a run. The correction does not reach its cap",
+        "line_c": "not met. Long-backward fall rate by trim: 2 deg 45 of 70 (64 %), 4 deg 45 of 107 (42 %), 6 deg (zero arm) 43 of 106 (41 %), 8 deg 39 of 109 (36 %), 10 deg 25 of 84 (30 %), 12 deg 22 of 54 (41 %); line 15 %. At 10 deg the long-backward every-started ratio is 0.27 to 0.31, first falls 202 of 256 and stand-only falls 40 of 48 (6 deg: 171 and 24)",
+        "line_d": "holds by a to c: on these numbers a capped correction on this base does not give backward walking on this body",
+        "beside_the_lines": [
+         "falls sit in the fastest bucket whatever the policy. All backward presses, falls during plus 2 s after of started: rcn030 4 of 167, 10 of 159, 31 of 140 (2 %, 6 %, 22 %); probe save 11 of 157, 17 of 152, 42 of 126 (7 %, 11 %, 33 %); zero 19 of 110, 23 of 107, 42 of 99 (17 %, 21 %, 42 %)",
+         "the trained probe save backs at the reference (long-backward every-started ratio 0.43, 0.42, 0.33) and in long presses falls 8 of 57 (14 %), 7 of 43 (16 %), 22 of 41 (54 %) against rcn030's 3 of 62, 4 of 44, 18 of 46 (5 %, 9 %, 39 %); also above the 10 % line in the slow buckets",
+         "tip direction of backward-press falls: zero 2 forward, 26 backward, 56 side; rcn030 0, 24, 21; probe 0, 30, 40. Falls come at all times into a press (zero long backward: 7 in 0 to 2 s, 18 in 2 to 5 s, 15 after 5 s)",
+         "run-to-run spread: the probe save read 88 first falls here and 105 in its own rollout on the same schedule (long forward 7 against 15 falls, turn 2 against 7); the zero arm read 167, 169 and 171. A single-seed first-fall count carries about 8 falls of spread"
+        ],
+        "robot_mismatch": "the sim's rcn030 backward falls are not the robot's: in the sim 41 of 45 come while the press is held and the trunk goes backward or sideways (0 nose down); in the 2026-11-24 evening hand test all 4 falls were nose down at zero command after a release and none came while a button was held (five back -0.4 presses, two of them frozen; REQUIREMENTS.json). Five presses do not settle a 39 % rate (0 of 5 has odds of about 8 %), but direction and timing disagree, so this sim is not a validated measure of the robot's backward falls",
+        "against_prediction": "right: validity, line a (predicted 25 to 40 %, read 33 %), line b, and d as the most likely outcome. Wrong: the tip direction (predicted 60 % or more nose down; read 0 to 2 of 45 to 84) and the trim direction (predicted a lower trim helps; 2 deg is the worst at 64 % and only 10 deg lowers the rate, to 30 %, at the cost of backing and standing)"
+       },
+       "result": "Valid reading, decision line d: lines a, b and c are not met (slow bucket 33 % against 10 %; no joint at the cap before any fall; best trim 30 % against 15 %). Beside the lines: backward falls sit in the -0.3 to -0.4 bucket for every policy, and the sim's backward falls disagree with the robot's in direction and timing. Cost about 0.33 USD.",
+       "evidence": [
+        "walk-supplement-20261124/y5_fallread_policies.txt",
+        "walk-supplement-20261124/y5_fallread_trims.txt",
+        "walk-supplement-20261124/y5_fallread_policies.json",
+        "walk-supplement-20261124/y5_fallread_trims.json"
        ]
       }
      ],
@@ -2805,6 +2829,41 @@
        "line c: read the backward ratio from the long_backward group every-started value of each of the three buckets (the trim headline line mixes in short presses and skips empty buckets), and check each trim arm press_log_sha1 against the zero arm of fallread_policies.json before comparing with 42 %",
        "trim direction: a larger DEG shows the base a trunk pitched further back (the base then leans forward; the lean itself is inference, the code fixes only the observation)"
       ]
+     },
+     "result": {
+      "number": "line a 33 % (15 of 45; line 10 %), line b 0 of 70 backward falls with a joint at the cap, line c best trim 30 % (25 of 84; line 15 %): decision d",
+      "evidence": "walk-supplement-20261124/y5_fallread_policies.txt",
+      "date": "2026-11-25",
+      "evidence_also": "walk-supplement-20261124/y5_fallread_trims.txt"
+     },
+     "problem_list_after": [
+      {
+       "n": 1,
+       "problem": "backward falls sit at commands of -0.3 to -0.4 (rcn030: 22 % of presses there against 2 to 6 % below)",
+       "countermeasure": "limit the back command to -0.3 in the app or brain; no training. Robot side, the deployment session's change on the owner's word"
+      },
+      {
+       "n": 2,
+       "problem": "the correction never reaches its 0.30 rad cap before a fall",
+       "countermeasure": "a wider cap is struck off the list"
+      },
+      {
+       "n": 3,
+       "problem": "no pitch trim from 2 to 12 deg makes the bare base back up safely; 6 deg is the best for standing and forward",
+       "countermeasure": "a command-dependent lean is struck off the list"
+      },
+      {
+       "n": 4,
+       "problem": "the sim's backward falls (while held, backward or sideways) are not the robot's (after release, nose down)",
+       "countermeasure": "no further backward training against this sim; the robot's own complaint, nose-down falls after a release, is the next target and starts from the robot logs"
+      }
+     ],
+     "decision_for_owner": "by line d: no backward walking on rcn030 for now, or a base trained to back up on this body. Recommended: the first, with the back command limited to -0.3. Nothing launched.",
+     "status_note_20261125": "the reading is valid and drew decision d; the stage is closed as a yardstick because its backward falls disagree with the robot in direction and timing: no later stage may train or accept against it",
+     "yardstick": {
+      "repeat_spread": "one seed; a first-fall count of 256 envs carries about 8 falls (the probe save read 88 here and 105 in its own rollout, the zero arm 167, 169, 171); a long-backward bucket of 30 to 60 presses carries about 7 points",
+      "min_effect": "between policies on the paired schedule: about 15 first falls of 256, or 15 points in a long-backward bucket; lines a and c missed by 23 and 15 points",
+      "robot_agreement": "agrees that rcn030 hardly backs up (ratio 0.09 to 0.16; robot -0.014 to -0.022 m/s at -0.4) and that -0.4 is where it gets into trouble; disagrees on the falls: sim 41 of 45 while the press is held, backward or sideways, robot 4 of 4 nose down after a release and none while held. Not accepted as a measure of the robot backward falls"
      }
     }
    ],
@@ -2821,7 +2880,7 @@
      }
     }
    ],
-   "next_proposed": "Y5"
+   "next_proposed": null
   },
   {
    "id": "K",
