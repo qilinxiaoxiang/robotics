@@ -168,13 +168,17 @@ def main():
     if res != 0:
         h.pump(1.0)
         raise SystemExit(f'FC refused to arm (result {res}); the PreArm line above says why')
-    t0, phase, hold_t, reason, hgt_prev, lift_t = time.time(), 'climb', None, None, 0, None
+    t0, phase, hold_t, reason, hgt_prev, lift_t, desc_t = time.time(), 'climb', None, None, 0, None, None
     try:
         while True:
             thr = {'climb': 1700 if hgt_prev < 2 else 1580, 'hold': 1500, 'descend': 1420}[phase]  # 1700 ~ 1 m/s off the ground
             if lift_t is None and hgt_prev >= 2:
                 lift_t = time.time()
-            f = 1.0 if lift_t is None else max(0.0, 1.0 - (time.time() - lift_t) / BLEND_S)
+            if desc_t is not None:
+                # landing: tilt the trunk back to the stance lean over BLEND_S, so the soles meet the floor flat
+                f = min(1.0, (time.time() - desc_t) / BLEND_S)
+            else:
+                f = 1.0 if lift_t is None else max(0.0, 1.0 - (time.time() - lift_t) / BLEND_S)
             h.rc(thr, (lean0[0] * f, lean0[1] * f))
             h.pump(0.1)
             hgt_prev = h.st.get('dist', h.base) - h.base
@@ -202,8 +206,8 @@ def main():
             if phase == 'climb' and hgt >= up - 1:
                 phase, hold_t = 'hold', now
             elif phase == 'hold' and now - hold_t >= HOLD_S:
-                phase = 'descend'
-            elif phase == 'descend' and hgt <= 1:
+                phase, desc_t = 'descend', now
+            elif phase == 'descend' and hgt <= 1 and now - desc_t >= BLEND_S:
                 break
     except KeyboardInterrupt:
         reason = 'Ctrl-C'
