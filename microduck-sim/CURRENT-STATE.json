@@ -1359,11 +1359,15 @@
      "published": "FC 36 x 36 x 8 mm, 10 g, 30.5 mm / 4 mm holes, ArduPilot target MicoAir743v2 (2 MB flash); ESC 55 A x4, 2-6S, 14 g, 30.5 (4 mm) and 20x20 (3 mm) holes (micoair.com docs)",
      "firmware_and_setup": {
       "firmware": "ArduPilot Copter 4.6.2, factory-installed (read over USB 2026-11-23 23:2x, fc_probe.py; no flash needed)",
-      "params": "factory set backed up to extensions/flight-20261110/wiring/fc-params-20261123-232341.json; the 28 numeric parameters of wiring.json written and read back after reboot 2026-11-23 (fc_apply_params.py), plus COMPASS_ENABLE 0, COMPASS_USE/2/3 0, EK3_SRC1_YAW 0 (no compass: four 40 A motors beside it)",
-      "not_set": "AHRS_ORIENTATION (after the pack is on the duck, confirmed on the attitude readout), SERVO_BLH_POLES and AM32 KV/poles, FLOW_ORIENT_YAW and EKF flow sources",
-      "optical_flow": "MTF-01 on UART4 live 2026-11-23: DISTANCE_SENSOR 9 cm on the bench, OPTICAL_FLOW quality 77, both healthy in SYS_STATUS",
-      "prearm_open": "3D Accel calibration needed (to do once mounted, level), Battery 1 low voltage failsafe (USB only, no pack)",
-      "motor_test_20261124": "Motor test on the bench (pack off the duck, right pack 16.8 V, USB): outputs A-D spin FR, RR, RL, FL as planned. Airflow down on all four after swapping yellow/black at the bullets of RR and RL (FR, FL unchanged). SERVO_BLH_RVMASK 2 (DShot reverse on output 2) did not reverse RR; reverted to 0, cause not investigated. Fans fitted per guide b-fans-L/R: green FL and RR, red FR and RL (diagonal pairs match). Spin sense versus ArduPilot's expectation (FR CCW from above) not observed: the first tethered hover script stops the fans on a yaw rate over 30 deg/s, and a runaway means FRAME_TYPE 3 (H)."
+      "params": "factory set backed up to extensions/flight-20261110/wiring/fc-params-20261123-232341.json; the 28 numeric parameters of wiring.json written and read back after reboot 2026-11-23 (fc_apply_params.py), plus COMPASS_ENABLE 0, COMPASS_USE/2/3 0, EK3_SRC1_YAW 0 (no compass: four 40 A motors beside it). Changed on the robot 2026-11-24: FRAME_TYPE 1 -> 3 (H) after hover try 1 (FRAME_TYPE 1 yawed to +37 deg/s); AHRS_ORIENTATION 34",
+      "not_set": "SERVO_BLH_POLES and AM32 KV/poles, FLOW_ORIENT_YAW and EKF flow sources",
+      "optical_flow": "MTF-01 on UART4: 2026-11-24 on the robot the rangefinder read No Data until Shawn reseated the lead; then 16 cm, flow and rangefinder healthy. Earlier 2026-11-23 on the bench: DISTANCE_SENSOR 9 cm, OPTICAL_FLOW quality 77",
+      "prearm_open": "None except GCS failsafe, which comes from heartbeat gaps of the helper scripts (2026-11-24, after the accel calibration)",
+      "motor_test_20261124": "Motor test on the bench (pack off the duck, right pack 16.8 V, USB): outputs A-D spin FR, RR, RL, FL as planned. Airflow down on all four after swapping yellow/black at the bullets of RR and RL (FR, FL unchanged). SERVO_BLH_RVMASK 2 (DShot reverse on output 2) did not reverse RR; reverted to 0, cause not investigated. Fans fitted per guide b-fans-L/R: green FL and RR, red FR and RL (diagonal pairs match). Spin sense versus ArduPilot's expectation (FR CCW from above) not observed directly; hover try 1 yawed away under FRAME_TYPE 1 and stayed under 8 deg/s under FRAME_TYPE 3 (H), see hover_tries_20261124.",
+      "ahrs_orientation": "AHRS_ORIENTATION 34 (Roll180Pitch270), set 2026-11-24 with the pack on the duck: duck standing with an 8.7 deg forward lean read FC pitch -9.0 (nose down), roll +4.5; 0 read pitch -81, 29 and 24 read upside down (roll ~176), 25 read pitch +7.6 (heading reversed)",
+      "accel_calibration": "Simple accel calibration done 2026-11-24 (MAV_CMD_PREFLIGHT_CALIBRATION param5 4) with the FC held vertical; afterwards roll -0.8, pitch -0.4",
+      "hover_tries_20261124": "Try 1 (FRAME_TYPE 1, walk-mode legs, no tether): throttle to 41 %, 50.8 A, +1 cm; yaw rate grew to +37 deg/s and the script stopped it. Shawn noticed the legs seemed to lose torque on lift-off; the brain log shows servo current summing to 5.2 A and the servo supply dipping to 5.6 V at 19:45:37, then the tilt guard switched to stand. Try 2 (FRAME_TYPE 3, fixed-stand legs, in a test box; trace extensions/flight-20261110/wiring/hover-try2-20261124.txt): yaw stayed under 8 deg/s; at 46 % throttle / 53 A still on the ground; the front fans were driven higher to level the -10 deg stance lean, the duck tipped backward over its heels, pressed its own power switch, the A7Z lost power and the FC GCS failsafe (FS_GCS_ENABLE 5) ended the run. Hover throttle is above 46 %. Open: start the takeoff from an upright stance or decide an AHRS trim; punch through the ground phase; the power switch gets pressed when the duck falls backward.",
+      "tools": "extensions/flight-20261110/wiring/a7z_fc_param.py (get/set/attitude/flow/accelcal), a7z_fc_motor_test.py, a7z_fc_hover.py (latest: 1700 punch until 2 cm, stops on tilt 30 deg, yaw 90 deg/s, height 12 cm), all over the A7Z UART1 MAVLink lead"
      }
     },
     "optical_flow_mtf01": {
@@ -1462,8 +1466,8 @@
     }
    },
    "meaning": "Bought parts for the four-EDF flying MicroDuck jetpack and whether each is carted, ordered, in hand or fitted. A design is built only around a part whose status here is 'in hand'.",
-   "verified_at": "2026-11-23",
-   "source": "Shawn 2026-11-23: 飞行背包拼完了 重905g左右 (assembled pack mass). Earlier: Pyrodrone order 2026-11-11 on Shawn's word (cart read back that morning: 5 lines, subtotal $219.93; checkout screenshot showed Priority Mail $15.67 and an auto-added ShipTection line $6.75, kept or removed unknown). Amazon small parts and the capacitor: Shawn 2026-11-11 will look for them at RoboClub that day before buying (\"amazon购物车里面的杂七杂八的东西 我今天去roboclub看看\"); still carted, not ordered. Earlier: cart pages read back in Shawn's Chrome 2026-11-10 (pyrodrone.com/cart subtotal $246.90, $240.92 after the XT60 pigtails were removed the same day on Shawn's word, qwinout.com/cart $100.00, amazon.com cart flight items $46.98; amazon.com cart small parts read back the same evening: ticked subtotal $28.86 for 3 items, charger and capacitor present but unticked); options and fit evidence in extensions/flight-20261110/procurement.json",
+   "verified_at": "2026-11-24",
+   "source": "FC setup and hover tries 2026-11-24: readbacks over the A7Z UART1 MAVLink lead (a7z_fc_param.py, a7z_fc_hover.py), trace wiring/hover-try2-20261124.txt. Shawn 2026-11-23: 飞行背包拼完了 重905g左右 (assembled pack mass). Earlier: Pyrodrone order 2026-11-11 on Shawn's word (cart read back that morning: 5 lines, subtotal $219.93; checkout screenshot showed Priority Mail $15.67 and an auto-added ShipTection line $6.75, kept or removed unknown). Amazon small parts and the capacitor: Shawn 2026-11-11 will look for them at RoboClub that day before buying (\"amazon购物车里面的杂七杂八的东西 我今天去roboclub看看\"); still carted, not ordered. Earlier: cart pages read back in Shawn's Chrome 2026-11-10 (pyrodrone.com/cart subtotal $246.90, $240.92 after the XT60 pigtails were removed the same day on Shawn's word, qwinout.com/cart $100.00, amazon.com cart flight items $46.98; amazon.com cart small parts read back the same evening: ticked subtotal $28.86 for 3 items, charger and capacitor present but unticked); options and fit evidence in extensions/flight-20261110/procurement.json",
    "max_age_days": null,
    "measure": "Order history at Pyrodrone, qwinout and Amazon, and the parts on the bench; update the same turn a part is ordered, arrives or is fitted",
    "superseded": [
@@ -1492,6 +1496,19 @@
      },
      "until": "2026-11-10",
      "why": "Shawn unticked it on purpose to check RoboClub stock first: \"电容我打算明天去RoboClub里面看一看，可能有现成的电容，所以我就没买\""
+    },
+    {
+     "key": "fc_esc_micoair743v2_stack.firmware_and_setup",
+     "value": {
+      "firmware": "ArduPilot Copter 4.6.2, factory-installed (read over USB 2026-11-23 23:2x, fc_probe.py; no flash needed)",
+      "params": "factory set backed up to extensions/flight-20261110/wiring/fc-params-20261123-232341.json; the 28 numeric parameters of wiring.json written and read back after reboot 2026-11-23 (fc_apply_params.py), plus COMPASS_ENABLE 0, COMPASS_USE/2/3 0, EK3_SRC1_YAW 0 (no compass: four 40 A motors beside it)",
+      "not_set": "AHRS_ORIENTATION (after the pack is on the duck, confirmed on the attitude readout), SERVO_BLH_POLES and AM32 KV/poles, FLOW_ORIENT_YAW and EKF flow sources",
+      "optical_flow": "MTF-01 on UART4 live 2026-11-23: DISTANCE_SENSOR 9 cm on the bench, OPTICAL_FLOW quality 77, both healthy in SYS_STATUS",
+      "prearm_open": "3D Accel calibration needed (to do once mounted, level), Battery 1 low voltage failsafe (USB only, no pack)",
+      "motor_test_20261124": "Motor test on the bench (pack off the duck, right pack 16.8 V, USB): outputs A-D spin FR, RR, RL, FL as planned. Airflow down on all four after swapping yellow/black at the bullets of RR and RL (FR, FL unchanged). SERVO_BLH_RVMASK 2 (DShot reverse on output 2) did not reverse RR; reverted to 0, cause not investigated. Fans fitted per guide b-fans-L/R: green FL and RR, red FR and RL (diagonal pairs match). Spin sense versus ArduPilot's expectation (FR CCW from above) not observed: the first tethered hover script stops the fans on a yaw rate over 30 deg/s, and a runaway means FRAME_TYPE 3 (H)."
+     },
+     "until": "2026-11-24",
+     "why": "On the robot 2026-11-24 over the A7Z UART1 MAVLink lead: AHRS_ORIENTATION 34 set and confirmed, simple accel calibration done, FRAME_TYPE changed 1 -> 3 after hover try 1 yawed away; two hover tries run (the not_set, prearm_open and FRAME_TYPE values above no longer hold)"
     }
    ]
   },

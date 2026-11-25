@@ -569,7 +569,7 @@ CHECKS = [
 
 PARAMS = {
     'ArduPilot Copter 4.6.x (MicoAir743v2)': [
-        ('FRAME_CLASS', 1, 'Quad'), ('FRAME_TYPE', 1, 'X'),
+        ('FRAME_CLASS', 1, 'Quad'), ('FRAME_TYPE', 3, 'H, set on the robot 2026-11-24: hover try 1 with 1 (X) yawed to +37 deg/s at 41 % throttle and was stopped; try 2 with 3 held yaw under 8 deg/s'),
         ('SERVO1_FUNCTION', 33, 'ESC pad set 1 -> motor 1 (front right, CCW)'),
         ('SERVO2_FUNCTION', 36, 'ESC pad set 2 -> motor 4 (rear right, CW)'),
         ('SERVO3_FUNCTION', 35, 'ESC pad set 3 -> motor 3 (front left, CW)'),
