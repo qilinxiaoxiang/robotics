@@ -1,0 +1,35 @@
+burst_onset.py: duck_wired_log_app1124-171856.jsonl  rows 18911  tick median 20.4 ms  goal fit residual 0.00 deg  baseline rows 1435 (29.2 s)
+Baseline (walk, cmd held, >1 s from bursts): |goal-meas| rad p50/p95/p99 ; |cur| mA p50/p95/p99
+  Rank gap 0.087/0.356/0.473   cur   19/  60/ 112
+  Rkne gap 0.376/1.057/1.282   cur   78/ 460/ 715
+  Rhp  gap 0.135/0.626/0.813   cur   17/ 136/ 313
+  Rhr  gap 0.130/0.380/0.492   cur   28/ 111/ 164
+  Rhy  gap 0.072/0.258/0.331   cur   15/  44/  66
+  Lank gap 0.124/0.321/0.555   cur   26/  78/ 149
+  Lkne gap 0.454/1.103/1.310   cur  101/ 653/1018
+  Lhp  gap 0.137/0.590/0.820   cur   28/ 167/ 282
+  Lhr  gap 0.106/0.393/0.479   cur   21/  85/ 124
+  Lhy  gap 0.069/0.246/0.366   cur   13/  36/  60
+Per burst, ms from burst start (window -1000..+300, walk rows): gap(a) cur(b) jump-any(c) jump-leg(c) tilt>12(d)
+  1  56.09 reco gap   -617 Rhr/goal| cur  -503 Rank/goal| any    -764 Np| leg  -220 Rhp| tilt  -303| servo first by 397 ms
+  2  67.77 reco gap    +60 Lhr/goal| cur   +146 Rhp/goal| any     +21 Hy| leg   +21 Rhr| tilt   none| jump first by 39 ms
+  3  71.38 reco gap   -107 Rhy/goal| cur   -633 Rhy/goal| any    -490 Hy| leg   +50 Rhr| tilt   none| servo first by 683 ms
+  4  75.25 fall gap   -269 Lhy/goal| cur   -269 Lhy/goal| any    -362 Hy| leg   +69 Rhr| tilt  -161| servo first by 338 ms
+  5  88.18 fall gap <-958 Lank/goal| cur   -938 Lhp/goal| any  <-958 Rhr| leg <-958 Rhr| tilt  +131| unresolved (+0 rows)
+  6  98.78 reco gap   -741 Rhp/goal| cur  -858 Lank/goal| any   -764 Rhr| leg  -764 Rhr| tilt  -858| servo first by 94 ms
+  7 101.89 reco gap <-965 Rank/goal| cur            none| any    -812 Hy| leg  -812 Rhr| tilt  +241| servo first by 153 ms
+  8 110.34 reco gap  +202 Lank/goal| cur  -620 Rkne/goal| any    -689 Hy| leg  -258 Rhr| tilt   none| servo first by 361 ms
+  9 112.56 reco gap   -811 Rhr/goal| cur <-988 Lkne/goal| any    -356 Np| leg  -291 Rhr| tilt   none| servo first by 697 ms
+ 10 128.50 reco gap   +43 Rkne/goal| cur   +20 Lank/goal| any   -931 Rhr| leg  -931 Rhr| tilt   -82| jump first by 951 ms
+ 11 131.84 fall gap <-987 Rank/goal| cur  -944 Rank/goal| any   -944 Rhr| leg  -944 Rhr| tilt   none| servo first by 43 ms
+ 12 336.74 reco gap  +169 Lank/goal| cur  +149 Lank/goal| any     +83 Np| leg   +83 Rhr| tilt   none| jump first by 65 ms
+ 13 346.60 fall gap  -813 Rank/goal| cur  -791 Rank/goal| any  -687 Rkne| leg -687 Rkne| tilt   none| servo first by 126 ms
+'<' = event in the window's first 2 walk rows: already over threshold there, true onset may be earlier.
+Driver of the 3 ticks into each gap/current event: goal moved more 25, joint moved more 0.
+Totals (leg action jump vs earliest gap/current event; |rows| <= 1 unresolved):
+  servo_first all  9  falls 3/4   bursts [1, 3, 4, 6, 7, 8, 9, 11, 13]
+  jump_first  all  3  falls 0/4   bursts [2, 10, 12]
+  unresolved  all  1  falls 1/4   bursts [5]
+  none        all  0  falls 0/4   bursts []
+Peak |current| inside bursts vs baseline max (top 3 ratio): Lhp 1530/355 mA = 4.31; Lank 981/281 mA = 3.49; Rank 724/256 mA = 2.83
+Burst starts (s): 56.09 67.77 71.38 75.25 88.18 98.78 101.89 110.34 112.56 128.50 131.84 336.74 346.60
