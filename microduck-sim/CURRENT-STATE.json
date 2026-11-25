@@ -180,10 +180,15 @@
    ]
   },
   "walking_policy": {
-   "value": "Since 2026-11-25 13:21 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-b2 again (our S2 seed b2 set, gate passed, walk61 = stand61 sha256 0a42a66805c99910), made active by deploy_policy.py use --name bw-s2c-b2 --restart on Shawn's word (\"那部署成我们的S2-b2种子把\"). Replaced rcn030-trim4 (13:19-13:21), which fell forward at zero command after a release like rcn030-w918. Brain restarted 13:21 in monitor mode, log ~/duck-logs/duck_wired_log_deploy1125-132137.jsonl.",
+   "value": "Since 2026-11-25 13:2x (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bw-s3-wh2-skills (S3 no-pack set, gate passed, brain args --hard-max-action-sit 4.5 --max-tilt-sit 45), set by deploy_policy.py use --name bw-s3-wh2-skills on Shawn's word (\"部署s3模型呢\"). The running brain (started 13:21, log ~/duck-logs/duck_wired_log_deploy1125-132137.jsonl) still runs bw-s2c-b2 (walk61 = stand61 0a42a66805c99910): the restart was refused because Shawn was driving; the S3 set loads at the next brain restart.",
    "verified_at": "2026-11-25",
-   "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 13:21 (this session)",
+   "source": "deploy_policy.py use output (restart refused, command walk), ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 (this session)",
    "superseded": [
+    {
+     "value": "Since 2026-11-25 13:21 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-b2 again (our S2 seed b2 set, gate passed, walk61 = stand61 sha256 0a42a66805c99910), made active by deploy_policy.py use --name bw-s2c-b2 --restart on Shawn's word (\"那部署成我们的S2-b2种子把\"). Replaced rcn030-trim4 (13:19-13:21), which fell forward at zero command after a release like rcn030-w918. Brain restarted 13:21 in monitor mode, log ~/duck-logs/duck_wired_log_deploy1125-132137.jsonl.",
+     "verified_at": "2026-11-25",
+     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 13:21 (this session)"
+    },
     {
      "value": "Since 2026-11-25 13:19 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/rcn030-trim4: Michael Lin's rcn030_w918 with its base input pitch trim changed from 6 to 4 deg (only the 61x61 trim matrix onnx::MatMul_44 rebuilt with his pitch_trim_matrix(4.0); the learned correction and all weights unchanged) in walk61 and stand61 (sha256 0bbb323f8322eca5); other slots as rcn030-w918. NO SIM GATE: forced on Shawn's words \"不用 尽快直接上 我在真机上测\" after rcn030-w918 fell forward at zero command after a release twice in app1125-131421 (and twice in deploy1125-123011, before the right knee ID2 servo swap). The correction was trained around the 6 deg base, so trim 4 is outside its training. Rollback: deploy_policy.py use --name rcn030-w918 --restart. Brain restarted 13:19 in monitor mode, log ~/duck-logs/duck_wired_log_deploy1125-131914.jsonl.",
      "verified_at": "2026-11-25",
