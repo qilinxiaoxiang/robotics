@@ -19,11 +19,12 @@ import time
 import a7z_fc_motor_test as M
 
 L = M.L
-L.CRC_EXTRA.update({30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
+L.CRC_EXTRA.update({22: 220, 30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
 ALT_HOLD = 2
 # try 1 stopped on yaw with FRAME_TYPE 1 (wrong spin sense); with FRAME_TYPE 3 yaw stayed under 8 deg/s, so the yaw stop
 # only catches a real runaway now. Tilt 30: try 2 tipped on the ground, a stop there does not help (2026-11-24)
 TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 30.0, 12, 90.0, 18.0, 14.0, 5.0
+BLEND_S = 1.5   # after lift-off the lean target goes from the stance lean to level over this many seconds
 
 
 class Hover:
@@ -70,15 +71,42 @@ class Hover:
                     self.st['mot'] = struct.unpack('<4H', p[4:12])
                 elif msgid == 253:
                     print('FC:', p[1:51].split(b'\0')[0].decode(errors='replace'), flush=True)
+                elif msgid == 22:
+                    p = p + b'\0' * 25
+                    self.st.setdefault('params', {})[p[8:24].rstrip(b'\0').decode(errors='replace')] = struct.unpack('<f', p[0:4])[0]
                 elif msgid == 77:
                     p = p + b'\0' * 3
                     self.st['ack'] = (struct.unpack('<H', p[0:2])[0], p[2])
             if time.time() - t >= seconds:
                 return
 
-    def rc(self, thr):
-        # RC_CHANNELS_OVERRIDE wire order: chan1..8 (uint16), target_system, target_component
-        self.k.send(70, struct.pack('<8HBB', 1500, 1500, thr, 1500, 0, 0, 0, 0, self.k.fc, 1))
+    def param(self, name):
+        for _ in range(3):
+            self.k.send(20, struct.pack('<hBB16s', -1, self.k.fc, 1, name.encode().ljust(16, b'\0')))
+            t = time.time()
+            while time.time() - t < 1.0:
+                self.pump(0.05)
+                if name in self.st.get('params', {}):
+                    return self.st['params'][name]
+        raise SystemExit(f'could not read {name}')
+
+    def lean_pwm(self, roll_deg, pitch_deg):
+        """Stick PWM for a commanded lean in AltHold: full stick (RCn_MAX - trim) = ANGLE_MAX. Pitch stick low = nose down
+        (ArduPilot copter convention), so a nose-down target needs a PWM under the trim."""
+        amax = self.angle_max / 100.0
+        def pwm(ch, ang, sign):
+            lo, hi, rev = self.rcp[ch]
+            half = (hi - lo) / 2.0
+            v = sign * ang / amax * half * (-1 if rev else 1)
+            return int(round(min(hi, max(lo, (lo + hi) / 2.0 + v))))
+        return pwm(1, roll_deg, +1), pwm(2, pitch_deg, +1)
+
+    def rc(self, thr, lean=(0.0, 0.0)):
+        # RC_CHANNELS_OVERRIDE wire order: chan1..8 (uint16), target_system, target_component. lean = (roll, pitch) target
+        # in degrees: on the ground it equals the stance lean so the FC does not try to level a duck whose feet are planted
+        # (try 2 tipped backward levelling a -10 deg stance); after lift-off it blends to (0, 0)
+        r, p = self.lean_pwm(*lean) if hasattr(self, 'rcp') else (1500, 1500)
+        self.k.send(70, struct.pack('<8HBB', r, p, thr, 1500, 0, 0, 0, 0, self.k.fc, 1))
 
     def cmd(self, c, *p):
         self.st.pop('ack', None)
@@ -119,6 +147,10 @@ def main():
     if time.time() - s['dist_t'] > 1.0:
         raise SystemExit('no rangefinder reading: check the MTF-01 lead on UART4')
     h.base = s['dist']
+    h.angle_max = h.param('ANGLE_MAX')
+    h.rcp = {ch: (h.param(f'RC{ch}_MIN'), h.param(f'RC{ch}_MAX'), bool(h.param(f'RC{ch}_REVERSED'))) for ch in (1, 2)}
+    lean0 = (s.get('roll', 0.0), s.get('pitch', 0.0))
+    print(f"ground lean target roll {lean0[0]:+.1f} pitch {lean0[1]:+.1f} -> sticks {h.lean_pwm(*lean0)} (ANGLE_MAX {h.angle_max:.0f} cdeg, RC1/RC2 {h.rcp})", flush=True)
     print(f"baseline height {h.base} cm, battery {s.get('volt', 0):.2f} V, roll {s.get('roll', 0):+.1f}, pitch {s.get('pitch', 0):+.1f}, "
           f"armed {s.get('armed')}", flush=True)
     if s.get('volt', 0) < V_MIN:
@@ -128,19 +160,22 @@ def main():
     if not go:
         print('checks passed; nothing armed (add --go to fly)')
         return
-    h.rc(1100)
+    h.rc(1100, lean0)
     if h.cmd(176, 1, ALT_HOLD) != 0:
         raise SystemExit('FC refused ALT_HOLD')
-    h.rc(1100)
+    h.rc(1100, lean0)
     res = h.cmd(400, 1)
     if res != 0:
         h.pump(1.0)
         raise SystemExit(f'FC refused to arm (result {res}); the PreArm line above says why')
-    t0, phase, hold_t, reason, hgt_prev = time.time(), 'climb', None, None, 0
+    t0, phase, hold_t, reason, hgt_prev, lift_t = time.time(), 'climb', None, None, 0, None
     try:
         while True:
             thr = {'climb': 1700 if hgt_prev < 2 else 1580, 'hold': 1500, 'descend': 1420}[phase]  # 1700 ~ 1 m/s off the ground
-            h.rc(thr)
+            if lift_t is None and hgt_prev >= 2:
+                lift_t = time.time()
+            f = 1.0 if lift_t is None else max(0.0, 1.0 - (time.time() - lift_t) / BLEND_S)
+            h.rc(thr, (lean0[0] * f, lean0[1] * f))
             h.pump(0.1)
             hgt_prev = h.st.get('dist', h.base) - h.base
             s, now = h.st, time.time()
