@@ -4325,7 +4325,7 @@
     {
      "id": "P2",
      "kind": "change",
-     "status": "approved",
+     "status": "proposed",
      "question": "Continued from bf-b4-full-3 model_5500 (the pack walker on the robot today) with fan thrust in training (ground lift 0 to 0.75 of weight with a lift estimate as a 62nd input) and one take-off and landing per episode in 40 % of environments, with the legs handed over to the stand pose as lift rises from 0.6 to 0.9 of weight and handed back as it falls, does the pack policy take off without struggling and land without falling (Shawn 2026-11-24: '起飞不挣扎 着陆不摔倒'), while still standing at lift 0 to 0.75?",
      "changes_vs_previous": [
       "fans in training, as one package: ground lift levels --thrust-lift 0 0.75 with the lift estimate as a 62nd input (--thrust-told); one take-off and landing per episode in 40 % of envs (--thrust-sequence-share 0.4: ramp to 1.05 to 1.30 of weight, lift-off at 2 cm, hold 3 to 8 cm for 0.5 to 3 s, descent 0.2 to 0.4 m/s, spool-down 0.3 to 1 s; airborne is never a fall, a tilt past 45 deg after touchdown ends the episode; profile from flight-20261110/sim/flight.py); and the leg hand-over that comes with lift (--leg-handover --handover-lift 0.6 0.9: leg targets = stand pose + s x policy offset, s from 1 at lift 0.6 to 0 at 0.9, leg kp unchanged; Shawn 2026-11-24 '它升力越多，我的腿就越硬 ... 升力越少，我的腿就变软，然后自己开始负责平衡'). Code and tests in the team repo (test_pack_thrust.py, 43 passed 2026-11-24)."
@@ -4428,7 +4428,14 @@
        "verdict_reason_20261124": "Kill line crossed on both seeds (p2-launch-20261124/reads.txt, tl_read.py MD5 d43b0cdb, N 20, seed 2000): take-off/landing falls 20/20 at model_6000 and 20/20 at model_6500 on bf-b5-tl-1 and bf-b5-tl-2; every fall is pack_landing_fell in the descent or spool-down; airborne 20/20 (19/20 seed 2 at 6000), median peak rise 0.09-0.10 m, no episode reached fans off. Lift-0 stands 0/20 on all four reads; lift 0.5 stand falls fell from 10/20 (parent) to 1-6/20; lift 0.75 stands 19-20/20. Ground falls before lift-off at 0.4-0.9 of weight 0/40 at 6000 and 0/40 at 6500. Both runs reached iteration 7000 (DONE, 1.17 h each); the 7000 saves were not read because the kill applies. Lead for the next attempt, from this attempt's own preflight: a landing fall between 45 and 70 deg ends the episode through pack_landing_fell without the fall cost, so the policy loses only the remaining return by falling on landing, and every recorded fall is of that kind."
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-24",
+       "after_attempt": 1,
+       "decision": "change_route",
+       "finding": "Attempt 1 crossed its kill line on both seeds: 20/20 take-off and landing episodes fell, all through pack_landing_fell in descent or spool-down, while ground falls before lift-off were 0/40 and the lift 0.75 stands held. The route's weak point is the landing incentive: a landing fall between 45 and 70 deg ends the episode without the fall cost, so falling on landing costs only the remaining return. A second attempt must first change that (fall cost on pack_landing_fell, checked by an incentive audit in which falling on landing earns less than a held landing) and is written and approved by Shawn before any launch. Meanwhile the real flights of 2026-11-24 ran with the brain's stand pose and the ArduPilot flight controller (tip take-off try 8 to 12 lifted off and held 20 to 26 cm), and the front-right fan was found defective (replacement arriving 2026-11-28), so no P2 launch is planned now; the stage goes back to proposed until attempt 2 is written."
+      }
+     ],
      "result": {
       "number": "",
       "evidence": "",
