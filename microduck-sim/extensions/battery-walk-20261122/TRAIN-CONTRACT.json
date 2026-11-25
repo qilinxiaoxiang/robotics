@@ -83,7 +83,14 @@
      "route": "Train from scratch on -CMU-Current with the upstream Pollen recipe (velocity env, 4096 envs, 4000-6000 iterations).",
      "verdict": "used",
      "evidence": "microduck_rl/AGENTS.md: walk = wandb 441tzs6d@3750, gaits need 4000-6000 iterations at 4096 envs; Kaggle T4 4.7 s per iteration (cmu/finetune/kaggle/README.md), so 4000 iterations take about 5.3 h; robot 1034.8 g against the 737.2 g model walk61 trained on",
-     "verdict_reason": "stage S1 (proposed 2026-11-22, waits for Shawn's approval)"
+     "verdict_reason": "stage S1 (proposed 2026-11-22, waits for Shawn's approval)",
+     "closed_20261124": "S1 to S3 used this route and did not reach walk61's steadiness on the robot; closed for walking by the S3 route review"
+    },
+    {
+     "route": "A teammate's working recipe: stock walk61 frozen, a fixed 6 deg pitch trim on its IMU input, and a learned correction capped at 0.30 rad per joint (L1 0.3), trained 1500 iterations at 2048 envs under robot conditions with the brain's loop timing on the 918 g body (Michael Lin, run rcn_l30, task Mjlab-WalkStep-RCSNR13-FromWalk61-MicroDuck-CMU-Current).",
+     "verdict": "used",
+     "evidence": "michael-compare-20261124/recipe.md, robot_numbers.txt (robot: jumps 2.29 per s and slow yaw sd 8.7 deg/s, level with walk61 on the old body), walk-supplement-20261124/port_digest.md",
+     "verdict_reason": "stages Y4, B1, T1 from 2026-11-24; the owner: '我们走路和站姿用他的模型'"
     }
    ],
    "stages": [
@@ -2005,7 +2012,14 @@
     {
      "id": "S3",
      "kind": "change",
-     "status": "approved",
+     "status": "killed",
+     "closed_on_owner_words": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "我们走路和站姿用他的模型",
+      "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 16:30",
+      "note": "'他的模型' is Michael's rcn030_w918. Earlier the same day on the S3 save: '感觉上和昨天的S2的B2好像没有什么本质差别。还是外八，还是碎步，转弯的时候还是会顿挫，后退甚至比昨天更差' (requirement R7)."
+     },
      "question": "Do presses that begin after a quiet stand and reach the policy through the robot's own command path, and phone-style head poses, make starts reliable on the robot without losing b2's walking?",
      "why_now": "S2 attempt 1 failed its pass line; bw-s2c-b2 is the robot default by Shawn's decision of 2026-11-24. On the robot b1's right turn from a still stand started 3 of 15 and 1 of 7 presses started with the head raised (S2 robot_start_failures_b1_20261124, owner_phone_session_b1_20261124). Shawn 2026-11-24 02:00: approval.words. Correction 2026-11-24 (review): the start faults S3 targets were measured on bw-s2c-b1. bw-s2c-b2, the parent, stepped on all 9 of its robot presses (4 right, 2 left, 3 forward; none with the head raised, none backward; robot-logs-20261123/s2-routine/routine_results.jsonl), so the parent's own start rate is not yet measured.",
      "changes_vs_previous": [
@@ -2305,7 +2319,9 @@
         "s3_screens\\.sh\\b",
         "noisy_check\\.py\\b.*bw-s3-"
        ],
-       "verdict": "running",
+       "verdict": "fail",
+       "result": "judged on the robot 2026-11-24: the deployed S3 save was no better than S2's b2 in the owner's eyes (toe-out, short steps, stutter in turns, backward worse; requirement R7). Same 1.3 s start-up window on the robot's logs (michael-compare-20261124/robot_numbers.txt lines 26 to 28): action jumps per s S3 6.84, b2 4.56, walk61 2.29, Michael's rcn030 2.29; slow yaw-rate sd S3 17.1 deg/s, b2 17.2, walk61 8.6, rcn030 8.7; toe-out S3 12 to 13 deg per side, b2 9 to 11, walk61 2 to 3, rcn030 under 1.",
+       "evidence": "michael-compare-20261124/robot_numbers.txt",
        "compute_change_20261124": "03:12: the Kaggle smoke pair pushed at 02:52 was still QUEUED after 20 minutes. Wave 1 moves to AWS through aws_bw.py (g5.xlarge, 2.57 s per iteration at 4096 envs measured by the P1 smoke: 1000 iterations about 43 min, about 0.9 USD per run, 4 runs about 3.6 USD inside the stage budget of 8 USD), by the owner words already in the approval: \"如果Kaggle额度不够的话，就放到AWS上训练\" and \"该用就用，尽快把结果推出来\". W0 (no new flags; the same worker passed the AWS smoke for P1 at 03:00) is launched first; Wh is launched after its own 64-env smoke on AWS and the incentive audit.",
        "launched": "2026-11-24 03:13 bw-s3-w0-1 and bw-s3-w0-2 on AWS on-demand; 03:38 bw-s3-wh-1 and bw-s3-wh-2 on AWS spot",
        "preflight": {
@@ -2380,7 +2396,22 @@
        }
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-24 19:15",
+       "by": "Fable, session a88cd480",
+       "after_attempt": 1,
+       "finding": "S1 (from scratch, 4000 iterations), S2 (+1000) and S3 (+1000) share one route: a policy trained from scratch by our code on the 918 g body, then steered with command and reward changes. Three stages on it did not reach walk61's steadiness on the robot (jumps 4.6 to 6.8 per s against 2.3; toe-out 9 to 13 deg against 2 to 3). C1 and C2 failed on the other route we tried: all of walk61's weights unfrozen, no bound, 300 iterations, on a 1035 g body estimate. Michael's rcn030_w918 reached walk61's steadiness on the same robot with a third route: walk61 frozen, a 6 deg pitch trim on its IMU input, and a learned correction capped at 0.30 rad per joint, trained under robot conditions with the brain's loop timing on the 918 g body.",
+       "what_this_changes": "The from-scratch line stops. Walking continues on Michael's route: stage Y4 replays the evening hand test of rcn030 in sim, B1 reproduces his run with our launchers, T1 extends the task to what the phone app sends (backward, long walks, stops, turns to 0.5).",
+       "mature_routes_reopened": "yes: 'frozen stock policy plus trim plus capped correction' is added as a route and marked used (michael-compare-20261124/recipe.md); 'train from scratch with the upstream recipe' was tried through S1 to S3 and is closed for walking.",
+       "decision": "kill",
+       "evidence": [
+        "michael-compare-20261124/robot_numbers.txt",
+        "michael-compare-20261124/recipe.md",
+        "michael-compare-20261124/robot_test_evening.txt"
+       ]
+      }
+     ],
      "result": {
       "number": "",
       "evidence": "",
@@ -2455,6 +2486,73 @@
       "rule": "each neighbour pair differs by one thing",
       "order_20261124": "wave 1 (Wd, Wh) before the frozen-b2 robot block, as a bet of about 2.9 Kaggle hours; wave 2 (W0, Ws) only after it"
      }
+    },
+    {
+     "id": "Y4",
+     "kind": "yardstick",
+     "status": "approved",
+     "question": "Replayed through the brain sim with the command sequences the robot logged in the evening hand test of 2026-11-24 (rcn030_w918 in the walk and stand slots, 918 g body, robot conditions), does the sim show what the robot showed: falls at zero command after a release that follows long mixed walking or a backward press, none while a command is held, no stepping under back -0.2, stepping in place under back -0.4, and no fall in the 17:01 burst session?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "the evening hand test of rcn030_w918 on the robot, 17:01 to 17:25 EST",
+      "reference_number": "17:18:56 log (126 s walk mode): 4 falls, all nose-down at zero command after a release (2 within 1 s of releasing back -0.4, 2 after 4 to 5.5 s of zero command following 14 to 39 s of mixed walking), 0 falls while held; back -0.2 for 4 s: 0 swings; back -0.4: -0.014 to -0.022 m/s on leg odometry or frozen (forward 0.25 reads +0.07 to +0.13); 17:01 burst log (384 s): 0 falls",
+      "evidence": "michael-compare-20261124/robot_test_evening.txt"
+     },
+     "pass": {
+      "metric": "per log, of 16 seeded replays: replays with at least one fall, and where the falls sit relative to the commands; for the backward presses, swings per second per foot and base speed",
+      "threshold": "17:18:56 log: at least 8 of 16 replays fall, and at least 3 of every 4 sim falls come at zero command after a release; 17:01 burst log: at most 2 of 16 replays fall; back -0.2: no stepping (under 0.3 swings per s per foot) in at least 12 of 16; back -0.4: base speed between -0.05 and +0.02 m/s in at least 12 of 16",
+      "measured_by": "brain_sim_check.py --cmd-replay from Michael's branch (worktree microduck_rl-walkstep), commands taken from the log's cmd field as scorecard-20261109/scorecard.py replay_of does, on the Mac mini; the chain script is named in the attempt"
+     },
+     "kill": {
+      "condition": "the 17:18:56 replay falls in fewer than 3 of 16, or the 17:01 burst replay falls in more than 8 of 16",
+      "then": "the sim does not show tonight's failures, so no training is launched against it; a route review names what the sim lacks (the supply dipped to 6.83 V before one fall; leg odometry; command timing) before anything else"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 2,
+      "max_attempts": 2,
+      "note": "Mac mini CPU, shares the sim lock with the KT sweep cell by cell"
+     },
+     "launcher": {
+      "run_names": "start with bw-y4-",
+      "where": "Mac mini, detached under mini_bw.sh run, heartbeat in the run's output folder"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-24 19:25",
+       "hypothesis": "The falls are the policy's own behaviour outside what it was trained on, not a hardware event: it was trained on forward bursts of 0.2 to 1.0 s with rests, never on backward commands or on stopping after 14 to 39 s of mixed walking, and its reward pays forward progress whatever the command (walk-supplement-20261124/port_digest.md). The sim has the same policy and the same commands, so it should show the same stepping-on at zero command and the same freeze under back -0.2.",
+       "prediction": "written before the run. 17:18:56 log: 6 to 14 of 16 replays fall at least once, at least 70 % of the falls at zero command after a release. 17:01 burst log: 0 or 1 of 16. Back -0.2: no stepping in at least 14 of 16. Back -0.4: stepping in place, base speed -0.03 to +0.01 m/s.",
+       "command": "on the Mac mini, detached: zsh y4_chain.sh (walk-supplement-20261124/y4_chain.sh), which runs each cell as zsh mini_bw.sh run python ... brain_sim_check.py --cmd-replay ... with run names bw-y4-*; a one-replay smoke under bw-y4-smoke comes first",
+       "launch_match": [
+        "y4_chain\\.sh\\b",
+        "brain_sim_check\\.py\\b.*bw-y4-"
+       ],
+       "verdict": "running"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-24",
+      "words": "同意 [his whole message; it answered the question box: 走路补训要开训练并花钱（上限 10 美元），同意吗？ This stage is the sheet's first step: reproduce the evening falls and the backward freeze in sim on the Mac mini, free, and do not train if they do not reproduce]",
+      "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 19:05 EST",
+      "note": "his message was the two characters 同意. The sheet he saw (two messages before it): base and cap unchanged; commands extended with backward -0.1 to -0.4 and releases, walks of 5 to 15 s, stops of 5 s or more after 2 to 15 s of walking or turning, turns to 0.5; two reward edits (the reference point follows the commanded direction, a cost on stepping at zero command); order: sim reproduction first, then his recipe rerun by our launchers and the extended version, two seeds each; robot pass lines; cap 10 USD."
+     },
+     "next_stages_20261124": "B1 (baseline): Michael's recipe unchanged, rerun by our launchers from the worktree, two seeds, judged against rcn030 in his own sim exams and in this replay. T1 (change): the teleop command task on the same frozen base and cap. Both are written in full, with robot anchors and the incentive audit, when they are activated; the checker allows one active stage per line and a change only after a passed baseline, so they run one after the other, not side by side as the sheet said. Cap for B1 and T1 together: 10 USD.",
+     "robot_pass_lines_shown_to_owner_20261124": "back -0.4 held 4 s reads -0.08 m/s or more on leg odometry; 10 walks of 5 to 15 s then release: 0 falls and steps stop within 2 s; 3 forward walks of 15 s: 0 falls; start-up action jumps 3 per s or fewer"
     }
    ],
    "unavailable_routes": [
