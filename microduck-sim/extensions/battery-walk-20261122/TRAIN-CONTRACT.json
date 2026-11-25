@@ -2509,11 +2509,11 @@
       "then": "the sim does not show tonight's failures, so no training is launched against it; a route review names what the sim lacks (the supply dipped to 6.83 V before one fall; leg odometry; command timing) before anything else"
      },
      "budget": {
-      "usd": 0,
+      "usd": 1,
       "gpu_hours": 0,
       "wall_hours": 2,
       "max_attempts": 2,
-      "note": "Mac mini CPU, shares the sim lock with the KT sweep cell by cell"
+      "note": "Mac mini CPU, shares the sim lock with the KT sweep cell by cell. 2026-11-24 20:10: the Mac mini was at 6.9 of 8 GB swap and the chain had finished 1 of 6 cells in 35 minutes (lock refusals), so the same cells may also run on AWS, cap 1 USD, inside the 10 USD the owner approved for the walking supplement; the first complete set is read"
      },
      "launcher": {
       "run_names": "start with bw-y4-",
@@ -2528,7 +2528,8 @@
        "command": "on the Mac mini, detached: zsh y4_chain.sh (walk-supplement-20261124/y4_chain.sh), which runs each cell as zsh mini_bw.sh run python ... brain_sim_check.py --cmd-replay ... with run names bw-y4-*; a one-replay smoke under bw-y4-smoke comes first",
        "launch_match": [
         "y4_chain\\.sh\\b",
-        "brain_sim_check\\.py\\b.*bw-y4-"
+        "brain_sim_check\\.py\\b.*bw-y4-",
+        "aws_bw\\.py\\b.*bw-y4-"
        ],
        "verdict": "running"
       }
