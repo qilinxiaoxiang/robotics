@@ -93,6 +93,13 @@ def main():
                 print(f'{nm}: present {bool(pres & bit)}, enabled {bool(ena & bit)}, healthy {bool(health & bit)}')
         for name in ('SERIAL4_PROTOCOL', 'SERIAL4_BAUD', 'RNGFND1_TYPE', 'RNGFND1_ORIENT', 'FLOW_TYPE'):
             print(name, get(k, name))
+    elif act == 'accelcal':                       # simple accel calibration: the airframe held level and still
+        k.command(241, 0, 0, 0, 0, 4)             # MAV_CMD_PREFLIGHT_CALIBRATION param5 = 4 (simple accel cal)
+        ack = k.read(15, {77})
+        res = ack[1][2] if ack and len(ack[1]) > 2 else None
+        print('accel cal ack:', {0: 'ACCEPTED (done)', 4: 'FAILED', 5: 'IN_PROGRESS'}.get(res, res))
+        k.read(10, set())                         # prints the FC's STATUSTEXT result lines
+        attitude(k, 3)
     elif act == 'attitude':
         attitude(k, float(sys.argv[2]) if len(sys.argv) > 2 else 6)
     else:
