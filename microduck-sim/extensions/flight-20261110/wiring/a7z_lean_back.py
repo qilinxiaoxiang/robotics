@@ -40,11 +40,13 @@ def main():
         raise SystemExit("no FC attitude")
     print(f"start FC pitch {p0:+.1f} roll {h.st.get('roll', 0):+.1f}, target {target:+.1f}", flush=True)
     d, fast = (float(sys.argv[2]) if len(sys.argv) > 2 else 0.0), 0   # resume from the hip override in force
-    while h.st["pitch"] < target:
-        if d >= DMAX - 1e-9:
+    d0 = d
+    sign = 1.0 if h.st["pitch"] < target else -1.0   # +1 straighten (nose up), -1 lean forward (try 11 landed at +6.3)
+    while (h.st["pitch"] - target) * sign < 0 and abs(h.st["pitch"] - target) > 1.0:
+        if d >= DMAX - 1e-9 or d <= -0.10 + 1e-9:
             print(f"reached hip d {d:+.2f} without the target: pitch {h.st['pitch']:+.1f}", flush=True)
             sys.exit(4)
-        d += STEP
+        d += sign * STEP
         write(d)
         t, prev, pt = time.time(), h.st["pitch"], time.time()
         while time.time() - t < DWELL:
@@ -52,16 +54,16 @@ def main():
             now = time.time()
             rate = (h.st["pitch"] - prev) / max(now - pt, 1e-3)
             prev, pt = h.st["pitch"], now
-            fast = fast + 1 if rate > 8.0 else 0
+            fast = fast + 1 if rate * sign > 8.0 else 0
             if fast >= 2:
-                d = max(0.0, d - 0.03)
+                d = d - sign * 0.03
                 write(d)
                 print(f"TIP: nose-up {rate:+.1f} deg/s at pitch {h.st['pitch']:+.1f}; backed off to hip d {d:+.2f}", flush=True)
                 sys.exit(2)
         print(f"hip d {d:+.2f}  FC pitch {h.st['pitch']:+.1f}  roll {h.st.get('roll', 0):+.1f}", flush=True)
-        if d >= 3 * STEP - 1e-9 and h.st["pitch"] < p0 - 1.0:
-            write(0.0)
-            print("pitch moved the wrong way: reverted to the plain stand", flush=True)
+        if abs(d - d0) >= 3 * STEP - 1e-9 and (h.st["pitch"] - p0) * sign < -1.0:
+            write(d0)
+            print("pitch moved the wrong way: reverted to the start pose", flush=True)
             sys.exit(3)
     print(f"LEVEL: hip d {d:+.2f}, FC pitch {h.st['pitch']:+.1f}; holding this pose", flush=True)
 
