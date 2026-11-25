@@ -87,6 +87,15 @@
    "sim_check_20261124": "the KT sim replay does not show the robot's sit: at trim 0 it tips backward as the seat is reached in 31 to 32 of 32 episodes (kt-20261124/out/bw-kt-1/cells/sit_t0_rcn030_s1.json, sit_t0_stand61_s1.json), where the robot held the seat 2 of 2. The bend agrees with the robot in direction and time (sim median 0.76 s backward, robot 0.8 and 0.9 s).",
    "gate": "open: the sim must first show the robot's sit (seat held, rise fails backward) before a sim number may judge a rise; none yet",
    "training_terms": "none yet. Consequence for the pilot: the sit correction acts only after the stand-up command, the sit-down stays the official policy untouched; the sit pilot as first described (8 deg trim, ankle cap 0.45 rad to move the seat) is withdrawn because it was aimed at the seat, which the robot does not fail"
+  },
+  {
+   "id": "R11",
+   "words": "松手后摔不摔，就看它不同的姿势能不能回到站姿呗，这有什么判不了的？ ... 而且你得自己看，是先松手的，还是先摔才松手。或者看着它要摔了，所以松手了。",
+   "date": "2026-11-24 (evening, after the Y4 replay was reported as not passed)",
+   "requirement": "whether the walking policy falls after a release is judged by one thing: released from whatever posture and motion it is in, does it come back to a quiet stand. The cause order of each logged fall (released first, or already falling when released) is read from the log by the agent, not assumed.",
+   "robot_check_20261124": "tick-by-tick read of the four evening falls (michael-compare-20261124/logs-evening/duck_wired_log_app1124-171856.jsonl, pitch from the gravity vector). Three were released first: at the release the trunk was upright (pitch +2.2, +4 to +5, +7 to +8 deg), then the robot kept stepping and rocking at zero command (pitch swinging 0 to 17 deg) for 0.88, 5.42 and 3.89 s and fell nose-down. One (the first, at the end of an 8 s back -0.4 press) was already falling: pitch rose from +2 to +9.8 deg in the last 0.3 s of the press, was +11.5 deg at the release and passed 30 deg 0.22 s later. So the fault to train out is not settling after a release; the back -0.4 press itself can also tip it.",
+   "gate": "open: share of releases after which the robot stands quiet within a set time (no stepping, tilt small), from varied walking, turning and backing states; robot evening session as the bad reference (12 releases without a fall of 16, and stepping at 0.3 to 2.1 swings per s per foot after them), the 17:01 burst session as the good one (9 of 9, 0.01 to 0.35)",
+   "training_terms": "none in rcn030 (no walk-then-stop episodes, no cost on stepping at zero command). The supplement adds stops after walks, turns and backward presses and a cost on stepping at zero command (walk-supplement-20261124/teleop_audit.txt)"
   }
  ]
 }
