@@ -45,14 +45,14 @@ THRUST_A, THRUST_B = 2.5, -1.9
 
 PRE_LEAN = 0.0           # Shawn 2026-11-24: start every run from the fixed stand pose (was 0.10 forward first) (FLIGHTPACK_POSE in pi/stand_pose.py): model cx 11.8 mm, pitch +6.2
 STEP, STEP_S = 0.01, 1.5  # rad per override and seconds between overrides (= the brain's ramp): 0.38 deg/s
-D_MAX = 0.20             # hip straightening never beyond STAND - 0.20 rad (11.5 deg back over the hips)
+D_MAX = 0.30             # hip straightening limit; lean-back try 10 needed +0.22 from FC -18 to reach level
 D_END_MM = 1.5           # and never more than one step past where the predicted CoP crosses the back tip by 1.5 mm
 L_SAFETY, L_CAP, L0 = 0.8, 0.0, 0.0  # tip try 1 (2026-11-24): lift 0.35 at the -7.7 deg stand tipped it forward at 26 % throttle; no lift until the trigger  # lift share = min(L_CAP, L_SAFETY x band); L0 at the pre-lean pose
 HOVER_PCT = 52.0         # observed hover throttle 51-54 % (MOT_THST_HOVER 0.52, hover try 6): L ~ thr / HOVER_PCT
 TRIG_PITCH = -1.0        # FC pitch (+ = nose up) at which the fans count as vertical (reference read +0.9)
 TRIG_RATE, TRIG_N = 8.0, 2   # nose-up deg/s for this many consecutive 50 Hz samples = the backward tip has started
 LEAD_MM = 1.0            # also fire when the live-q model COM comes within this of the back tip
-ABORT_FWD_DEG, ABORT_ROLL_DEG, OFFSET_DRIFT_DEG, T_LIMIT = 4.0, 8.0, 3.0, 45.0
+ABORT_FWD_DEG, ABORT_ROLL_DEG, OFFSET_DRIFT_DEG, T_LIMIT = 4.0, 8.0, 3.0, 90.0  # up to 30 steps of 1.5 s
 STABILIZE, ALT_HOLD = 0, 2
 
 
@@ -271,12 +271,12 @@ def go(a):
                     fired = "fans vertical"
                 elif nose_up >= TRIG_N and s["pitch"] >= -4.0:  # tip try 3: a leg bounce at -12.8 fired the rate trigger alone
                     fired = "backward tip started"
-                elif cop(p_model, cx, min(L_now, 0.9)) <= BACK_TIP_MM + LEAD_MM:
+                elif cop(p_model, cx, min(L_now, 0.9)) <= BACK_TIP_MM + LEAD_MM and s["pitch"] >= -4.0:
                     fired = "tip lead (model CoP)"
                 if fired:
                     break
                 if now - t_step >= STEP_S:
-                    if d + STEP > min(d_end, D_MAX) + 1e-9:
+                    if d + STEP > D_MAX + 1e-9:  # the model end point (d_end) stopped short of the real level pose
                         reason = "end of the plan without a trigger"
                         break
                     d = round(d + STEP, 4)
