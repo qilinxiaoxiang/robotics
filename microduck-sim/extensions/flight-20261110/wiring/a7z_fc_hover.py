@@ -21,7 +21,7 @@ import a7z_fc_motor_test as M
 L = M.L
 L.CRC_EXTRA.update({30: 39, 36: 222, 70: 124, 74: 20, 132: 85})
 ALT_HOLD = 2
-TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN = 20.0, 10, 30.0, 15.0, 14.0
+TILT_MAX, CLIMB_MAX_CM, YAW_MAX, T_MAX, V_MIN, HOLD_S = 20.0, 10, 30.0, 18.0, 14.0, 5.0
 
 
 class Hover:
@@ -121,8 +121,8 @@ def main():
           f"armed {s.get('armed')}", flush=True)
     if s.get('volt', 0) < V_MIN:
         raise SystemExit(f'flight battery under {V_MIN} V')
-    if max(abs(s.get('roll', 99)), abs(s.get('pitch', 99))) > 10:
-        raise SystemExit('tilted more than 10 deg at the start: stand the duck straight first')
+    if max(abs(s.get('roll', 99)), abs(s.get('pitch', 99))) > 15:
+        raise SystemExit('tilted more than 15 deg at the start: stand the duck straight first')
     if not go:
         print('checks passed; nothing armed (add --go to fly)')
         return
@@ -163,7 +163,7 @@ def main():
                 break
             if phase == 'climb' and hgt >= up - 1:
                 phase, hold_t = 'hold', now
-            elif phase == 'hold' and now - hold_t >= 3.0:
+            elif phase == 'hold' and now - hold_t >= HOLD_S:
                 phase = 'descend'
             elif phase == 'descend' and hgt <= 1:
                 break
