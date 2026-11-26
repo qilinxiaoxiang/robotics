@@ -187,22 +187,30 @@
     {
      "value": "Since 2026-11-25 13:2x (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bw-s3-wh2-skills (S3 no-pack set, gate passed, brain args --hard-max-action-sit 4.5 --max-tilt-sit 45), set by deploy_policy.py use --name bw-s3-wh2-skills on Shawn's word (\"部署s3模型呢\"). The running brain (started 13:21, log ~/duck-logs/duck_wired_log_deploy1125-132137.jsonl) still runs bw-s2c-b2 (walk61 = stand61 0a42a66805c99910): the restart was refused because Shawn was driving; the S3 set loads at the next brain restart.",
      "verified_at": "2026-11-25",
-     "source": "deploy_policy.py use output (restart refused, command walk), ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 (this session)"
+     "source": "deploy_policy.py use output (restart refused, command walk), ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 (this session)",
+     "until": "2026-11-25 13:24",
+     "why": "brain restarted on bw-s3-wh2-skills at 13:24 (~/duck-run.sh, log deploy1125-132403)"
     },
     {
      "value": "Since 2026-11-25 13:21 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bw-s2c-b2 again (our S2 seed b2 set, gate passed, walk61 = stand61 sha256 0a42a66805c99910), made active by deploy_policy.py use --name bw-s2c-b2 --restart on Shawn's word (\"那部署成我们的S2-b2种子把\"). Replaced rcn030-trim4 (13:19-13:21), which fell forward at zero command after a release like rcn030-w918. Brain restarted 13:21 in monitor mode, log ~/duck-logs/duck_wired_log_deploy1125-132137.jsonl.",
      "verified_at": "2026-11-25",
-     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 13:21 (this session)"
+     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-132137, 2026-11-25 13:21 (this session)",
+     "until": "2026-11-25 13:2x",
+     "why": "Shawn asked for the S3 set (\"部署s3模型呢\"); ~/duck-policy renamed to bw-s3-wh2-skills"
     },
     {
      "value": "Since 2026-11-25 13:19 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/rcn030-trim4: Michael Lin's rcn030_w918 with its base input pitch trim changed from 6 to 4 deg (only the 61x61 trim matrix onnx::MatMul_44 rebuilt with his pitch_trim_matrix(4.0); the learned correction and all weights unchanged) in walk61 and stand61 (sha256 0bbb323f8322eca5); other slots as rcn030-w918. NO SIM GATE: forced on Shawn's words \"不用 尽快直接上 我在真机上测\" after rcn030-w918 fell forward at zero command after a release twice in app1125-131421 (and twice in deploy1125-123011, before the right knee ID2 servo swap). The correction was trained around the 6 deg base, so trim 4 is outside its training. Rollback: deploy_policy.py use --name rcn030-w918 --restart. Brain restarted 13:19 in monitor mode, log ~/duck-logs/duck_wired_log_deploy1125-131914.jsonl.",
      "verified_at": "2026-11-25",
-     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line (model_sha walk61 = stand61 0bbb323f8322eca5) of duck_wired_log_deploy1125-131914, 2026-11-25 13:19 (this session)"
+     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line (model_sha walk61 = stand61 0bbb323f8322eca5) of duck_wired_log_deploy1125-131914, 2026-11-25 13:19 (this session)",
+     "until": "2026-11-25 13:21",
+     "why": "rcn030-trim4 fell forward at zero command after a release; Shawn asked for bw-s2c-b2 (\"那部署成我们的S2-b2种子把\")"
     },
     {
      "value": "Since 2026-11-25 12:30 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/rcn030-w918: Michael Lin's rcn030_w918 (walk61 frozen with a 6 deg pitch trim plus a learned correction capped at 0.30 rad per joint, trained on battery-v2m5-w918-20261123) in both walk61 and stand61 (sha256 e77abb228c975be2), made active by deploy_policy.py use --name rcn030-w918 --restart on Shawn's word; set MANIFEST gate passed on the current 918 g model (2026-11-24). The brain restarted 12:30 in monitor mode (pid 2365, log ~/duck-logs/duck_wired_log_deploy1125-123011.jsonl, meta model_sha walk61 = stand61 e77abb228c975be2, memory lock on). It is trained for the battery-backpack body without the flight pack, and only for short forward bursts at vx 0.25 and turns up to 0.3 rad/s (no backward, sideways, fast turns). Robot 2026-11-24 on carpet: 3 step-look-step loops and 3 routine presses, no falls; backward -0.2 m/s did not start. With the flight pack the set is /home/radxa/policies/bf-b4-full-3-5500.",
      "verified_at": "2026-11-25",
-     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-123011, 2026-11-25 12:30 (this session)"
+     "source": "deploy_policy.py use output, ~/duck-policy read and walk_wired meta line of duck_wired_log_deploy1125-123011, 2026-11-25 12:30 (this session)",
+     "until": "2026-11-25 13:19",
+     "why": "rcn030-w918 fell forward at zero command after a release twice; trim 4 forced on Shawn's words (\"不用 尽快直接上 我在真机上测\")"
     },
     {
      "value": "Since 2026-11-24 about 19:10 (A7Z clock) ~/duck-policy on the A7Z names /home/radxa/policies/bf-b4-full-3-5500 again (flight-pack walking policy, battery-walk line P bf-b4-full-3 model_5500, walk61 = stand61 sha256 078bd07e...12f0), made active by deploy_policy.py use --name bf-b4-full-3-5500 on Shawn's word with the flight pack fitted; gated with payload flightpack-v1-w918-20261124 only, so load it only with the pack on. The brain started 19:18 (~/duck-run.sh pack1124-191805, log ~/duck-logs/duck_wired_log_pack1124-191805.jsonl) runs it. Known weakness from the brain rehearsal: after a walk command is released it keeps stepping and turned about 76 deg right in 6 s. Without the pack the set to go back to is /home/radxa/policies/rcn030-w918 (Michael Lin's rcn030_w918, deployed 17:2x the same day, robot on carpet: 3 step-look-step loops and 3 routine presses with no fall): deploy_policy.py use --name rcn030-w918.",
@@ -329,7 +337,20 @@
     "runtime-overlay/models-t3b-best (Kaggle run t3b iteration 900, 2026-10-30, fork cmu/finetune/modal/FINETUNE-DELTA.md 'Run t3 progress'): t2b plus the jitter study's sim gap in the training DR (BAM friction 1.0-1.4, gyro noise proportional to leg speed), an action second-difference penalty (-0.58), and the anchor extended to head-command states (walk61's leg actions on the head-zeroed state). Action distance from walk61 on walk61's robot walks 0.239 rad (gate 0.25). Calibrated jitter sim (gyro dq 0.25, friction 1.4; the setting that reproduced the 10/30 robot rows within 2x): neck -0.4 2.3 action jumps per s, neck -0.8 5.1, no fall in 9 rows (t2b 11.0 / 11.5 with 2 falls of 6, T1 17-21 all fallen), but the neck stops at -0.25 for -0.4 and -0.44 for -0.8 (t2b reaches -0.40..-0.44 and -0.72..-0.76 there) and peak tilt at -0.8 is 13-15 deg (gate 12). drop8_imu35 0 of 6 falls (walk61 0, t2b 1, T1 3); plugged suite real cases no fall, 0-2 action jumps, but 10-30 % shorter walks than walk61. Fails the t3 plan's G2 (neck depth, -0.8 tilt) and G3 (distance); not robot-tested; walk61 stays deployed. t3a (anchor on default-head states only) fell in the head-command rows, as its design predicted."
    ],
    "max_age_days": 14,
-   "measure": "the --models directory and --kp flags of the newest walk_wired run in the main session (its stdout header), and the walk61.onnx in that directory; Shawn's go for any change"
+   "measure": "the --models directory and --kp flags of the newest walk_wired run in the main session (its stdout header), and the walk61.onnx in that directory; Shawn's go for any change",
+   "owner_floor_ranking_20261126": {
+    "by": "Shawn",
+    "date": "2026-11-26",
+    "words": "我今天重新走了走。Michael的模型其实在地板上走得不算好，停下来的时候往前平衡，站的时候会摔倒，没有在Hunt Library的地毯上那么稳定；你的S2模型确实也有起步问题；S3模型确实走得还可以，今天看。",
+    "surface": "hard floor (carpet named only for rcn030 at Hunt Library)",
+    "ranking": [
+     "bw-s3-wh2-skills: walks acceptably on the floor",
+     "bw-s2c-b2: start-up problem (slow or failed first steps)",
+     "rcn030-w918 (Michael Lin): leans forward when it stops, falls while standing on the floor; steadier on the Hunt Library carpet"
+    ],
+    "surface_note": "Surface is a condition: rcn030 was steadier on the Hunt Library carpet than on the hard floor; results without the surface named are not comparable.",
+    "logs": "A7Z offline at 2026-11-26 recording (ssh timed out); the session logs stay in ~/duck-logs on the A7Z and are read off when it is next on"
+   }
   },
   "power": {
    "value": "New battery backpack (Crazepony 2S 3000 mAh, printed frame and cap) on the robot by 2026-11-22 18:44 EST: after Shawn powered the robot on (\"已经开机了\") every servo read 8.1 V supply (check_voltage_limit.py --rail none over /dev/ttyAS2, 18:4x; the power bank gives 7.1-7.3), all 15 with the expected latched Input Voltage flag of a 2S pack (Shutdown 52, torque not cut). ~/duck-supply set from bench to battery 2026-11-22 18:46 (backup ~/duck-supply.bak-20261122), so the next brain start arms the battery guard. Walked on the robot the same evening: the whole robot (servos and A7Z) lost power for a moment during two fall landings (19:15:02, 19:21:48; FAULTS.json a7z-power-loss). Cause found by Shawn about 20:15: one XT30 connector on the backpack power path had a loose solder joint, and he re-soldered it on 2026-11-22 (Shawn: \"电源断的问题也找到了 其中一个xt30接头送了 重新焊了\", 送 = 松). Which of the XT30s is not recorded. After the re-solder (robot off from 19:48, A7Z boot b0138 at 20:31:48) the brain ran 80 min to 21:51:33: about 2 min of walk commands in 74 segments, 48 min standing, 22 min in monitor, and many falls (trunk past 60 deg with torque on: 7 in c1s1, 8 in c1s1b, 6 in c2s1b, 2 in hdg1122, 5 in bat1122c, 6 in c2s2b1122), with no whole-robot power loss through all of them (one boot, no log gap over 1 s, no tick with every servo missing) until 21:51:33, when the robot fell onto its back switch and lost power (next boot 21:52:57). Lowest battery_dv 64 (6.4 V) at 21:51:10 in c2s2b1122, servo-reported supply down to 5.8 V there; 6.6-6.8 V minima in the earlier runs. IMU stalls continued at the same rate as before the re-solder (FAULTS.json imu-bno085-stall-1p9s, not a power loss). Not yet weighed.",
