@@ -1,6 +1,6 @@
 {
   "about": "Shawn's requirements for the duck answering to its name (namecall.py). One entry per requirement with his words (local time, America/New_York), the acceptance that decides it, the sim tests that guard it and the live evidence. Add a requirement here in the same turn he states or changes one; report progress and the next task from this file (requirements_check.py prints the gaps). status: met (sim tests and a live readback agree), built (code and sim tests pass, no live readback yet), partial (some live evidence, a known failing case), gap (fails live or not built).",
-  "updated": "2026-11-21 19:34",
+  "updated": "2026-11-26",
   "requirements": [
     {
       "id": "R1",
@@ -405,6 +405,21 @@
       ],
       "status": "partial",
       "gap": "SUSPENDED since 2026-11-21 19:34 on Shawn's word (service disabled, not started at boot; intended state until he re-enables it). Before the suspension: a Mochi call answered in a boot started by the fixed unit is not yet recorded; a separate power-off/on not run (reboot runs the same boot transaction)."
+    },
+    {
+      "id": "R17",
+      "title": "Voice-driven ball finding (Mochi, fetch) walks on the S3 walking policy",
+      "shawn": [
+        "2026-11-26: 先改吧，然后语音驱动找球可能也从这个模型出发找球。"
+      ],
+      "acceptance": "On the robot with bw-s3-wh2-skills loaded: 'Mochi, fetch the ball' from a standing duck finds the orange ball with approach.py (camera loop over the running brain), walks to it and stops about 10 cm in front without a fall; 'Mochi, stop' stops it; hard floor, surface named in the record.",
+      "tests": [],
+      "evidence": [
+        "2026-11-25 branch voice/mochi-s3-live (worktree microduck-sim/microduck_rl-voice, commits 20818535..a157f97e, not on the remote): voice_mochi.py + voice_actor.py run approach.py over the running brain, so the walking policy is whatever set is loaded (S3 since 2026-11-25 13:24). Wake 16/16 recorded calls; 'fetch the ball' 2/2, bare 'fetch' 0/2; on the A7Z in monitor only: fetch refused (not standing), stop wrote nothing.",
+        "Unit tests for the voice relay: microduck_rl-voice cmu/mac/test_voice_actor.py (no robot), in the other worktree."
+      ],
+      "status": "partial",
+      "gap": "no live fetch walk on the robot yet; A7Z memory with Whisper on board not measured; approach.py's limits (vtheta +-0.3, head yaw 0 while walking) were set for walk61, not for S3"
     }
   ]
 }
