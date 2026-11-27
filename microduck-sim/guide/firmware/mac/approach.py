@@ -172,6 +172,7 @@ STOP_SETTLE_S = 0.5   # s after a stop before a frame counts as taken standing
 YOLOWORLD_MODEL = os.environ.get("YOLOWORLD_MODEL") or os.path.expanduser("~/rt/models/dr.onnx")   # David's DR export
 YOLOWORLD_PROMPTS = ("orange ball",)
 YOLOWORLD_MIN_AVAIL_MB = 450   # MB free before the model loads (it takes about 273 MB peak)
+PASS_DIR = os.environ.get("APPROACH_PASS_DIR")   # set: every learned pass saves its frame there
 YOLOWORLD_CONF = 0.25   # David's shared starting threshold; vision-yoloworld-20261127/RESULTS.md has the robot frames
 # The close-range end with YOLO-World alone. Robot 2026-11-27 16:37 (voice_fetch_1127-163750): it walked from 0.77 m in
 # three bursts and stopped with the ball a few cm ahead of the toes; in the lowest look (NEAR_HEAD) dr.onnx missed the
@@ -184,7 +185,17 @@ YW_DONE_R = (0.12, 0.28)   # measured range accepted as arrived (the 0.9 look se
 YW_HEAD_PITCH_MAX = 0.9    # head pitch ceiling with YOLO-World alone: standing, walking and in the scan
 YW_MEASURE_HEAD = {"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": 0.0}
 YW_MEASURE_HEAD_R = 0.40   # m: an estimate this near is measured in YW_MEASURE_HEAD (no aiming lower)
-YW_SCAN = tuple(p for p in SCAN if p["head_pitch"] <= YW_HEAD_PITCH_MAX)   # the scan without the lowest look
+# The scan without the lowest look, and a far look first. Robot 2026-11-27 16:57 (voice_fetch_1127-165657): the ball lay
+# straight ahead about 1.5-2 m out; pitch 0.5 shows floor only to about 1 m and all seven passes saw bare floor, while
+# at pitch 0.2 dr.onnx boxed the ball (11 x 12 px) with score 0.976 on the A7Z (Shawn: "它抬头的时候能看到的呀").
+YW_FAR_LOOK = {"head_pitch": 0.2, "head_yaw": 0.0}
+YW_SCAN = (dict(YW_FAR_LOOK),) + tuple(p for p in SCAN if p["head_pitch"] <= YW_HEAD_PITCH_MAX)
+# Sight range with YOLO-World: MAX_SEE_R (1 m) was set for the colour filter, which took orange things 2.8-5.9 m away
+# for the ball (2026-11-01). The learned "orange ball" class scored 0.976 on the real ball at about 1.5-2 m.
+YW_MAX_SEE_R = 2.5   # m
+# A far ball takes many 0.25 m bursts at about 6 s each (a 2.8 s pass, settle, look): a burst walks half the remaining
+# distance to the stop, at least BURST_M and at most BURST_M_MAX.
+BURST_M_MAX = 0.6
 # The feet in the low looks: a YOLO-World box whose ground point is nearer than YW_FOOT_CLEAR_X, or whose bottom edge is
 # below the picture row of the line x = YW_FOOT_CLEAR_X (across |y| up to YW_FOOT_ROW_Y), is the robot's own foot. The
 # 11-27 false box projects to about x 0.10 y 0.02 (outside OWN_FOOT_*); the ball beside it to about x 0.14.
@@ -226,7 +237,7 @@ def below_horizon(kin, st, w, h, foot_clear=False):
             return False   # the robot's own foot
         if foot_clear and p is not None and p[0] < YW_FOOT_CLEAR_X:
             return False
-        return p is None or math.hypot(*p) <= MAX_SEE_R
+        return p is None or math.hypot(*p) <= (YW_MAX_SEE_R if foot_clear else MAX_SEE_R)
     return accept
 
 
@@ -632,6 +643,16 @@ class Approach:
         dwell = self.wait(SCAN_DWELL_S, DWELL_PERIODS)   # a slow detector rules on at least two still frames
         if now - self.t_phase < SETTLE_S + dwell:
             return
+        caps = getattr(self.detect, "done_caps", None)
+        if self.slow() and caps is not None:
+            # a slow detector rules on frames taken in THIS pose: DWELL_PERIODS finished passes whose frame was taken
+            # SETTLE_S after the pose began. Robot 2026-11-27 16:53 (voice_fetch_1127-165325): the timer, still on the
+            # 1 s first guess, left the head-up look after 3.2 s; its only pass used a frame from before the head
+            # lifted, all three passes saw the floor at pitch 0.9 and the ball in front was never looked at (Shawn:
+            # "它抬头的时候能看到的呀").
+            n = sum(1 for c in caps if c is not None and c >= self.t_phase + SETTLE_S)
+            if n < DWELL_PERIODS and now - self.t_phase < SETTLE_S + (DWELL_PERIODS + 2) * max(self.det_period(), 1.0) + 3.0:
+                return
         # A candidate in the picture that the learned detector has not confirmed yet: stay on this pose until it has
         # ruled on still frames. Robot 2026-11-12 (seepick_1112m, Shawn watching): "最后一次转头已经看到球了，结果还是
         # 一样，完全不看": the scan left the pose on its timer while one learned pass takes a second.
@@ -769,7 +790,9 @@ class Approach:
         if self.slow():
             if self.burst_w0 is None:
                 self.burst_w0, self.burst_t0 = self.walked, now
-            if self.walked - self.burst_w0 >= BURST_M or now - self.burst_t0 >= BURST_MAX_S:
+                self.burst_len = min(BURST_M_MAX, max(BURST_M, 0.5 * (r - self.stop_r)))
+            blen = getattr(self, "burst_len", BURST_M)
+            if self.walked - self.burst_w0 >= blen or now - self.burst_t0 >= BURST_MAX_S * blen / BURST_M:
                 self.log(f"  burst done: walked {self.walked - self.burst_w0:.2f} m, estimate r {r:.2f} "
                          f"b {math.degrees(b):+.0f} deg; stand and look (detector period {self.det_period():.1f} s)")
                 self.stand(self.head)
@@ -1007,8 +1030,25 @@ def make_detector(kind, lo, hi, model=YOLOWORLD_MODEL, conf=YOLOWORLD_CONF, thre
     if missing:
         raise SystemExit(f"{model} has no class {missing} (it has {m.names})")
 
+    passes = []   # one row per learned pass: raw candidates (score >= 0.05), the accepted box, the frame (PASS_DIR)
+
     def learned(f, accept=None):
-        return learned_target.detect(f, m, conf, accept=accept, prompts=YOLOWORLD_PROMPTS)
+        raw = learned_target.candidates(f, m, 0.05, YOLOWORLD_PROMPTS)
+        hit = learned_target.detect(f, m, conf, accept=accept, prompts=YOLOWORLD_PROMPTS, cands=raw)
+        row = dict(t=time.time(), hit=None if hit is None else [list(hit["bbox"]), round(hit["score"], 3)],
+                   raw=[[list(c["bbox"]), round(c["score"], 3),
+                         None if accept is None else bool(accept(*c["bbox"]))] for c in raw[:5]])
+        if PASS_DIR:
+            try:
+                import cv2
+                os.makedirs(PASS_DIR, exist_ok=True)
+                row["jpg"] = os.path.join(PASS_DIR, f"pass_{len(passes):03d}.jpg")
+                cv2.imwrite(row["jpg"], f, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            except Exception as e:   # a failed save never stops the walk
+                row["jpg_error"] = repr(e)
+        passes.append(row)
+        return hit
+    learned.passes = passes
     if kind == "yoloworld":
         return ball_detect.LearnedDetect(learned, threaded=threaded, period0=period0)
     if kind == "colour+yoloworld":
@@ -1032,7 +1072,7 @@ def main():
     ap.add_argument("--yw-model", default=YOLOWORLD_MODEL)
     ap.add_argument("--yw-conf", type=float, default=YOLOWORLD_CONF)
     ap.add_argument("--yw-threads", type=int, default=2)
-    ap.add_argument("--yw-period0", type=float, default=1.0,
+    ap.add_argument("--yw-period0", type=float, default=2.8,
                     help="s per YOLO-World pass assumed until the first pass is timed")
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
@@ -1051,6 +1091,9 @@ def main():
     if not log_path:
         sys.exit("no walk_wired log found: start the brain from the app first")
     lo, hi = (tuple(int(v) for v in a.split(",")) for a in (args.hsv_lo, args.hsv_hi))
+    global PASS_DIR
+    if PASS_DIR is None and args.trace:   # the learned passes' frames go beside the trace (about 30 kB each)
+        PASS_DIR = os.path.splitext(args.trace)[0] + "_passes"
     detect = make_detector(args.detector, lo, hi, args.yw_model, args.yw_conf, args.yw_threads, args.yw_period0)
     print(f"detector {args.detector}" + ("" if args.detector == "colour" else
                                          f" ({args.yw_model}, conf {args.yw_conf}, {args.yw_threads} threads)"), flush=True)
@@ -1100,11 +1143,15 @@ def main():
         ctl = None
     finally:
         cam.close()
+        getattr(detect, "close", lambda: None)()
     if ctl is not None:
         os.makedirs(os.path.dirname(args.trace), exist_ok=True)
         with open(args.trace, "w") as f:
             for row in ctl.trace:
                 f.write(json.dumps(row) + "\n")
+            lp = getattr(getattr(detect, "learned", None), "passes", None)
+            for row in lp or ():
+                f.write(json.dumps({"learned_pass": row}) + "\n")
             f.write(json.dumps(dict(result=ctl.result)) + "\n")
         print(json.dumps(ctl.result))
         print(f"trace {args.trace}")

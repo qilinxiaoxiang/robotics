@@ -58,8 +58,10 @@ class BallDetect:
     def _run(self):
         while True:
             with self._cv:
-                while self._job is None:
+                while self._job is None and not getattr(self, "_stop", False):
                     self._cv.wait()
+                if getattr(self, "_stop", False):
+                    return
                 job, self._job = self._job, None
             y = self._pass(job)
             with self._cv:
@@ -128,8 +130,21 @@ class LearnedDetect:
         self._job = None   # newest (frame, accept, ctx) for the worker
         self._res = None   # finished (hit or None, ctx) not yet taken
         self._n = 0        # passes finished (the worker's count; period starts from the first)
+        self.done_caps = []   # t_cap of each finished pass's frame, in the order they were taken
+        self._stop = False
+        self._thread = None
         if threaded:
-            threading.Thread(target=self._run, daemon=True).start()
+            self._thread = threading.Thread(target=self._run, daemon=True)
+            self._thread.start()
+
+    def close(self, timeout=6.0):
+        """Let a pass in flight finish before the process exits: a daemon thread killed inside onnxruntime aborts the
+        process ("terminate called without an active exception", exit -6, 2026-11-27 voice fetches)."""
+        with self._cv:
+            self._stop = True
+            self._cv.notify()
+        if self._thread is not None:
+            self._thread.join(timeout)
 
     def _pass(self, job):
         t0 = self.clock()
@@ -145,8 +160,10 @@ class LearnedDetect:
     def _run(self):
         while True:
             with self._cv:
-                while self._job is None:
+                while self._job is None and not getattr(self, "_stop", False):
                     self._cv.wait()
+                if getattr(self, "_stop", False):
+                    return
                 job, self._job = self._job, None
             y = self._pass(job)
             with self._cv:
@@ -155,6 +172,8 @@ class LearnedDetect:
     def _take(self, res):
         y, ctx = res
         self.stats["learned"] += 1
+        # capture time of every finished pass's frame: the scan counts passes on frames taken after a head move
+        self.done_caps.append((ctx or {}).get("t_cap") if isinstance(ctx, dict) else None)
         if y is None:
             return None
         self.stats["learned_hits"] += 1
