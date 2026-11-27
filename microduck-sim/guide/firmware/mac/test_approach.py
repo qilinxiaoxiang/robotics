@@ -498,7 +498,7 @@ def test_yoloworld_alone_at_a7z_like_rate_arrives():
         ctl, logs = drive_slow(duck, 0.7)
         assert ctl.result["ok"], (obj, ctl.result, logs[-6:])
         x, y = duck.obj_robot()
-        assert apc.DONE_R[0] <= math.hypot(x, y) <= apc.DONE_R[1], (obj, x, y)
+        assert apc.YW_DONE_R[0] <= math.hypot(x, y) <= apc.YW_DONE_R[1], (obj, x, y)
 
 
 def test_yoloworld_alone_walks_in_bursts_and_measures_standing():
@@ -522,6 +522,85 @@ def test_yoloworld_alone_walks_in_bursts_and_measures_standing():
                 cur, t_prev = 0.0, None
         assert runs and max(runs) <= apc.BURST_MAX_S + 0.3, runs
         assert all("turn burst" not in s or abs(float(s.split("turn burst ")[1].split(" deg")[0])) <= 25 for s in logs)
+
+
+def test_yoloworld_stops_at_about_22_cm_and_measures_standing_at_pitch_0_9():
+    """Robot 2026-11-27 16:37 (voice_fetch_1127-163750): stopped a few cm ahead of the toes, and in the lowest look
+    YOLO-World missed the ball and boxed the left foot. With YOLO-World alone: stop at YW_STOP_R (the robot coasts 4-5
+    cm, so it stands about 0.22 m off), measure standing at head pitch 0.9, never the lowest look, and report that
+    standing measurement."""
+    for obj in ((0.77, 0.0), (0.9, -0.12), (0.6, 0.15)):
+        duck = FakeDuck(obj)
+        duck.coast_m = 0.045
+        ctl, logs = drive_slow(duck, 2.8, max_s=240.0)
+        res = ctl.result
+        assert res["ok"], (obj, res, logs[-8:])
+        x, y = duck.obj_robot()
+        r = math.hypot(x, y)
+        assert 0.17 <= r <= apc.YW_DONE_R[1], (obj, r)
+        assert abs(res["r"] - r) < 0.04 and abs(res["x"] - x) < 0.04 and abs(res["y"] - y) < 0.04, (res, x, y)
+        assert res["measured"] == "standing" and res["head_pitch"] == apc.YW_HEAD_PITCH_MAX, res
+        assert "bearing_deg" in res
+        pitches = [c["head"]["head_pitch"] for _, c in duck.sent if c.get("head") and "head_pitch" in c["head"]]
+        assert max(pitches) <= apc.YW_HEAD_PITCH_MAX + 1e-9, max(pitches)
+        assert all(c.get("head", {}).get("neck_pitch") != apc.NEAR_HEAD["neck_pitch"] for _, c in duck.sent)
+
+
+def test_yoloworld_scan_has_no_lowest_look_and_colour_keeps_it():
+    assert apc.NEAR_HEAD not in apc.YW_SCAN and all(p["head_pitch"] <= apc.YW_HEAD_PITCH_MAX for p in apc.YW_SCAN)
+    duck = FakeDuck((0.5, 0.0))
+    fast = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                        now=lambda: duck.t, log=lambda s: None)
+    assert not fast.yw and fast.scan is apc.SCAN and fast.stop_r == apc.STOP_R and fast.done_r == apc.DONE_R
+
+
+def test_yoloworld_rejects_the_own_foot_box_of_the_robot_photo():
+    """The 11-27 photo after the stop, lowest look (head reads about 1.27, neck 0.04): dr.onnx boxed the left foot at
+    (235,241,14,14) and missed the ball (about 40 px at (390,100)). The foot box projects to about x 0.10 y 0.02, outside
+    OWN_FOOT_*, so only the YOLO-World foot filter drops it; the ball's box still passes."""
+    st = dict(t=0.0, mode="walk", torque=True, gb=(0.0, 0.0, -1.0), yaw=0.0, ok=True,
+              q=dict(STAND, head_pitch=1.27, neck_pitch=0.04))
+    foot, ball = (235, 241, 14, 14), (370, 80, 40, 40)
+    plain = apc.below_horizon(KIN, st, W, H)
+    yw = apc.below_horizon(KIN, st, W, H, foot_clear=True)
+    p = KIN.pixel_to_ground(242, 255, st["q"], st["gb"], W, H)
+    assert p[0] >= apc.OWN_FOOT_X or abs(p[1]) <= apc.OWN_FOOT_Y[0], p   # the old filter cannot see it as a foot
+    assert plain(*foot) and not yw(*foot)
+    assert yw(*ball)
+    v = apc.foot_row(KIN, st, W, H)
+    assert v is not None and 120 < v < 255, v
+    # in the 0.9 look the feet are under the picture: nothing in it is cut away by the row
+    st9 = dict(st, q=dict(STAND, head_pitch=0.9))
+    assert apc.foot_row(KIN, st9, W, H) >= H
+
+
+def test_a_yoloworld_box_at_the_feet_is_never_taken():
+    """A background pass may hand back a box its accept never ruled on; look() drops any YOLO-World box nearer than
+    YW_FOOT_CLEAR_X, so a false foot box never becomes the estimate."""
+    duck = FakeDuck((3.0, 0.0))   # the ball out of sight; only the false foot box is ever returned
+
+    class FootBox(SlowLearned):
+        def __call__(self, frame, accept=None, ctx=None, late_ok=True):
+            uv = KIN.ground_to_pixel(0.10, 0.02, self.duck.q, (0.0, 0.0, -1.0))
+            if uv is None or not (0 <= uv[1] < H):
+                return None
+            self.n_out += 1
+            return dict(cx=uv[0], cy=uv[1] - 7, base_cx=uv[0], bbox=(uv[0] - 7, uv[1] - 14, 14, 14), area=196,
+                        ctx=dict(duck.state(), t_cap=duck.t, walked=0.0))
+    det = FootBox(duck, 2.8)
+    det.n_out = 0
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       now=lambda: duck.t, log=lambda s: None)
+    low = dict(head_pitch=1.32, neck_pitch=0.04)   # the lowest look as read back on the robot: the foot is in the picture
+    returned = 0
+    for _ in range(40):
+        duck.advance()
+        duck.q.update(low)
+        n = det.n_out
+        ctl.step()
+        returned += det.n_out - n
+        assert ctl.est is None, ctl.est   # the ball is out of sight: any estimate would be the foot
+    assert returned >= 10, returned
 
 
 def test_a_late_box_is_moved_by_the_walk_since_its_frame():

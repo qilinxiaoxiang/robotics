@@ -31,6 +31,9 @@ follows (Shawn, 2026-10-24): out of the bottom (head pitch 1.1 sees the floor fr
 dead reckoning to STOP_R; out of a side, the robot arcs that way with the head turned that way until it is back in view
 (at most SIDE_TURN_MAX, then it stops and looks). At STOP_R it stops (the stride coasts 4-5 cm), so the object ends about 10 cm ahead of the foot-frame origin (the beak tip is at
 x 0.07, the toes at -0.045); standing, the head looks down and MEASURE_N detections give the position.
+With --detector yoloworld (YOLO-World alone) the walk stops at YW_STOP_R (about 0.22 m standing), the head never
+pitches below 0.9 (no lowest look: the model boxed the robot's own foot there, 2026-11-27), boxes at the feet are
+rejected, and the result is the standing measurement at about 0.22 m for the pick stage to creep the rest.
 
 The head camera is the U20CAM (D-023); duck_kin projects with u20cam_intrinsics.json and u20cam_mount.json. The run
 refuses to start while the intrinsics are the datasheet default or the mount has no fit (cam_calib.py, CAMERA.md).
@@ -170,25 +173,59 @@ YOLOWORLD_MODEL = os.environ.get("YOLOWORLD_MODEL") or os.path.expanduser("~/rt/
 YOLOWORLD_PROMPTS = ("orange ball",)
 YOLOWORLD_MIN_AVAIL_MB = 450   # MB free before the model loads (it takes about 273 MB peak)
 YOLOWORLD_CONF = 0.25   # David's shared starting threshold; vision-yoloworld-20261127/RESULTS.md has the robot frames
+# The close-range end with YOLO-World alone. Robot 2026-11-27 16:37 (voice_fetch_1127-163750): it walked from 0.77 m in
+# three bursts and stopped with the ball a few cm ahead of the toes; in the lowest look (NEAR_HEAD) dr.onnx missed the
+# ball (40 px at about (390,100)) and boxed the duck's own left foot at (235,241,14,14), score 0.844, and the run ended
+# "lost at the feet". The same model found the ball at 0.26-1 m (scores 0.96). So with YOLO-World the walk stops
+# further out, and the arrival is measured standing at head pitch 0.9 (floor from about 0.17 m), never in the lowest
+# look; the result is that standing measurement, and the pick stage creeps the rest blind.
+YW_STOP_R = 0.26      # m: stop here; the stride coasts 4-5 cm (STOP_R), so the robot stands about 0.22 m from the ball
+YW_DONE_R = (0.12, 0.28)   # measured range accepted as arrived (the 0.9 look sees the floor from about 0.17 m)
+YW_HEAD_PITCH_MAX = 0.9    # head pitch ceiling with YOLO-World alone: standing, walking and in the scan
+YW_MEASURE_HEAD = {"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": 0.0}
+YW_MEASURE_HEAD_R = 0.40   # m: an estimate this near is measured in YW_MEASURE_HEAD (no aiming lower)
+YW_SCAN = tuple(p for p in SCAN if p["head_pitch"] <= YW_HEAD_PITCH_MAX)   # the scan without the lowest look
+# The feet in the low looks: a YOLO-World box whose ground point is nearer than YW_FOOT_CLEAR_X, or whose bottom edge is
+# below the picture row of the line x = YW_FOOT_CLEAR_X (across |y| up to YW_FOOT_ROW_Y), is the robot's own foot. The
+# 11-27 false box projects to about x 0.10 y 0.02 (outside OWN_FOOT_*); the ball beside it to about x 0.14.
+YW_FOOT_CLEAR_X = 0.12
+YW_FOOT_ROW_Y = (-0.10, 0.0, 0.10)
 
 
 MAX_SEE_R = 1.0      # m
 
 
-def below_horizon(kin, st, w, h):
+def foot_row(kin, st, w, h):
+    """Picture row of the floor line x = YW_FOOT_CLEAR_X (its highest point across YW_FOOT_ROW_Y): below it are the
+    feet. None when that line is not in front of the camera."""
+    vs = []
+    for yy in YW_FOOT_ROW_Y:
+        uv = kin.ground_to_pixel(YW_FOOT_CLEAR_X, yy, st["q"], st["gb"], w, h)
+        if uv is not None:
+            vs.append(float(uv[1]))
+    return min(vs) if vs else None
+
+
+def below_horizon(kin, st, w, h, foot_clear=False):
     """accept(x, y, bw, bh) for orange_target.detect: an object on the floor is lower than the camera, so all of it lies
-    below the horizon; a blob reaching above it (shelves, walls, people) is something else."""
+    below the horizon; a blob reaching above it (shelves, walls, people) is something else. foot_clear (YOLO-World
+    alone): also reject boxes at or below the feet (YW_FOOT_CLEAR_X)."""
     if st is None:
         return None
+    v_feet = foot_row(kin, st, w, h) if foot_clear else None
 
     def accept(x, y, bw, bh):
         v = kin.horizon_v(x + bw / 2.0, st["q"], st["gb"], w, h)
         if not (v is None or y > v):
             return False
+        if v_feet is not None and y + bh >= v_feet:
+            return False   # the box reaches the rows of the robot's own feet (YOLO-World boxed a foot, 2026-11-27)
         # a 12 mm ball is seen to about 0.6 m. Runs 12 and 13 took orange 2.8-5.9 m away for it and walked over the real ball toward it (robot 2026-11-01)
         p = kin.pixel_to_ground(x + bw / 2.0, y + bh, st["q"], st["gb"], w, h)
         if p is not None and p[0] < OWN_FOOT_X and OWN_FOOT_Y[0] < abs(p[1]) < OWN_FOOT_Y[1]:
             return False   # the robot's own foot
+        if foot_clear and p is not None and p[0] < YW_FOOT_CLEAR_X:
+            return False
         return p is None or math.hypot(*p) <= MAX_SEE_R
     return accept
 
@@ -260,6 +297,12 @@ class Approach:
         self.face_burst = False    # the last "ready" came from a turn burst (it continues one turn, not a new one)
         self._t_cap = None         # capture time of the frame look() is handing the detector
         self.trace = []
+        # YOLO-World alone (ball_detect.LearnedDetect: every box one pass late): the far stop, the 0.9 look and the
+        # foot filter (YW_*); colour and colour+yoloworld keep the close stop and the lowest look
+        self.yw = bool(getattr(detect, "late_always", False))
+        self.scan = YW_SCAN if self.yw else SCAN
+        self.stop_r = YW_STOP_R if self.yw else STOP_R
+        self.done_r = YW_DONE_R if self.yw else DONE_R
 
     # --- detector timing ---------------------------------------------------------------------------------------
     def det_period(self):
@@ -394,7 +437,7 @@ class Approach:
     def detect_at(self, frame, sc, w, h, late_ok=True):
         """Run the detector on a frame taken in state sc. A detector that works in the background (ball_detect) gets
         the state with the frame and hands it back with a box it found later; a plain function gets the frame only."""
-        accept = below_horizon(self.kin, sc, w, h)
+        accept = below_horizon(self.kin, sc, w, h, foot_clear=self.yw)
         if hasattr(self.detect, "pending"):
             # the ctx carries the frame's capture time and the distance walked by then, so a late box is aged and moved
             return self.detect(frame, accept, ctx=dict(sc, t_cap=self._t_cap, walked=self.walked), late_ok=late_ok)
@@ -421,6 +464,8 @@ class Approach:
         sc = det.get("ctx") or sc   # a box the background detector found belongs to the state of its own frame
         p = self.project(det, sc, w, h)
         if p is None or p[0] < 0.03:  # the duck's own orange parts project under the body
+            return None
+        if self.yw and p[0] < YW_FOOT_CLEAR_X:   # the feet (a background pass may return a box accept never saw)
             return None
         x, y = rotate(p[0], p[1], wrap(st["yaw"] - sc["yaw"]))  # capture frame -> current heading
         x -= max(0.0, self.walked - sc.get("walked", self.walked))   # walked since that frame (dead reckoning)
@@ -472,6 +517,8 @@ class Approach:
         while walking; standing too, so a walk never starts with the head far round); the near pose when closer."""
         yaw = round(max(-HEAD_YAW_WALK, min(HEAD_YAW_WALK, math.atan2(y, x))), 3)
         lo, hi = HEAD_PITCH_WALK if walking else (0.35, NEAR_HEAD["head_pitch"])
+        if self.yw:
+            hi = min(hi, YW_HEAD_PITCH_MAX)
         best, q = None, dict(st["q"], head_yaw=yaw, neck_pitch=DEFAULT_HEAD["neck_pitch"])
         H = self.kin.K.height
         for hp in np.arange(lo, hi + 1e-6, 0.05):
@@ -484,6 +531,8 @@ class Approach:
                 best = (err, float(hp))
         if walking:
             return {"head_pitch": round(best[1] if best else hi, 3), "head_yaw": yaw}
+        if self.yw and (best is None or math.hypot(x, y) <= YW_MEASURE_HEAD_R):
+            return dict(YW_MEASURE_HEAD, head_yaw=yaw)
         if best is None or (best[0] > 0.3 * H and math.hypot(x, y) < 0.2):
             return dict(NEAR_HEAD, head_yaw=yaw)
         return {"head_pitch": round(best[1], 3), "head_yaw": yaw}
@@ -560,7 +609,7 @@ class Approach:
     def p_search(self, st, now, m):
         """Standing scan, no stepping; then the head back to straight ahead before any walk."""
         if self.est is not None and self.seen_t is not None and now - self.seen_t < 0.5:
-            if self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R:
+            if not self.yw and self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R:
                 # found at the feet with the head down: keep looking at it and measure. Robot 2026-11-12
                 # (seepick_1112e): the scan saw the ball at x 0.08 y -0.02, "ready" lifted the head after 0.8 s to
                 # turn in place 25 deg, and the ball was not in the picture when the head came down again (Shawn:
@@ -572,7 +621,7 @@ class Approach:
                 return
             self.enter("ready", f"object at x {self.est[0]:.2f} y {self.est[1]:.2f}")
             return
-        self.stand(dict(SCAN[self.scan_i]))
+        self.stand(dict(self.scan[self.scan_i]))
         # stand() holds the head up on a rocking body (after a body turn): the pose's time starts once it is calm, or the
         # lowest look, first in the scan, would pass without a look down. Waited for at most SCAN_ROCK_MAX_S per pose:
         # a calm stand reads gyro up to 0.4 rad/s against the 0.5 limit, so "rocking" can come back at any time.
@@ -591,7 +640,7 @@ class Approach:
         self.scan_i += 1
         self.scan_rock_s = 0.0
         self.t_phase = now
-        if self.scan_i >= len(SCAN):
+        if self.scan_i >= len(self.scan):
             self.finish(False, NOT_IN_VIEW)
 
     def p_ready(self, st, now, m):
@@ -618,8 +667,8 @@ class Approach:
                 self.walk_budget = math.hypot(*self.est) + PATH_SLACK
             self.seen_t = now
             b = math.atan2(self.est[1], self.est[0])
-            near = math.hypot(*self.est) <= DONE_R[1]
-            if near and (abs(b) <= DONE_BEARING or (self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R)):
+            near = math.hypot(*self.est) <= self.done_r[1]
+            if near and (abs(b) <= DONE_BEARING or (not self.yw and self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R)):
                 # the range p_measure accepts as arrived: measured from here, no walk and no turn. A walk coasts 4-5 cm
                 # (the second walk from 0.174 m ran into the blind zone, 2026-10-30) and a turn in place this near moves
                 # the feet over the ball
@@ -713,7 +762,7 @@ class Approach:
             self.enter("settle", f"not seen for {near_blind_s:.1f} s at r {r:.2f}: no blind walk near the object")
             self.stand(self.head)
             return
-        if r <= STOP_R:
+        if r <= self.stop_r:
             self.enter("settle", f"estimate x {x:.2f} y {y:.2f} (r {r:.2f}): stop")
             self.stand(self.head)
             return
@@ -798,13 +847,15 @@ class Approach:
             r, b = math.hypot(x, y), math.atan2(y, x)
             self.est, self.est_t, self.est_yaw = (x, y), st["t"], st["yaw"]
             self.log(f"  measured x {x:.3f} y {y:.3f} (r {r:.3f}, bearing {math.degrees(b):+.0f} deg) from {len(self.meas)}")
-            if DONE_R[0] <= r <= DONE_R[1] and (abs(b) <= DONE_BEARING or (x > 0 and r <= NEAR_KEEP_R)):
+            if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (not self.yw and x > 0 and r <= NEAR_KEEP_R)):
                 # at the feet the bearing is large for a small side offset (3 cm at 7 cm is 23 deg) and a turn in
                 # place moves the feet over the ball: the pick's own align step handles the side offset
+                extra = dict(measured="standing", head_pitch=self.head.get("head_pitch"), detector="yoloworld") \
+                    if self.yw else {}
                 self.finish(True, "arrived", x=round(x, 3), y=round(y, 3), r=round(r, 3),
-                            bearing_deg=round(math.degrees(b), 1), approaches=self.approaches + 1)
+                            bearing_deg=round(math.degrees(b), 1), approaches=self.approaches + 1, **extra)
                 return
-            if r < DONE_R[0]:
+            if r < self.done_r[0]:
                 self.finish(False, "too close (walk61 does not step back)", x=round(x, 3), y=round(y, 3))
                 return
             self.approaches += 1
@@ -814,7 +865,7 @@ class Approach:
             self.enter("ready", "again")
             return
         if now - self.t_phase > measure_s:
-            if self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"] and self.est is not None and math.hypot(*self.est) < 0.3:
+            if not self.yw and self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"] and self.est is not None and math.hypot(*self.est) < 0.3:
                 self.head = dict(NEAR_HEAD)
                 self.enter("settle", "not seen at the stop: near pose")
                 self.t_phase = now - SETTLE_S
@@ -1006,7 +1057,8 @@ def main():
     tail = LogTail(log_path)
     cam = ShmCamera(require_calibration=args.observe is None)
     print(f"log {log_path}, camera {kin.K.model} {kin.K.width}x{kin.K.height} ({kin.K.source}), mount "
-          f"{(kin.mount or {}).get('source')}, extra pitch {off:+.2f} deg, arcs vtheta +-{VTH_ARC}, stop at r {STOP_R}",
+          f"{(kin.mount or {}).get('source')}, extra pitch {off:+.2f} deg, arcs vtheta +-{VTH_ARC}, stop at r "
+          f"{YW_STOP_R if args.detector == 'yoloworld' else STOP_R}",
           flush=True)
     if why:
         print(f"WARNING, positions are not trustworthy: {why}", flush=True)
@@ -1022,7 +1074,7 @@ def main():
                 fr, st = cam.latest(), tail.latest()
                 s = tail.at(fr[1]) if fr else None
                 fh, fw = fr[0].shape[:2] if fr else (cam.h, cam.w)
-                det = detect(fr[0], below_horizon(kin, s, fw, fh)) if fr else None
+                det = detect(fr[0], below_horizon(kin, s, fw, fh, foot_clear=args.detector == "yoloworld")) if fr else None
                 xy = None
                 if det and s:
                     x0, y0, bw, bh = det["bbox"]
