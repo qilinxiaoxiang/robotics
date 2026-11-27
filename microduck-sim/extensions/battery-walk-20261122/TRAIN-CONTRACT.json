@@ -20,7 +20,8 @@
   "^aws_bw\\.py\\b",
   "^skill_yardstick\\.py\\b",
   "^mini_bw\\.sh run\\b",
-  "^pack_frozen_screen\\.py\\b"
+  "^pack_frozen_screen\\.py\\b",
+  "^q0_pick_replay\\.py\\b"
  ],
  "readonly_patterns": [
   "^deploy_policy\\.py status\\b",
@@ -4258,6 +4259,116 @@
       "evidence": "",
       "date": ""
      }
+    }
+   ]
+  },
+  {
+   "id": "Q",
+   "goal": "On the 918 g battery-backpack body, after approach.py stops with the ball about 10 cm in front (pick window x 0.057-0.105, |y| <= 0.03), a pick-up policy bends, takes the ball in the beak and rises, handing back to a steady stand under bw-s3-wh2-skills.",
+   "owner_words": [
+    {
+     "by": "Shawn",
+     "date": "2026-11-27",
+     "source": "session 3a4a56e9, after the first live voice fetch arrived on S3",
+     "quote": "哦哦 ok，之后只训练了坐下和弯腰，并且效果也不好是吧。你做几件事，现在已经走和approach的不错了 1. 用yolo world来做视觉识别 2. 启动一个新的训练 学习叼球 3. 我之前说S3不够好，目前看来勉强够用吧，你看看能不能从S3的训练和之前一连串失败的训练和Michael的训练中吸取一些经验教训，然后快速尝试训练一个捡球的模型，因为我们的approach已经不错了"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-27",
+     "source": "same session",
+     "quote": "好的 部署了david的yolo world以后，我们就把识别换成这个，而不是用颜色filter，我试一下是不是更好一下。训练你接着看"
+    }
+   ],
+   "acceptance_on_robot": "From approach.py's stop on the hard floor: 3 of 5 attempts end with the ball held in the beak and the duck standing unaided 5 s under S3 after the rise; no backward fall in the rise (R10's complaint: the heavy back tips it backward).",
+   "not_in_scope": [
+    "ball recognition (YOLO-World swap runs separately in approach.py)",
+    "walking or approach changes",
+    "sit and bend as standalone skills (line K)"
+   ],
+   "feasibility": {
+    "statement": "Known: the official groundpick61 hold on the 650 mAh body is statically balanced (heel margin +10.1 mm) and its servo currents stay under 1.33 A; on 918 g the policy reverses its hip goals at pitch 12-17 deg and falls backward at 0.8-0.9 s (bend-feasibility-20261124/, robot-logs-20261123/s2-night/owner_bend_sit.txt). Not yet done: whether a lean offset restores a static margin on 918 g; Q0 computes it in the replay before any training.",
+    "evidence": "bend-feasibility-20261124/"
+   },
+   "mature_routes": [
+    {
+     "route": "frozen seepick61 (or groundpick61) plus a learned correction capped at 0.30 rad with an L1 cost, after a fixed trim / ankle-lean sweep (Michael Lin's walking route, rcn030_w918)",
+     "verdict": "used",
+     "evidence": "michael-compare-20261124/recipe.md; residual_for_skills.md §1 (generic 61-in 14-out graph)",
+     "note": "lead route, gated on Q0"
+    },
+    {
+     "route": "fine-tune seepick61 from its full checkpoint sp-b-1027 model_2500.pt (critic included) on the 918 g body",
+     "verdict": "deferred",
+     "evidence": "microduck_rl-grasp/cmu/finetune/kaggle/out/sp-a-1027/runs/sp-b-1027/model_2500.pt; PLAN-seeing-pickup.md lines 100-113 (sim 78-81 % at +-3 cm on the old body)",
+     "note": "second route, taken if Q0 finds no offset cell"
+    },
+    {
+     "route": "Pollen's groundpick recipe from scratch on 918 g",
+     "verdict": "rejected",
+     "evidence": "K1 route review: from-scratch Pollen recipes on 918 g closed (bend became a squat, forehead struck 4 of 4)"
+    },
+    {
+     "route": "Michael's pick-and-rise branch fine-tunes",
+     "verdict": "rejected",
+     "evidence": "all on the retired 901.6 g Plugged body; dock 0 of 3 with 1 fall on 11-20 (residual_for_skills.md §3)"
+    }
+   ],
+   "stages": [
+    {
+     "id": "Q0",
+     "kind": "yardstick",
+     "status": "running",
+     "question": "With no training, in the brain-sim replay on the current 918 g model under robot conditions with S3 as the stand slot: do frozen seepick61 and frozen groundpick61 carry a pick (fold, ball at x 0.085, beak closes on it, rise, hand-back) at a fixed IMU pitch trim and/or ankle lean, and does the replay repeat the robot's rankings? The answer picks the start policy and the offset for Q1's capped correction (stage question chosen by the agent: Shawn handed the training over, '训练你接着看').",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "control cells must repeat robot rankings: groundpick61 on the 650 mAh body completes its bend (robot: 10 bends 11-02 to 11-17, bend-compare-20261124/bend_metrics.json) and on the 918 g body falls backward within about 1 s (robot 2 of 2 at 0.8 and 0.9 s, robot-logs-20261123/s2-night/owner_bend_sit.txt); seepick61 on the 650 mAh body holds the ball (robot 11-06 run 8, held 28 s, guide/firmware/mac/robot-runs-20261106-seepick/run8-carpet-pick-holding.jsonl.gz)",
+      "reference_number": "KY sim: groundpick61 on 918 g backward skill falls 15 and 18 of 20, median 0.78 and 0.72 s",
+      "evidence": "ky-20261124/yardstick.txt"
+     },
+     "pass": {
+      "metric": "per policy and offset cell, 32 replay episodes: picks that end with the ball between the beak halves and a steady stand 5 s after the hand-back to S3, no fall, no head strike; plus backward skill falls and their median time",
+      "threshold": "yardstick usable when the 918 g groundpick61 control repeats KY (backward falls >= 19 of 32) and the 650 mAh controls complete >= 24 of 32. An offset cell counts as a start for Q1 when it falls backward in <= 16 of 32 (half or better than the control)",
+      "what_the_result_decides": "which frozen policy and offset Q1 corrects; if no cell beats the control by half, Q1 is the seepick61 fine-tune route instead",
+      "measured_by": "q0_pick_replay.py (built from flight-20261110/train/accept_seepick.py and cmu/finetune/kaggle/skill_yardstick.py with the current 918 g manifest)"
+     },
+     "kill": {
+      "condition": "the controls do not repeat the robot rankings (the sim cannot tell a working pick on this body): stop, route review, no Q1 on this replay",
+      "then": "route review; pick the seepick61 fine-tune route only if a different evaluator repeats the robot rankings"
+     },
+     "budget": {
+      "usd": 1.0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 2,
+      "note": "CPU replay; AWS (aws_bw.py) when the Mac mini would take more than 30 min (2026-11-24 KT: Shawn objected to a slow Mac mini run)"
+     },
+     "launcher": "q0_pick_replay.py",
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-27",
+      "words": "训练你接着看 [and earlier: 快速尝试训练一个捡球的模型]",
+      "source": "session 3a4a56e9",
+      "note": "he handed the training over; Q0 is a no-training check chosen by the agent"
+     },
+     "not_in_this_stage": [
+      "any training",
+      "robot runs",
+      "the YOLO-World detector"
+     ],
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-27",
+       "hypothesis": "seepick61 at trim 0 falls backward in the rise on 918 g like groundpick61; a forward trim or ankle lean moves the fall later but a fixed offset alone will not carry the rise",
+       "prediction": "best offset cell <= 8 of 32 completed picks; the 918 g control falls backward >= 24 of 32",
+       "command": "q0_pick_replay.py --sweep (Mac mini, or AWS via aws_bw.py)",
+       "launch_match": [
+        "q0_pick_replay\\.py\\b"
+       ],
+       "verdict": "running"
+      }
+     ]
     }
    ]
   }
