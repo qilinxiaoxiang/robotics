@@ -1955,6 +1955,32 @@
    "source": "extensions/battery-walk-20261122/battery-gauge-20261125/fit.py and fit.json over series.csv (43 brain logs since 2026-11-22 18:48); live stream read 2026-11-25 13:42: battery_judged_dv 76, page line 'battery 7.6 V, about 58%, about 59 min of torque-on time left'",
    "max_age_days": 30,
    "measure": "rerun extract.py on the Mac mini over the new brain logs and fit.py; a run down to the 6.8 V stop checks the bottom of the curve"
+  },
+  "voice_fetch_runtime": {
+   "value": {
+    "runs_on": "Mac mini (always on), launchd user agent com.shawnxiang.voice-mochi running ~/.venvs/duck-voice/bin/python -u ~/code/voice-mochi/cmu/mac/voice_mochi.py --status ~/duck-logs/voice_mochi_status.json (numpy 2.5.5, sherpa-onnx 2.0.0, same as the MacBook); never on the A7Z (Whisper peaks about 400 MB)",
+    "start_stop": "Phone remote http://today.tailfc7c94.ts.net:5180, card 'Voice Mochi', button Voice on/off (a7z-bridge.mjs /api/voice -> voice_ctl.py start|stop|status). Not started at boot (RunAtLoad and KeepAlive false); a reboot or an exit leaves it off. Start refuses while a voice_actor.py already runs on the A7Z (a second listener).",
+    "chain": "A7Z ears (ssh a7z arecord, ch0+ch1 48 kHz) -> own Mochi spotter (ownkws.py, mochi_own.npz) -> quack -> 3 s window -> Whisper tiny.en (local) -> intent fetch/stop -> voice_actor.py on the A7Z (lease-checked through duck-command.py as driver 'voice Mochi') -> fetch runs approach.py over the running brain (walking policy = whatever walk_wired.py loaded, S3 set bw-s3-wh2-skills on 2026-11-27); starts only from walk mode standing",
+    "feedback": "the card shows on/off, 'Listening since', last heard (text and intent), last fetch result; logs ~/duck-logs/voice_mochi_*.jsonl and voice_mochi_service.log on the Mac mini",
+    "link_drop": "a dropped A7Z link ends the microphone SSH (ServerAlive 2 s x 3), the listener exits and the card shows off with the reason; the A7Z side kills a running fetch and writes a zero-velocity stop on EOF",
+    "live_result_2026_11_27": "run from the MacBook Terminal before the move: wake plus quack, 'fetch' accepted, approach.py arrived at r 0.15 m (one success, ball about 25 cm away)",
+    "known_gaps": [
+     "one live fetch success only, from about 25 cm",
+     "voice stop while walking unproven (walking-noise mixes 2026-11-25: 'stop' understood 0/8 at the recorded noise level; NAMECALL R13)",
+     "no head turn toward the caller on the name (namecall.py, which does that, is disabled since 2026-11-21)",
+     "fetch walks to the ball and stops; no pick-up"
+    ]
+   },
+   "meaning": "How the live voice fetch ('Mochi, fetch the ball' / 'Mochi, stop') runs, how Shawn switches it on and off without a Mac terminal, what it drives, and what is not proven.",
+   "verified_at": "2026-11-27T16:30:00-05:00",
+   "source": "2026-11-27 16:27-16:30 EST: switch tested through http://today.tailfc7c94.ts.net:5180/api/voice (on -> state listening, pid 30892; `ssh a7z pgrep -af voice_actor` showed exactly one actor; off -> exit_reason stopped, no actor, no arecord; on, then killing the A7Z arecord -> listener off with 'microphone stream ended'; left ON, pid 31192, one actor 6672); 390 px headless screenshot of the card. Live fetch: Shawn's MacBook run 2026-11-27 (microduck_rl branch voice/mochi-s3-live f3d1a2de, VOICE-MOCHI-LIVE.md). Code: microduck_rl cmu/mac voice_ctl.py, deploy_voice_mini.sh; microduck-simulator app/a7z-bridge.mjs, robot-live.html, src/robot-live.js.",
+   "measure": "ssh mac-mini '~/.venvs/duck-voice/bin/python ~/code/voice-mochi/cmu/mac/voice_ctl.py status' (read-only JSON: on, state, last_heard, last_fetch); `ssh a7z pgrep -af voice_actor` must show at most one",
+   "max_age_days": 14,
+   "consumers": [
+    "microduck-simulator/app/robot-live.html (Voice Mochi card)",
+    "microduck_rl-voice/cmu/mac/voice_mochi.py",
+    "microduck_rl-voice/cmu/mac/voice_ctl.py"
+   ]
   }
  },
  "sim_real_condition": "The as-built suite's 'real' cases take every sensor and supply flag from these facts through robot_state_check.py --print-sim-args (--volt from servo_rail_v, IMU hold only if imu_rate_hz < 49, read drops only if servo_read_drop_fraction > 0, extra sensor delay only if imu_added_delay_ms > 0). Cases with harsher settings are 'stress' cases: report them, never accept or reject a policy on them."
