@@ -1,6 +1,6 @@
 {
   "about": "Shawn's requirements for the duck answering to its name (namecall.py). One entry per requirement with his words (local time, America/New_York), the acceptance that decides it, the sim tests that guard it and the live evidence. Add a requirement here in the same turn he states or changes one; report progress and the next task from this file (requirements_check.py prints the gaps). status: met (sim tests and a live readback agree), built (code and sim tests pass, no live readback yet), partial (some live evidence, a known failing case), gap (fails live or not built).",
-  "updated": "2026-11-26",
+  "updated": "2026-11-27",
   "requirements": [
     {
       "id": "R1",
@@ -416,10 +416,11 @@
       "tests": [],
       "evidence": [
         "2026-11-25 branch voice/mochi-s3-live (worktree microduck-sim/microduck_rl-voice, commits 20818535..a157f97e, not on the remote): voice_mochi.py + voice_actor.py run approach.py over the running brain, so the walking policy is whatever set is loaded (S3 since 2026-11-25 13:24). Wake 16/16 recorded calls; 'fetch the ball' 2/2, bare 'fetch' 0/2; on the A7Z in monitor only: fetch refused (not standing), stop wrote nothing.",
-        "Unit tests for the voice relay: microduck_rl-voice cmu/mac/test_voice_actor.py (no robot), in the other worktree."
+        "Unit tests for the voice relay: microduck_rl-voice cmu/mac/test_voice_actor.py (no robot), in the other worktree.",
+        "2026-11-27 live on the robot, hard floor, bw-s3-wh2-skills, Shawn calling: wake + quack on the name works; fetches 15:59-16:02 failed (own right foot taken for the ball at x 0.07 y -0.06; then 'no orange object in front' x3 with the ball 1 m ahead in view: it read hue 0-6 sat 70-129, outside the 5-22/120 colour range). Fixed in approach.py (own-foot zone to x 0.085, colour 170-22/60/80, scan far first and the lowest look last) and voice (3 s window, 'ball' after a wake = fetch, fetch from stand, quack on the name). 16:05:02 'That's the ball' -> fetch: seen at 0.25 m at once, walked, stopped at r 0.150 bearing -8 deg, 'arrived', no fall (voice_fetch_1127-160502 on the A7Z). One success, ball 25 cm away; a far-ball walk and 'Mochi, stop' mid-walk not yet seen."
       ],
       "status": "partial",
-      "gap": "no live fetch walk on the robot yet; A7Z memory with Whisper on board not measured; approach.py's limits (vtheta +-0.3, head yaw 0 while walking) were set for walk61, not for S3"
+      "gap": "one live success only, with the ball 25 cm away; no far-ball (about 1 m) walk yet; voice stop during a walk not shown; no head turn on the name on S3 (namecall's turn is off since 11-21 and untested on S3)"
     }
   ]
 }

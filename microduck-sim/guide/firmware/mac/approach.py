@@ -113,7 +113,9 @@ AIM_V = 0.55       # standing: aim the object at this fraction of the image heig
 # (duck_kin projection), and seepick turns the body about 50 deg between scans, so neighbouring directions overlap
 # 20 deg without head yaw. The head-yaw poses (+-0.6, four of seven) only looked again at the direction just scanned
 # or ahead at the next one; without them a scan takes 3 x (SETTLE_S + SCAN_DWELL_S) = 6.6 s per direction (was 15.4 s).
-SCAN = (dict(NEAR_HEAD),) + tuple({"head_pitch": p, "head_yaw": 0.0} for p in (0.9, 0.5))
+# 2026-11-27 voice fetch (Shawn): it looked down at its own feet first on every call while the ball lay 1 m ahead in
+# plain view; far first now, the lowest look last (a ball at the feet is still found, a few seconds later).
+SCAN = tuple({"head_pitch": p, "head_yaw": 0.0} for p in (0.5, 0.9)) + (dict(NEAR_HEAD),)
 SCAN_DWELL_S = 1.0
 SCAN_ROCK_MAX_S = 3.0   # s at most that one scan pose waits for a rocking body to calm down
 SCAN_HOLD_S = 4.0   # s more on a scan pose while the detector has an unruled candidate in the picture
@@ -176,7 +178,9 @@ def below_horizon(kin, st, w, h):
 # (seepick_1112g): three "objects" measured at x 0.03-0.04 y 0.04-0.06, width 8 mm, were the left foot (toe front edge
 # projects to x 0.055, the foot covers y 0.02-0.05, recorded frame of seepick_1112f); the robot stepped back from its
 # own foot three times while the ball lay by the door. Between the feet (|y| under 0.015) stays a place a ball can be.
-OWN_FOOT_X = 0.058
+# 2026-11-27 voice fetch on S3 (bw-s3-wh2-skills): the right foot read as an object at x 0.07 y -0.06 and the run
+# ended "lost at the feet" with the ball elsewhere; S3 stands with the feet further forward than walk61 did.
+OWN_FOOT_X = 0.085
 OWN_FOOT_Y = (0.015, 0.07)
 
 
@@ -852,7 +856,7 @@ def main():
     ap.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     ap.add_argument("--pitch-offset", type=float, default=0.0,
                     help="deg, extra nose-down on top of the fitted mount (tests only; cam_calib.py --mount fits the mount)")
-    ap.add_argument("--hsv-lo", default="5,120,120")
+    ap.add_argument("--hsv-lo", default="170,60,80")   # 2026-11-27 grey floor, U20CAM: the ball at 1 m read hue 0-6, sat 70-129
     ap.add_argument("--hsv-hi", default="22,255,255")
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")

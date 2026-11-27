@@ -411,10 +411,11 @@ def test_an_object_inside_the_arrival_range_is_measured_not_walked_at():
     assert abs(ctl.result["x"] - 0.19) < 0.02
 
 
-def test_the_scan_looks_down_first_and_never_turns_the_head():
+def test_the_scan_looks_far_first_and_never_turns_the_head():
     """seepick turns the body 50 deg between scans and the picture shows +-35 deg, so head-yaw poses only look again at
-    a direction another scan covers. The scan starts with the lowest look and takes 6.6 s per direction."""
-    assert apc.SCAN[0] == apc.NEAR_HEAD
+    a direction another scan covers. The scan looks far first and ends with the lowest look (Shawn 2026-11-27: it looked at
+    its own feet first while the ball lay 1 m ahead); 6.6 s per direction."""
+    assert apc.SCAN[-1] == apc.NEAR_HEAD and apc.SCAN[0]["head_pitch"] == 0.5
     assert all(p["head_yaw"] == 0.0 for p in apc.SCAN)
     duck = FakeDuck((0.5, 0.0))
     duck.detect = lambda frame, accept=None: None
@@ -422,12 +423,12 @@ def test_the_scan_looks_down_first_and_never_turns_the_head():
     assert ctl.result["why"] == apc.NOT_IN_VIEW
     assert duck.t <= len(apc.SCAN) * (apc.SETTLE_S + apc.SCAN_DWELL_S) + 0.3 <= 7.0, duck.t
     first_head = next(c["head"] for _, c in duck.sent if c.get("head", {}).get("head_pitch") != apc.DEFAULT_HEAD["head_pitch"])
-    assert first_head["head_pitch"] == apc.NEAR_HEAD["head_pitch"]
+    assert first_head["head_pitch"] == apc.SCAN[0]["head_pitch"]
 
 
 def test_the_first_scan_pose_waits_for_a_calm_body():
-    """stand() holds the head up while the body rocks (after a body turn): the lowest look, first in the scan, gets its
-    full time once the body is calm instead of passing with the head up."""
+    """stand() holds the head still while the body rocks (after a body turn): the first scan pose gets its full time
+    once the body is calm instead of passing early."""
     duck = FakeDuck((0.5, 0.0))
     duck.detect = lambda frame, accept=None: None
     base, calm_t = duck.state, 2.0
@@ -437,6 +438,6 @@ def test_the_first_scan_pose_waits_for_a_calm_body():
     while ctl.scan_i == 0 and duck.t < 20:
         duck.advance()
         ctl.step()
-    down = [t for t, c in duck.sent if c.get("head", {}).get("head_pitch") == apc.NEAR_HEAD["head_pitch"]]
+    down = [t for t, c in duck.sent if c.get("head", {}).get("head_pitch") == apc.SCAN[0]["head_pitch"]]
     assert down and down[0] >= calm_t + apc.STILL_S - 0.06, down[:1]
     assert duck.t - down[0] >= apc.SETTLE_S + apc.SCAN_DWELL_S - 0.06, (duck.t, down[0])
