@@ -196,6 +196,13 @@ YW_MAX_SEE_R = 2.5   # m
 # A far ball takes many 0.25 m bursts at about 6 s each (a 2.8 s pass, settle, look): a burst walks half the remaining
 # distance to the stop, at least BURST_M and at most BURST_M_MAX.
 BURST_M_MAX = 0.6
+# YW_NEAR_COLOUR: standing at the stop, YOLO-World loses the near ball. Robot 2026-11-27 17:06 (voice_fetch_1127-170639):
+# stood at about 0.25 m with the ball 40 px in the picture centre; dr.onnx scored 0.855, 0.364, none, none, 0.095 on still
+# frames and the run ended "lost at the feet" (16:37 likewise, plus a box on the own foot). The colour filter measured
+# the near ball on all four colour arrivals that day. So in settle and measure a frame without a YOLO-World box goes to
+# the colour filter, gated to the last YOLO-World box's neighbourhood and the horizon and foot rules. YOLO-World still
+# finds the ball and leads the walk. Decided by the agent (Shawn 2026-11-27: "这个你决定").
+YW_COLOUR_GATE_PX = 100
 # The feet in the low looks: a YOLO-World box whose ground point is nearer than YW_FOOT_CLEAR_X, or whose bottom edge is
 # below the picture row of the line x = YW_FOOT_CLEAR_X (across |y| up to YW_FOOT_ROW_Y), is the robot's own foot. The
 # 11-27 false box projects to about x 0.10 y 0.02 (outside OWN_FOOT_*); the ball beside it to about x 0.14.
@@ -270,7 +277,10 @@ class Approach:
     A state dict has t, mode, torque, gb, q (dict by joint), yaw (IMU heading, rad) and ok (servo reads and IMU fresh;
     missing = ok)."""
 
-    def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02):
+    def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02,
+                 near_colour=None):
+        self.near_colour = near_colour   # YOLO-World runs: colour detect(frame, accept) for the standing measure (YW_NEAR_COLOUR)
+        self.last_yw_c = None            # picture centre of the last YOLO-World box
         self.kin, self.latest_frame, self.state_fn, self.state_at = kin, latest_frame, state, state_at
         self.send_fn, self.detect, self.now, self.log, self.obj_radius = send, detect, now, log, obj_radius
         self.phase, self.result, self.t_phase = "start", None, now()
@@ -454,6 +464,22 @@ class Approach:
             return self.detect(frame, accept, ctx=dict(sc, t_cap=self._t_cap, walked=self.walked), late_ok=late_ok)
         return self.detect(frame, accept)
 
+    def colour_near(self, frame, sc, w, h):
+        """Standing near the object with YOLO-World: the colour filter on this frame, only within YW_COLOUR_GATE_PX of
+        the last YOLO-World box and with the same horizon and foot rules (YW_NEAR_COLOUR)."""
+        acc = below_horizon(self.kin, sc, w, h, foot_clear=True)
+        cx0, cy0 = self.last_yw_c
+
+        def gate(x, y, bw, bh):
+            if math.hypot(x + bw / 2.0 - cx0, y + bh / 2.0 - cy0) > YW_COLOUR_GATE_PX:
+                return False
+            return acc is None or acc(x, y, bw, bh)
+        det = self.near_colour(frame, gate)
+        if det is not None:
+            det = dict(det, source="colour")
+            self.last_yw_c = (det["cx"], det["cy"])
+        return det
+
     def look(self, st):
         """New camera frame -> detection projected with the state at its capture time, folded into the estimate."""
         fr = self.latest_frame()
@@ -469,6 +495,11 @@ class Approach:
         # a slow detector's every box is one pass late: it is taken while walking too, moved by the walk since its frame
         late_ok = self.walk_t0 is None or getattr(self.detect, "late_always", False)
         det = self.detect_at(frame, sc, w, h, late_ok=late_ok)
+        if det is not None and self.yw:
+            self.last_yw_c = (det["cx"], det["cy"])
+        elif det is None and self.near_colour is not None and self.last_yw_c is not None and self.walk_t0 is None \
+                and self.phase in ("settle", "measure"):
+            det = self.colour_near(frame, sc, w, h)
         if det is None:
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, det=None))
             return None
@@ -520,6 +551,8 @@ class Approach:
         self.last_box = tuple(det["bbox"]) + (w, h)   # where it was in the picture, for where it leaves it
         m = dict(x=x, y=y, cut=bool(p[2]), area=int(det["area"]), cx=det["cx"], cy=det["cy"], frame=idx,
                  lag=round(self.now() - t_cap, 3), t_cap=t_seen)
+        if det.get("source"):
+            m["source"] = det["source"]
         self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, est=list(self.est)))
         return m
 
@@ -1128,7 +1161,12 @@ def main():
                        "no orange object" if not det else "seen, not on the floor ahead"), flush=True)
                 time.sleep(0.5)
             return
+        near_colour = None
+        if args.detector == "yoloworld":
+            import orange_target
+            near_colour = lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
         ctl = Approach(kin, cam.latest, tail.latest, tail.at, send_file(args.cmd), detect, obj_radius=args.obj_radius,
+                       near_colour=near_colour,
                        log=lambda s: print(s, flush=True))
         end = time.time() + args.max_s
         while ctl.phase not in ("done", "failed"):

@@ -651,3 +651,37 @@ def test_colour_stays_the_default_detector():
     det = apc.make_detector("colour", (170, 60, 80), (22, 255, 255))
     assert not hasattr(det, "pending")
 
+
+
+class NearBlindLearned(SlowLearned):
+    """YOLO-World as on the robot 2026-11-27 17:06: finds the ball far out, returns nothing once it is nearer than blind_r."""
+    def __init__(self, duck, period_s, blind_r=0.33):
+        super().__init__(duck, period_s)
+        self.blind_r = blind_r
+
+    def __call__(self, frame, accept=None, ctx=None, late_ok=True):
+        out = super().__call__(frame, accept, ctx, late_ok)
+        x, y = self.duck.obj_robot()
+        return None if math.hypot(x, y) < self.blind_r else out
+
+
+def test_yoloworld_near_blind_stop_is_measured_by_the_gated_colour_filter():
+    """Robot 2026-11-27 17:06 (voice_fetch_1127-170639): stood about 0.25 m off with the ball in the picture centre, the
+    model lost it and the run ended "lost at the feet". With the colour filter for the standing measure it arrives."""
+    for use_colour in (False, True):
+        duck = FakeDuck((0.7, 0.05))
+        duck.coast_m = 0.045
+        logs = []
+        ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send,
+                           NearBlindLearned(duck, 2.8), now=lambda: duck.t, log=logs.append,
+                           near_colour=duck.detect if use_colour else None)
+        while ctl.phase not in ("done", "failed") and duck.t < 240.0:
+            duck.advance()
+            ctl.step()
+        if use_colour:
+            assert ctl.result["ok"], (ctl.result, logs[-8:])
+            x, y = duck.obj_robot()
+            assert abs(ctl.result["r"] - math.hypot(x, y)) < 0.04, (ctl.result, x, y)
+            assert any(r.get("meas", {}).get("source") == "colour" for r in ctl.trace)
+        else:
+            assert not ctl.result["ok"], ctl.result
