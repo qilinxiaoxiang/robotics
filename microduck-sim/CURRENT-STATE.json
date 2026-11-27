@@ -1960,12 +1960,12 @@
    "value": {
     "runs_on": "Mac mini (always on), launchd user agent com.shawnxiang.voice-mochi running ~/.venvs/duck-voice/bin/python -u ~/code/voice-mochi/cmu/mac/voice_mochi.py --status ~/duck-logs/voice_mochi_status.json (numpy 2.5.5, sherpa-onnx 2.0.0, same as the MacBook); never on the A7Z (Whisper peaks about 400 MB)",
     "start_stop": "Phone remote http://today.tailfc7c94.ts.net:5180, card 'Voice Mochi', button Voice on/off (a7z-bridge.mjs /api/voice -> voice_ctl.py start|stop|status). Not started at boot (RunAtLoad and KeepAlive false); a reboot or an exit leaves it off. Start refuses while a voice_actor.py already runs on the A7Z (a second listener).",
-    "chain": "A7Z ears (ssh a7z arecord, ch0+ch1 48 kHz) -> own Mochi spotter (ownkws.py, mochi_own.npz) -> quack -> 3 s window -> Whisper tiny.en (local) -> intent fetch/stop -> voice_actor.py on the A7Z (lease-checked through duck-command.py as driver 'voice Mochi') -> fetch runs approach.py over the running brain (walking policy = whatever walk_wired.py loaded, S3 set bw-s3-wh2-skills on 2026-11-27); starts only from walk mode standing",
+    "chain": "A7Z ears (ssh a7z arecord, ch0+ch1 48 kHz) -> own Mochi spotter (ownkws.py, mochi_own.npz) -> quack -> 3 s window -> Whisper tiny.en (local) -> intent fetch/stop -> voice_actor.py on the A7Z (lease-checked through duck-command.py as driver 'voice Mochi') -> fetch runs approach.py over the running brain (walking policy = whatever walk_wired.py loaded, S3 set bw-s3-wh2-skills on 2026-11-27); starts from walk or stand mode (torque on, upright), refused from monitor, off or seated",
     "feedback": "the card shows on/off, 'Listening since', last heard (text and intent), last fetch result; logs ~/duck-logs/voice_mochi_*.jsonl and voice_mochi_service.log on the Mac mini",
     "link_drop": "a dropped A7Z link ends the microphone SSH (ServerAlive 2 s x 3), the listener exits and the card shows off with the reason; the A7Z side kills a running fetch and writes a zero-velocity stop on EOF",
-    "live_result_2026_11_27": "run from the MacBook Terminal before the move: wake plus quack, 'fetch' accepted, approach.py arrived at r 0.15 m (one success, ball about 25 cm away)",
+    "live_result_2026_11_27": "4 arrivals of 8 fetches (15:59-16:26, hard floor, S3, colour detector): stops at x 0.113-0.149 m, y -0.037 to +0.028 in the foot frame, no fall (q0-20261127/approach_stops_20261127.json in the battery-walk effort). The 4 failures came before the own-foot and colour fixes (e68ae914).",
     "known_gaps": [
-     "one live fetch success only, from about 25 cm",
+     "4 arrivals, all with the ball started within about 1 m roughly ahead; side and far starts not yet tried; YOLO-World detector not yet deployed (colour detector in use)",
      "voice stop while walking unproven (walking-noise mixes 2026-11-25: 'stop' understood 0/8 at the recorded noise level; NAMECALL R13)",
      "no head turn toward the caller on the name (namecall.py, which does that, is disabled since 2026-11-21)",
      "fetch walks to the ball and stops; no pick-up"

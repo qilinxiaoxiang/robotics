@@ -1,0 +1,12 @@
+{
+ "what": "Where approach.py left the ball, in the foot frame (x forward, y left, m), measured standing after the stop. Live voice fetches on the robot, 2026-11-27, hard floor, bw-s3-wh2-skills, colour detector. Source: a7z:~/duck-logs/voice_fetch_1127-*.out (copies in the session scratchpad).",
+ "pick_window_seepick61": {"x": [0.057, 0.105], "abs_y_max": 0.03, "trained_spot_x": 0.087},
+ "stops": [
+  {"run": "1127-160502", "x": 0.149, "y": -0.020, "bearing_deg": -7.5, "frames": 5},
+  {"run": "1127-160551", "x": 0.129, "y": 0.014, "bearing_deg": 6.2, "frames": 5},
+  {"run": "1127-160751", "x": 0.113, "y": -0.037, "bearing_deg": -18.2, "frames": 5},
+  {"run": "1127-162638", "x": 0.125, "y": 0.028, "bearing_deg": 12.7, "frames": 1}
+ ],
+ "summary": "4 arrivals: x 0.113-0.149 (median 0.127), y -0.037 to +0.028. Every stop is 0.8-4.4 cm beyond the far edge of seepick61's pick window (0.105); one has |y| 0.037 > 0.03. approach.py's STOP_R 0.145 was set expecting seepick's creep to close the last centimetres.",
+ "failed_runs": ["1127-155911 own foot taken for the ball (fixed)", "1127-160002, 160016, 160156 no detection: colour range too narrow (fixed)"]
+}
