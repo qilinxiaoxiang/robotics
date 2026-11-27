@@ -190,6 +190,9 @@ YW_MEASURE_HEAD_R = 0.40   # m: an estimate this near is measured in YW_MEASURE_
 # at pitch 0.2 dr.onnx boxed the ball (11 x 12 px) with score 0.976 on the A7Z (Shawn: "它抬头的时候能看到的呀").
 YW_FAR_LOOK = {"head_pitch": 0.2, "head_yaw": 0.0}
 YW_SCAN = (dict(YW_FAR_LOOK),) + tuple(p for p in SCAN if p["head_pitch"] <= YW_HEAD_PITCH_MAX)
+# and the near floor to each side: robot 2026-11-27 17:21 (voice_fetch_1127-172144) the ball lay about 0.25 m off at
+# bearing -30 deg after the previous stop and the straight-ahead scan ended "no orange object in front".
+YW_SCAN += tuple({"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": yv} for yv in (-0.5, 0.5))
 # Sight range with YOLO-World: MAX_SEE_R (1 m) was set for the colour filter, which took orange things 2.8-5.9 m away
 # for the ball (2026-11-01). The learned "orange ball" class scored 0.976 on the real ball at about 1.5-2 m.
 YW_MAX_SEE_R = 2.5   # m
@@ -203,6 +206,12 @@ BURST_M_MAX = 0.6
 # the colour filter, gated to the last YOLO-World box's neighbourhood and the horizon and foot rules. YOLO-World still
 # finds the ball and leads the walk. Decided by the agent (Shawn 2026-11-27: "这个你决定").
 YW_COLOUR_GATE_PX = 100
+# YW_LOOK_YAW: nothing seen at the stop. Robot 2026-11-27 17:18 (voice_fetch_1127-171749): the robot yawed as it stopped,
+# the ball (x 0.22 y -0.13, bearing -30 deg) left the pitch-0.9 picture and the run ended "lost at the feet". Before
+# giving up, measure again with the head turned toward the estimate, then the other way; in these looks the colour
+# filter is gated by ground distance to the estimate (YW_LOOK_GATE_M) instead of the picture position.
+YW_LOOK_YAW = 0.5    # rad
+YW_LOOK_GATE_M = 0.15
 # The feet in the low looks: a YOLO-World box whose ground point is nearer than YW_FOOT_CLEAR_X, or whose bottom edge is
 # below the picture row of the line x = YW_FOOT_CLEAR_X (across |y| up to YW_FOOT_ROW_Y), is the robot's own foot. The
 # 11-27 false box projects to about x 0.10 y 0.02 (outside OWN_FOOT_*); the ball beside it to about x 0.14.
@@ -281,6 +290,8 @@ class Approach:
                  near_colour=None):
         self.near_colour = near_colour   # YOLO-World runs: colour detect(frame, accept) for the standing measure (YW_NEAR_COLOUR)
         self.last_yw_c = None            # picture centre of the last YOLO-World box
+        self.look_yaws = None            # YW_LOOK_YAW: head yaws still to try at the stop (None: not started)
+        self.look_yaw = None             # the head yaw of the look in progress
         self.kin, self.latest_frame, self.state_fn, self.state_at = kin, latest_frame, state, state_at
         self.send_fn, self.detect, self.now, self.log, self.obj_radius = send, detect, now, log, obj_radius
         self.phase, self.result, self.t_phase = "start", None, now()
@@ -468,10 +479,17 @@ class Approach:
         """Standing near the object with YOLO-World: the colour filter on this frame, only within YW_COLOUR_GATE_PX of
         the last YOLO-World box and with the same horizon and foot rules (YW_NEAR_COLOUR)."""
         acc = below_horizon(self.kin, sc, w, h, foot_clear=True)
-        cx0, cy0 = self.last_yw_c
+        cx0, cy0 = self.last_yw_c if self.last_yw_c is not None else (None, None)
+        est = self.est
 
         def gate(x, y, bw, bh):
-            if math.hypot(x + bw / 2.0 - cx0, y + bh / 2.0 - cy0) > YW_COLOUR_GATE_PX:
+            if self.look_yaw is not None:   # head turned: the picture position means nothing; gate on the floor
+                if est is None:
+                    return False
+                q = self.kin.pixel_to_ground(x + bw / 2.0, y + bh, sc["q"], sc["gb"], w, h)
+                if q is None or math.hypot(q[0] - est[0], q[1] - est[1]) > YW_LOOK_GATE_M:
+                    return False
+            elif cx0 is None or math.hypot(x + bw / 2.0 - cx0, y + bh / 2.0 - cy0) > YW_COLOUR_GATE_PX:
                 return False
             return acc is None or acc(x, y, bw, bh)
         det = self.near_colour(frame, gate)
@@ -497,7 +515,8 @@ class Approach:
         det = self.detect_at(frame, sc, w, h, late_ok=late_ok)
         if det is not None and self.yw:
             self.last_yw_c = (det["cx"], det["cy"])
-        elif det is None and self.near_colour is not None and self.last_yw_c is not None and self.walk_t0 is None \
+        elif det is None and self.near_colour is not None and (self.last_yw_c is not None or self.look_yaw is not None) \
+                and self.walk_t0 is None \
                 and self.phase in ("settle", "measure"):
             det = self.colour_near(frame, sc, w, h)
         if det is None:
@@ -882,7 +901,9 @@ class Approach:
             if self.rocking():
                 self.stand(self.head)   # stand() holds the head up while the body rocks
             return
-        if self.est is not None and self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"]:
+        if self.look_yaw is not None:
+            self.head = dict(YW_MEASURE_HEAD, head_yaw=self.look_yaw)
+        elif self.est is not None and self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"]:
             # the near pose chosen in p_measure ("not seen at the stop") stays; re-aiming here undid it every time and
             # the settle/measure pair looped for ever (test_object_beside..., 2026-10-30)
             self.head = self.aim_head(st, *self.est)
@@ -903,6 +924,7 @@ class Approach:
             r, b = math.hypot(x, y), math.atan2(y, x)
             self.est, self.est_t, self.est_yaw = (x, y), st["t"], st["yaw"]
             self.log(f"  measured x {x:.3f} y {y:.3f} (r {r:.3f}, bearing {math.degrees(b):+.0f} deg) from {len(self.meas)}")
+            self.look_yaws = self.look_yaw = None
             if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (not self.yw and x > 0 and r <= NEAR_KEEP_R)):
                 # at the feet the bearing is large for a small side offset (3 cm at 7 cm is 23 deg) and a turn in
                 # place moves the feet over the ball: the pick's own align step handles the side offset
@@ -926,6 +948,15 @@ class Approach:
                 self.enter("settle", "not seen at the stop: near pose")
                 self.t_phase = now - SETTLE_S
                 return
+            if self.yw and self.est is not None and math.hypot(*self.est) < YW_MEASURE_HEAD_R:
+                if self.look_yaws is None:
+                    sgn = -1.0 if self.est[1] < 0 else 1.0
+                    self.look_yaws = [sgn * YW_LOOK_YAW, -sgn * YW_LOOK_YAW]
+                if self.look_yaws:
+                    self.look_yaw = self.look_yaws.pop(0)
+                    self.head = dict(YW_MEASURE_HEAD, head_yaw=self.look_yaw)
+                    self.enter("settle", f"not seen at the stop: look with head yaw {self.look_yaw:+.1f}")
+                    return
             if self.est is not None and math.hypot(*self.est) < NEAR_BLIND_R:
                 # near and not in the lowest look: no blind arrival and no scan from here (the scan's nearest pose is this
                 # one); the caller steps back. The head stays down.

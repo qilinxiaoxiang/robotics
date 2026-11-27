@@ -685,3 +685,23 @@ def test_yoloworld_near_blind_stop_is_measured_by_the_gated_colour_filter():
             assert any(r.get("meas", {}).get("source") == "colour" for r in ctl.trace)
         else:
             assert not ctl.result["ok"], ctl.result
+
+
+def test_yoloworld_stop_with_the_ball_off_the_picture_looks_round_before_giving_up():
+    """Robot 2026-11-27 17:18 (voice_fetch_1127-171749): the robot yawed as it stopped and the ball (x 0.22 y -0.13) left
+    the pitch-0.9 picture; "lost at the feet" with no look round. Now the head turns toward the estimate first."""
+    duck = FakeDuck((0.22, -0.13))
+    logs = []
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send,
+                       NearBlindLearned(duck, 2.8, blind_r=0.0), now=lambda: duck.t, log=logs.append,
+                       near_colour=duck.detect)
+    st = duck.state()
+    ctl.est, ctl.est_t, ctl.est_yaw = (0.22, -0.13), st["t"], st["yaw"]
+    ctl.phase, ctl.t_phase, ctl.head = "measure", duck.t, dict(apc.YW_MEASURE_HEAD)
+    ctl.meas = []
+    ctl.detect = lambda *a, **k: None   # the model sees nothing, as on the robot
+    ctl.near_colour = lambda f, accept=None: None   # and nothing in the turned-away picture either
+    while duck.t < 30.0 and not any("look with head yaw" in s for s in logs) and ctl.phase not in ("done", "failed"):
+        duck.advance()
+        ctl.step()
+    assert any("look with head yaw -0.5" in s for s in logs), logs[-6:]
