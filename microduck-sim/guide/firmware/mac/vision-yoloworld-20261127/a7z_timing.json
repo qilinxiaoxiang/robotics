@@ -1,0 +1,42 @@
+{
+ "date": "2026-11-27",
+ "model": "~/rt/models/dr.onnx (David, release vision-worldm-seed0-v1, sha256 4ad2f2a8a7d78320d8593455cb0b1bc8fa9e756e588c0acdc1816261f3e4a2aa)",
+ "host": "A7Z, walking brain running (stand), nice -n 19, ~/.venvs/duck-policy/bin/python a7z_time.py, 10 live frames each",
+ "threads_1": {
+  "median_s": 4.142,
+  "min_s": 4.135,
+  "max_s": 4.398,
+  "peak_rss_mb": 265.1
+ },
+ "threads_2": {
+  "median_s": 2.769,
+  "min_s": 2.619,
+  "max_s": 2.899,
+  "peak_rss_mb": 272.8
+ },
+ "threads_4": {
+  "median_s": 2.896,
+  "min_s": 2.674,
+  "max_s": 3.56,
+  "peak_rss_mb": 264.2,
+  "brain_effect": "walk 47 Hz -> 41-44 Hz, loop 22-27 ms -> up to 36.8 ms, servo misses 201 -> 219 during the run",
+  "decision": "no faster than 2 threads and it slows the brain; approach.py --yw-threads defaults to 2",
+  "note": "the scene had changed (ball at [235,247,14,14] score 0.441); two other boxes scored 0.222 and 0.166, under the 0.25 threshold"
+ },
+ "live_ball_1m": {
+  "frames": 20,
+  "found": 20,
+  "bbox": [
+   258,
+   111,
+   12,
+   13
+  ],
+  "score_range": [
+   0.962,
+   0.969
+  ],
+  "other_boxes_over_0.01": 0
+ },
+ "mac_labelled_set": "raw_labelled_mbp_t4.json: 38 frames (labelled.json, learned-target-20261112 set + 2026-11-27 frame); DR 0.976 on the 1 m ball, misses the 42x32 px ball at the bottom edge and 3 of 9 far 8 px balls, one false 0.45 box at the top edge of real_floor.png"
+}

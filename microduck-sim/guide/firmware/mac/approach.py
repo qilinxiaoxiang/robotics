@@ -151,6 +151,25 @@ HEAD_STILL_RAD, HEAD_STILL_S = 0.02, 0.3   # a head that has stopped short of it
 MEASURE_N, MEASURE_S = 5, 3.0
 ALPHA_WALK, ALPHA_STAND = 0.5, 0.8   # filter gain of a new detection
 MIN_AREA = 60
+# The waits above assume a sighting about every CAM_PERIOD_S (colour filter at camera rate). A detector that runs one
+# slow learned pass at a time (ball_detect.LearnedDetect, YOLO-World alone; its .period is measured) gets each wait
+# stretched to at least this many of its periods, and it moves in bursts. YOLO-World DR on the A7Z (2026-11-27, live
+# frames, brain running, nice 19): 4.14 s a pass with 1 thread, 2.77 s with 2; 4 threads dropped the brain from 47 to
+# 41 Hz (loop up to 37 ms, 18 new servo misses in 30 s), so 2. Walking on through a 2.8 s pass moves 0.4-0.7 m blind.
+# Burst: on a sighting walk at most BURST_M (dead reckoning; at most BURST_MAX_S) or turn in place at most BURST_TURN
+# (IMU), then stand ("ready") until a pass on a frame taken STOP_SETTLE_S after that stop places the object, and decide
+# again. The arrival is measured only from frames taken standing.
+CAM_PERIOD_S = 0.1
+SLOW_PERIOD_S = 0.3   # a detector slower than this is "slow": the burst walk applies
+LOST_PERIODS, NEAR_BLIND_PERIODS, READY_SEE_PERIODS, DWELL_PERIODS, MEASURE_PERIODS = 4, 2, 4, 2, 3
+BURST_M = 0.25        # m walked (dead reckoning, V_REAL) per burst
+BURST_MAX_S = 2.5     # s: a burst never lasts longer (0.25 m at 0.15 m/s after the half-speed onset is about 2 s)
+BURST_TURN = math.radians(20)   # rad turned in place per burst (IMU)
+STOP_SETTLE_S = 0.5   # s after a stop before a frame counts as taken standing
+YOLOWORLD_MODEL = os.environ.get("YOLOWORLD_MODEL") or os.path.expanduser("~/rt/models/dr.onnx")   # David's DR export
+YOLOWORLD_PROMPTS = ("orange ball",)
+YOLOWORLD_MIN_AVAIL_MB = 450   # MB free before the model loads (it takes about 273 MB peak)
+YOLOWORLD_CONF = 0.25   # David's shared starting threshold; vision-yoloworld-20261127/RESULTS.md has the robot frames
 
 
 MAX_SEE_R = 1.0      # m
@@ -235,12 +254,36 @@ class Approach:
         self.exit_yaw = None
         self.exit_t = 0.0
         self.last_box = None
+        self.seen_cap_t = None     # capture time of the frame of the newest sighting (pause-and-look of a slow detector)
+        self.stop_t = 0.0          # when the robot last stood after moving (a slow detector's sightings must be newer)
+        self.burst_w0 = self.burst_t0 = None   # self.walked and the time at the start of this burst
+        self.face_burst = False    # the last "ready" came from a turn burst (it continues one turn, not a new one)
+        self._t_cap = None         # capture time of the frame look() is handing the detector
         self.trace = []
+
+    # --- detector timing ---------------------------------------------------------------------------------------
+    def det_period(self):
+        p = getattr(self.detect, "period", None)
+        return max(CAM_PERIOD_S, float(p)) if p else CAM_PERIOD_S
+
+    def slow(self):
+        return self.det_period() > SLOW_PERIOD_S
+
+    def wait(self, base, periods):
+        """base (tuned at camera rate) or that many detector periods, whichever is longer."""
+        return max(base, periods * self.det_period())
+
+    def standing_frame(self, t_cap):
+        """A frame taken with the robot standing since STOP_SETTLE_S (a slow detector decides only from these)."""
+        return t_cap is not None and t_cap >= self.stop_t + STOP_SETTLE_S and self.walk_t0 is None
 
     # --- helpers -----------------------------------------------------------------------------------------------
     def enter(self, phase, why=""):
         self.log(f"[{self.now():.1f}] {self.phase} -> {phase}{': ' + why if why else ''}")
         self.phase, self.t_phase = phase, self.now()
+        self.burst_w0 = self.burst_t0 = None
+        if phase not in ("ready", "face"):
+            self.face_burst = False
 
     def finish(self, ok, why, stop=True, **kw):
         """stop=False leaves the control file alone: a guard or a person put the brain in another mode, and writing walk
@@ -286,6 +329,8 @@ class Approach:
     def stand(self, head):
         """Zero command: the first one after a walk always goes out at once (the rate limit never delays a stop)."""
         stop = self.walk_t0 is not None or bool((self.cmd or {}).get("vtheta") or (self.cmd or {}).get("vx"))
+        if stop:
+            self.stop_t = self.now()
         self.walk_t0, self.turn, self.turn_t0 = None, 0, None
         self.head = dict(head)
         sent = dict(self.head)
@@ -351,7 +396,8 @@ class Approach:
         the state with the frame and hands it back with a box it found later; a plain function gets the frame only."""
         accept = below_horizon(self.kin, sc, w, h)
         if hasattr(self.detect, "pending"):
-            return self.detect(frame, accept, ctx=sc, late_ok=late_ok)
+            # the ctx carries the frame's capture time and the distance walked by then, so a late box is aged and moved
+            return self.detect(frame, accept, ctx=dict(sc, t_cap=self._t_cap, walked=self.walked), late_ok=late_ok)
         return self.detect(frame, accept)
 
     def look(self, st):
@@ -365,7 +411,10 @@ class Approach:
         self.last_idx = idx
         sc = self.state_at(t_cap) or st
         h, w = frame.shape[:2]
-        det = self.detect_at(frame, sc, w, h, late_ok=self.walk_t0 is None)
+        self._t_cap = t_cap
+        # a slow detector's every box is one pass late: it is taken while walking too, moved by the walk since its frame
+        late_ok = self.walk_t0 is None or getattr(self.detect, "late_always", False)
+        det = self.detect_at(frame, sc, w, h, late_ok=late_ok)
         if det is None:
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, det=None))
             return None
@@ -374,6 +423,8 @@ class Approach:
         if p is None or p[0] < 0.03:  # the duck's own orange parts project under the body
             return None
         x, y = rotate(p[0], p[1], wrap(st["yaw"] - sc["yaw"]))  # capture frame -> current heading
+        x -= max(0.0, self.walked - sc.get("walked", self.walked))   # walked since that frame (dead reckoning)
+        t_seen = sc.get("t_cap", t_cap)
         if p[2] and self.est is not None:
             # the blob reaches the picture's bottom: its base is under the picture, so the projection is only an upper
             # bound on the range (robot 2026-10-24: cut blobs read 0.16-0.18 m while the robot walked onto the
@@ -382,7 +433,7 @@ class Approach:
             b = math.atan2(y, x)
             self.est, self.est_t, self.est_yaw = (r * math.cos(b), r * math.sin(b)), st["t"], st["yaw"]
             self.seen_t, self.seen_walked = self.now(), self.walked
-            self.real_seen_t = self.seen_t
+            self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, cut=[x, y], est=list(self.est)))
             if self.walk_t0 is not None:
                 return None
@@ -390,8 +441,8 @@ class Approach:
             # fake robot over a tall cut object, 2026-10-30); a tall object at 0.09 m stays cut in the near head pose
             # (as-built sim), so dropping these left the stop unmeasured
             return dict(x=self.est[0], y=self.est[1], cut=True, area=int(det["area"]), cx=det["cx"], cy=det["cy"],
-                        frame=idx, lag=round(self.now() - t_cap, 3))
-        fresh = self.est is None or self.now() - (self.seen_t or 0) > 2 * LOST_S
+                        frame=idx, lag=round(self.now() - t_cap, 3), t_cap=t_seen)
+        fresh = self.est is None or self.now() - (self.seen_t or 0) > 2 * self.wait(LOST_S, LOST_PERIODS)
         if not fresh and math.hypot(x - self.est[0], y - self.est[1]) > JUMP_M:
             # far from the estimate: a moved object or a false blob; take it once a second frame agrees
             if self.pending is not None and math.hypot(x - self.pending[0], y - self.pending[1]) < JUMP_AGREE_M:
@@ -408,11 +459,11 @@ class Approach:
             a = ALPHA_WALK if self.walk_t0 is not None else ALPHA_STAND
             self.est = (self.est[0] + a * (x - self.est[0]), self.est[1] + a * (y - self.est[1]))
         self.est_t, self.est_yaw, self.seen_t = st["t"], st["yaw"], self.now()
-        self.real_seen_t = self.seen_t
+        self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
         self.seen_walked = self.walked
         self.last_box = tuple(det["bbox"]) + (w, h)   # where it was in the picture, for where it leaves it
         m = dict(x=x, y=y, cut=bool(p[2]), area=int(det["area"]), cx=det["cx"], cy=det["cy"], frame=idx,
-                 lag=round(self.now() - t_cap, 3))
+                 lag=round(self.now() - t_cap, 3), t_cap=t_seen)
         self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, est=list(self.est)))
         return m
 
@@ -529,12 +580,13 @@ class Approach:
             self.scan_rock_s += now - self.t_phase
             self.t_phase = now
             return
-        if now - self.t_phase < SETTLE_S + SCAN_DWELL_S:
+        dwell = self.wait(SCAN_DWELL_S, DWELL_PERIODS)   # a slow detector rules on at least two still frames
+        if now - self.t_phase < SETTLE_S + dwell:
             return
         # A candidate in the picture that the learned detector has not confirmed yet: stay on this pose until it has
         # ruled on still frames. Robot 2026-11-12 (seepick_1112m, Shawn watching): "最后一次转头已经看到球了，结果还是
         # 一样，完全不看": the scan left the pose on its timer while one learned pass takes a second.
-        if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + SCAN_DWELL_S + SCAN_HOLD_S:
+        if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + dwell + SCAN_HOLD_S:
             return
         self.scan_i += 1
         self.scan_rock_s = 0.0
@@ -555,8 +607,10 @@ class Approach:
             if self.est is None:
                 self.enter("search", "lost while the head came back")
                 return
-            if now - (self.real_seen_t or 0) > NEAR_BLIND_S:
-                if now - self.t_phase > READY_SEE_S:
+            unseen = (not self.standing_frame(self.seen_cap_t)) if self.slow() else \
+                now - (self.real_seen_t or 0) > self.wait(NEAR_BLIND_S, NEAR_BLIND_PERIODS)
+            if unseen:
+                if now - self.t_phase > self.wait(READY_SEE_S, READY_SEE_PERIODS):
                     self.est = None
                     self.enter("search", "not seen before the walk: look for it")
                 return
@@ -572,14 +626,16 @@ class Approach:
                 self.enter("settle", f"already at x {self.est[0]:.2f} y {self.est[1]:.2f}: measure")
                 self.t_phase -= SETTLE_S
                 return
-            if abs(b) > self.face_limit(FACE_NEAR if near else FACE_START):
-                self.faces += 1
+            if abs(b) > (FACE_DONE + FACE_SPRING if self.face_burst else self.face_limit(FACE_NEAR if near else FACE_START)):
+                # a turn burst that has not reached the bearing goes on: the same turn, not a new one
+                self.faces += 0 if self.face_burst else 1
                 self.enter("face", f"bearing {math.degrees(b):+.0f} deg: turn in place first")
                 self.face_yaw0, self.face_dir = st["yaw"], None
                 # the turn carries the head command the robot stands with, so the head does not move as it starts (all
                 # three spin falls of 2026-11-01 began with the head moving; walk_brain eases a missing head to default)
                 self.spin_head = dict((self.cmd or {}).get("head") or head)
                 return
+            self.face_burst = False
             self.enter("approach", f"walk: estimate x {self.est[0]:.2f} y {self.est[1]:.2f}")
 
     def p_face(self, st, now, m):
@@ -589,7 +645,23 @@ class Approach:
             if why:
                 self.finish(False, why)
                 return
-        lost = self.est is None or now - (self.seen_t or 0) > 2.0
+        if self.slow():
+            # burst: turn at most BURST_TURN (or the bearing less the spring-back), stand, and let "ready" decide again
+            # on a frame taken standing
+            if self.face_dir is None:
+                b = math.atan2(self.est[1], self.est[0]) if self.est is not None else 0.0
+                self.face_dir, self.face_b0 = (1 if b > 0 else -1), b
+            goal = min(max(abs(self.face_b0) - FACE_SPRING, FACE_DONE), BURST_TURN)
+            if self.face_dir * wrap(st["yaw"] - self.face_yaw0) >= goal or now - self.t_phase > BURST_MAX_S:
+                turned = math.degrees(wrap(st["yaw"] - self.face_yaw0))
+                self.face_dir, self.face_b0, self.face_burst = None, None, True
+                self.stand(self.head)
+                self.rest_until = now + FACE_REST_S
+                self.enter("ready", f"turn burst {turned:+.0f} deg: stand and look")
+                return
+            self.walk(0.0, self.face_dir * VTH_SPIN, st)
+            return
+        lost = self.est is None or now - (self.seen_t or 0) > self.wait(2.0, LOST_PERIODS)
         if lost and self.face_dir is not None and self.face_b0 is not None and abs(self.face_b0) > 0:
             # the default head does not see a near object: finish the bearing it had on the IMU
             if self.face_dir * wrap(st["yaw"] - self.face_yaw0) >= abs(self.face_b0) - FACE_SPRING or now - self.t_phase > FACE_MAX_S:
@@ -636,23 +708,34 @@ class Approach:
                 self.finish(False, f"walked {self.walked:.2f} m, more than the {self.walk_budget:.2f} m budget",
                             x=round(x, 3), y=round(y, 3))
                 return
-        if r <= NEAR_BLIND_R and now - (self.real_seen_t or 0) > NEAR_BLIND_S:
-            self.enter("settle", f"not seen for {NEAR_BLIND_S} s at r {r:.2f}: no blind walk near the object")
+        near_blind_s = self.wait(NEAR_BLIND_S, NEAR_BLIND_PERIODS)
+        if r <= NEAR_BLIND_R and now - (self.real_seen_t or 0) > near_blind_s:
+            self.enter("settle", f"not seen for {near_blind_s:.1f} s at r {r:.2f}: no blind walk near the object")
             self.stand(self.head)
             return
         if r <= STOP_R:
             self.enter("settle", f"estimate x {x:.2f} y {y:.2f} (r {r:.2f}): stop")
             self.stand(self.head)
             return
+        if self.slow():
+            if self.burst_w0 is None:
+                self.burst_w0, self.burst_t0 = self.walked, now
+            if self.walked - self.burst_w0 >= BURST_M or now - self.burst_t0 >= BURST_MAX_S:
+                self.log(f"  burst done: walked {self.walked - self.burst_w0:.2f} m, estimate r {r:.2f} "
+                         f"b {math.degrees(b):+.0f} deg; stand and look (detector period {self.det_period():.1f} s)")
+                self.stand(self.head)
+                self.enter("ready", "burst done: look before the next one")
+                return
         unseen = now - (self.seen_t or 0)
-        if unseen > 0.3 and self.walk_t0 is not None and self.exit is None and self.last_box is not None:
+        gap = self.wait(0.3, 1.5)   # longer than this between sightings: it may have left the picture
+        if unseen > gap and self.walk_t0 is not None and self.exit is None and self.last_box is not None:
             x0, y0, bw, bh, w, h = self.last_box
             self.exit = ("bottom" if y0 + bh >= h * (1 - EDGE) else "left" if x0 <= w * EDGE else
                          "right" if x0 + bw >= w * (1 - EDGE) else None)
             if self.exit:
                 self.blind_from, self.exit_yaw, self.exit_t = self.walked, st["yaw"], now
                 self.log(f"  left the picture at the {self.exit} (estimate r {r:.2f} b {math.degrees(b):+.0f} deg)")
-        if unseen <= 0.3 and (self.seen_t or 0) > self.exit_t:
+        if unseen <= gap and (self.seen_t or 0) > self.exit_t:
             self.exit = None
         if self.exit == "bottom":    # under the picture: the last bit straight on dead reckoning
             if self.walked - self.blind_from > BLIND_MAX_M:
@@ -671,8 +754,9 @@ class Approach:
             self.aim_t = now           # keep this head yaw until it is seen again
             self.walk(VX, side * VTH_ARC, st)
             return
-        if unseen > LOST_S:
-            self.enter("settle", f"not seen for {LOST_S} s at r {r:.2f}: stop and look")
+        lost_s = self.wait(LOST_S, LOST_PERIODS)
+        if unseen > lost_s:
+            self.enter("settle", f"not seen for {lost_s:.1f} s at r {r:.2f}: stop and look")
             self.stand(self.head)
             return
         if (r < FACE_NEAR_R and abs(b) > self.face_limit(FACE_NEAR)) or abs(b) > MAX_WALK_BEARING:   # too far off for the arcs
@@ -704,9 +788,12 @@ class Approach:
 
     def p_measure(self, st, now, m):
         still = self.head_still(st)
+        if self.slow() and m is not None and not self.standing_frame(m.get("t_cap")):
+            m = None   # a late box from a frame taken while moving: the arrival is measured standing only
         if m is not None and (self.head_arrived(st, self.head) or still):
             self.meas.append((m["x"], m["y"]))
-        if len(self.meas) >= MEASURE_N or (now - self.t_phase > MEASURE_S and self.meas):
+        measure_s = self.wait(MEASURE_S, MEASURE_PERIODS)
+        if len(self.meas) >= MEASURE_N or (now - self.t_phase > measure_s and self.meas):
             x, y = float(np.median([p[0] for p in self.meas])), float(np.median([p[1] for p in self.meas]))
             r, b = math.hypot(x, y), math.atan2(y, x)
             self.est, self.est_t, self.est_yaw = (x, y), st["t"], st["yaw"]
@@ -726,7 +813,7 @@ class Approach:
                 return
             self.enter("ready", "again")
             return
-        if now - self.t_phase > MEASURE_S:
+        if now - self.t_phase > measure_s:
             if self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"] and self.est is not None and math.hypot(*self.est) < 0.3:
                 self.head = dict(NEAR_HEAD)
                 self.enter("settle", "not seen at the stop: near pose")
@@ -850,6 +937,34 @@ def send_file(path):
     return send
 
 
+def make_detector(kind, lo, hi, model=YOLOWORLD_MODEL, conf=YOLOWORLD_CONF, threads=2, period0=1.0, threaded=True):
+    """colour -> orange_target.detect; yoloworld -> ball_detect.LearnedDetect; colour+yoloworld -> ball_detect.BallDetect.
+    The model is loaded here, so a missing file fails before the robot moves."""
+    import orange_target
+    if kind == "colour":
+        return lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
+    import ball_detect
+    import learned_target
+    try:   # the A7Z brain shares 2 GB; the YOLO-World session peaks at about 273 MB RSS (2026-11-27)
+        avail = next(int(ln.split()[1]) for ln in open("/proc/meminfo") if ln.startswith("MemAvailable:")) / 1024
+    except (OSError, StopIteration):
+        avail = None
+    if avail is not None and avail < YOLOWORLD_MIN_AVAIL_MB:
+        raise SystemExit(f"MemAvailable {avail:.0f} MB < {YOLOWORLD_MIN_AVAIL_MB} MB: not loading {model}")
+    m = learned_target.load(model, threads)
+    missing = [p for p in YOLOWORLD_PROMPTS if p not in m.names]
+    if missing:
+        raise SystemExit(f"{model} has no class {missing} (it has {m.names})")
+
+    def learned(f, accept=None):
+        return learned_target.detect(f, m, conf, accept=accept, prompts=YOLOWORLD_PROMPTS)
+    if kind == "yoloworld":
+        return ball_detect.LearnedDetect(learned, threaded=threaded, period0=period0)
+    if kind == "colour+yoloworld":
+        return ball_detect.BallDetect(lo, hi, MIN_AREA, learned=learned, threaded=threaded)
+    raise ValueError(kind)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cmd", default="/tmp/duck_cmd.json")
@@ -858,6 +973,16 @@ def main():
                     help="deg, extra nose-down on top of the fitted mount (tests only; cam_calib.py --mount fits the mount)")
     ap.add_argument("--hsv-lo", default="170,60,80")   # 2026-11-27 grey floor, U20CAM: the ball at 1 m read hue 0-6, sat 70-129
     ap.add_argument("--hsv-hi", default="22,255,255")
+    ap.add_argument("--detector", choices=("colour", "colour+yoloworld", "yoloworld"),
+                    default=os.environ.get("APPROACH_DETECTOR", "colour"),
+                    help="colour: HSV filter at camera rate (default). yoloworld: David's YOLO-World alone in a background "
+                         "thread, waits scaled to its measured period. colour+yoloworld: colour proposes, YOLO-World "
+                         "confirms (ball_detect.BallDetect). $APPROACH_DETECTOR sets the default (voice_actor inherits it)")
+    ap.add_argument("--yw-model", default=YOLOWORLD_MODEL)
+    ap.add_argument("--yw-conf", type=float, default=YOLOWORLD_CONF)
+    ap.add_argument("--yw-threads", type=int, default=2)
+    ap.add_argument("--yw-period0", type=float, default=1.0,
+                    help="s per YOLO-World pass assumed until the first pass is timed")
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     ap.add_argument("--max-s", type=float, default=90.0)
@@ -875,7 +1000,9 @@ def main():
     if not log_path:
         sys.exit("no walk_wired log found: start the brain from the app first")
     lo, hi = (tuple(int(v) for v in a.split(",")) for a in (args.hsv_lo, args.hsv_hi))
-    detect = lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
+    detect = make_detector(args.detector, lo, hi, args.yw_model, args.yw_conf, args.yw_threads, args.yw_period0)
+    print(f"detector {args.detector}" + ("" if args.detector == "colour" else
+                                         f" ({args.yw_model}, conf {args.yw_conf}, {args.yw_threads} threads)"), flush=True)
     tail = LogTail(log_path)
     cam = ShmCamera(require_calibration=args.observe is None)
     print(f"log {log_path}, camera {kin.K.model} {kin.K.width}x{kin.K.height} ({kin.K.source}), mount "

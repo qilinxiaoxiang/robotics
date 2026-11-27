@@ -441,3 +441,134 @@ def test_the_first_scan_pose_waits_for_a_calm_body():
     down = [t for t, c in duck.sent if c.get("head", {}).get("head_pitch") == apc.SCAN[0]["head_pitch"]]
     assert down and down[0] >= calm_t + apc.STILL_S - 0.06, down[:1]
     assert duck.t - down[0] >= apc.SETTLE_S + apc.SCAN_DWELL_S - 0.06, (duck.t, down[0])
+
+
+# --- YOLO-World alone (--detector yoloworld): one slow pass at a time, every box one pass late -----------------------
+class SlowLearned:
+    """Like ball_detect.LearnedDetect with a pass of period_s: a frame handed in while no pass runs starts one; the box
+    comes back period_s later with the ctx of ITS frame (the duck's pose when it was taken)."""
+    pending, late_always = False, True
+
+    def __init__(self, duck, period_s):
+        self.duck, self.period = duck, period_s
+        self.job = None     # (done_t, det or None, ctx)
+        self.n = 0
+
+    def __call__(self, frame, accept=None, ctx=None, late_ok=True):
+        out = None
+        if self.job is not None and self.duck.t >= self.job[0]:
+            _, det, jctx = self.job
+            self.job = None
+            out = None if det is None else dict(det, ctx=jctx)
+        if self.job is None:
+            self.job = (self.duck.t + self.period, self.duck.detect(frame, accept), ctx)
+            self.n += 1
+        return out
+
+
+def drive_slow(duck, period_s, max_s=90.0):
+    det = SlowLearned(duck, period_s)
+    logs = []
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       now=lambda: duck.t, log=logs.append)
+    while ctl.phase not in ("done", "failed") and duck.t < max_s:
+        duck.advance()
+        ctl.step()
+    return ctl, logs
+
+
+def test_waits_scale_with_a_slow_detector_and_stay_put_at_camera_rate():
+    duck = FakeDuck((0.7, 0.0))
+    fast = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                        now=lambda: duck.t, log=lambda s: None)
+    assert fast.wait(apc.LOST_S, apc.LOST_PERIODS) == apc.LOST_S and not fast.slow()
+    slow = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, SlowLearned(duck, 0.7),
+                        now=lambda: duck.t, log=lambda s: None)
+    assert slow.slow()
+    assert slow.wait(apc.LOST_S, apc.LOST_PERIODS) == 4 * 0.7
+    assert slow.wait(apc.NEAR_BLIND_S, apc.NEAR_BLIND_PERIODS) == 2 * 0.7
+    assert slow.wait(apc.READY_SEE_S, apc.READY_SEE_PERIODS) == apc.READY_SEE_S   # 3.0 s already covers 4 passes
+
+
+def test_yoloworld_alone_at_a7z_like_rate_arrives():
+    """Shawn 2026-11-27: YOLO-World instead of the colour filter. A pass every 0.7 s (YOLOE took 0.74 s on the A7Z
+    with 2 threads; World M is bigger): with the camera-rate waits the walk stopped as lost after 1.5 s."""
+    for obj in ((0.7, -0.25), (0.9, 0.0), (0.5, 0.2)):
+        duck = FakeDuck(obj)
+        ctl, logs = drive_slow(duck, 0.7)
+        assert ctl.result["ok"], (obj, ctl.result, logs[-6:])
+        x, y = duck.obj_robot()
+        assert apc.DONE_R[0] <= math.hypot(x, y) <= apc.DONE_R[1], (obj, x, y)
+
+
+def test_yoloworld_alone_walks_in_bursts_and_measures_standing():
+    """A7Z pass 2.8 s (2 threads, 2026-11-27): no walk longer than BURST_M between looks, every turn in place at most
+    BURST_TURN, and the arrival measured from frames taken standing."""
+    for obj in ((0.9, 0.0), (0.6, 0.35)):
+        duck = FakeDuck(obj)
+        ctl, logs = drive_slow(duck, 2.8, max_s=240.0)
+        assert ctl.result["ok"], (obj, ctl.result, logs[-8:])
+        assert any("burst done" in s for s in logs), logs
+        # each stretch of forward walk commands between stands is one burst
+        runs, cur, t_prev = [], 0.0, None
+        for t, c in duck.sent:
+            moving = c.get("mode") == "walk" and c.get("vx")
+            if moving:
+                cur += (t - t_prev) if t_prev is not None else 0.0
+                t_prev = t
+            else:
+                if cur:
+                    runs.append(cur)
+                cur, t_prev = 0.0, None
+        assert runs and max(runs) <= apc.BURST_MAX_S + 0.3, runs
+        assert all("turn burst" not in s or abs(float(s.split("turn burst ")[1].split(" deg")[0])) <= 25 for s in logs)
+
+
+def test_a_late_box_is_moved_by_the_walk_since_its_frame():
+    """A box from a frame taken while walking arrives a pass later: the estimate must be the object where it is now
+    (0.15 m/s x 0.7 s = 10 cm), not where it was relative to the robot when the frame was taken."""
+    duck = FakeDuck((0.9, 0.0))
+    det = SlowLearned(duck, 0.7)
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       now=lambda: duck.t, log=lambda s: None)
+    errs = []
+    while ctl.phase not in ("done", "failed") and duck.t < 90:
+        duck.advance()
+        before, walking = ctl.seen_t, ctl.walk_t0 is not None
+        ctl.step()
+        if walking and ctl.est is not None and ctl.seen_t != before and ctl.seen_cap_t < duck.t - 0.5:
+            x, y = duck.obj_robot()
+            errs.append(abs(ctl.est[0] - x))
+    assert ctl.result["ok"], ctl.result
+    assert errs, "no late box arrived while walking"
+    assert max(errs) < 0.06, errs
+
+
+def test_learned_detect_measures_its_period_and_returns_the_ctx_of_its_frame():
+    import threading
+    import time as _t
+
+    import ball_detect
+    gate = threading.Event()
+
+    def learned(frame, accept=None):
+        _t.sleep(0.05)
+        gate.set()
+        return dict(cx=1.0, cy=2.0, base_cx=1.0, area=20, bbox=(0, 0, 4, 5), n_blobs=1)
+    d = ball_detect.LearnedDetect(learned, period0=1.0)
+    assert d(np.zeros((4, 4, 3), np.uint8), ctx={"frame": 1}) is None    # handed to the worker, nothing back yet
+    assert gate.wait(2.0)
+    _t.sleep(0.05)
+    got = d(np.zeros((4, 4, 3), np.uint8), ctx={"frame": 2})
+    assert got is not None and got["ctx"] == {"frame": 1}
+    assert 0.04 <= d.period <= 0.2, d.period
+    assert not d.pending and d.late_always
+
+
+def test_colour_stays_the_default_detector():
+    import argparse
+    src = open(os.path.join(HERE, "approach.py")).read()
+    assert 'default=os.environ.get("APPROACH_DETECTOR", "colour")' in src
+    det = apc.make_detector("colour", (170, 60, 80), (22, 255, 255))
+    assert not hasattr(det, "pending")
+

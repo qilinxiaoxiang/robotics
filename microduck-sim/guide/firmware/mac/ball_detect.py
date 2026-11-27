@@ -102,3 +102,70 @@ class BallDetect:
             self._job = job
             self._cv.notify()
         return late if late_ok else None
+
+
+class LearnedDetect:
+    """The learned detector alone, no colour proposal (approach.py --detector yoloworld; Shawn 2026-11-27: "部署了david的
+    yolo world以后，我们就把识别换成这个，而不是用颜色filter"). The newest frame goes to a background worker; a finished
+    pass is handed back once, on the next call, with the ctx of ITS frame (the state at that frame's capture), so the
+    caller projects it with the pose the picture was taken in.
+
+      period   s per learned pass, measured (EMA over finished passes); period0 until the first pass. The caller scales
+               its waits with it: approach.py's LOST_S / NEAR_BLIND_S / READY_SEE_S assume about 10 sightings a second.
+      pending  always False: there is no colour candidate to wait on.
+      late_always  True: every box is late by one pass; the caller takes it while walking too.
+    """
+    pending = False
+    late_always = True
+    EMA = 0.3
+
+    def __init__(self, learned, now=time.time, threaded=True, period0=1.0, clock=time.perf_counter):
+        self.learned, self.now, self.threaded, self.clock = learned, now, threaded, clock
+        self.period = float(period0)
+        self.error = None
+        self.stats = dict(learned=0, learned_hits=0)
+        self._cv = threading.Condition()
+        self._job = None   # newest (frame, accept, ctx) for the worker
+        self._res = None   # finished (hit or None, ctx) not yet taken
+        self._n = 0        # passes finished (the worker's count; period starts from the first)
+        if threaded:
+            threading.Thread(target=self._run, daemon=True).start()
+
+    def _pass(self, job):
+        t0 = self.clock()
+        try:
+            y = self.learned(job[0], accept=job[1])
+        except Exception as e:   # a failed pass is a miss, and says so
+            self.error, y = repr(e), None
+        dt = self.clock() - t0
+        self.period = dt if self._n == 0 else (1 - self.EMA) * self.period + self.EMA * dt
+        self._n += 1
+        return y
+
+    def _run(self):
+        while True:
+            with self._cv:
+                while self._job is None:
+                    self._cv.wait()
+                job, self._job = self._job, None
+            y = self._pass(job)
+            with self._cv:
+                self._res = (y, job[2])
+
+    def _take(self, res):
+        y, ctx = res
+        self.stats["learned"] += 1
+        if y is None:
+            return None
+        self.stats["learned_hits"] += 1
+        return dict(y, ctx=ctx)
+
+    def __call__(self, frame, accept=None, ctx=None, late_ok=True):
+        job = (frame.copy() if hasattr(frame, "copy") else frame, accept, ctx)
+        if not self.threaded:   # tests: the pass runs here and rules on this very frame
+            return self._take((self._pass(job), ctx))
+        with self._cv:
+            res, self._res = self._res, None
+            self._job = job
+            self._cv.notify()
+        return self._take(res) if res is not None else None
