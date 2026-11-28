@@ -4388,7 +4388,7 @@
     {
      "id": "Q0b",
      "kind": "yardstick",
-     "status": "running",
+     "status": "killed",
      "question": "With the sim servos' response under load fitted to the robot's own rises, does the pick replay repeat the robot's rankings for every pick or bend policy that has robot runs? Q0 failed on one of them: groundpick61 on the 650 mAh body rises 10 of 10 on the robot and fell backward 24 of 32 in the replay. An open-loop replay of those 10 logged rises (q0-20261127/rise-replay/summary.txt) found the cause in the servo model: from a matched bent pose, with the robot's own goals and no policy, the sim hips run 4.3 deg ahead of the robot's between 0.6 and 0.9 s and the sim falls backward 10 of 10; neither side saturates in current, floor friction, supply, delay and damping change nothing, and only the servo's speed under load (BAM friction scale, P gain) moves the outcome. Stage question chosen by the agent.",
      "changes_vs_previous": [
       "servo load response: the BAM friction scale (and a second servo parameter only if friction alone cannot match hips, knees and ankles together) set to the value fitted on the 10 logged rises by joint-angle tracking alone, never by fall counts (q0-20261127/rise-replay/fit.txt)",
@@ -4446,7 +4446,20 @@
         "aws_bw\\.py launch --run bw-q0b-",
         "q1_pick_judge\\.py\\b"
        ],
-       "verdict": "running"
+       "result": "7 cells, 32 episodes each, BAM friction scale 1.4 (g4dn.2xlarge; g5.2xlarge had no capacity). (a) MISSED: groundpick61 on the 650 mAh body completes 0 of 32, 31 backward falls, median 2.72 s into the skill (Q0 at 1.25: 24 backward falls); the robot did 10 of 10. (b) met: groundpick61 on 918 g falls backward 31 of 32, median 0.9 s (robot 2 of 2 at 0.8 and 0.9 s). (c) met: seepick61 on the 650 mAh body completes 21 of 32 near and 9 of 32 far, a difference of 12 (line 8); near is under Q0's 24. Not deciding, frozen seepick61 on 918 g: no offset 1 of 32 completed (16 backward, 8 sideways falls, held at the end 6); ankle lean 0.11 with the 6.3 deg IMU offset 16 of 32 completed (held at the end 19, 6 backward and 3 forward falls, 3 hard head strikes); ankle lean alone 10 of 32 (held at the end 12, 1 backward fall, 16 dropped). Prediction check: (b) and (c) as predicted; (a) predicted 5 to 15 and read 0.",
+       "verdict": "fail",
+       "evidence": "q1-20261127/out/bw-q0b-1/q1_result.txt and cells/*.json; AWS run bw-q0b-1, 24 min, about 0.31 USD by the launcher's estimate",
+       "ended": "2026-11-27"
+      }
+     ],
+     "route_reviews": [
+      {
+       "after_attempt": 1,
+       "date": "2026-11-27",
+       "by": "agent, session 7837414e",
+       "finding": "Fitting the servo's speed under load to the robot's own rises (hip lead +4.3 to -0.5 deg) does not make the replay carry groundpick61's rise on the 650 mAh body: 0 of 32 against the robot's 10 of 10. Ruled out as the cause tonight: floor friction, supply voltage, action delay, joint damping (rise-replay/sens_table.txt); the foot (model sole equals the printed sole within 0.1 mm at heel and toe, nothing else reaches the floor behind the heels) and the centre of mass (inside the measured band; static margin in the bend 23 to 25 mm). Not ruled out: the conditions the replay adds to every policy (gyro noise that grows with leg speed, 4 % dropped servo reads, one-tick joint lag, gravity noise) were fitted on walking and may be larger than what the robot shows in a bend, where no foot strikes the floor; the unmodelled 1 mm rubber under the soles; how the replay drives groundpick61 (seepick's phase clock and hand-back in the seepick slot). The replay does repeat two of the three robot records, including the 918 g backward fall and the near/far order of the policy family Q1 would train, but by the written line it is not a validated judge.",
+       "decision": "change_route",
+       "next": "Q0b is killed as written; no second servo fit. No Q1 launch. (1) Robot reading, 2026-11-28 with Shawn at the robot: frozen seepick61 with the ankle lean and IMU offset inside the exported graph on the 918 g body, 5 attempts with the ball placed at the trained spot; the replay predicts about half held and standing (16 of 32) with more backward than forward falls (6 against 3). That reading is the missing robot record on this body and decides whether the replay may judge Q1. (2) Tonight, from logs already on disk and with no simulation: measure in the 10 robot bend logs the gyro noise against leg speed, the dropped-read share and the joint lag during the bend and rise, and compare with what the replay injects at the same leg speeds; a condition larger than the robot's in this motion is corrected to the measured value in a new yardstick stage, never tuned on outcomes."
       }
      ]
     }
