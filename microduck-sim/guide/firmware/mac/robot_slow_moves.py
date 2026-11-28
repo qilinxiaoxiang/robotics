@@ -57,8 +57,8 @@ MOVES = (Move("slow_fwd", 0.10, 0.0, 0.0, 2.0, 3, True),
          Move("back20", -0.20, 0.0, 0.0, 2.0, 3, False))
 
 # --- the routine ------------------------------------------------------------------------------------------------------
-BALL_NEAR_X = sp.TOE_X + 0.12   # m, foot frame: the ball 12 cm ahead of the toes (seepick.TOE_X, the toe's front edge)
-BALL_FAR_X = sp.TOE_X + 0.20    # m: 20 cm ahead of the toes, for fwd25
+BALL_NEAR_X = 0.175             # m, foot frame (origin on the floor under the trunk): where the ball lies for most rows
+BALL_FAR_X = 0.255              # m, foot frame: for fwd25, which walks toward it
 BALL_X = {"fwd25": BALL_FAR_X}  # rows not named here use BALL_NEAR_X
 ZONE_X, ZONE_Y = 0.04, 0.06     # m: before a repeat the ball must lie within this of the row's place (x) and of the
 #                                 middle (y); further (the anchors walk it away) the person puts it back first
@@ -154,6 +154,7 @@ class SlowMoves:
         self.where = ("setup", 0, "")
         self.sent_any = False
         self.result = None
+        self.toe = sp.TOE_X       # m, foot frame: the toe line; run() replaces it with this stance's (seepick.toe_line)
 
     # --- commands --------------------------------------------------------------------------------------------------
     def send(self, cmd):
@@ -278,11 +279,11 @@ class SlowMoves:
         """Ask the person to put the ball at foot-frame (x, 0) and find it; Abort after PLACE_TRIES."""
         for k in range(PLACE_TRIES):
             self.want_ball = (x, 0.0)
-            self.ask(f"{why}{warn}：把球放到脚尖正前方约 {(x - sp.TOE_X) * 100:.0f} cm，放好按回车")
+            self.ask(f"{why}{warn}：把球放到脚尖正前方约 {(x - self.toe) * 100:.0f} cm，放好按回车")
             self.placed_x = x
             b = self.find(x)
             if b is not None:
-                self.say(f"看到球了：脚尖前 {(b['x'] - sp.TOE_X) * 100:.1f} cm，左 {b['y'] * 100:+.1f} cm")
+                self.say(f"看到球了：脚尖前 {(b['x'] - self.toe) * 100:.1f} cm，左 {b['y'] * 100:+.1f} cm")
                 return b
             why = f"没看到球（第 {k + 1} 次）"
         raise Abort(f"连续 {PLACE_TRIES} 次放球后都没看到球")
@@ -349,7 +350,7 @@ class SlowMoves:
         self.reps.append(rep)
         self.ball = end
         self.say(f"{m.name} 第{k}次: 前 {dx * 100:+.1f} cm, 左 {dy * 100:+.1f} cm, 转 {math.degrees(dpsi):+.1f}°, "
-                 f"球 {(start['x'] - sp.TOE_X) * 100:.1f}→{(end['x'] - sp.TOE_X) * 100:.1f} cm")
+                 f"球 {(start['x'] - self.toe) * 100:.1f}→{(end['x'] - self.toe) * 100:.1f} cm")
 
     def run(self):
         self.result = dict(verdict=None, aborted=None, refused=None, reps=self.reps)
@@ -359,16 +360,21 @@ class SlowMoves:
                 self.result["refused"] = why
                 self.say(why)
                 return self.result
+            # every "脚尖前 N cm" told to the person is measured from the toes as they stand now, not from a constant:
+            # the foot frame's origin is under the trunk, so the toes' x changes with the stance (0.02 to 0.03 on
+            # 2026-11-28, where the fixed 0.055 made every such number 3 cm too small)
+            self.toe = sp.toe_line(getattr(self.pk, "kin", None), self.state())
+            self.result["toe_x"] = self.toe
             first = self.moves[0]
             x = BALL_X.get(first.name, BALL_NEAR_X)
             self.ball = self.find(x)
             if self.ball is None:
-                self.result["refused"] = "站着看不到球，不开始（球应在脚尖正前方约 %d cm）" % round((x - sp.TOE_X) * 100)
+                self.result["refused"] = "站着看不到球，不开始（球应在脚尖正前方约 %d cm）" % round((x - self.toe) * 100)
                 self.say(self.result["refused"])
                 self.stop()
                 return self.result
             self.placed_x = x
-            self.say(f"开始：球在脚尖前 {(self.ball['x'] - sp.TOE_X) * 100:.1f} cm，左 {self.ball['y'] * 100:+.1f} cm")
+            self.say(f"开始：球在脚尖前 {(self.ball['x'] - self.toe) * 100:.1f} cm，左 {self.ball['y'] * 100:+.1f} cm")
             warned_back = False
             for m in self.moves:
                 x = BALL_X.get(m.name, BALL_NEAR_X)
@@ -443,11 +449,11 @@ def log_cmds(log_path, cmd_path, span=CMD_SAFE_S, tail_bytes=1_000_000):
 
 
 def print_plan(moves, say=print):
-    say("计划（每项 3 次，球在脚尖前 12 cm，fwd25 时 20 cm）：")
+    say("计划（每项 3 次；球的位置按脚坐标 x 给出，开始后按当时站姿的脚尖线换算成“脚尖前多少厘米”再提示）：")
     for m in moves:
         x = BALL_X.get(m.name, BALL_NEAR_X)
         say(f"  {m.name}: vx {m.vx:+.2f} vy {m.vy:+.2f} vtheta {m.vtheta:+.2f}, {m.seconds} s x {m.repeats}，"
-            f"球 {(x - sp.TOE_X) * 100:.0f} cm，{'判定' if m.deciding else '只记录'}")
+            f"球在脚坐标 x {x * 100:.1f} cm，{'判定' if m.deciding else '只记录'}")
 
 
 def main(argv=None):

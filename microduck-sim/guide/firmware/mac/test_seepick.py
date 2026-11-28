@@ -1115,3 +1115,173 @@ def test_goto_with_no_back_does_not_step_back():
     ctl.step()
     assert ctl.phase == "failed" and "no step back" in ctl.result["why"], ctl.result
     assert not moves_sent(duck)
+
+
+# --- the live toe line (DuckKin.toe_front) ----------------------------------------------------------------------------
+from stand_pose import STAND_POSE  # noqa: E402  (../pi, on the path through approach): the brain's default stance
+
+
+def test_toe_front_upright_gives_both_toes_within_a_centimetre():
+    xl, xr = KIN.toe_front(STAND_POSE)
+    assert math.isfinite(xl) and math.isfinite(xr) and abs(xl - xr) < 0.01, (xl, xr)
+    assert 0.0 < max(xl, xr) < 0.08   # ahead of the trunk origin, as on the robot (0.02 to 0.07 recorded)
+
+
+def test_toe_front_moves_back_when_the_trunk_leans_forward():
+    up = KIN.toe_front(STAND_POSE)
+    p = 0.1   # trunk pitched nose down: gravity has a forward component in the trunk frame
+    lean = KIN.toe_front(STAND_POSE, (math.sin(p), 0.0, -math.cos(p)))
+    assert lean[0] < up[0] - 0.005 and lean[1] < up[1] - 0.005, (up, lean)
+    assert KIN.toe_front(STAND_POSE) == up   # back upright: the same line again
+
+
+def test_toe_line_is_the_live_toes_and_falls_back_to_toe_x_without_a_state():
+    st = dict(q=dict(STAND), gb=(0.0, 0.0, -1.0))
+    assert sp.toe_line(KIN, st) == max(KIN.toe_front(STAND))
+    assert sp.toe_line(KIN, None) == sp.TOE_X
+    assert "脚尖前 5.0 cm" in sp.toe_text(0.08, 0.01, 0.03)
+
+
+# --- --direct: bite inside the region at once, else at most two moves, never backward -------------------------------
+def direct_ctl(duck, x, y, tries=1, log=lambda s: None, **kw):
+    """The state after the approach's arrival: the ball kept at (x, y), the aim measures it standing."""
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=None, now=lambda: duck.t, log=log, direct=True, tries=tries, **kw)
+    ctl.try_n = 1
+    ctl.keep(x, y, duck.state())
+    ctl.enter("aim")
+    return ctl
+
+
+def direct_rows(ctl):
+    return [r for r in ctl.trace if r.get("phase") == "direct"]
+
+
+def no_backward(duck):
+    return all(float(c.get("vx", 0) or 0) >= 0 for _, c in duck.sent if c.get("mode") == "walk")
+
+
+def test_direct_implies_goto_and_no_back():
+    ctl = direct_ctl(GotoDuck((0.09, 0.025), []), 0.09, 0.025)
+    assert ctl.direct and ctl.goto and ctl.no_back
+    assert ctl.goto_target() == sp.bite_centre()
+
+
+def test_direct_inside_at_arrival_bites_with_zero_moves():
+    duck = GotoDuck((0.095, 0.025), ["hold"])
+    ctl = run_goto(direct_ctl(duck, 0.095, 0.025), duck)
+    assert len(duck.picks) == 1 and not moves_sent(duck), (ctl.phase, direct_rows(ctl))
+    rows = direct_rows(ctl)
+    assert [r["decision"] for r in rows] == ["bite"] and rows[0]["inside"] and rows[0]["moves"] == 0
+    assert sp.bite_inside(rows[0]["x"], rows[0]["y"])
+    assert rows[0]["toe"] == sp.toe_line(KIN, duck.state())   # the trace carries the live toe line
+    assert duck.picks[0]["y"] == 0.0   # the policy is told y 0 inside the region (PICK_SEND_Y)
+
+
+def test_direct_outside_makes_one_move_then_bites_when_it_lands_inside():
+    duck = GotoDuck((0.16, 0.025), ["hold"])
+    ctl = run_goto(direct_ctl(duck, 0.16, 0.025), duck)
+    rows = direct_rows(ctl)
+    assert [r["decision"] for r in rows] == ["move", "bite"], rows
+    assert not rows[0]["inside"] and rows[0]["move"][0] == "fwd" and "toe" in rows[0]
+    assert len(duck.picks) == 1 and sp.bite_inside(*picked_at(ctl)), ctl.attempts
+    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) == 1   # one planned move
+    for c in moves_sent(duck):
+        assert sum(1 for k in ("vx", "vy", "vtheta") if c.get(k)) == 1, c
+    assert no_backward(duck)
+
+
+def test_direct_a_ball_still_outside_after_two_moves_ends_the_try_without_a_bite():
+    duck = GotoDuck((0.17, 0.025), ["hold"], gain=0.0)   # a walker that does not move for these commands
+    lines = []
+    ctl = direct_ctl(duck, 0.17, 0.025, log=lines.append)
+    run_goto(ctl, duck, until=120.0)
+    rows = direct_rows(ctl)
+    assert [r["decision"] for r in rows] == ["move", "move", "end"], rows
+    assert not duck.picks and ctl.phase == "failed", ctl.phase
+    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) == sp.DIRECT_MAX_MOVES
+    assert any("太远" in s and "咬合区" in s and "脚尖前" in s for s in lines), lines
+    assert no_backward(duck)
+
+
+def test_direct_a_ball_nearer_than_the_region_is_never_stepped_back_from():
+    duck = GotoDuck((0.05, 0.02), ["hold"])
+    ctl = direct_ctl(duck, 0.05, 0.02)
+    ctl.obj = dict(x=0.045, y=0.02, size=0.013, t=0.0)
+    ctl.enter("align")
+    ctl.step()
+    assert ctl.phase == "failed" and not duck.picks and not moves_sent(duck), ctl.result
+    assert direct_rows(ctl)[-1]["decision"] == "end"
+    assert no_backward(duck)
+
+
+def test_direct_side_offset_is_one_sideways_move():
+    duck = GotoDuck((0.10, -0.035), ["hold"])
+    ctl = run_goto(direct_ctl(duck, 0.10, -0.035), duck)
+    rows = direct_rows(ctl)
+    assert rows[0]["decision"] == "move" and rows[0]["move"][0] == "side", rows
+    assert len(duck.picks) == 1 and sp.bite_inside(*picked_at(ctl)), (rows, ctl.attempts)
+    assert no_backward(duck)
+
+
+# --- --stop-near: the walk carries the ball to the bite centre ---------------------------------------------------------
+def near_drive(duck, max_s=60.0, **kw):
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                       now=lambda: duck.t, log=lambda s: None, **kw)
+    while ctl.phase not in ("done", "failed") and duck.t < max_s:
+        duck.advance()
+        ctl.step()
+    return ctl
+
+
+class SmallBallDuck(PickDuck):
+    """The fake camera with the real ball's size: its near edge 0.7 cm nearer than its centre (FakeDuck's is 2 cm, which
+    at the bite centre puts the near edge under the lowest look, x 0.07)."""
+    R = 0.007
+
+    def detect(self, frame, accept=None):
+        x, y = self.obj_robot()
+        r = math.hypot(x, y)
+        bx, by = x * (r - self.R) / r, y * (r - self.R) / r
+        uv = KIN.ground_to_pixel(bx, by, self.q, (0.0, 0.0, -1.0))
+        if self.in_beak or uv is None or not (0 <= uv[0] < W and 0 <= uv[1] < H):
+            return None
+        a = KIN.ground_to_pixel(bx, by - self.R, self.q, (0.0, 0.0, -1.0))
+        b = KIN.ground_to_pixel(bx, by + self.R, self.q, (0.0, 0.0, -1.0))
+        s = max(4, int(round(abs(a[0] - b[0]))))
+        box = (int(uv[0] - s / 2), int(uv[1] - s), s, s)
+        if accept is not None and not accept(*box):
+            return None
+        return dict(cx=uv[0], cy=uv[1] - s / 2, base_cx=uv[0], bbox=box, area=s * s)
+
+
+def test_stop_near_walk_stops_at_the_bite_centre_and_steers_to_bite_y():
+    duck = SmallBallDuck((0.6, -0.05), [])   # FakeDuck's walker: V_REAL with the onset, coasting when a walk stops
+    duck.coast_m = apc.NEAR_COAST_M
+    ctl = near_drive(duck, obj_radius=SmallBallDuck.R, **sp.near_stop_kw(True))
+    assert ctl.result["ok"], ctl.result
+    x, y = duck.obj_robot()
+    assert abs(x - sp.NEAR_STOP[0]) < 0.02 and abs(y - sp.NEAR_STOP[1]) < 0.015, (x, y, ctl.result)
+    # the walk looked lower than the default ceiling near the ball
+    assert any(c.get("vx") and c.get("head", {}).get("head_pitch", 0) > apc.HEAD_PITCH_WALK[1] for _, c in duck.sent)
+    # the standing measure kept the ball inside approach's own-foot zone (near_accept ahead of the toe line)
+    assert ctl.result["x"] < 0.105, ctl.result
+
+
+def test_stop_near_without_the_toe_line_exception_loses_the_ball_as_a_foot():
+    """The bite centre (0.087, 0.025) lies in approach's own-foot zone: without stand_accept the standing measure drops
+    the ball there and the walk ends "lost at the feet"."""
+    duck = SmallBallDuck((0.6, -0.05), [])
+    duck.coast_m = apc.NEAR_COAST_M
+    ctl = near_drive(duck, obj_radius=SmallBallDuck.R, stop_near=sp.NEAR_STOP)
+    assert not ctl.result["ok"] and ctl.result["why"] == apc.LOST_AT_FEET, ctl.result
+
+
+def test_without_stop_near_the_walk_stops_where_it_did():
+    duck = SmallBallDuck((0.6, -0.05), [])
+    duck.coast_m = apc.NEAR_COAST_M
+    ctl = near_drive(duck, obj_radius=SmallBallDuck.R)
+    assert ctl.result["ok"], ctl.result
+    x, _ = duck.obj_robot()
+    assert x > sp.NEAR_STOP[0] + 0.02, x
+    assert all(c.get("head", {}).get("head_pitch", 0) <= apc.HEAD_PITCH_WALK[1] + 1e-9 for _, c in duck.sent if c.get("vx"))

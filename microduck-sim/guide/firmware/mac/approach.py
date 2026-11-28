@@ -87,6 +87,27 @@ FACE_MAX_S = 10.0
 FACE_REST_S = 1.0    # standing after a turn in place before walking: the in-place turn coasts (sim, 2026-10-24)
 MAX_WALK_BEARING = math.radians(60)  # object further to the side while walking: stop and turn in place
 STOP_R = 0.145       # m from the foot-frame origin: stop here; the stride coasts 4-5 cm further (object ~0.10 ahead)
+# What decides where the default walk stops: the walking look. While walking the head pitch is capped at HEAD_PITCH_WALK
+# (1.1) and the policy holds the neck at 0.2-0.4 whatever it is told, so the picture's bottom edge lies on the floor at
+# x 0.127-0.14 (duck_kin, U20CAM): the ball goes under the picture at about 0.13-0.15 m, and STOP_R sits there. The
+# 2026-11-27 stops left it at x 0.113-0.149 (mean about 0.13, so this policy coasts about 1.5 cm, not walk61's 4-5).
+# stop_near (seepick --stop-near; Shawn 2026-11-28 "是不是不如索性停近一点 顶多挪两次", the full quote in seepick.py):
+# within NEAR_WALK_R the walking look may go down to NEAR_HEAD_PITCH_WALK (the lowest look's command, which the servo
+# reaches as about 1.3; seepick's creep walks with it on the robot, FINDINGS item 4), which puts the bottom edge at x
+# 0.09-0.10, so the ball's centre stays in the picture to about x 0.10-0.11; the walk steers the ball to the target's y
+# (the beak closes 2.7 cm left of the y it is given) and stops once the estimate is NEAR_COAST_M beyond the target x.
+# NEAR_COAST_M is the record's estimate-at-stop minus rest (STOP_R 0.145 against rests 0.113-0.149, mean 0.131): it
+# holds the stride's coast, the frame lag and the walk's 2 cm obj_radius (the ball's is 0.6-0.85 cm) together, so it
+# only holds with the default obj_radius; its spread on that record is about +-1.8 cm.
+# The nearest stop this supports: the stop sent with the ball at about x 0.10, resting near 0.087. Two limits: a stop
+# decided nearer than about 0.10 is decided on dead reckoning under the walking picture, and the standing lowest look
+# shows the floor only from x 0.07 (FINDINGS item 5), so a ball resting under about x 0.077 (its near edge under 0.07)
+# cannot be measured standing and the run ends "lost at the feet".
+# In the standing measure the target (x 0.087, y 0.025) lies in the own-foot zone (OWN_FOOT_X, OWN_FOOT_Y): the caller
+# passes stand_accept (seepick.near_accept, the exception ahead of the live toe line) or the ball is dropped as a foot.
+NEAR_COAST_M = 0.015
+NEAR_HEAD_PITCH_WALK = 1.45
+NEAR_WALK_R = 0.30
 EDGE = 0.05          # a blob within this fraction of the picture edge touches it
 BLIND_MAX_M = 0.25   # after the object left the bottom of the picture: at most this far straight on dead reckoning
 SIDE_TURN_MAX = math.radians(60)  # after it left a side of the picture: arc that way at most this far, then look
@@ -311,7 +332,9 @@ class Approach:
     missing = ok)."""
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02,
-                 near_colour=None):
+                 near_colour=None, stop_near=None, stand_accept=None):
+        self.stop_near = stop_near       # (x, y) foot frame: the near stop (NEAR_COAST_M, NEAR_HEAD_PITCH_WALK); None: STOP_R
+        self.stand_accept = stand_accept  # (kin, st, w, h) -> accept: the box rule for frames taken standing (None: below_horizon)
         self.near_colour = near_colour   # YOLO-World runs: colour detect(frame, accept) for the standing measure (YW_NEAR_COLOUR)
         self.last_yw_c = None            # picture centre of the last YOLO-World box
         self.look_yaws = None            # YW_LOOK_YAW: head yaws still to try at the stop (None: not started)
@@ -361,6 +384,8 @@ class Approach:
         self.scan = YW_SCAN if self.yw else SCAN
         self.stop_r = YW_STOP_R if self.yw else STOP_R
         self.done_r = YW_DONE_R if self.yw else DONE_R
+        if self.yw:
+            self.stop_near = None   # a learned detector alone never looks low (the own-foot boxes, YW_*)
 
     # --- detector timing ---------------------------------------------------------------------------------------
     def det_period(self):
@@ -546,7 +571,8 @@ class Approach:
         self._t_cap = t_cap
         # a slow detector's every box is one pass late: it is taken while walking too, moved by the walk since its frame
         late_ok = self.walk_t0 is None or getattr(self.detect, "late_always", False)
-        det = self.detect_at(frame, sc, w, h, late_ok=late_ok)
+        acc = self.stand_accept(self.kin, sc, w, h) if self.stand_accept is not None and self.walk_t0 is None else None
+        det = self.detect_at(frame, sc, w, h, late_ok=late_ok, accept=acc)
         if det is not None and self.yw:
             self.last_yw_c = (det["cx"], det["cy"])
         elif det is None and self.near_colour is not None and (self.last_yw_c is not None or self.look_yaw is not None) \
@@ -614,6 +640,8 @@ class Approach:
         while walking; standing too, so a walk never starts with the head far round); the near pose when closer."""
         yaw = round(max(-HEAD_YAW_WALK, min(HEAD_YAW_WALK, math.atan2(y, x))), 3)
         lo, hi = HEAD_PITCH_WALK if walking else (0.35, NEAR_HEAD["head_pitch"])
+        if walking and self.stop_near is not None and math.hypot(x, y) <= NEAR_WALK_R:
+            hi = NEAR_HEAD_PITCH_WALK   # the near stop keeps the ball in the picture to about x 0.10
         if self.yw:
             hi = min(hi, YW_HEAD_PITCH_MAX)
         best, q = None, dict(st["q"], head_yaw=yaw, neck_pitch=DEFAULT_HEAD["neck_pitch"])
@@ -872,7 +900,15 @@ class Approach:
             self.enter("settle", f"not seen for {near_blind_s:.1f} s at r {r:.2f}: no blind walk near the object")
             self.stand(self.head)
             return
-        if r <= self.stop_r:
+        if self.stop_near is not None:
+            if x - NEAR_COAST_M <= self.stop_near[0] and x > 0:
+                self.enter("settle", f"estimate x {x:.3f} y {y:.3f}: near stop (the coast of about {NEAR_COAST_M * 100:.1f} "
+                                     f"cm ends at x {self.stop_near[0]:.3f})")
+                self.stand(self.head)
+                return
+            # the bearing that leaves the ball at the target's y, as seepick's align turn
+            b = math.atan2(y, x) - math.atan2(self.stop_near[1], max(x, self.stop_near[0]))
+        elif r <= self.stop_r:
             self.enter("settle", f"estimate x {x:.2f} y {y:.2f} (r {r:.2f}): stop")
             self.stand(self.head)
             return
@@ -920,7 +956,10 @@ class Approach:
             self.enter("settle", f"not seen for {lost_s:.1f} s at r {r:.2f}: stop and look")
             self.stand(self.head)
             return
-        if (r < FACE_NEAR_R and abs(b) > self.face_limit(FACE_NEAR)) or abs(b) > MAX_WALK_BEARING:   # too far off for the arcs
+        # the near stop: no turn in place within the arrival range (a turn there moves the feet over the ball, and at
+        # x 0.10 the bite's own y offset alone is 14 deg); the arcs and seepick's moves take the rest
+        no_face = self.stop_near is not None and r < self.done_r[1]
+        if (r < FACE_NEAR_R and abs(b) > self.face_limit(FACE_NEAR) and not no_face) or abs(b) > MAX_WALK_BEARING:
             self.faces += 1
             self.stand(self.head)
             self.face_yaw0, self.face_dir = st["yaw"], None

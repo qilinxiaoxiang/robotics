@@ -131,7 +131,9 @@ def test_a_robot_standing_still_at_slow_commands_and_stepping_at_the_anchors_pas
     assert len(res["reps"]) == 21 and all(r["valid"] for r in res["reps"])
     assert ctl.lines[-1] == "N0R 结论：PASS"
     assert any(ln.startswith("slow_fwd 第2次: 前 ") and "球 " in ln and "→" in ln for ln in ctl.lines)
-    assert any("20 cm" in a for a in ctl.asks)               # the fwd25 prompt
+    # the fwd25 prompt, in cm ahead of the toes as they stand in this run (seepick.toe_line), not a fixed toe constant
+    assert any(f"约 {(rsm.BALL_FAR_X - ctl.toe) * 100:.0f} cm" in a for a in ctl.asks)
+    assert res["toe_x"] == ctl.toe
     assert any("往后退" in a for a in ctl.asks)               # the warning before the back moves
     assert all(v["back_retreat_cm"][n] for n in ("back10", "back20"))
 

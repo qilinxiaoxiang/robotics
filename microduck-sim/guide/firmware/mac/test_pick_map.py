@@ -1,0 +1,259 @@
+"""pick_map.PickMap on test_seepick's fake robot (GotoDuck: a seeing pick lasts PICK_S in mode "seepick", then hands
+back to walk with the jaw holding or not). JawDuck adds the jaw angle of a real bite: open to 20 deg, closing from
+1.6 s, the beaks meeting at 1.85 s and then resting at 9.5 deg with the ball or -1.2 deg empty (robot 2026-11-28,
+near-ball-20261128/robot-20261128/out_summary.txt).
+
+    ../../../microduck_rl/.venv/bin/python -m pytest -q test_pick_map.py
+"""
+import math
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import pick_map as pm  # noqa: E402
+import seepick as sp  # noqa: E402
+from test_approach import KIN  # noqa: E402
+from test_seepick import GotoDuck  # noqa: E402
+
+ZERO = [dict(mode="walk", cmd={"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})]
+HELD_DEG, EMPTY_DEG = 9.5, -1.2
+
+
+class JawDuck(GotoDuck):
+    """mode_at: s after the pick command, the brain goes to monitor (a guard trip) and stays there."""
+
+    def __init__(self, outcomes, mode_at=None, jaw=True):
+        super().__init__((0.6, 0.4), outcomes)
+        self.mode_at, self.jaw, self.rest = mode_at, jaw, EMPTY_DEG
+        self.pick_sent_t = None
+
+    def send(self, cmd):
+        if cmd.get("mode") == "seepick" and self.pick_t is None and self.mode != "seepick":
+            self.pick_sent_t = self.t
+        super().send(cmd)
+
+    def advance(self, dt=0.05):
+        if self.mode_at is not None and self.pick_t is not None and self.t - self.pick_t >= self.mode_at:
+            self.mode = "monitor"
+        super().advance(dt)
+        if self.pick_t is None and self.pick_sent_t is not None and self.mode == "walk":
+            self.rest = HELD_DEG if self.holding else EMPTY_DEG
+
+    def jaw_deg(self):
+        if self.pick_t is None:
+            return self.rest
+        el = self.t - self.pick_t
+        if el < 0.8:
+            return 2.0 + 18.0 * el / 0.8
+        if el < 1.6:
+            return 20.0
+        end = HELD_DEG if self.outcome != "miss" else EMPTY_DEG
+        if el < 1.85:
+            return 20.0 + (end - 20.0) * (el - 1.6) / 0.25
+        return end
+
+    def state(self):
+        s = super().state()
+        s["jaw_deg"] = self.jaw_deg() if self.jaw else None
+        return s
+
+    def put_ball(self, x, y):
+        """The person takes any ball from the beak and puts one at foot-frame (x, y) of the robot as it stands now."""
+        c, s = math.cos(self.th), math.sin(self.th)
+        self.obj = (self.X + c * x - s * y, self.Y + s * x + c * y)
+        self.holding, self.in_beak, self.rest = False, False, EMPTY_DEG
+
+
+class ToeKin:
+    """The fake kinematics' toe line: DuckKin.toe_front as the other agent adds it, (x_left, x_right)."""
+
+    def __init__(self, left=0.050, right=0.058):
+        self.v = (left, right)
+
+    def toe_front(self, q, gb):
+        return self.v
+
+
+class NoToeKin:
+    """KIN without toe_front (the method missing)."""
+
+    def __getattr__(self, name):
+        if name == "toe_front":
+            raise AttributeError(name)
+        return getattr(KIN, name)
+
+
+def make(duck, places, tries=2, cmds=ZERO, kin=None):
+    """places: foot-frame (x, y) the person puts the ball at, one per ask."""
+    pk = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                    make_approach=None, now=lambda: duck.t, log=lambda s: None)
+    lines, asks = [], []
+    places = list(places)
+
+    def ask(prompt):
+        asks.append(prompt)
+        duck.put_ball(*places.pop(0))
+
+    ctl = pm.PickMap(pk, duck.state, duck.send, lambda: cmds, lambda: duck.t, duck.advance, ask, lines.append,
+                     toe_line=pm.toe_line_fn(kin if kin is not None else ToeKin(), lines.append), tries=tries)
+    ctl.lines, ctl.asks = lines, asks
+    return ctl
+
+
+def picks(duck):
+    return duck.picks
+
+
+# --- a hold and a miss ------------------------------------------------------------------------------------------------
+def test_a_held_and_a_missed_try_are_recorded_with_toe_relative_numbers():
+    duck = JawDuck(["hold", "miss"])
+    ctl = make(duck, [(0.11, 0.01), (0.12, -0.03)], tries=2)
+    res = ctl.run()
+    assert res["aborted"] is None and res["refused"] is None, (res, ctl.lines)
+    recs = res["records"]
+    assert [r["try"] for r in recs] == [1, 2] and [r["held"] for r in recs] == [True, False], recs
+    for r, (px, py) in zip(recs, [(0.11, 0.01), (0.12, -0.03)]):
+        assert r["toe_x"] == 0.058 and r["toe_src"] == "toe_front"
+        assert abs(r["ahead_cm"] - (r["x"] - 0.058) * 100) < 1e-9 and abs(r["left_cm"] - r["y"] * 100) < 1e-9
+        assert abs(r["x"] - px) < 0.02 and abs(r["y"] - py) < 0.02, (r["x"], r["y"], px, py)   # the camera's reading
+        assert r["t_meet"] is not None and abs(r["t_meet"] - 1.85) < 0.1
+        assert all(k in r["head"] for k in pm.HEAD_KEYS) and set(r["times"]) >= {"ask", "measured", "pick", "handback"}
+    assert abs(recs[0]["jaw_deg"] - HELD_DEG) < 0.01 and abs(recs[1]["jaw_deg"] - EMPTY_DEG) < 0.01
+    # the pick command is seepick's: y 0 inside its y window, the measured y outside it (PICK_SEND_Y False)
+    assert duck.picks[0]["y"] == 0.0 and abs(duck.picks[1]["y"] - recs[1]["y"]) < 1e-3
+    assert abs(duck.picks[0]["x"] - recs[0]["x"]) < 1e-3
+    held_line = next(ln for ln in ctl.lines if ln.startswith("第 1 次："))
+    assert "叼住" in held_line and f"脚尖前 {recs[0]['ahead_cm']:.1f} cm" in held_line and "偏左" in held_line
+    assert "9.5°" in held_line
+    miss_line = next(ln for ln in ctl.lines if ln.startswith("第 2 次："))
+    assert "咬空" in miss_line and "偏右" in miss_line and "-1.2°" in miss_line
+    assert "先把嘴里的球取出来" in ctl.asks[1]        # after the hold
+    s = res["summary"]
+    assert s["picks"] == 2 and s["holds"] == 1 and s["misses"] == 1
+    # every walk command written carries the head keys; nothing walk was written during a pick
+    walk = [c for _, c in duck.sent if c.get("mode") == "walk"]
+    assert walk and all(all(k in (c.get("head") or {}) for k in pm.HEAD_KEYS) for c in walk)
+    assert duck.over == []
+
+
+# --- the ball ---------------------------------------------------------------------------------------------------------
+def test_a_ball_not_found_is_not_counted_and_asked_again():
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.6, 0.4), (0.11, 0.0)], tries=1)
+    res = ctl.run()
+    assert res["aborted"] is None, (res, ctl.lines)
+    assert len(ctl.asks) == 2 and all("第 1/1 次" in a for a in ctl.asks)
+    assert any("没看到球（这次不算）" in ln for ln in ctl.lines)
+    assert [r["try"] for r in res["records"]] == [1] and res["records"][0]["held"] is True
+    assert len(duck.picks) == 1
+
+
+def test_a_ball_beyond_the_tried_envelope_is_skipped_without_a_bite():
+    duck = JawDuck(["miss"])
+    ctl = make(duck, [(0.17, 0.0), (0.12, 0.0)], tries=1)
+    res = ctl.run()
+    assert res["aborted"] is None, (res, ctl.lines)
+    first, second = res["records"]
+    assert first["skipped"] and first["held"] is None and first["x"] > pm.FAR_X_M
+    assert any("跳过：球太远或太偏" in ln for ln in ctl.lines)
+    assert len(duck.picks) == 1 and second["held"] is False and second["try"] == 1
+
+
+def test_a_ball_too_near_the_toes_is_skipped_without_a_bite():
+    duck = JawDuck(["miss"])
+    ctl = make(duck, [(0.11, 0.0), (0.14, 0.0)], tries=1, kin=ToeKin(0.073, 0.075))
+    res = ctl.run()
+    assert res["aborted"] is None, (res, ctl.lines)
+    first, second = res["records"]
+    assert first["skipped"] and first["held"] is None and first["x"] < 0.075 + pm.NEAR_MARGIN_M
+    assert any("跳过：球离脚尖太近" in ln for ln in ctl.lines)
+    assert len(duck.picks) == 1 and second["held"] is False and second["try"] == 1
+    assert res["summary"]["skipped"] == 1 and res["summary"]["picks"] == 1
+
+
+# --- the stops --------------------------------------------------------------------------------------------------------
+def test_a_brain_mode_change_during_the_pick_ends_the_run_and_writes_nothing():
+    duck = JawDuck(["hold"], mode_at=1.0)
+    ctl = make(duck, [(0.11, 0.0)], tries=2)
+    res = ctl.run()
+    assert "走路模式" in res["aborted"], res
+    assert any("没有再写命令" in ln for ln in ctl.lines)
+    t_left = duck.pick_sent_t + 1.0
+    assert not any(t > t_left + 0.06 for t, _ in duck.sent)
+    assert not any(t > t_left + 0.06 for t, _ in duck.over)
+
+
+def test_refuses_to_start_when_the_last_commands_are_not_a_stand():
+    duck = JawDuck(["hold"])
+    cmds = ZERO + [dict(mode="walk", cmd={"mode": "walk", "vx": 0.25, "vy": 0.0, "vtheta": 0.0})]
+    ctl = make(duck, [(0.11, 0.0)], cmds=cmds)
+    res = ctl.run()
+    assert res["refused"] and "不是原地站立" in res["refused"] and duck.sent == [] and ctl.asks == []
+    assert make(JawDuck([]), [], cmds=[]).run()["refused"]
+
+
+def test_refuses_to_start_when_not_standing():
+    duck = JawDuck(["hold"])
+    duck.state_ = duck.state
+    duck.state = lambda: dict(duck.state_(), gb=(-0.9, 0.0, -0.3))
+    ctl = make(duck, [(0.11, 0.0)])
+    res = ctl.run()
+    assert res["refused"] and "没有站着" in res["refused"] and duck.sent == []
+
+
+def test_refuses_to_start_when_the_jaw_is_not_read():
+    duck = JawDuck(["hold"], jaw=False)
+    ctl = make(duck, [(0.11, 0.0)])
+    res = ctl.run()
+    assert res["refused"] and "下巴" in res["refused"] and duck.sent == []
+
+
+# --- the toe line -----------------------------------------------------------------------------------------------------
+def test_the_toe_line_falls_back_to_seepick_toe_x_when_toe_front_is_missing():
+    lines = []
+    f = pm.toe_line_fn(NoToeKin(), lines.append)
+    assert f({}, (0, 0, -1)) == (sp.TOE_X, "seepick.TOE_X") and any("toe_front" in ln for ln in lines)
+    lines2 = []
+    assert pm.toe_line_fn(ToeKin(0.061, 0.057), lines2.append)({}, (0, 0, -1)) == (0.061, "toe_front") and not lines2
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.11, 0.0)], tries=1, kin=NoToeKin())
+    r = ctl.run()["records"][0]
+    assert r["toe_x"] == sp.TOE_X and r["toe_src"] == "seepick.TOE_X"
+    assert abs(r["ahead_cm"] - (r["x"] - sp.TOE_X) * 100) < 1e-9
+
+
+# --- the jaw rule and the summary -------------------------------------------------------------------------------------
+def test_jaw_reading_finds_the_meet_and_reads_1_5_s_later():
+    duck = JawDuck(["hold"])
+    duck.pick_t, duck.outcome = 0.0, "hold"
+    samples = []
+    for i in range(80):
+        duck.t = i * 0.05
+        samples.append((duck.t, duck.jaw_deg()))
+    r = pm.jaw_reading(samples, 0.0)
+    assert abs(r["t_meet"] - 1.85) < 0.1 and abs(r["jaw_deg"] - HELD_DEG) < 0.01
+    assert pm.jaw_reading(samples[:60], 0.0) is None          # not yet 1.5 s after the meet
+    assert pm.jaw_reading([(i * 0.05, 2.0) for i in range(80)], 0.0) is None   # the jaw never closed from a peak
+
+
+def test_summary_rectangle_and_the_misses_inside_it():
+    def r(n, x, y, held, toe=0.058):
+        return {"try": n, "x": x, "y": y, "held": held, "ahead_cm": (x - toe) * 100, "left_cm": y * 100}
+    recs = [r(1, 0.090, 0.010, True), r(2, 0.110, -0.020, True), r(3, 0.100, 0.000, False),
+            r(4, 0.130, 0.000, False), r(5, 0.095, 0.030, True, toe=0.050),
+            {"try": 6, "x": 0.06, "y": 0.0, "held": None, "skipped": "too near", "ahead_cm": 0.2, "left_cm": 0.0}]
+    s = pm.summarize(recs)
+    assert (s["picks"], s["holds"], s["misses"], s["skipped"]) == (5, 3, 2, 1)
+    assert s["rect_foot_m"] == dict(x=[0.090, 0.110], y=[-0.020, 0.030])
+    rt = s["rect_toe_cm"]
+    assert abs(rt["ahead_cm"][0] - 3.2) < 1e-9 and abs(rt["ahead_cm"][1] - 5.2) < 1e-9
+    assert abs(rt["left_cm"][0] + 2.0) < 1e-9 and abs(rt["left_cm"][1] - 3.0) < 1e-9
+    assert s["misses_inside_toe"] == [3] and s["misses_inside_foot"] == [3]
+    assert pm.summarize([r(1, 0.1, 0.0, False)])["rect_toe_cm"] is None
+
+
+def test_dry_run_prints_the_plan_and_moves_nothing(capsys):
+    assert pm.main(["--dry-run", "--tries", "4"]) == 0
+    out = capsys.readouterr().out
+    assert "4 次" in out and "叼住" in out

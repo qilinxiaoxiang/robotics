@@ -23,6 +23,10 @@ duck_kin) +-3-4 cm (sim: 80 % at +-3 cm, 71 % at +-5 cm, 31-39 % when the object
                                                                       the pick command carries the ball's picture box
   ~/.venvs/duck-policy/bin/python seepick.py --color green --dry     approach, aim and align only, no pick
   ~/.venvs/duck-policy/bin/python seepick.py --color green --observe 10   detections only, no motion
+  ~/.venvs/duck-policy/bin/python seepick.py --color orange --stop-near --direct
+        Shawn's flow of 2026-11-28 (constants block, BITE_X): the walk stops with the ball near the bite centre; inside
+        the bite region it bites at once, else at most two planned moves (never backward), else the try ends
+Distances printed for the person at the robot are "脚尖前 N cm" from the live toe line (toe_line, DuckKin.toe_front).
 """
 import argparse
 import json
@@ -62,7 +66,7 @@ NEAR_LOOK_R = 0.17         # m: an object estimated nearer than this is aimed at
 #                            picture covers x 0.07-0.19 m at the centre line (robot 2026-11-12), and the creep keeps that look
 BACK_MAX_S = 1.2           # s: the step back ends here at the latest
 FEET_R = 0.13              # m: last seen nearer than this and not in the aim's picture: it is under the picture at the toes
-#                            (the lowest look starts at x 0.073, the toe front edge is at 0.055): step back, no new search
+#                            (the lowest look starts at x 0.07, the toes at toe_line(), 0.02-0.055 by stance): step back, no new search
 LOST_BACKS = 2             # step-backs for a ball lost at the feet before the normal search takes over
 TURN_CLEAR_X = 0.12        # m: no turn in place with the ball nearer than this: the turn shuffles the feet a few cm. Robot
 #                            2026-11-28 (e2e_a1): ball measured at x 0.068 y -0.037, a 29 deg turn ended with the right toe
@@ -73,8 +77,11 @@ PICK_SEND_Y = False        # the pick is given y 0 for an object inside the wind
 PICK_TRACK = False         # a sighting during the bow does not move the pick's object: both mid-bow updates of 2026-11-28
 #                            missed (lean a3 to x 0.127, lean-imu a5 to x 0.079) and one more fell (lean a5, x 0.0395)
 BALL_W_M = (0.010, 0.024)  # m: floor width of a box that can be the ball (measured 13 to 17 mm on the robot 2026-11-28)
-TOE_X = 0.055              # m: the toe's front edge on the floor (approach.py's own-foot record of 2026-11-12)
-BITE_Y = 0.025             # m: where the ball sits sideways for the bite. The frozen policy twists the trunk left through the
+TOE_X = 0.055              # m: FALLBACK ONLY, for a caller with no robot state (robot_slow_moves.py's ball placements). The
+#                            toes' x in the foot frame moves with the stance: 0.055 on 2026-11-12, 0.02 to 0.03 on 2026-11-28
+#                            (FINDINGS item 3; Shawn: "球必须停在脚尖前 0–5 cm 这个明显是不对的"). Everything with a state uses
+#                            toe_line(kin, st), the live front edge of the soles (DuckKin.toe_front)
+BITE_Y = 0.025            # m: where the ball sits sideways for the bite. The frozen policy twists the trunk left through the
 #                            hip yaws just before the jaws close: the beak's centre met the floor 2.3 to 3.3 cm left of the y
 #                            it was given in 8 picks of 2026-11-28 (mean 2.7), so a ball at y 0 was held in the right corner
 #                            and one at y -0.025 was missed (Shawn saw both). The window is centred here; the policy is still
@@ -125,6 +132,41 @@ GOTO_YAW_TAU = 0.25        # s: low-pass on the IMU heading for the stop decisio
 GOTO_PLANS = 3             # plans per try; still outside the pick window after them: no bite, the try ends
 GOTO_LOOK_M = 0.035        # m: the head looks at most this far from the ball's target, so the ball ends near mid picture
 GOTO_SIGHT_LOST_S = 0.6    # s: a step with no sighting of the ball for this long stops; the aim then measures standing
+# --direct and --stop-near: the flow Shawn asked for on 2026-11-28: "我们现在approach停的比较远 导致后面做微调很困难 主要是刚起步
+# 那会儿移动速度很难控制 但是一旦走起来似乎好控制一点 是不是不如索性停近一点 顶多挪两次 然后框定视野里面的一块区域 从脚尖多远到多远
+# 多左到多右 如果不在这个区域里面就挪动一下 如果已经在了就直接叼 这个区域最好能大一点".
+# --stop-near: the walk itself carries the ball to NEAR_STOP (approach.Approach stop_near: the stop is sent so that the
+# coast ends there, and the last part of the walk steers the ball to its y), because from a standing start the policy moves
+# 0 to 12 cm per short command while a walk already under way steers well.
+# --direct: one standing measurement on arrival; inside the bite region (BITE_X, BITE_Y_RANGE) it bites at once (no align,
+# no creep, no step back); outside it makes one planned move (one command component, --goto's closed loop) toward the
+# region's centre and measures again, at most DIRECT_MAX_MOVES in a try, never a backward command.
+BITE_X = (0.057, 0.105)        # m, foot frame (near, far): where the bite takes the ball. The present pick window; the
+BITE_Y_RANGE = (-0.005, 0.055)  # m (right, left)      pick_map.py results replace both
+DIRECT_MAX_MOVES = 2
+NEAR_STOP = (SPOT[0], BITE_Y)  # m, foot frame: where --stop-near means the ball to rest after the stop's coast
+
+
+def toe_line(kin, st):
+    """Foot-frame x (m) of the live toe line: the front-most sole vertex of either foot for this state's joints and
+    gravity. TOE_X when there is no state (or a kinematics object without the feet)."""
+    if st is None or not hasattr(kin, "toe_front"):
+        return TOE_X
+    return max(kin.toe_front(st["q"], st["gb"]))
+
+
+def toe_text(x, y, toe):
+    """The ball's place as the person at the robot reads it: from the live toe line, left or right of the middle."""
+    side = "左" if y >= 0 else "右"
+    return f"脚尖前 {(x - toe) * 100:.1f} cm、{side} {abs(y) * 100:.1f} cm"
+
+
+def bite_inside(x, y):
+    return BITE_X[0] <= x <= BITE_X[1] and BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]
+
+
+def bite_centre():
+    return sum(BITE_X) / 2.0, sum(BITE_Y_RANGE) / 2.0
 
 LOST_EST = (0.06, 0.0)     # m: where a ball lost at the toes is looked for after the step back, when nothing better is known
 BACK_STEP_M = 0.041        # m: one full step back (BACK_MAX_S) moves the body this far (robot 2026-11-28 back_t2, one sample)
@@ -202,16 +244,19 @@ def near_accept(kin, st, w, h):
     |y| in OWN_FOOT_Y): a box that is round, whole in the picture, as wide as the ball on the floor and ahead of the
     toe's front edge is kept. The zone covers the near side of the pick window: robot 2026-11-28 (back_t2, back_t3) the
     ball lay in the picture at x 0.081 y +0.022, colour filter and learned detector both had it (score 0.8), and the
-    zone dropped it as a foot, so the aim saw nothing twice. A foot is a 140 to 170 px blob or a long thin fragment."""
+    zone dropped it as a foot, so the aim saw nothing twice. A foot is a 140 to 170 px blob or a long thin fragment.
+    "Ahead of the toes" is the live toe line of this state (toe_line), not a fixed x: in the 2026-11-28 stance the toes
+    sit at x 0.02-0.03, and a ball 1-1.5 cm ahead of the right toe (x 0.040) was dropped (FINDINGS item 3)."""
     base = ap.below_horizon(kin, st, w, h)
     if base is None:
         return None
+    toe = toe_line(kin, st)
 
     def accept(x, y, bw, bh):
         if base(x, y, bw, bh):
             return True
         p = kin.pixel_to_ground(x + bw / 2.0, y + bh, st["q"], st["gb"], w, h)
-        if p is None or not (TOE_X <= p[0] < ap.OWN_FOOT_X and ap.OWN_FOOT_Y[0] < abs(p[1]) < ap.OWN_FOOT_Y[1]):
+        if p is None or not (toe <= p[0] < ap.OWN_FOOT_X and ap.OWN_FOOT_Y[0] < abs(p[1]) < ap.OWN_FOOT_Y[1]):
             return False   # not the own-foot zone ahead of the toes: base's verdict stands
         a = kin.pixel_to_ground(x, y + bh, st["q"], st["gb"], w, h)
         b = kin.pixel_to_ground(x + bw, y + bh, st["q"], st["gb"], w, h)
@@ -220,6 +265,12 @@ def near_accept(kin, st, w, h):
         whole = x > 2 and y > 2 and x + bw < w - 2 and y + bh < h - 2
         return whole and 0.75 <= bw / float(bh) <= 1.33
     return accept
+
+
+def near_stop_kw(on):
+    """approach.Approach keywords for --stop-near: the stop target, and the standing measure's box rule with the
+    own-foot exception ahead of the live toe line (the bite centre lies in approach's own-foot zone)."""
+    return dict(stop_near=NEAR_STOP, stand_accept=near_accept) if on else {}
 
 
 def goto_speed(amount, lowest, highest):
@@ -239,10 +290,14 @@ class SeePick:
     aim_from = 1.0        # s into the aim phase from which frames are measured (SETTLE_S, later after a head correction)
     aim_fixed = False     # this aim has had its one head correction
     back_seen_t = None    # time of the last sighting during the step back in progress
+    direct = False        # --direct (set in __init__)
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
-                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False):
+                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
+                 direct=False):
         self.t2 = t2
+        self.direct = direct and not t2   # bite region at once, else at most DIRECT_MAX_MOVES moves (p_direct)
+        goto, no_back = goto or self.direct, no_back or self.direct
         self.goto = goto             # align moves are planned to a target pose (plan_goto, p_goto), no creep or timed step
         self.g = None                # the plan in progress
         self.no_back = no_back       # never send the backward step (BACK_VX): for a walking policy with no robot record of
@@ -369,7 +424,8 @@ class SeePick:
     def pick_cmd(self):
         o = self.obj
         obj = {"x": round(o["x"], 4), "y": round(o["y"], 4), "size": round(o["size"], 4), "t": o["t"]}
-        if not self.t2 and not PICK_SEND_Y and abs(o["y"] - BITE_Y) <= PICK_WIN:
+        inside = bite_inside(o["x"], o["y"]) if self.direct else abs(o["y"] - BITE_Y) <= PICK_WIN
+        if not self.t2 and not PICK_SEND_Y and inside:
             obj["y"] = SPOT[1]
         if self.t2:
             obj.update(self.pix_box(o), yaw_off=round((o["y"] - T2_Y) / T2_YAW_M_RAD, 3))
@@ -550,8 +606,9 @@ class SeePick:
             self.keep(med["x"], med["y"], st)
             self.last_y, self.blind_ok, self.aim_gate = med["y"], False, None
             self.lost_backs, self.far_look, self.far_done = 0, False, False
-            self.log(f"  object x {med['x']:.3f} y {med['y']:.3f} width {med['size'] * 1000:.0f} mm "
-                     f"from {len(self.meas)} frames (spot {SPOT[0]:.3f} {SPOT[1]:.3f})")
+            toe = toe_line(self.kin, st)
+            self.log(f"  球：{toe_text(med['x'], med['y'], toe)}，宽 {med['size'] * 1000:.0f} mm，{len(self.meas)} 帧"
+                     f"（x {med['x']:.3f} y {med['y']:.3f}，脚尖线 x {toe:.3f}）")
             self.enter("align")
         elif now - self.t_phase > self.aim_from + AIM_S:
             self.aim_gate = None
@@ -677,26 +734,34 @@ class SeePick:
 
     def in_window(self, x, y):
         """The same window on every align move: it does not widen after MAX_ALIGN."""
+        if self.direct:
+            return bite_inside(x, y)
         if self.t2:
             # nearer than the window but not "too close" still picks: a creep from there walks over the ball (run 12, x 0.086 to under the beak)
             return T2_WIN_X[0] - PICK_SLACK <= x <= T2_WIN_X[1] and T2_WIN_Y[0] <= y <= T2_WIN_Y[1]
         return SPOT[0] - PICK_WIN <= x <= PICK_FAR_X and abs(y - BITE_Y) <= PICK_WIN
 
+    def start_pick(self, now, why):
+        if self.dry:
+            self.finish(True, f"dry run: would pick ({why})")
+            return
+        self.attempts.append(dict(try_n=self.try_n, x=round(self.obj["x"], 3), y=round(self.obj["y"], 3),
+                                  size=round(self.obj["size"], 3)))
+        self.seen_pick, self.picked_t = False, None
+        self.send_fn(self.pick_cmd())
+        self.cmd_t = now
+        self.seen_elsewhere = None
+        self.enter("pick", why)
+
     def p_align(self, st, now):
+        if self.direct:
+            self.p_direct(st, now)
+            return
         dx, dy = self.obj["x"] - SPOT[0], self.obj["y"] - (SPOT[1] if self.t2 else BITE_Y)
         win = PICK_WIN
         if self.blind_pick or self.in_window(self.obj["x"], self.obj["y"]):
             self.blind_pick = False
-            if self.dry:
-                self.finish(True, f"dry run: would pick at dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
-                return
-            self.attempts.append(dict(try_n=self.try_n, x=round(self.obj["x"], 3), y=round(self.obj["y"], 3),
-                                      size=round(self.obj["size"], 3)))
-            self.seen_pick, self.picked_t = False, None
-            self.send_fn(self.pick_cmd())
-            self.cmd_t = now
-            self.seen_elsewhere = None
-            self.enter("pick", f"dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
+            self.start_pick(now, f"dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
             return
         self.here_blind = False   # from here on the robot moves: the given --pick-here estimate no longer holds
         if self.goto:
@@ -755,8 +820,72 @@ class SeePick:
             self.head = dict(self.head, head_yaw=0.0)   # no head yaw on the walk (approach.HEAD_YAW_WALK)
             self.enter("burst", f"dx {dx * 100:+.1f} cm")
 
+    # --- the direct flow (--direct) ----------------------------------------------------------------------------
+    def plan_direct(self, x, y):
+        """The next move of the direct flow for a ball measured at (x, y): (kind, target) as plan_goto's segments, one
+        command component, or None when no forward, sideways or turning move can bring it in (nearer than the region:
+        this flow never steps back; aside and too near for a turn). Sideways first, forward last, as plan_goto."""
+        cx, cy = bite_centre()
+        if x < BITE_X[0]:
+            return None
+        if not BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]:
+            if abs(y - cy) <= GOTO_SIDE_MAX:
+                return ("side", cy)
+            return ("turn", None) if math.hypot(x, y) >= GOTO_TURN_CLEAR else None
+        if x > BITE_X[1]:
+            return ("fwd", max(cx, x - GOTO_MAX_M))
+        return None
+
+    def where_text(self, x, y, toe):
+        """One Chinese line: where the ball is against the bite region, both from the live toe line."""
+        off = []
+        if x < BITE_X[0]:
+            off.append(f"太近 {(BITE_X[0] - x) * 100:.1f} cm")
+        elif x > BITE_X[1]:
+            off.append(f"太远 {(x - BITE_X[1]) * 100:.1f} cm")
+        if y < BITE_Y_RANGE[0]:
+            off.append(f"偏右 {(BITE_Y_RANGE[0] - y) * 100:.1f} cm")
+        elif y > BITE_Y_RANGE[1]:
+            off.append(f"偏左 {(y - BITE_Y_RANGE[1]) * 100:.1f} cm")
+
+        def side(v):
+            return f"{'左' if v >= 0 else '右'} {abs(v) * 100:.1f}"
+        region = (f"脚尖前 {(BITE_X[0] - toe) * 100:.1f}–{(BITE_X[1] - toe) * 100:.1f} cm、"
+                  f"{side(BITE_Y_RANGE[0])} 到 {side(BITE_Y_RANGE[1])} cm")
+        return f"球在{toe_text(x, y, toe)}，{'、'.join(off) or '在区域内'}（咬合区：{region}）"
+
+    def p_direct(self, st, now):
+        """--direct: the ball measured standing is bitten at once when inside the bite region; otherwise one planned move
+        toward the region's centre and a new measurement, at most DIRECT_MAX_MOVES in a try; still outside after them,
+        or no move that reaches it without stepping back: the try ends without a bite. Every decision is traced with the
+        measured place, the live toe line and inside/outside."""
+        x, y = self.obj["x"], self.obj["y"]
+        toe = toe_line(self.kin, st)
+        inside = bite_inside(x, y) or self.blind_pick
+        seg = None if inside or self.align_n >= DIRECT_MAX_MOVES else self.plan_direct(x, y)
+        decision = "bite" if inside else ("move" if seg else "end")
+        self.trace.append(dict(t=now, phase="direct", x=float(x), y=float(y), toe=float(toe), inside=bool(inside),
+                               moves=self.align_n, decision=decision, move=list(seg) if seg else None))
+        if inside:
+            self.blind_pick = False
+            self.log(f"  {toe_text(x, y, toe)}：在咬合区内，直接叼")
+            self.start_pick(now, f"inside the bite region after {self.align_n} moves (x {x:.3f} y {y:.3f}, toe {toe:.3f})")
+            return
+        line = self.where_text(x, y, toe)
+        if seg is None:
+            why = (f"挪了 {self.align_n} 次还不在咬合区" if self.align_n >= DIRECT_MAX_MOVES
+                   else "不后退就挪不进咬合区")
+            self.log(f"  {line}；{why}，这次不叼")
+            self.next_try(f"direct: {why}; {line}")
+            return
+        self.align_n += 1
+        self.log(f"  {line}：挪第 {self.align_n} 次（{seg[0]}）")
+        self.start_goto(st, now, [seg])
+
     # --- moves to a target pose (--goto) -----------------------------------------------------------------------
     def goto_target(self):
+        if self.direct:
+            return bite_centre()
         return (sum(T2_WIN_X) / 2, T2_Y) if self.t2 else (GOTO_X, BITE_Y)
 
     def plan_goto(self, x, y):
@@ -1086,6 +1215,13 @@ def main():
     p.add_argument("--goto", action="store_true",
                    help="near-ball moves planned to a target pose with slow one-component commands (needs a walking "
                         "policy trained on them, battery-walk line N; not bw-s3-wh-2)")
+    p.add_argument("--stop-near", action="store_true",
+                   help="the walk to the ball goes on until the ball should rest, after the stop's coast, at NEAR_STOP "
+                        "(x SPOT 0.087, y BITE_Y), steering it to BITE_Y on the way (approach.Approach stop_near)")
+    p.add_argument("--direct", action="store_true",
+                   help="bite at once when the ball measured on arrival is inside the bite region (BITE_X, BITE_Y_RANGE), "
+                        "else at most two planned moves toward it, never backward (implies --goto and --no-back; meant "
+                        "with --stop-near)")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     p.add_argument("--max-s", type=float, default=180.0)
     p.add_argument("--pick-here", nargs=2, type=float, metavar=("X", "Y"),
@@ -1094,6 +1230,8 @@ def main():
                    help="override the tracking gate; 0 = never move the estimate on a sighting (sightings are traced)")
     p.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/seepick_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     a = p.parse_args()
+    if a.direct and a.t2:
+        sys.exit("--direct is for the T1 pick (seepick61); T2 keeps its own window")
     import orange_target
     from duck_kin import DuckKin
     lo, hi = COLORS[a.color]
@@ -1114,10 +1252,11 @@ def main():
     cam = ap.ShmCamera()
     send = ap.send_file(a.cmd)
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
-                  no_back=a.no_back, goto=a.goto,
+                  no_back=a.no_back, goto=a.goto, direct=a.direct,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
-                                                    log=lambda s: print("  approach " + s, flush=True)),
+                                                    log=lambda s: print("  approach " + s, flush=True),
+                                                    **near_stop_kw(a.stop_near)),
                   log=lambda s: print(s, flush=True))
     print(f"log {log_path}, colour {a.color} HSV {lo}..{hi}, tries {a.tries}{', dry run' if a.dry else ''}", flush=True)
     try:
