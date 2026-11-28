@@ -16,6 +16,9 @@ Changes from Q0 (the rest is Q0's code and Q0's output lines, so results compare
     <NAME>_w918_leanonly: lean 0.11 rad with the IMU pitch offset left at its default (trim 0), trained spot.
   - --bam-friction-scale X: the servo friction scale for every cell (default Q0's 1.25 from sim_suite.base_flags),
     stored in each cell JSON (bam_friction_scale) and printed in the result header; a run folder never mixes scales.
+  - --imu-pitch DEG: the sim IMU's mount angle for every cell (brain_sim_check --imu-pitch; default not passed = 0.0;
+    the brain's trim stays MICRODUCK_IMU_PITCH_TRIM 4.0), stored in each cell JSON (imu_pitch_deg) and printed in the
+    result header; a run folder never mixes angles.
   - control cells, run only when named in --only, each with Q0's own policy file and Q0's body and conditions:
     groundpick61_b650_t0, groundpick61_b650_t0_far, seepick61_b650_t0, seepick61_b650_t0_far (650 mAh body
     battery-20261104-w-20261124, as q0_pick_replay.flags_for) and groundpick61_w918_t0.
@@ -489,9 +492,19 @@ def q0_bam_friction_scale():
     return float(base[base.index("--bam-friction-scale") + 1])
 
 
-def flags_for(body, out, bam_friction_scale=None):
+def cell_imu_pitch(rec):
+    """The sim IMU mount angle (deg) a cell record was run at; a record without the key was run at 0.0."""
+    return float(rec.get("imu_pitch_deg", 0.0))
+
+
+def imu_mount_phrase(deg):
+    return f"sim IMU mounted at {float(deg):g} deg pitch (brain trim 4.0)"
+
+
+def flags_for(body, out, bam_friction_scale=None, imu_pitch=None):
     """brain_sim_check flags: Q0's (q0_pick_replay.flags_for) for the 918 g body and the 650 mAh control body; with
-    bam_friction_scale set, its value replaces sim_suite's --bam-friction-scale (every other flag unchanged)."""
+    bam_friction_scale set, its value replaces sim_suite's --bam-friction-scale (every other flag unchanged); with
+    imu_pitch set, --imu-pitch <deg> is added (not set = no flag, brain_sim_check's 0.0)."""
     sys.path.insert(0, str(CMU / "simcheck"))
     import sim_suite
     base = sim_suite.base_flags(str(CMU / "robot-condition.json"))
@@ -514,7 +527,8 @@ def flags_for(body, out, bam_friction_scale=None):
         var[i + 1] = "Q0 control cell: the 650 mAh body the robot held its bend and pick on (2026-11-02..11-17)"
     else:
         raise SystemExit(f"body {body}: q1_pick_judge runs the current 918 g model and the 650 mAh control body only")
-    return ["--model", "asbuilt"] + var + base + SP_FLAGS
+    ip = [] if imu_pitch is None else ["--imu-pitch", str(float(imu_pitch))]
+    return ["--model", "asbuilt"] + var + base + SP_FLAGS + ip
 
 
 def models_dir(out, policy, src):
@@ -565,6 +579,7 @@ def run_cells(a, todo, out, pols):
     mdirs = {p: models_dir(out, p, pols[p]) for p in {c["policy"] for c in todo}}
     pinfo = {p: dict(path=str(pols[p]), sha256_8=sha8(pols[p])) for p in mdirs}
     bfs = q0_bam_friction_scale() if a.bam_friction_scale is None else float(a.bam_friction_scale)
+    ipd = 0.0 if a.imu_pitch is None else float(a.imu_pitch)
     sgt = None  # --skill-gyro-table: path, sha256 and the table itself (sent to every worker)
     if a.skill_gyro_table:
         import hashlib
@@ -590,13 +605,17 @@ def run_cells(a, todo, out, pols):
                 print(f"FAILED {c['name']}: {path} was run at BAM friction scale {old.get('bam_friction_scale')}, not "
                       f"{bfs}; use another --run or --redo", flush=True)
                 return 1
+            if cell_imu_pitch(old) != ipd:
+                print(f"FAILED {c['name']}: {path} was run with the sim IMU at {cell_imu_pitch(old):g} deg pitch, not "
+                      f"{ipd:g}; use another --run or --redo", flush=True)
+                return 1
             if (old.get("skill_gyro_table") or {}).get("sha256") != (sgt or {}).get("sha256"):
                 print(f"FAILED {c['name']}: {path} was run with skill gyro table {old.get('skill_gyro_table')}, not "
                       f"{None if sgt is None else {k: sgt[k] for k in ('path', 'sha256')}}; use another --run or --redo",
                       flush=True)
                 return 1
             continue
-        flags = flags_for(c["body"], out, bfs)
+        flags = flags_for(c["body"], out, bfs, a.imu_pitch)
         jobs = [dict(c, seed=seed_lo + i, flags=flags, models=str(mdirs[c["policy"]])) for i in range(a.episodes)]
         for i, job in enumerate(jobs):
             if sgt is not None:
@@ -626,8 +645,8 @@ def run_cells(a, todo, out, pols):
                    seed_set=a.seeds if a.seed_base is None else f"custom:{a.seed_base}", policy=pinfo[c["policy"]],
                    jaw_soft_hard_n=JAW_SOFT_HARD_N, bam_friction_scale=bfs,
                    bam_friction_scale_source="--bam-friction-scale" if a.bam_friction_scale is not None
-                   else "sim_suite.base_flags (Q0)", episodes=eps, summary=summarise(eps), wall_s=round(time.time() - t0, 1),
-                   time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+                   else "sim_suite.base_flags (Q0)", imu_pitch_deg=ipd, episodes=eps, summary=summarise(eps),
+                   wall_s=round(time.time() - t0, 1), time=time.strftime("%Y-%m-%dT%H:%M:%S"))
         if sgt is not None:  # keys only with the option, so a plain run's cell JSON keeps its old form
             rec["skill_gyro_table"] = dict(option=a.skill_gyro_table, path=sgt["path"], sha256=sgt["sha256"],
                                            hold_phase=list(SKILL_HOLD))
@@ -651,8 +670,10 @@ def combine(d, out_txt, out_json):
     pinfo = {r["cell"]["policy"]: r.get("policy") for r in recs.values()}
     bfs = sorted({r.get("bam_friction_scale", q0_bam_friction_scale()) for r in recs.values()})
     bodies = sorted({r["cell"].get("body", "w918") for r in recs.values()})
+    imu_mount = ", ".join(imu_mount_phrase(x) for x in sorted({cell_imu_pitch(r) for r in recs.values()}) or [0.0])
     lines = [f"Q1 pick judge ({time.strftime('%Y-%m-%d %H:%M')}), {d}: pick policies in the seepick61 slot {pinfo}, brain "
-             f"sim (noisy_check -> brain_sim_check seepick mode), robot conditions, BAM friction scale {bfs} (Q0: "
+             f"sim (noisy_check -> brain_sim_check seepick mode), robot conditions, {imu_mount}, BAM friction scale "
+             f"{bfs} (Q0: "
              f"{q0_bam_friction_scale():g}), S3 stand slot, bodies {bodies} (w918 = current 918 g, b650 = {CONTROL_VARIANT}), ball near "
              f"x {BALL_X} |y| <= {Y_JITTER} / far x {FAR_X} |y| <= {FAR_Y}, {SP_AFTER} s under S3 after the hand-back; "
              f"seeds {seeds}; head rule: {JAW_SOFT_BODY} >= {JAW_SOFT_HARD_N:g} N, other head geoms > {HEAD_FORCE_N:g} N; "
@@ -699,7 +720,7 @@ def combine(d, out_txt, out_json):
                                            for k, v in pv.items()) + f"; best cell by completed then fewest backward "
                      f"falls: {best}")
     Path(out_txt).write_text("\n".join(lines) + "\n")
-    Path(out_json).write_text(json.dumps(dict(dir=str(d), verdict=verdict, rows=rows), indent=1))
+    Path(out_json).write_text(json.dumps(dict(dir=str(d), imu_mount=imu_mount, verdict=verdict, rows=rows), indent=1))
     print("\n".join(lines))
     return 0
 
@@ -727,6 +748,9 @@ def main():
                          "load friction of every servo times X); default = Q0's value from sim_suite.base_flags (1.25); "
                          "recorded in each cell JSON and the result header. Rise replay fit: "
                          "q0-20261127/rise-replay/fit.txt")
+    ap.add_argument("--imu-pitch", type=float, default=None, metavar="DEG",
+                    help="sim IMU mount angle for every cell (brain_sim_check --imu-pitch DEG); default not passed = 0.0; "
+                         "the brain trim stays 4.0; recorded in each cell JSON (imu_pitch_deg) and the result header")
     ap.add_argument("--skill-gyro-table", default=None, metavar="PATH",
                     help="while the brain is in seepick mode, gyro noise sd per axis from this table (phase of the skill "
                          "x leg rms speed bin; bend-conditions/skill_gyro_table.json = the robot's bend logs) instead of "
