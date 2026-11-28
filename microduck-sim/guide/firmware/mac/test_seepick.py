@@ -418,6 +418,26 @@ def test_an_object_too_close_is_stepped_back_from():
     assert not duck.picks
 
 
+def test_no_back_never_sends_a_backward_step():
+    """2026-11-27: S3 on the 918 g body has no robot record of stepping back. With no_back an object nearer than the
+    pick window ends the try; no backward walk command is ever sent and nothing is bitten."""
+    duck = PickDuck((0.04, 0.0), ["hold"])
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=lambda: apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(),
+                                                        duck.send, duck.detect, now=lambda: duck.t, log=lambda s: None),
+                     now=lambda: duck.t, log=lambda s: None, no_back=True)
+    ctl.try_n = 1
+    ctl.obj = dict(x=0.04, y=0.0, size=0.013, t=0.0)
+    ctl.enter("align")
+    while ctl.phase not in ("done", "failed") and duck.t < 60.0:
+        ctl.step()
+        duck.advance()
+        assert ctl.phase != "back"
+    backs = [c for _, c in duck.sent if c.get("mode") == "walk" and c.get("vx", 0) < 0]
+    assert not backs, backs[:2]
+    assert not duck.picks
+
+
 def test_a_creep_stops_when_the_object_leaves_the_picture():
     """Robot 2026-11-12 (seepick_1112f): the creep held the lowest look, the neck dropped once walk61 stepped, the ball
     left the top of the picture and the creep walked on unseen for 1 s; the left foot came down on the ball and the

@@ -130,8 +130,10 @@ class SeePick:
     state() / state_at(t) return approach.parse_state dicts plus jaw_holding and sp_phase (SeeTail)."""
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
-                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False):
+                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False):
         self.t2 = t2
+        self.no_back = no_back       # never send the backward step (BACK_VX): for a walking policy with no robot record of
+        #                              stepping back (S3 on the 918 g body, 2026-11-27); too close then ends the try
         self.kin, self.latest_frame, self.state_fn, self.state_at = kin, latest_frame, state, state_at
         self.send_fn, self.detect, self.make_approach = send, detect, make_approach
         self.tries, self.dry, self.now, self.log = tries, dry, now, log
@@ -323,7 +325,7 @@ class SeePick:
             if "stand mode" in why:   # a guard stood it down, usually a fall: no try can run (run 10 burned three in 0.8 s)
                 self.finish(False, why, stop=False)
                 return
-            if why == ap.LOST_AT_FEET and self.lost_backs < LOST_BACKS:
+            if why == ap.LOST_AT_FEET and self.lost_backs < LOST_BACKS and not self.no_back:
                 self.back_lost("approach: lost at the feet")
                 return
             if why == ap.NOT_IN_VIEW and self.look_n < len(LOOK_TURNS):   # looking around does not use up a pick try
@@ -390,7 +392,8 @@ class SeePick:
             # Last seen nearer than FEET_R (or already stepping back for a ball lost at the feet): it is under the
             # picture at the toes, so the robot steps back and aims again; a new search from here would not show it.
             last = (self.obj["x"], self.obj["y"]) if self.obj else self.sight
-            if self.lost_backs < LOST_BACKS and (self.lost_backs or (last is not None and math.hypot(*last) < FEET_R)):
+            if not self.no_back and self.lost_backs < LOST_BACKS and (
+                    self.lost_backs or (last is not None and math.hypot(*last) < FEET_R)):
                 self.back_lost("not seen at the pick spot, last seen at the feet")
                 return
             self.obj = None
@@ -424,6 +427,9 @@ class SeePick:
             return
         if self.obj["x"] < (T2_WIN_X[0] - PICK_SLACK if self.t2 else SPOT[0] - win):
             # walk61 walks backward (Pollen trains lin_vel_x -0.4..0.4); the robot needs BACK_VX to start stepping
+            if self.no_back:
+                self.next_try(f"too close (dx {dx * 100:+.1f} cm) and --no-back: no step back")
+                return
             self.align_n += 1
             self.head = dict(ap.NEAR_HEAD)
             self.enter("back", f"too close (dx {dx * 100:+.1f} cm): step back")
@@ -612,6 +618,8 @@ def main():
     p.add_argument("--tries", type=int, default=3)
     p.add_argument("--t2", action="store_true", help="pick with T2, the picture policy (seepickpix61.onnx)")
     p.add_argument("--dry", action="store_true", help="approach, aim and align only, no pick")
+    p.add_argument("--no-back", action="store_true",
+                   help="never step back (a walking policy with no robot record of backward steps); too close ends the try")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     p.add_argument("--max-s", type=float, default=180.0)
     p.add_argument("--pick-here", nargs=2, type=float, metavar=("X", "Y"),
@@ -640,6 +648,7 @@ def main():
     cam = ap.ShmCamera()
     send = ap.send_file(a.cmd)
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
+                  no_back=a.no_back,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, send, detect,
                                                     log=lambda s: print("  approach " + s, flush=True)),
