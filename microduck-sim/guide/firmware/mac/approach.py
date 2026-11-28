@@ -31,7 +31,7 @@ follows (Shawn, 2026-10-24): out of the bottom (head pitch 1.1 sees the floor fr
 dead reckoning to STOP_R; out of a side, the robot arcs that way with the head turned that way until it is back in view
 (at most SIDE_TURN_MAX, then it stops and looks). At STOP_R it stops (the stride coasts 4-5 cm), so the object ends about 10 cm ahead of the foot-frame origin (the beak tip is at
 x 0.07, the toes at -0.045); standing, the head looks down and MEASURE_N detections give the position.
-With --detector yoloworld (YOLO-World alone) the walk stops at YW_STOP_R (about 0.22 m standing), the head never
+With --detector yoloe or yoloworld (a learned model alone; yoloe is the fetch's since 2026-11-28) the walk stops at YW_STOP_R (about 0.22 m standing), the head never
 pitches below 0.9 (no lowest look: the model boxed the robot's own foot there, 2026-11-27), boxes at the feet are
 rejected, and the result is the standing measurement at about 0.22 m for the pick stage to creep the rest.
 
@@ -174,6 +174,22 @@ YOLOWORLD_PROMPTS = ("orange ball",)
 YOLOWORLD_MIN_AVAIL_MB = 450   # MB free before the model loads (it takes about 273 MB peak)
 PASS_DIR = os.environ.get("APPROACH_PASS_DIR")   # set: every learned pass saves its frame there
 YOLOWORLD_CONF = 0.25   # David's shared starting threshold; vision-yoloworld-20261127/RESULTS.md has the robot frames
+# YOLOE-11s (learned_target.onnx, prompt "small orange ball") alone, the fetch's detector since 2026-11-28 (Shawn:
+# "换回YOLOE"). On 442 blind-labelled robot frames (extensions/vision-detector-20261128/out/v0_score.json) it found
+# 0.80 of the balls against YOLO-World DR's 0.41 at 0.25 (10-30 wood floor 0.71 vs 0.35; balls of 35 px or more 21 of
+# 22 vs 7 of 22), 1.05 vs 0.35 false boxes per 100 empty frames, all of its false boxes on the duck's own feet; on the
+# A7Z 0.74 s a pass with 2 threads (test_approach.py), so it runs in the same slow-detector mode as YOLO-World alone.
+YOLOE_MODEL = None      # None: learned_target.MODEL ($LEARNED_TARGET_MODEL or runtime-overlay/models/learned_target.onnx)
+YOLOE_PROMPTS = ("small orange ball",)
+YOLOE_CONF = 0.10       # learned_target.CONF
+YOLOE_PERIOD0 = 0.8     # s per pass assumed until the first pass is timed
+LEARNED_ALONE = ("yoloworld", "yoloe")
+# The feet: the duck's feet are yellow-green on top and salmon-orange underneath, and both learned models box them in
+# the low looks (YOLO-World the left foot at 0.844 on 2026-11-27 16:37; YOLOE 5 boxes on the test set, 18-44 % foot
+# green). None of YOLOE's 114 boxes on real balls held any foot green, so a learned box with at least this share of
+# foot-green pixels (box grown by 4 px) is dropped before the threshold.
+FOOT_GREEN_SHARE = 0.10
+FOOT_GREEN_HSV = ((25, 80, 80), (45, 255, 255))
 # The close-range end with YOLO-World alone. Robot 2026-11-27 16:37 (voice_fetch_1127-163750): it walked from 0.77 m in
 # three bursts and stopped with the ball a few cm ahead of the toes; in the lowest look (NEAR_HEAD) dr.onnx missed the
 # ball (40 px at about (390,100)) and boxed the duck's own left foot at (235,241,14,14), score 0.844, and the run ended
@@ -928,7 +944,7 @@ class Approach:
             if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (not self.yw and x > 0 and r <= NEAR_KEEP_R)):
                 # at the feet the bearing is large for a small side offset (3 cm at 7 cm is 23 deg) and a turn in
                 # place moves the feet over the ball: the pick's own align step handles the side offset
-                extra = dict(measured="standing", head_pitch=self.head.get("head_pitch"), detector="yoloworld") \
+                extra = dict(measured="standing", head_pitch=self.head.get("head_pitch"), detector=getattr(self.detect, "kind", "yoloworld")) \
                     if self.yw else {}
                 self.finish(True, "arrived", x=round(x, 3), y=round(y, 3), r=round(r, 3),
                             bearing_deg=round(math.degrees(b), 1), approaches=self.approaches + 1, **extra)
@@ -1075,14 +1091,33 @@ def send_file(path):
     return send
 
 
-def make_detector(kind, lo, hi, model=YOLOWORLD_MODEL, conf=YOLOWORLD_CONF, threads=2, period0=1.0, threaded=True):
-    """colour -> orange_target.detect; yoloworld -> ball_detect.LearnedDetect; colour+yoloworld -> ball_detect.BallDetect.
-    The model is loaded here, so a missing file fails before the robot moves."""
+def foot_green_share(f, bbox):
+    """Share of yellow-green (foot) pixels in the box grown by 4 px."""
+    import cv2
+    import numpy as np
+    x, y, w, h = (int(v) for v in bbox)
+    roi = f[max(0, y - 4):y + h + 4, max(0, x - 4):x + w + 4]
+    if roi.size == 0:
+        return 0.0
+    hsv = cv2.cvtColor(roi, cv2.COLOR_BGR2HSV)
+    (h0, s0, v0), (h1, s1, v1) = FOOT_GREEN_HSV
+    m = (hsv[..., 0] >= h0) & (hsv[..., 0] <= h1) & (hsv[..., 1] >= s0) & (hsv[..., 2] >= v0)
+    return float(np.count_nonzero(m)) / m.size
+
+
+def make_detector(kind, lo, hi, model=None, conf=None, threads=2, period0=1.0, threaded=True):
+    """colour -> orange_target.detect; yoloworld / yoloe -> ball_detect.LearnedDetect (the model alone);
+    colour+yoloworld -> ball_detect.BallDetect. model and conf default to the kind's own. The model is loaded here, so
+    a missing file fails before the robot moves."""
     import orange_target
     if kind == "colour":
         return lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
     import ball_detect
     import learned_target
+    if kind == "yoloe":
+        model, conf, prompts = model or YOLOE_MODEL or learned_target.MODEL, YOLOE_CONF if conf is None else conf, YOLOE_PROMPTS
+    else:
+        model, conf, prompts = model or YOLOWORLD_MODEL, YOLOWORLD_CONF if conf is None else conf, YOLOWORLD_PROMPTS
     try:   # the A7Z brain shares 2 GB; the YOLO-World session peaks at about 273 MB RSS (2026-11-27)
         avail = next(int(ln.split()[1]) for ln in open("/proc/meminfo") if ln.startswith("MemAvailable:")) / 1024
     except (OSError, StopIteration):
@@ -1090,18 +1125,21 @@ def make_detector(kind, lo, hi, model=YOLOWORLD_MODEL, conf=YOLOWORLD_CONF, thre
     if avail is not None and avail < YOLOWORLD_MIN_AVAIL_MB:
         raise SystemExit(f"MemAvailable {avail:.0f} MB < {YOLOWORLD_MIN_AVAIL_MB} MB: not loading {model}")
     m = learned_target.load(model, threads)
-    missing = [p for p in YOLOWORLD_PROMPTS if p not in m.names]
+    missing = [p for p in prompts if p not in m.names]
     if missing:
         raise SystemExit(f"{model} has no class {missing} (it has {m.names})")
 
     passes = []   # one row per learned pass: raw candidates (score >= 0.05), the accepted box, the frame (PASS_DIR)
 
     def learned(f, accept=None):
-        raw = learned_target.candidates(f, m, 0.05, YOLOWORLD_PROMPTS)
-        hit = learned_target.detect(f, m, conf, accept=accept, prompts=YOLOWORLD_PROMPTS, cands=raw)
+        raw = learned_target.candidates(f, m, 0.05, prompts)
+        feet = [c for c in raw if foot_green_share(f, c["bbox"]) >= FOOT_GREEN_SHARE]
+        cands = [c for c in raw if c not in feet]
+        hit = learned_target.detect(f, m, conf, accept=accept, prompts=prompts, cands=cands)
         row = dict(t=time.time(), hit=None if hit is None else [list(hit["bbox"]), round(hit["score"], 3)],
                    raw=[[list(c["bbox"]), round(c["score"], 3),
-                         None if accept is None else bool(accept(*c["bbox"]))] for c in raw[:5]])
+                         None if accept is None else bool(accept(*c["bbox"]))] for c in raw[:5]],
+                   feet=[[list(c["bbox"]), round(c["score"], 3)] for c in feet[:5]])
         if PASS_DIR:
             try:
                 import cv2
@@ -1113,8 +1151,11 @@ def make_detector(kind, lo, hi, model=YOLOWORLD_MODEL, conf=YOLOWORLD_CONF, thre
         passes.append(row)
         return hit
     learned.passes = passes
-    if kind == "yoloworld":
-        return ball_detect.LearnedDetect(learned, threaded=threaded, period0=period0)
+    learned.model, learned.conf = model, conf
+    if kind in LEARNED_ALONE:
+        d = ball_detect.LearnedDetect(learned, threaded=threaded, period0=period0)
+        d.kind = kind
+        return d
     if kind == "colour+yoloworld":
         return ball_detect.BallDetect(lo, hi, MIN_AREA, learned=learned, threaded=threaded)
     raise ValueError(kind)
@@ -1128,16 +1169,17 @@ def main():
                     help="deg, extra nose-down on top of the fitted mount (tests only; cam_calib.py --mount fits the mount)")
     ap.add_argument("--hsv-lo", default="170,60,80")   # 2026-11-27 grey floor, U20CAM: the ball at 1 m read hue 0-6, sat 70-129
     ap.add_argument("--hsv-hi", default="22,255,255")
-    ap.add_argument("--detector", choices=("colour", "colour+yoloworld", "yoloworld"),
+    ap.add_argument("--detector", choices=("colour", "colour+yoloworld", "yoloworld", "yoloe"),
                     default=os.environ.get("APPROACH_DETECTOR", "colour"),
-                    help="colour: HSV filter at camera rate (default). yoloworld: David's YOLO-World alone in a background "
-                         "thread, waits scaled to its measured period. colour+yoloworld: colour proposes, YOLO-World "
+                    help="colour: HSV filter at camera rate (default). yoloe: YOLOE-11s (learned_target.onnx) alone in a "
+                         "background thread (the fetch's detector since 2026-11-28). yoloworld: David's YOLO-World alone, "
+                         "the same way; waits scale to the measured period. colour+yoloworld: colour proposes, YOLO-World "
                          "confirms (ball_detect.BallDetect). $APPROACH_DETECTOR sets the default (voice_actor inherits it)")
-    ap.add_argument("--yw-model", default=YOLOWORLD_MODEL)
-    ap.add_argument("--yw-conf", type=float, default=YOLOWORLD_CONF)
+    ap.add_argument("--yw-model", default=None, help="learned model (default: the detector's own)")
+    ap.add_argument("--yw-conf", type=float, default=None, help="learned threshold (default: the detector's own)")
     ap.add_argument("--yw-threads", type=int, default=2)
-    ap.add_argument("--yw-period0", type=float, default=2.8,
-                    help="s per YOLO-World pass assumed until the first pass is timed")
+    ap.add_argument("--yw-period0", type=float, default=None,
+                    help="s per learned pass assumed until the first pass is timed (default 2.8 yoloworld, 0.8 yoloe)")
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     ap.add_argument("--max-s", type=float, default=90.0)
@@ -1158,14 +1200,18 @@ def main():
     global PASS_DIR
     if PASS_DIR is None and args.trace:   # the learned passes' frames go beside the trace (about 30 kB each)
         PASS_DIR = os.path.splitext(args.trace)[0] + "_passes"
-    detect = make_detector(args.detector, lo, hi, args.yw_model, args.yw_conf, args.yw_threads, args.yw_period0)
+    period0 = args.yw_period0 if args.yw_period0 is not None else YOLOE_PERIOD0 if args.detector == "yoloe" else 2.8
+    detect = make_detector(args.detector, lo, hi, args.yw_model, args.yw_conf, args.yw_threads, period0)
+    learned_alone = args.detector in LEARNED_ALONE
     print(f"detector {args.detector}" + ("" if args.detector == "colour" else
-                                         f" ({args.yw_model}, conf {args.yw_conf}, {args.yw_threads} threads)"), flush=True)
+                                         f" ({getattr(getattr(detect, 'learned', None), 'model', args.yw_model)}, conf "
+                                         f"{getattr(getattr(detect, 'learned', None), 'conf', args.yw_conf)}, "
+                                         f"{args.yw_threads} threads)"), flush=True)
     tail = LogTail(log_path)
     cam = ShmCamera(require_calibration=args.observe is None)
     print(f"log {log_path}, camera {kin.K.model} {kin.K.width}x{kin.K.height} ({kin.K.source}), mount "
           f"{(kin.mount or {}).get('source')}, extra pitch {off:+.2f} deg, arcs vtheta +-{VTH_ARC}, stop at r "
-          f"{YW_STOP_R if args.detector == 'yoloworld' else STOP_R}",
+          f"{YW_STOP_R if learned_alone else STOP_R}",
           flush=True)
     if why:
         print(f"WARNING, positions are not trustworthy: {why}", flush=True)
@@ -1181,7 +1227,7 @@ def main():
                 fr, st = cam.latest(), tail.latest()
                 s = tail.at(fr[1]) if fr else None
                 fh, fw = fr[0].shape[:2] if fr else (cam.h, cam.w)
-                det = detect(fr[0], below_horizon(kin, s, fw, fh, foot_clear=args.detector == "yoloworld")) if fr else None
+                det = detect(fr[0], below_horizon(kin, s, fw, fh, foot_clear=learned_alone)) if fr else None
                 xy = None
                 if det and s:
                     x0, y0, bw, bh = det["bbox"]
@@ -1193,7 +1239,7 @@ def main():
                 time.sleep(0.5)
             return
         near_colour = None
-        if args.detector == "yoloworld":
+        if learned_alone:
             import orange_target
             near_colour = lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
         ctl = Approach(kin, cam.latest, tail.latest, tail.at, send_file(args.cmd), detect, obj_radius=args.obj_radius,

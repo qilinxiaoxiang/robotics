@@ -705,3 +705,39 @@ def test_yoloworld_stop_with_the_ball_off_the_picture_looks_round_before_giving_
         duck.advance()
         ctl.step()
     assert any("look with head yaw -0.5" in s for s in logs), logs[-6:]
+
+
+# --- YOLOE alone (--detector yoloe), the fetch's detector since 2026-11-28 (Shawn: "换回YOLOE") -----------------------
+def test_foot_green_share_drops_a_foot_box_and_keeps_a_ball_box():
+    """The feet are yellow-green on top: a box with >= FOOT_GREEN_SHARE of that green is a foot. On the V0 test set
+    (extensions/vision-detector-20261128/tools/foot_filter_check.py) it dropped 0 of 84 YOLOE ball boxes and 5 of 6
+    false ones."""
+    import pytest
+    cv2 = pytest.importorskip("cv2")
+    img = np.full((360, 640, 3), 120, np.uint8)
+    cv2.rectangle(img, (200, 240), (230, 270), (40, 200, 170), -1)    # BGR yellow-green: hue about 35
+    cv2.circle(img, (400, 120), 15, (40, 110, 240), -1)                # BGR orange ball
+    assert apc.foot_green_share(img, (200, 240, 30, 30)) >= apc.FOOT_GREEN_SHARE
+    assert apc.foot_green_share(img, (385, 105, 30, 30)) < 0.01
+    assert apc.foot_green_share(img, (700, 400, 10, 10)) == 0.0        # off the picture
+
+
+def test_yoloe_is_a_learned_alone_detector_with_its_own_model_and_threshold():
+    import pytest
+    pytest.importorskip("cv2")
+    pytest.importorskip("onnxruntime")
+    import learned_target
+    if not os.path.exists(learned_target.MODEL):
+        pytest.skip("learned_target.onnx not on this machine")
+    det = apc.make_detector("yoloe", (170, 60, 80), (22, 255, 255), threaded=False, period0=apc.YOLOE_PERIOD0)
+    assert det.kind == "yoloe" and det.late_always and not det.pending
+    assert os.path.samefile(det.learned.model, learned_target.MODEL)
+    assert det.learned.conf == apc.YOLOE_CONF == learned_target.CONF
+    assert det.period == apc.YOLOE_PERIOD0
+
+
+def test_every_learned_alone_detector_gets_the_learned_stop_and_foot_clear():
+    src = open(os.path.join(HERE, "approach.py")).read()
+    assert '"yoloe"' in src.split('ap.add_argument("--detector", choices=')[1].split("\n")[0]
+    assert 'args.detector == "yoloworld"' not in src and "args.detector == 'yoloworld'" not in src
+    assert set(apc.LEARNED_ALONE) == {"yoloworld", "yoloe"}

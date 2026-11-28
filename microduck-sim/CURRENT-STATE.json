@@ -1965,11 +1965,12 @@
     "link_drop": "a dropped A7Z link ends the microphone SSH (ServerAlive 2 s x 3), the listener exits and the card shows off with the reason; the A7Z side kills a running fetch and writes a zero-velocity stop on EOF",
     "live_result_2026_11_27": "4 arrivals of 8 fetches (15:59-16:26, hard floor, S3, colour detector): stops at x 0.113-0.149 m, y -0.037 to +0.028 in the foot frame, no fall (q0-20261127/approach_stops_20261127.json in the battery-walk effort). The 4 failures came before the own-foot and colour fixes (e68ae914).",
     "known_gaps": [
-     "4 arrivals, all with the ball started within about 1 m roughly ahead; side and far starts not yet tried; YOLO-World detector not yet deployed (colour detector in use)",
+     "4 arrivals, all with the ball started within about 1 m roughly ahead, colour detector; side and far starts not yet tried; the YOLO-World runs of 2026-11-27 16:37 and 17:06 boxed the left foot and missed the near ball; no live fetch with YOLOE yet",
      "voice stop while walking unproven (walking-noise mixes 2026-11-25: 'stop' understood 0/8 at the recorded noise level; NAMECALL R13)",
      "no head turn toward the caller on the name (namecall.py, which does that, is disabled since 2026-11-21)",
      "fetch walks to the ball and stops; no pick-up"
-    ]
+    ],
+    "detector": "YOLOE-11s alone since 2026-11-28 (Shawn: \"换回YOLOE\"): approach.py --detector yoloe, learned_target.onnx (sha256 a4777268...), prompt 'small orange ball', conf 0.10, 2 threads, with the foot filter (a box with >= 10 % yellow-green foot pixels is dropped). Deployed 2026-11-28 about 14:55: voice_actor.py (default yoloe, sha256 ca72381c...) on the Mac mini ~/code/voice-mochi (which pushes it to the A7Z at each listener start) and on the A7Z ~/voice-mochi; approach.py (sha256 99f5d6c0...) on the A7Z ~/rt/microduck-sim/guide/firmware/mac. On the A7Z with the brain running: 0.48-0.75 s a pass, the test ball frame boxed, the foot frame's box dropped by the filter. On the V0 blind test set (442 robot frames, extensions/vision-detector-20261128/out/v0_score.json) YOLOE found 0.80 of the balls against YOLO-World DR's 0.41; the foot filter dropped 0 of 84 ball boxes and 5 of 6 false boxes (out/foot_filter_check.json). Not yet run in a live fetch. VOICE_FETCH_DETECTOR=yoloworld or colour gives the others back."
    },
    "meaning": "How the live voice fetch ('Mochi, fetch the ball' / 'Mochi, stop') runs, how Shawn switches it on and off without a Mac terminal, what it drives, and what is not proven.",
    "verified_at": "2026-11-27T16:30:00-05:00",
@@ -1980,6 +1981,14 @@
     "microduck-simulator/app/robot-live.html (Voice Mochi card)",
     "microduck_rl-voice/cmu/mac/voice_mochi.py",
     "microduck_rl-voice/cmu/mac/voice_ctl.py"
+   ],
+   "superseded": [
+    {
+     "until": "2026-11-28",
+     "field": "known_gaps[0]",
+     "value": "4 arrivals, all with the ball started within about 1 m roughly ahead; side and far starts not yet tried; YOLO-World detector not yet deployed (colour detector in use)",
+     "why": "the YOLO-World detector was deployed on 2026-11-27 afternoon and its runs failed on the foot; the fetch default moved to YOLOE on 2026-11-28"
+    }
    ]
   }
  },
