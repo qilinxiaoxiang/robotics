@@ -12,3 +12,4 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
 - HEAD_RATE raised to 0.55 rad/s (about 2 s look-down) on Shawn's "3s也有点太长了 可以稍微快一点点"; he does not want the
   hand-back swing changed ("不需要").
 - r02: 4.1 cm ahead, 5.2 cm left (x 0.074, y +0.052): MISS, jaw -1.3 deg. Find phase gyro max 0.09 rad/s.
+- r03: 6.6 cm ahead, 0.3 cm left (x 0.096, y +0.003): HELD, jaw 9.8 deg. Find phase gyro max 0.21 rad/s.
