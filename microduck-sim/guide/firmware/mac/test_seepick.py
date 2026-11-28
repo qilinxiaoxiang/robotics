@@ -3,6 +3,7 @@ PICK_S in mode "seepick", then the fake hands back to walk with the jaw holding 
 
     python3 -m pytest -q test_seepick.py
 """
+import json
 import math
 import os
 import sys
@@ -119,10 +120,11 @@ def test_guard_trip_during_the_pick_ends_the_run():
 
 
 def test_an_object_to_the_side_turns_before_the_pick():
+    """Off to the side and at least TURN_CLEAR_X out: a turn in place toward it."""
     duck = PickDuck((0.5, 0.0), ["hold"])
     ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                      make_approach=None, now=lambda: duck.t, log=lambda s: None)
-    ctl.obj = dict(x=0.09, y=0.07, size=0.013, t=0.0)
+    ctl.obj = dict(x=sp.TURN_CLEAR_X + 0.01, y=0.10, size=0.013, t=0.0)
     ctl.enter("align")
     ctl.step()
     assert ctl.phase == "turning"
@@ -132,6 +134,21 @@ def test_an_object_to_the_side_turns_before_the_pick():
         if ctl.phase != "turning":
             break
     assert any(c.get("vtheta", 0) > 0 for _, c in duck.sent)   # left, toward +y
+
+
+def test_an_object_to_the_side_and_near_steps_back_before_any_turn():
+    """e2e_a1 (2026-11-28): ball at x 0.068 y -0.037, a turn in place put the right toe against it. Off to the side and
+    nearer than TURN_CLEAR_X: step back first, no turn command."""
+    duck = PickDuck((0.5, 0.0), ["hold"])
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=None, now=lambda: duck.t, log=lambda s: None)
+    ctl.try_n = 1
+    ctl.obj = dict(x=0.09, y=0.07, size=0.013, t=0.0)
+    ctl.enter("align")
+    ctl.step()
+    assert ctl.phase == "back" and ctl.backs == 1, ctl.phase
+    assert "before the turn" in ctl.trace[-1]["why"], ctl.trace[-1]
+    assert not any(c.get("vtheta") for _, c in duck.sent)
 
 
 def test_an_object_out_of_view_is_found_by_turning_the_body():
@@ -196,7 +213,7 @@ def test_an_object_beyond_the_hold_range_is_not_bitten_from_there():
     ctl.enter("align")
     ctl.step()
     assert ctl.phase == "burst" and not duck.picks, ctl.phase
-    assert not ctl.in_window(0.119, 0.012) and ctl.in_window(0.100, -0.015)
+    assert not ctl.in_window(0.119, 0.012) and ctl.in_window(0.100, sp.BITE_Y - 0.015)
 
 
 def t2_at(duck):
@@ -387,10 +404,44 @@ def test_the_aim_head_swing_does_not_lift_the_head():
     assert all("head" in c for c in cmds), [c for c in cmds if "head" not in c][:2]
 
 
-def test_real_rocking_in_the_aim_still_drops_the_head_command():
+def test_real_rocking_in_the_aim_holds_the_head_where_it_is():
+    """Robot 2026-11-28 (e2ec): the pause on a rocking body wrote a command with no head pose, so after a creep or a
+    step back the head swung up from 1.36 to 0.48 rad and the trunk turned 16 to 24 deg in the stop, five times in two
+    runs. The pause keeps the head pose of the last command (no new pose, no lift) until the body is calm."""
     t_out, cmds, res = aim_run(lambda t, t_out: 1.5 if t_out is not None and t < t_out + 0.4 else 0.02)
     assert t_out is not None and res["ok"], res
-    assert any("head" not in c for c in cmds)
+    assert all("head" in c for c in cmds), [c for c in cmds if "head" not in c][:2]
+    assert len({json.dumps(c["head"], sort_keys=True) for c in cmds[:10]}) == 1   # held, not moved, while it rocks
+
+
+def test_a_new_step_back_measures_its_turn_from_its_own_start():
+    """e2ec: back_yaw was reset only by a tick within 0.05 s of the phase start, which never came; every later step
+    back reported its heading change from the first one's start (+24.5, +11.3, -41.3 deg for real turns of 6 to 9)."""
+    duck = PickDuck((0.6, 0.05), ["hold"])
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=lambda: None, now=lambda: duck.t, log=lambda s: None)
+    ctl.back_yaw, ctl.back_seen_t = 1.0, 5.0
+    ctl.enter("back", "test")
+    assert ctl.back_yaw is None and ctl.back_seen_t is None
+
+
+def test_a_frame_taken_while_the_head_moves_is_not_measured():
+    """e2ec: a frame taken while the neck dropped 0.35 rad in 0.3 s read a ball at 0.090 m as 0.187 m."""
+    duck = PickDuck((0.6, 0.05), ["hold"])
+    moving = {"on": True}
+
+    def state_at(t):
+        st = duck.state()
+        if moving["on"] and t < duck.t - 0.15:   # 0.1 s before the frame (itself 0.1 s old): the head was 0.2 rad higher
+            st = dict(st, q=dict(st["q"], head_pitch=st["q"]["head_pitch"] - 0.2))
+        return st
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, state_at, duck.send, duck.detect,
+                     make_approach=lambda: None, now=lambda: duck.t, log=lambda s: None)
+    ctl.phase = "aim"
+    while duck.frame is None:
+        duck.advance()
+    assert ctl.measure(duck.state()) is None
+    assert ctl.trace[-1].get("skipped") == "head moving"
 
 
 def test_a_body_rocking_before_the_aim_pose_still_delays_it():
@@ -444,10 +495,10 @@ def test_a_ball_knocked_away_by_the_bite_is_looked_for_not_bitten_blind():
     ctl = run(duck, tries=5)
     whys = [r.get("why", "") for r in ctl.trace]
     assert not any("blind zone" in w for w in whys)
-    # the lowest look at the old spot finds nothing and bites nothing; the further look (2026-11-28) finds the ball
+    # the first look at the old spot finds nothing and bites nothing; the second look (2026-11-28) finds the ball
     # 0.20 m out, the robot turns and creeps to it, and the second bite holds there
     assert ctl.result["ok"] and len(duck.picks) == 2, ctl.result
-    i_far = next(i for i, w in enumerate(whys) if "not seen in the lowest look" in w)
+    i_far = next(i for i, w in enumerate(whys) if "not seen in the first look" in w)
     i_pick2 = [i for i, r in enumerate(ctl.trace) if r.get("phase") == "pick"][-1]
     assert any("object at" in w for w in whys[i_far:i_pick2]), whys   # measured before the second bite
     assert ctl.result["attempts"][1]["holding"], ctl.result
@@ -561,8 +612,9 @@ def test_the_pick_window_does_not_widen_after_the_align_moves():
     """After MAX_ALIGN moves the old window grew by PICK_SLACK on every edge and bit from x 0.110, where every robot
     bite closed on nothing. Outside the window after the moves: no bite, the try ends."""
     stub = lambda: type("A", (), {"phase": "search", "step": lambda s: None})()   # noqa: E731
-    for t2, x, y in ((False, sp.PICK_FAR_X + 0.005, 0.0), (False, sp.SPOT[0] - sp.PICK_WIN - 0.005, 0.0),
-                     (False, 0.09, sp.PICK_WIN + 0.005), (True, sp.T2_WIN_X[1] + 0.005, sp.T2_Y),
+    for t2, x, y in ((False, sp.PICK_FAR_X + 0.005, sp.BITE_Y), (False, sp.SPOT[0] - sp.PICK_WIN - 0.005, sp.BITE_Y),
+                     (False, 0.09, sp.BITE_Y + sp.PICK_WIN + 0.005), (False, 0.09, sp.BITE_Y - sp.PICK_WIN - 0.005),
+                     (True, sp.T2_WIN_X[1] + 0.005, sp.T2_Y),
                      (True, 0.100, sp.T2_WIN_Y[1] + 0.005)):
         duck = PickDuck((x, y), ["hold"])
         ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
@@ -716,13 +768,16 @@ def test_a_sighting_outside_the_window_during_the_pick_does_not_move_the_object(
     assert any(r.get("ignored") for r in ctl.trace)
 
 
-def test_a_sighting_inside_the_window_during_the_pick_still_moves_the_object():
+def test_a_sighting_inside_the_window_during_the_pick_does_not_move_the_object():
+    """PICK_TRACK False (2026-11-28: both mid-bow updates missed): a sighting inside the window is traced, and every
+    pick command keeps the aimed object."""
     duck = PickDuck((0.087, 0.0), ["hold"])
     ctl = here_ctl(duck, lambda d, ph: ph == "pick")
-    duck.obj_robot = lambda: (0.095, -0.01)
+    duck.obj_robot = lambda: (0.095, sp.BITE_Y - 0.01)
     run_here(ctl, duck)
     objs = [c["object"] for _, c in duck.cmds if c.get("mode") == "seepick"]
-    assert objs[0]["x"] == 0.087 and any(o["x"] == 0.095 for o in objs), objs[:3]
+    assert len(objs) > 3 and all(o["x"] == 0.087 and o["y"] == 0.0 for o in objs), objs[:5]
+    assert any(r.get("seen") and "stays as aimed" in r.get("why", "") for r in ctl.trace)
 
 
 def test_a_ball_at_the_spot_unseen_still_picks_on_the_given_estimate():
@@ -733,10 +788,10 @@ def test_a_ball_at_the_spot_unseen_still_picks_on_the_given_estimate():
     run_here(ctl, duck)
     assert len(duck.picks) == 1 and duck.picks[0]["x"] == 0.087 and duck.picks[0]["y"] == 0.0, duck.picks
     assert not back_cmds(duck) and ctl.result["ok"], ctl.result
-    # the empty lowest look is followed by one further look (2026-11-28), then the blind pick; no pending wait without
-    # a candidate in either look
-    assert any("not seen in the lowest look" in r.get("why", "") for r in ctl.trace)
-    assert duck.picks[0]["sent_t"] < 2 * (sp.SETTLE_S + sp.AIM_S) + 0.5, duck.picks[0]["sent_t"]
+    # the empty first look is followed by one second look LOOK_SHIFT_M along (2026-11-28), then the blind pick; no
+    # pending wait without a candidate in either look (each look may spend AIM_FIX_SETTLE_S on its one head correction)
+    assert any("not seen in the first look" in r.get("why", "") for r in ctl.trace)
+    assert duck.picks[0]["sent_t"] < 2 * (sp.SETTLE_S + sp.AIM_FIX_SETTLE_S + sp.AIM_S) + 0.5, duck.picks[0]["sent_t"]
 
 
 # --- robot 2026-11-28 back_t1..t4: the step back took the ball out of the top of the lowest look --------------------------
@@ -768,17 +823,104 @@ def test_an_unseen_ball_after_a_step_back_is_never_stepped_back_from_again():
     assert any("not seen after the step back" in r.get("why", "") for r in ctl.trace), [r.get("why") for r in ctl.trace]
 
 
-def test_the_aim_after_a_step_back_uses_the_further_look():
+def test_the_aim_after_a_step_back_looks_at_the_carried_estimate():
     """back_t2: a step back moves the ball about 4 cm out, past the top of the lowest look. The first aim after it
-    sends the further look's head pitch (lower than NEAR_HEAD's), not the lowest look."""
+    looks at the carried estimate (the step back's "ball now about x" point) with look_at's head pose, which for that
+    point is lifted above the lowest look."""
     duck = PickDuck((0.039, 0.0), ["hold"])
     ctl = back_then_blind(duck)
+    logs = []
+    ctl.log = logs.append
     run_here(ctl, duck)
-    t_back_end = next(r["t"] for r in ctl.trace if "step back done" in r.get("why", ""))
+    done = next(r for r in ctl.trace if "step back done" in r.get("why", ""))
+    assert "ball now about x" in done["why"], done
+    x_now = float(done["why"].split("ball now about x ")[1].split()[0])
+    i_done = next(i for i, s in enumerate(logs) if "step back done" in s)
+    look = next(s for s in logs[i_done:] if s.startswith("  look at x"))
+    assert look.startswith(f"  look at x {x_now:.3f}"), (look, x_now)
     # commands after the tick that ended the step back (that tick still holds the step's own head)
-    after = [c["head"]["head_pitch"] for t, c in duck.cmds if t > round(t_back_end, 2) and "head" in c and not c.get("vx")]
+    after = [c["head"] for t, c in duck.cmds if t > round(done["t"], 2) and "head" in c and not c.get("vx")]
     assert after, duck.cmds[-5:]
-    assert after[0] < apc.NEAR_HEAD["head_pitch"] and after[0] == ctl.far_head["head_pitch"], (after[:3], ctl.far_head)
+    assert after[0]["head_pitch"] < apc.NEAR_HEAD["head_pitch"], (after[:3], x_now)
+
+
+# --- 2026-11-28 aim: the look is chosen at the carried estimate; bite window centred at BITE_Y ------------------------
+
+def test_est_now_turns_a_kept_estimate_by_the_heading_change():
+    duck = PickDuck((0.5, 0.0), [])
+    ctl = here_ctl(duck, lambda d, ph: False)
+    assert ctl.est_now({"yaw": 0.0}) is None
+    ctl.keep(0.10, 0.02, {"yaw": 0.0})
+    e = ctl.est_now({"yaw": 0.3})
+    assert np.allclose(e, apc.rotate(0.10, 0.02, 0.3)), e
+    ctl.keep(0.10, 0.02, {"yaw": 3.0})   # the heading change wraps through +-pi
+    assert np.allclose(ctl.est_now({"yaw": 3.3 - 2 * math.pi}), apc.rotate(0.10, 0.02, 0.3))
+
+
+def test_the_aim_after_arrival_turns_the_head_toward_a_ball_to_the_left():
+    """e2eb (2026-11-28): arrived at x 0.153 y 0.071 and looked straight down at the toes. The first aim command now
+    turns the head left toward the arrival point and the log names that point."""
+    duck = PickDuck((0.153, 0.071), ["hold"])
+    app = type("A", (), {"phase": "done", "result": {"x": 0.153, "y": 0.071}, "step": lambda s: None})()
+    logs = []
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=lambda: app, now=lambda: duck.t, log=logs.append)
+    ctl.try_n, ctl.app = 1, app
+    ctl.enter("approach")
+    heads = []
+    for _ in range(40):
+        n = len(duck.sent)
+        ctl.step()
+        duck.advance()
+        heads += [c["head"] for _, c in duck.sent[n:] if ctl.phase == "aim" and "head" in c]
+        if heads:
+            break
+    assert heads and heads[0]["head_yaw"] > 0.1, heads[:2]
+    assert any(s.startswith("  look at x 0.153 y 0.071") for s in logs), logs
+    assert ctl.aim_est == (0.153, 0.071)
+
+
+def test_a_step_back_without_a_sighting_carries_the_estimate_one_step_out():
+    duck = PickDuck((0.5, 0.0), [])
+    ctl = here_ctl(duck, lambda d, ph: False)
+    ctl.try_n = 1
+    st = duck.state()
+    ctl.keep(0.05, 0.01, st)
+    ctl.obj = dict(x=0.05, y=0.01, size=0.012, t=0.0)
+    ctl.head = dict(apc.NEAR_HEAD)
+    ctl.enter("back")
+    while ctl.phase == "back" and duck.t < 5.0:
+        ctl.step()
+        duck.advance()
+    assert ctl.phase == "aim", ctl.phase
+    e = ctl.est_now(duck.state())
+    assert abs(e[0] - (0.05 + sp.BACK_STEP_M)) < 0.004 and abs(e[1] - 0.01) < 0.004, e
+
+
+def test_the_pick_window_is_centred_on_bite_y_and_the_pick_is_told_y_0():
+    duck = PickDuck((0.5, 0.0), [])
+    ctl = here_ctl(duck, lambda d, ph: False)
+    w = sp.PICK_WIN
+    assert ctl.in_window(sp.SPOT[0], sp.BITE_Y) and ctl.in_window(sp.SPOT[0], 0.03)
+    assert ctl.in_window(sp.SPOT[0], sp.BITE_Y + w - 0.001) and ctl.in_window(sp.SPOT[0], sp.BITE_Y - w + 0.001)
+    assert not ctl.in_window(sp.SPOT[0], sp.BITE_Y + w + 0.001) and not ctl.in_window(sp.SPOT[0], -0.01)
+    ctl.obj = dict(x=0.09, y=0.03, size=0.012, t=1.0)
+    assert ctl.pick_cmd()["object"]["y"] == 0.0
+    ctl.obj = dict(x=0.09, y=-0.02, size=0.012, t=1.0)   # outside the window (a blind pick): the measured y is sent
+    assert ctl.pick_cmd()["object"]["y"] == -0.02
+
+
+def test_the_align_turn_leaves_the_ball_at_bite_y():
+    duck = PickDuck((0.5, 0.0), ["hold"])
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=None, now=lambda: duck.t, log=lambda s: None)
+    ctl.try_n = 1
+    ctl.obj = dict(x=0.15, y=0.10, size=0.013, t=0.0)
+    ctl.enter("align")
+    ctl.step()
+    assert ctl.phase == "turning"
+    want = math.atan2(0.10, 0.15) - math.atan2(sp.BITE_Y, 0.15)
+    assert ctl.turn[0] == 1 and math.isclose(ctl.turn[1], want, abs_tol=1e-9), (ctl.turn, want)
 
 
 def test_near_accept_keeps_the_ball_in_the_own_foot_zone_and_still_drops_feet():
@@ -815,3 +957,152 @@ def test_orange_range_wraps_to_the_ball_of_the_further_look():
     hit = orange_target.detect(bgr, lo, hi, apc.MIN_AREA)
     assert hit is not None and hit["area"] >= 300, hit
     assert orange_target.detect(bgr, (0, 70, 120), (22, 255, 255), apc.MIN_AREA) is None   # the old range missed it
+
+
+class GotoDuck(PickDuck):
+    """A walker that follows slow commands (the policy line N trains): the body moves at the command as walk_wired's
+    filter delivers it, times `gain`; `turn_fwd` m of forward travel per rad turned in place (0 for that policy)."""
+
+    def __init__(self, obj, outcomes, gain=1.0, turn_fwd=0.0):
+        super().__init__(obj, outcomes)
+        self.gain, self.turn_fwd, self.v = gain, turn_fwd, [0.0, 0.0, 0.0]
+
+    def advance(self, dt=0.05):
+        c = self.cmd if self.cmd.get("mode") == "walk" else {}
+        want = [float(c.get(k, 0) or 0) for k in ("vx", "vy", "vtheta")]
+        a = 1.0 - math.exp(-dt / sp.GOTO_CMD_TAU)
+        self.v = [v + a * (w - v) for v, w in zip(self.v, want)]
+        vx = self.gain * self.v[0] + self.turn_fwd * abs(self.v[2])
+        vy = self.gain * self.v[1]
+        self.X += (vx * math.cos(self.th) - vy * math.sin(self.th)) * dt
+        self.Y += (vx * math.sin(self.th) + vy * math.cos(self.th)) * dt
+        self.th += self.v[2] * dt
+        held, still = self.cmd, None
+        if c:
+            still = dict(c, vx=0.0, vy=0.0, vtheta=0.0)   # FakeDuck moves the head and the clock only
+            self.cmd = still
+        super().advance(dt)
+        if still is not None and self.cmd is still:
+            self.cmd = held
+
+
+def goto_ctl(duck, x, y, **kw):
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=None, now=lambda: duck.t, log=lambda s: None, goto=True, **kw)
+    ctl.try_n = 1
+    ctl.obj = dict(x=x, y=y, size=0.013, t=0.0)
+    ctl.enter("align")
+    return ctl
+
+
+def run_goto(ctl, duck, until=60.0):
+    while ctl.phase not in ("done", "failed") and duck.t < until and not duck.picks:
+        ctl.step()
+        duck.advance()
+    return ctl
+
+
+def picked_at(ctl):
+    """Where the standing aim measured the ball before the bite (the fake camera reads the ball's near edge, about
+    1.5 cm nearer than obj_robot(); every window in seepick is in these measured coordinates)."""
+    return ctl.attempts[0]["x"], ctl.attempts[0]["y"]
+
+
+def moves_sent(duck):
+    return [c for _, c in duck.sent if c.get("mode") == "walk" and (c.get("vx") or c.get("vy") or c.get("vtheta"))]
+
+
+def test_goto_plans_back_first_side_next_forward_last():
+    ctl = goto_ctl(GotoDuck((0.14, 0.03), []), 0.14, 0.03)
+    tx, ty = sp.GOTO_X, sp.BITE_Y
+    assert ctl.plan_goto(0.14, 0.03) == [("fwd", tx)]
+    assert ctl.plan_goto(0.06, 0.02) == [("back", tx)]
+    assert ctl.plan_goto(0.095, 0.07) == [("side", ty)]
+    assert ctl.plan_goto(0.06, -0.02) == [("back", tx), ("side", ty)]
+    assert [k for k, _ in ctl.plan_goto(0.14, -0.03)] == ["side", "fwd"]
+    assert [k for k, _ in ctl.plan_goto(0.08, 0.13)] == ["turn", "fwd"]      # further aside than a side step: turn
+    kinds = ctl.plan_goto(0.05, -0.07)                                        # aside and at the toes: back, then turn
+    assert [k for k, _ in kinds][:2] == ["back", "turn"]
+    assert math.hypot(kinds[0][1], -0.07) >= sp.GOTO_TURN_CLEAR
+
+
+def test_goto_walks_a_far_ball_into_the_window_in_one_plan_with_slow_single_commands():
+    duck = GotoDuck((0.15, 0.03), ["hold"])
+    ctl = run_goto(goto_ctl(duck, 0.15, 0.03), duck)
+    assert len(duck.picks) == 1, (ctl.phase, [r for r in ctl.trace if r.get("why")][-3:])
+    x, y = picked_at(ctl)
+    assert abs(x - sp.GOTO_X) < 0.015 and abs(y - sp.BITE_Y) < 0.015, (x, y)
+    for c in moves_sent(duck):
+        assert sum(1 for k in ("vx", "vy", "vtheta") if c.get(k)) == 1, c
+        assert abs(c.get("vx", 0)) <= sp.GOTO_VX and abs(c.get("vy", 0)) <= sp.GOTO_VY, c
+        assert c["head"]["head_yaw"] == 0.0, c
+    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) == 1   # one plan
+    ends = [r for r in ctl.trace if r.get("phase") == "goto" and "left" in r]
+    assert ends and all(r["inside"] and not r["timed"] for r in ends), ends
+
+
+def test_goto_holds_one_head_pose_through_the_plan():
+    duck = GotoDuck((0.14, -0.03), ["hold"])
+    ctl = goto_ctl(duck, 0.14, -0.03)
+    ctl.step()
+    assert ctl.phase == "goto"
+    t0 = duck.t
+    run_goto(ctl, duck)
+    heads = {json.dumps(c["head"], sort_keys=True) for t, c in duck.sent
+             if c.get("mode") == "walk" and t >= t0 and any(r["t"] > t for r in ctl.trace if r.get("phase") == "aim")}
+    assert len({json.dumps(c["head"], sort_keys=True) for c in moves_sent(duck)}) == 1, heads
+
+
+def test_goto_steps_back_from_a_ball_at_the_toes_before_anything_else():
+    duck = GotoDuck((0.055, 0.02), ["hold"])
+    ctl = run_goto(goto_ctl(duck, 0.055, 0.02), duck)
+    first = moves_sent(duck)[0]
+    assert first["vx"] == -sp.GOTO_VX and not first.get("vy") and not first.get("vtheta"), first
+    # the lowest look shows the floor from about x 0.07: the step may end early on "ball not seen"; the standing aim
+    # then decides, and the bite is only ever inside the window
+    assert len(duck.picks) == 1 and ctl.in_window(*picked_at(ctl)), (ctl.phase, ctl.attempts)
+    assert picked_at(ctl)[0] > 0.055 + 0.015, ctl.attempts
+
+
+def test_goto_turns_on_the_imu_heading_for_a_ball_far_to_the_side():
+    duck = GotoDuck((0.10, 0.14), ["hold"])
+    ctl = run_goto(goto_ctl(duck, 0.10, 0.14), duck)
+    sent = moves_sent(duck)
+    assert sent[0].get("vtheta") == sp.GOTO_VTH and not sent[0].get("vx"), sent[0]
+    turn = [r for r in ctl.trace if r.get("phase") == "goto" and r.get("kind") == "turn" and "left" in r][0]
+    assert abs(turn["left"]) <= sp.GOTO_YAW_TOL and not turn["timed"], turn
+    assert len(duck.picks) == 1, ctl.phase
+    assert abs(ctl.attempts[0]["y"] - sp.BITE_Y) < 0.02, ctl.attempts
+
+
+def test_goto_camera_corrects_a_walker_that_moves_less_than_commanded():
+    """The command integral alone would stop 30 % short; frames taken with the head still pull the ball's carried
+    position to where the camera sees it, so the move goes on until the ball is at its target."""
+    duck = GotoDuck((0.16, 0.025), ["hold"], gain=0.7)
+    ctl = run_goto(goto_ctl(duck, 0.16, 0.025), duck)
+    assert len(duck.picks) == 1, ctl.phase
+    assert abs(picked_at(ctl)[0] - sp.GOTO_X) < 0.015, ctl.attempts
+    ends = [r for r in ctl.trace if r.get("phase") == "goto" and "left" in r]
+    assert ends[0]["seen"] > 0, ends
+    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) <= 2
+
+
+def test_goto_gives_up_after_its_plans_and_never_bites_outside_the_window():
+    duck = GotoDuck((0.16, 0.025), ["hold"], gain=0.0)   # a walker that does not answer slow commands (bw-s3-wh-2)
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=None, now=lambda: duck.t, log=lambda s: None, goto=True, tries=1)
+    ctl.try_n = 1
+    ctl.obj = dict(x=0.16, y=0.025, size=0.013, t=0.0)
+    ctl.enter("align")
+    run_goto(ctl, duck, until=120.0)
+    assert not duck.picks and ctl.phase == "failed", ctl.phase
+    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) == sp.GOTO_PLANS
+    assert all(r["timed"] for r in ctl.trace if r.get("phase") == "goto" and "left" in r)
+
+
+def test_goto_with_no_back_does_not_step_back():
+    duck = GotoDuck((0.055, 0.02), ["hold"])
+    ctl = goto_ctl(duck, 0.055, 0.02, no_back=True, tries=1)
+    ctl.step()
+    assert ctl.phase == "failed" and "no step back" in ctl.result["why"], ctl.result
+    assert not moves_sent(duck)

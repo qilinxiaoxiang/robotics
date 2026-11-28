@@ -64,12 +64,67 @@ BACK_MAX_S = 1.2           # s: the step back ends here at the latest
 FEET_R = 0.13              # m: last seen nearer than this and not in the aim's picture: it is under the picture at the toes
 #                            (the lowest look starts at x 0.073, the toe front edge is at 0.055): step back, no new search
 LOST_BACKS = 2             # step-backs for a ball lost at the feet before the normal search takes over
+TURN_CLEAR_X = 0.12        # m: no turn in place with the ball nearer than this: the turn shuffles the feet a few cm. Robot
+#                            2026-11-28 (e2e_a1): ball measured at x 0.068 y -0.037, a 29 deg turn ended with the right toe
+#                            against the ball and the step back after it kicked the ball away. Step back first, then turn
+PICK_SEND_Y = False        # the pick is given y 0 for an object inside the window: the lower beak is 91 mm wide (ball centre
+#                            +-39 mm still between the plates), and a measured y changes the bow (2026-11-28 lean-imu a4:
+#                            y -0.010 given, neck -0.91 against -1.36 to -1.41 in the holds, empty bite; six picks at y 0 held)
+PICK_TRACK = False         # a sighting during the bow does not move the pick's object: both mid-bow updates of 2026-11-28
+#                            missed (lean a3 to x 0.127, lean-imu a5 to x 0.079) and one more fell (lean a5, x 0.0395)
 BALL_W_M = (0.010, 0.024)  # m: floor width of a box that can be the ball (measured 13 to 17 mm on the robot 2026-11-28)
 TOE_X = 0.055              # m: the toe's front edge on the floor (approach.py's own-foot record of 2026-11-12)
-FAR_LOOK_X = 0.13          # m: after a step back from a measured ball, an empty lowest look means the ball left the top of that
-#                            picture, not that it is at the toes: the aim looks here before anything else. Robot 2026-11-28
-#                            (back_t1): one 1.2 s step back took the ball from x 0.044 out of the top of the lowest look; the
-#                            blind second step back stumbled forward to x 0.044 again (Shawn: the first distance was good)
+BITE_Y = 0.025             # m: where the ball sits sideways for the bite. The frozen policy twists the trunk left through the
+#                            hip yaws just before the jaws close: the beak's centre met the floor 2.3 to 3.3 cm left of the y
+#                            it was given in 8 picks of 2026-11-28 (mean 2.7), so a ball at y 0 was held in the right corner
+#                            and one at y -0.025 was missed (Shawn saw both). The window is centred here; the policy is still
+#                            told y 0 (PICK_SEND_Y), the bite it made in every hold
+AIM_NECK_READ = -0.52      # rad: the neck reads this with the aim's neck command (approach.NEAR_HEAD, -0.75), robot 2026-11-28
+AIM_HEAD_READ_OFF = 0.16   # rad: with that neck the head pitch reads this much above its command (0.9 reads 1.06) ...
+AIM_HEAD_READ_MAX = 1.42   # ... up to here (the lowest look, command 1.45)
+AIM_YAW_MAX = 0.6          # rad: head yaw toward the estimate while standing for the aim
+AIM_YAW_FROM_Y = 0.05      # m: an estimate further to the side than this turns the head toward it; nearer, the head stays
+#                            straight (the picture is 20 cm wide on the floor) and the pick's measurement is taken at yaw 0
+AIM_FIX_FRAC = 0.25        # the estimate further than this share of the picture from its middle, by the joints as they read
+#                            after the settle: the head command is corrected once (the policy tracks head commands loosely)
+AIM_FIX_SETTLE_S = 0.7     # s: settle after that correction
+LOOK_SHIFT_M = 0.07        # m: an empty first look is followed by a second one this much nearer (further out only for an
+#                            estimate already at the toes)
+LOOK_SWAP_X = 0.05         # m: estimates beyond this take their second look nearer. The stop after a move carries the body
+#                            toward the ball (creep coast 3 to 6 cm, robot 2026-11-28), so an empty look means "nearer":
+#                            e2ec try 2 looked at x 0.05-0.15 with the ball cut at the bottom edge (x 0.06), then looked
+#                            further out, away from it. It was 0.10
+HEAD_STILL_DT, HEAD_STILL_RAD = 0.1, 0.05   # s, rad: a frame counts only when no head joint moved more than this over the
+#                            0.1 s before it (0.5 rad/s). Robot 2026-11-28 e2ec: a frame taken while the neck dropped
+#                            0.35 rad in 0.3 s read a ball at 0.090 m as 0.187 m, and two step backs stopped after 0.34 s
+#                            on such readings ("x 0.102", "x 0.104" for a ball at 0.084)
+# --goto: near-ball moves planned to a target pose (Shawn 2026-11-28: "它每次移动应该有一个目标位置和朝向区间，有了这个区间
+# 以后再停下来，而不是随便动两下就再看"). From one standing measurement the ball is brought to (GOTO_X, BITE_Y) by at most
+# four moves, each one command component with its own target and interval. A turn is closed on the IMU heading (stand
+# sd 0.002 deg, gait sway +-2.1 deg, hence the filter). A step forward, back or sideways is closed on the ball's place
+# in the foot frame: carried by the IMU heading and the command as the brain delivers it, corrected by every camera
+# frame taken with the head still. The IMU alone cannot give the distance (accelerometer errors 2.3 to 13 cm on five
+# robot moves, near-ball-20261128/robot-20261128/FINDINGS.md). These commands are slower than anything bw-s3-wh-2 was
+# trained to follow (legged_gym zeroes commands under 0.2 m/s): --goto is for a walking policy trained on them (line N).
+GOTO_X = 0.090             # m: where the moves leave the ball ahead (window 0.057 to 0.105, the holds sat at 0.098-0.100)
+GOTO_TOL = 0.012           # m: a move's interval, the ball this near its target along the move's own axis
+GOTO_YAW_TOL = math.radians(4)   # a turn's interval around its target heading
+GOTO_VX, GOTO_VY, GOTO_VTH = 0.08, 0.07, 0.3   # m/s, m/s, rad/s: one component at a time
+GOTO_SIDE_MAX = 0.06       # m: a ball further to the side than this is turned to; nearer, the body steps sideways
+GOTO_TURN_CLEAR = 0.10     # m: no turn in place with the ball nearer than this (the toes swing about 3 cm in a 30 deg turn)
+GOTO_MAX_M = 0.12          # m: the longest single move
+GOTO_SETTLE_S = 0.6        # s: standing with the move's head pose before the first move (frames taken here count)
+GOTO_PAUSE_S = 0.5         # s: zero command between two moves, the delivered command has decayed by then
+GOTO_CMD_TAU = 0.09        # s: walk_wired's command filter (CMD_ALPHA 0.2 per 20 ms tick)
+GOTO_CAM_GAIN = 0.3        # share of the gap to a camera sighting the carried ball position takes per frame
+GOTO_GATE_M = 0.05         # m: a sighting further than this from the carried position is not the ball
+GOTO_YAW_TAU = 0.25        # s: low-pass on the IMU heading for the stop decision of a turn
+GOTO_PLANS = 3             # plans per try; still outside the pick window after them: no bite, the try ends
+GOTO_LOOK_M = 0.035        # m: the head looks at most this far from the ball's target, so the ball ends near mid picture
+GOTO_SIGHT_LOST_S = 0.6    # s: a step with no sighting of the ball for this long stops; the aim then measures standing
+
+LOST_EST = (0.06, 0.0)     # m: where a ball lost at the toes is looked for after the step back, when nothing better is known
+BACK_STEP_M = 0.041        # m: one full step back (BACK_MAX_S) moves the body this far (robot 2026-11-28 back_t2, one sample)
 BACK_BURSTS = 2            # step-back bursts a try may use for an object nearer than the pick window (Shawn 2026-11-28, lean a5:
 #                            "往后微调一点位置，后退两步"); still too close after them: the try ends without a bite
 PENDING_WAIT_S = 2.0       # s: a --pick-here aim that saw nothing waits this much longer while the detector holds an unconfirmed
@@ -169,9 +224,18 @@ class SeePick:
 
     state() / state_at(t) return approach.parse_state dicts plus jaw_holding and sp_phase (SeeTail)."""
 
+    carry = None          # (x, y, IMU heading): where the ball was last known on the floor (keep, est_now)
+    aim_key = None        # t_phase of the aim whose look has been chosen
+    aim_est = SPOT        # the floor point that aim looks at
+    aim_from = 1.0        # s into the aim phase from which frames are measured (SETTLE_S, later after a head correction)
+    aim_fixed = False     # this aim has had its one head correction
+    back_seen_t = None    # time of the last sighting during the step back in progress
+
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
-                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False):
+                 now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False):
         self.t2 = t2
+        self.goto = goto             # align moves are planned to a target pose (plan_goto, p_goto), no creep or timed step
+        self.g = None                # the plan in progress
         self.no_back = no_back       # never send the backward step (BACK_VX): for a walking policy with no robot record of
         #                              stepping back (S3 on the 918 g body, 2026-11-27); too close then ends the try
         self.kin, self.latest_frame, self.state_fn, self.state_at = kin, latest_frame, state, state_at
@@ -197,15 +261,21 @@ class SeePick:
         self.sight = None         # (x, y) of the last sighting (measure, or the approach's arrival) since the last search
         self.lost_backs = 0       # step-backs made for a ball lost at the feet since it was last seen
         self.backs = 0            # step-back bursts made in this try (BACK_BURSTS)
-        self.far_head = None      # the head pose of that further look (far_head_for)
         self.back_yaw = None      # IMU heading at the start of the step back in progress
-        self.far_done = False     # this aim has already looked further out
-        self.far_look = False     # aim after a step back saw nothing in the lowest look: looking further out (FAR_LOOK_X)
+        self.far_done = False     # this aim has already taken its second look
+        self.far_look = False     # the aim's first look showed nothing: the second look, LOOK_SHIFT_M along
         self.here_blind = False   # --pick-here: the given estimate may still be bitten unseen (no move has been made since)
         self.pick_late = False    # the pick ran past PICK_MAX_S and has not handed back yet
         self.rock_t, self.step_t = -1e9, None   # last time |trunk gyro| > ap.STILL_GYRO; the previous step's time
         self.rock_hard_t = -1e9   # last time |trunk gyro| > ap.HEAD_SWING_GYRO
         self.aim_out = False      # this aim phase has sent its head pose on a calm body (rocking counts above HEAD_SWING_GYRO)
+        self.head_sent = None     # the head pose of the last walk command written, by this coordinator or its approach
+
+        def send_keep(cmd, _raw=send):
+            if cmd.get("mode") == "walk":
+                self.head_sent = cmd.get("head")
+            _raw(cmd)
+        self.send_fn = send_keep
 
     # --- helpers -----------------------------------------------------------------------------------------------
     def enter(self, phase, why=""):
@@ -213,6 +283,10 @@ class SeePick:
         self.trace.append(dict(t=self.now(), phase=phase, why=why))
         self.phase, self.t_phase = phase, self.now()
         self.aim_out = False
+        if phase == "back":
+            # heading when the step back starts. It was only reset by a tick within 0.05 s of the phase start, which
+            # never came: every later step back reported its turn from the first one's start (e2ec: "+24.5", "-41.3")
+            self.back_yaw, self.back_seen_t = None, None
 
     def finish(self, ok, why, stop=True):
         self.result = dict(ok=ok, why=why, tries=self.try_n, attempts=self.attempts)
@@ -236,6 +310,12 @@ class SeePick:
             return None
         self.last_idx = idx
         sc = self.state_at(t_cap) or st
+        if self.phase in ("aim", "back", "burst", "goto"):
+            was = self.state_at(t_cap - HEAD_STILL_DT)
+            if was is not None and was is not sc and any(
+                    abs(sc["q"][k] - was["q"][k]) > HEAD_STILL_RAD for k in ("neck_pitch", "head_pitch", "head_yaw")):
+                self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, skipped="head moving", t_cap=float(t_cap)))
+                return None
         h, w = frame.shape[:2]
         # while the robot moves or bites, only a box from this very frame counts: a background box is about a second old
         det = self.helper.detect_at(frame, sc, w, h, late_ok=self.phase == "aim",
@@ -245,6 +325,12 @@ class SeePick:
         if det.get("ctx") is not None and det["ctx"] is not sc:
             sc = det["ctx"]
             t_cap = sc["t"]
+            if self.phase == "aim" and t_cap < self.t_phase:
+                # a late box from a frame taken before this aim began, that is before the stop or the turn it follows
+                # (e2ec run 2: one of an aim's five frames was 8.8 s old, from before the turn)
+                self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, skipped="box from before this aim",
+                                       t_cap=float(t_cap)))
+                return None
         x0, y0, bw, bh = det["bbox"]
         a = self.kin.pixel_to_ground(x0, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
         b = self.kin.pixel_to_ground(x0 + bw, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
@@ -274,6 +360,8 @@ class SeePick:
     def pick_cmd(self):
         o = self.obj
         obj = {"x": round(o["x"], 4), "y": round(o["y"], 4), "size": round(o["size"], 4), "t": o["t"]}
+        if not self.t2 and not PICK_SEND_Y and abs(o["y"] - BITE_Y) <= PICK_WIN:
+            obj["y"] = SPOT[1]
         if self.t2:
             obj.update(self.pix_box(o), yaw_off=round((o["y"] - T2_Y) / T2_YAW_M_RAD, 3))
         return {"mode": "seepick", "phase": 1.0, "object": obj}
@@ -313,10 +401,13 @@ class SeePick:
         # rocking: counted at STILL_GYRO it lifted the head and the aim bobbed (robot 2026-11-28, 9 bobs in aim)
         rock_t = self.rock_hard_t if (self.phase == "aim" and self.aim_out) else self.rock_t
         if self.phase in ("aim", "align") and now - rock_t < ap.STILL_S:
-            # no look-down head pose and no pick start on a rocking body (2026-11-06: the aim lowered the head to 1.4
-            # right after a turn in place, trunk gyro 1-1.5 rad/s, and the duck fell); the phase clock pauses
+            # no new look-down head pose and no pick start on a rocking body (2026-11-06: the aim lowered the head to 1.4
+            # right after a turn in place, trunk gyro 1-1.5 rad/s, and the duck fell); the phase clock pauses. The head
+            # stays where the last command put it: this pause used to write a command with no head pose, so after a
+            # creep or a step back (head low) the head swung up from 1.36 to 0.48 rad and the trunk turned 16 to 24 deg
+            # in the stop, five times in two runs; the ball left the picture or was kicked (robot 2026-11-28 e2ec)
             self.aim_out = False
-            self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
+            self.stand(self.head_sent)
             self.t_phase += dt
             return
         getattr(self, "p_" + self.phase)(st, now)
@@ -352,6 +443,7 @@ class SeePick:
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.align_n, self.backs, self.here_blind = 0, 0, False
         self.sight, self.lost_backs, self.far_look, self.far_done = None, 0, False, False
+        self.carry = None
         self.app = self.make_approach()
         self.enter("approach", f"try {self.try_n}: {why}")
 
@@ -380,6 +472,9 @@ class SeePick:
             self.meas = []
             if self.app.result.get("x") is not None:
                 self.sight = (self.app.result["x"], self.app.result["y"])
+                self.keep(self.sight[0], self.sight[1], st)
+            elif getattr(self.app, "est", None) is not None:
+                self.carry = (self.app.est[0], self.app.est[1], getattr(self.app, "est_yaw", st.get("yaw", 0.0)))
             self.enter("aim", f"arrived at x {self.app.result.get('x')} y {self.app.result.get('y')}")
         elif self.app.phase == "failed":
             why = self.app.result.get("why")
@@ -387,6 +482,8 @@ class SeePick:
                 self.finish(False, why, stop=False)
                 return
             if why == ap.LOST_AT_FEET and self.lost_backs < LOST_BACKS and not self.no_back:
+                if getattr(self.app, "est", None) is not None:   # the walk's last estimate: where the aim looks after the step back
+                    self.carry = (self.app.est[0], self.app.est[1], getattr(self.app, "est_yaw", st.get("yaw", 0.0)))
                 self.back_lost("approach: lost at the feet")
                 return
             if why == ap.NOT_IN_VIEW and self.look_n < len(LOOK_TURNS):   # looking around does not use up a pick try
@@ -408,29 +505,46 @@ class SeePick:
                       "for_s": ap.CMD_FOR_S})
 
     def p_aim(self, st, now):
-        est = (self.obj["x"], self.obj["y"]) if self.obj else ((self.app.est if self.app else None) or self.pick_here or SPOT)
-        head = self.helper.aim_head(st, *est)
-        if math.hypot(*est) < NEAR_LOOK_R or self.lost_backs:   # after a step back from a ball lost at the feet: lowest look
-            head = dict(ap.NEAR_HEAD)
-        if self.far_look:
-            head = dict(self.far_head)
-        self.head = head
-        self.stand(head)
+        if self.aim_key != self.t_phase:
+            # a new aim: the look is chosen once, at the ball's estimated place (worked out every tick it would follow
+            # the trunk's sway). The estimate is the last measurement carried by the IMU heading through turns and
+            # step backs (est_now); robot 2026-11-28 e2eb: arrived at x 0.153 y 0.071 and looked straight down at the
+            # toes twice (Shawn: "approach之后 球就在它左前方 结果它一直看直线")
+            self.aim_key, self.aim_fixed, self.aim_from = self.t_phase, False, SETTLE_S
+            est = (self.obj["x"], self.obj["y"]) if self.obj else self.est_now(st)
+            if est is None:
+                est = LOST_EST if self.lost_backs else ((self.app.est if self.app else None) or self.pick_here or SPOT)
+            if self.far_look:   # the first look showed nothing: the next stretch of floor
+                est = (est[0] + LOOK_SHIFT_M, est[1]) if est[0] < LOOK_SWAP_X else (max(0.03, est[0] - LOOK_SHIFT_M), est[1])
+            self.aim_est = (float(est[0]), float(est[1]))
+            if math.hypot(*est) < NEAR_LOOK_R or self.lost_backs or self.far_look:
+                self.head = self.look_at(st, *self.aim_est)
+            else:
+                self.head = self.helper.aim_head(st, *est)
+            self.log(f"  look at x {est[0]:.3f} y {est[1]:.3f}: head {self.head}")
+        self.stand(self.head)
         self.aim_out = True
-        if now - self.t_phase < SETTLE_S:
+        if now - self.t_phase < self.aim_from:
             return
+        if not self.aim_fixed:
+            self.aim_fixed = True
+            if self.fix_look(st, *self.aim_est):
+                self.aim_from = now - self.t_phase + AIM_FIX_SETTLE_S
+                self.log(f"  look corrected from the joints as they read: head {self.head}")
+                return
         m = self.measure(st, gate=self.aim_gate, gate_m=AIM_GATE_M) if self.aim_gate else self.measure(st)
         if m is not None:
             self.meas.append(m)
-        if len(self.meas) >= AIM_N or (now - self.t_phase > SETTLE_S + AIM_S and len(self.meas) >= AIM_MIN_FRAMES):
+        if len(self.meas) >= AIM_N or (now - self.t_phase > self.aim_from + AIM_S and len(self.meas) >= AIM_MIN_FRAMES):
             med = {k: float(np.median([q[k] for q in self.meas])) for k in ("x", "y", "size")}
             self.obj = dict(med, t=max(q["t"] for q in self.meas), cut=any(q["cut"] for q in self.meas))
+            self.keep(med["x"], med["y"], st)
             self.last_y, self.blind_ok, self.aim_gate = med["y"], False, None
             self.lost_backs, self.far_look, self.far_done = 0, False, False
             self.log(f"  object x {med['x']:.3f} y {med['y']:.3f} width {med['size'] * 1000:.0f} mm "
                      f"from {len(self.meas)} frames (spot {SPOT[0]:.3f} {SPOT[1]:.3f})")
             self.enter("align")
-        elif now - self.t_phase > SETTLE_S + AIM_S:
+        elif now - self.t_phase > self.aim_from + AIM_S:
             self.aim_gate = None
             if self.t2 and self.blind_ok and self.obj["x"] < T2_WIN_X[0] - PICK_SLACK:
                 self.obj = None    # last seen already past the beak: find it again, do not bite the floor
@@ -444,15 +558,15 @@ class SeePick:
                 self.blind_pick = True
                 self.enter("align")
                 return
-            if not self.t2 and not self.far_done and self.head.get("head_pitch") == ap.NEAR_HEAD["head_pitch"]:
-                # an empty lowest look is no finding yet: its picture ends about 5 cm past the toes on this body, and a
-                # ball one step back is above its top edge. Look further out before a blind pick or another step back
-                self.far_look, self.far_done, self.meas, self.far_head = True, True, [], self.far_head_for(st)
-                self.enter("aim", f"not seen in the lowest look: look at x {FAR_LOOK_X}")
+            if not self.t2 and not self.far_done:
+                # one empty look is no finding yet: a picture holds about 9 cm of floor front to back, and the estimate
+                # can be off by a step. Look at the next stretch before a blind pick or another step back
+                self.far_look, self.far_done, self.meas = True, True, []
+                self.enter("aim", "not seen in the first look: the next stretch of floor")
                 return
             self.far_look = False
             if self.pick_here is not None and self.app is None and self.here_blind:
-                if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + AIM_S + PENDING_WAIT_S:
+                if getattr(self.detect, "pending", False) and now - self.t_phase < self.aim_from + AIM_S + PENDING_WAIT_S:
                     return   # a colour candidate the learned pass has not ruled on yet: keep measuring, no blind bite
                 if self.meas:
                     few = {k: float(np.median([q[k] for q in self.meas])) for k in ("x", "y", "size")}
@@ -487,28 +601,80 @@ class SeePick:
             self.obj = None
             self.next_try("not seen at the pick spot")
 
-    def far_head_for(self, st):
-        """The lowest look's neck with the head lifted until FAR_LOOK_X sits at mid height of the picture. Worked out
-        once per look: recomputed every tick it would follow the trunk's sway and bob."""
-        q, best = dict(st["q"], head_yaw=0.0, neck_pitch=ap.NEAR_HEAD["neck_pitch"]), None
-        for hp in np.arange(0.9, ap.NEAR_HEAD["head_pitch"] + 1e-6, 0.05):
-            q.update(head_pitch=float(hp))
-            uv = self.kin.ground_to_pixel(FAR_LOOK_X, 0.0, q, st["gb"], PIX_W, PIX_H, z=0.0)
-            if uv is not None and (best is None or abs(uv[1] - 0.5 * PIX_H) < best[0]):
-                best = (abs(uv[1] - 0.5 * PIX_H), float(hp))
-        hp = round(best[1], 3) if best else 1.2
-        self.log(f"  far look: head_pitch {hp} (lowest look {ap.NEAR_HEAD['head_pitch']})")
-        return dict(ap.NEAR_HEAD, head_pitch=hp)
+    def keep(self, x, y, st):
+        """Remember where the ball is on the floor, with the IMU heading it was seen at."""
+        self.carry = (float(x), float(y), st.get("yaw", 0.0))
+
+    def est_now(self, st):
+        """The remembered ball position in the foot frame as it stands now: turned by the IMU heading change since it
+        was kept (the heading is good to about 1.5 deg on the robot; the legs' own step count is 3-4 cm off and is not
+        used). A step back adds its own shift when it ends (p_back)."""
+        if self.carry is None:
+            return None
+        return ap.rotate(self.carry[0], self.carry[1], ap.wrap(st.get("yaw", 0.0) - self.carry[2]))
+
+    def head_read_for(self, st, x, y, neck):
+        """(head pitch, head yaw or None) as the joints must READ for floor point (x, y) to sit mid picture with the
+        neck reading `neck`. Yaw is None for a point within AIM_YAW_FROM_Y of straight ahead: the head stays as it is."""
+        q = dict(st["q"], neck_pitch=neck)
+
+        def off(hp, hy):
+            q.update(head_pitch=float(hp), head_yaw=float(hy))
+            uv = self.kin.ground_to_pixel(x, y, q, st["gb"], PIX_W, PIX_H, z=0.0)
+            return None if uv is None else (uv[0] / PIX_W - 0.5, uv[1] / PIX_H - 0.5)
+
+        def pitch_for(hy):
+            best = None
+            for hp in np.arange(0.5, AIM_HEAD_READ_MAX + 1e-6, 0.03):
+                e = off(hp, hy)
+                if e is not None and (best is None or abs(e[1]) < best[0]):
+                    best = (abs(e[1]), float(hp))
+            return best[1] if best else 1.06
+
+        hp = pitch_for(0.0)
+        if abs(y) <= AIM_YAW_FROM_Y:
+            return hp, None
+        best = None
+        for hy in np.arange(-AIM_YAW_MAX, AIM_YAW_MAX + 1e-6, 0.04):
+            e = off(hp, hy)
+            if e is not None and (best is None or abs(e[0]) < best[0]):
+                best = (abs(e[0]), float(hy))
+        hy = best[1] if best else 0.0
+        return pitch_for(hy), hy
+
+    def look_at(self, st, x, y):
+        """The aim's head command for floor point (x, y): neck down, head pitch (and yaw for a point off to the side)
+        that put it mid picture, from the joints as they are known to read under these commands."""
+        hp, hy = self.head_read_for(st, x, y, AIM_NECK_READ)
+        cmd = ap.NEAR_HEAD["head_pitch"] if hp >= AIM_HEAD_READ_MAX - 0.03 else hp - AIM_HEAD_READ_OFF
+        return {"neck_pitch": ap.NEAR_HEAD["neck_pitch"], "head_pitch": round(float(np.clip(cmd, 0.2, ap.NEAR_HEAD["head_pitch"])), 3),
+                "head_yaw": round(hy or 0.0, 3)}
+
+    def fix_look(self, st, x, y):
+        """One correction of the aim's head command after the settle, from the joints as they read now: True when the
+        point sat further than AIM_FIX_FRAC from the middle of the picture and the command was moved."""
+        q = st["q"]
+        uv = self.kin.ground_to_pixel(x, y, q, st["gb"], PIX_W, PIX_H, z=0.0)
+        if uv is not None and abs(uv[0] / PIX_W - 0.5) <= AIM_FIX_FRAC and abs(uv[1] / PIX_H - 0.5) <= AIM_FIX_FRAC:
+            return False
+        hp, hy = self.head_read_for(st, x, y, q["neck_pitch"])
+        old_p, old_y = self.head.get("head_pitch", q["head_pitch"]), self.head.get("head_yaw", 0.0)
+        new_p = float(np.clip(old_p + hp - q["head_pitch"], 0.2, ap.NEAR_HEAD["head_pitch"]))
+        new_y = old_y if hy is None else float(np.clip(old_y + hy - q["head_yaw"], -AIM_YAW_MAX, AIM_YAW_MAX))
+        if abs(new_p - old_p) < 0.05 and abs(new_y - old_y) < 0.05:
+            return False
+        self.head = dict(self.head, head_pitch=round(new_p, 3), head_yaw=round(new_y, 3))
+        return True
 
     def in_window(self, x, y):
         """The same window on every align move: it does not widen after MAX_ALIGN."""
         if self.t2:
             # nearer than the window but not "too close" still picks: a creep from there walks over the ball (run 12, x 0.086 to under the beak)
             return T2_WIN_X[0] - PICK_SLACK <= x <= T2_WIN_X[1] and T2_WIN_Y[0] <= y <= T2_WIN_Y[1]
-        return SPOT[0] - PICK_WIN <= x <= PICK_FAR_X and abs(y - SPOT[1]) <= PICK_WIN
+        return SPOT[0] - PICK_WIN <= x <= PICK_FAR_X and abs(y - BITE_Y) <= PICK_WIN
 
     def p_align(self, st, now):
-        dx, dy = self.obj["x"] - SPOT[0], self.obj["y"] - SPOT[1]
+        dx, dy = self.obj["x"] - SPOT[0], self.obj["y"] - (SPOT[1] if self.t2 else BITE_Y)
         win = PICK_WIN
         if self.blind_pick or self.in_window(self.obj["x"], self.obj["y"]):
             self.blind_pick = False
@@ -524,6 +690,20 @@ class SeePick:
             self.enter("pick", f"dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
             return
         self.here_blind = False   # from here on the robot moves: the given --pick-here estimate no longer holds
+        if self.goto:
+            if self.align_n >= GOTO_PLANS:
+                self.next_try(f"still off the spot after {GOTO_PLANS} plans (dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm)")
+                return
+            segs = self.plan_goto(self.obj["x"], self.obj["y"])
+            if self.no_back and any(k == "back" for k, _ in segs):
+                self.next_try(f"too close (dx {dx * 100:+.1f} cm) and --no-back: no step back")
+                return
+            if not segs:
+                self.next_try(f"no move planned for dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
+                return
+            self.align_n += 1
+            self.start_goto(st, now, segs)
+            return
         if self.align_n >= MAX_ALIGN:
             self.next_try(f"still off the spot after {MAX_ALIGN} moves (dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm)")
             return
@@ -541,8 +721,21 @@ class SeePick:
             self.enter("back", f"too close (dx {dx * 100:+.1f} cm): step back {self.backs} of {BACK_BURSTS}")
             return
         self.align_n += 1
-        bearing = math.atan2(self.obj["y"] - T2_Y if self.t2 else self.obj["y"], self.obj["x"])
+        if self.t2:
+            bearing = math.atan2(self.obj["y"] - T2_Y, self.obj["x"])
+        else:   # the turn that leaves the ball at y BITE_Y, the beak's centre at the bite
+            bearing = math.atan2(self.obj["y"], self.obj["x"]) - math.atan2(BITE_Y, max(self.obj["x"], SPOT[0]))
         off_side = not T2_WIN_Y[0] <= self.obj["y"] <= T2_WIN_Y[1] if self.t2 else abs(dy) > win
+        if off_side and abs(bearing) >= TURN_MIN and not self.t2 and self.obj["x"] < TURN_CLEAR_X and not self.no_back:
+            if self.backs >= BACK_BURSTS:
+                self.next_try(f"off to the side (dy {dy * 100:+.1f} cm) and still nearer than {TURN_CLEAR_X} m after "
+                              f"{BACK_BURSTS} step backs: no turn beside the ball")
+                return
+            self.backs += 1
+            self.head = dict(ap.NEAR_HEAD)
+            self.enter("back", f"off to the side (dy {dy * 100:+.1f} cm) at x {self.obj['x']:.3f}: step back "
+                               f"{self.backs} of {BACK_BURSTS} before the turn")
+            return
         if off_side and abs(bearing) >= TURN_MIN:
             self.turn = (1 if bearing > 0 else -1, abs(bearing), st["yaw"])
             self.enter("turning", f"bearing {math.degrees(bearing):+.0f} deg")
@@ -550,7 +743,136 @@ class SeePick:
             self.burst_m = self.obj   # the aim measurement: if it sat cut on the bottom edge, the creep's first step hides it
             if self.head is None:   # align entered without an aim (tests, a given estimate): look at the object
                 self.head = self.helper.aim_head(st, self.obj["x"], self.obj["y"])
+            self.head = dict(self.head, head_yaw=0.0)   # no head yaw on the walk (approach.HEAD_YAW_WALK)
             self.enter("burst", f"dx {dx * 100:+.1f} cm")
+
+    # --- moves to a target pose (--goto) -----------------------------------------------------------------------
+    def goto_target(self):
+        return (sum(T2_WIN_X) / 2, T2_Y) if self.t2 else (GOTO_X, BITE_Y)
+
+    def plan_goto(self, x, y):
+        """Moves that bring a ball measured at (x, y) to goto_target(), in the order they run: [(kind, target)].
+        ("back", X) and ("fwd", X): step until the ball is X ahead; ("side", Y): step sideways until it is Y to the
+        left; ("turn", None): turn in place until it is at the target's side offset (the angle is worked out when the
+        turn starts, from the ball's place then). Back before a turn or a side step, forward last: the body never
+        turns or steps sideways with the ball at its toes, and the last move walks at the ball."""
+        tx, ty = self.goto_target()
+        segs = []
+        if abs(y - ty) > GOTO_SIDE_MAX:
+            r_min = GOTO_TURN_CLEAR + GOTO_TOL
+            if math.hypot(x, y) < GOTO_TURN_CLEAR:
+                x = min(x + GOTO_MAX_M, math.sqrt(max(r_min ** 2 - y ** 2, 0.0)))
+                segs.append(("back", x))
+            segs.append(("turn", None))
+            x, y = math.sqrt(max(x * x + y * y - ty * ty, 0.0)), ty
+        if x < tx - GOTO_TOL:
+            segs.append(("back", tx))
+        if abs(y - ty) > GOTO_TOL:
+            segs.append(("side", ty))
+        if x > tx + GOTO_TOL:
+            segs.append(("fwd", max(tx, x - GOTO_MAX_M)))
+        return segs
+
+    def start_goto(self, st, now, segs):
+        x, y = self.obj["x"], self.obj["y"]
+        tx, ty = self.goto_target()
+        # one head pose for the whole plan, chosen so the ball ends near mid picture; no head yaw while stepping
+        lx = tx + max(-GOTO_LOOK_M, min(GOTO_LOOK_M, x - tx))
+        head = dict(self.look_at(st, lx, ty), head_yaw=0.0)
+        self.head = head
+        self.g = dict(segs=segs, i=-1, sub="settle", t_sub=now, wait=GOTO_SETTLE_S, t_prev=now, ball=(x, y),
+                      v=[0.0, 0.0, 0.0], yaw_prev=st["yaw"], yaw_f=st["yaw"], seen=0, seen_t=now, done=[],
+                      look=(lx, ty), fixed=False)
+        self.keep(x, y, st)
+        plan = ", ".join(f"{k} to {v:.3f}" if v is not None else "turn" for k, v in segs)
+        self.enter("goto", f"ball x {x:.3f} y {y:.3f} -> x {tx:.3f} y {ty:.3f}: {plan}")
+
+    def goto_cmd(self, vx=0.0, vy=0.0, vth=0.0):
+        cmd = {"mode": "walk", "vx": vx, "vy": vy, "vtheta": vth, "head": dict(self.head)}
+        if vx or vy or vth:
+            cmd["for_s"] = ap.CMD_FOR_S
+        self.g["want"] = (vx, vy, vth)
+        self.send_fn(cmd)
+
+    def p_goto(self, st, now):
+        """Run the plan: each move sends one command component until the ball (steps) or the IMU heading (turn) is
+        predicted to end at its target once the delivered command has decayed, then stands; the interval reached is
+        written to the trace. After the last move the aim measures standing, and align picks or plans again."""
+        g = self.g
+        dt, g["t_prev"] = now - g["t_prev"], now
+        want = g.get("want", (0.0, 0.0, 0.0))
+        a = 1.0 - math.exp(-dt / GOTO_CMD_TAU)
+        g["v"] = [v + a * (w - v) for v, w in zip(g["v"], want)]     # the command as walk_wired delivers it
+        dyaw, g["yaw_prev"] = ap.wrap(st["yaw"] - g["yaw_prev"]), st["yaw"]
+        g["yaw_f"] = ap.wrap(g["yaw_f"] + dt / (GOTO_YAW_TAU + dt) * ap.wrap(st["yaw"] - g["yaw_f"]))
+        # the ball in the foot frame: shifted by the delivered step command, turned by the IMU heading
+        bx, by = ap.rotate(g["ball"][0] - g["v"][0] * dt, g["ball"][1] - g["v"][1] * dt, dyaw)
+        m = self.measure(st, gate=(bx, by), gate_m=GOTO_GATE_M)
+        if m is not None:
+            lag = max(0.0, now - m["t"])
+            bx += GOTO_CAM_GAIN * (m["x"] - g["v"][0] * lag - bx)
+            by += GOTO_CAM_GAIN * (m["y"] - g["v"][1] * lag - by)
+            g["seen"] += 1
+            g["seen_t"] = now
+        g["ball"] = (bx, by)
+        self.keep(bx, by, st)
+        if g["sub"] in ("settle", "pause"):
+            self.goto_cmd()
+            if now - g["t_sub"] < g["wait"]:
+                return
+            if g["sub"] == "settle" and not g["fixed"]:
+                # the head pose is corrected once from the joints as they read, as in the aim; then it stays
+                g["fixed"] = True
+                if self.fix_look(st, *g["look"]):
+                    self.head = dict(self.head, head_yaw=0.0)
+                    g["t_sub"], g["wait"] = now, AIM_FIX_SETTLE_S
+                    return
+            g["i"] += 1
+            if g["i"] >= len(g["segs"]):
+                self.obj, self.meas, self.far_look, self.far_done = None, [], False, False
+                ends = "; ".join(g["done"])
+                self.enter("aim", f"moves done ({ends}): ball about x {bx:.3f} y {by:.3f} from {g['seen']} frames")
+                return
+            kind, target = g["segs"][g["i"]]
+            if kind == "turn":
+                tx, ty = self.goto_target()
+                r = math.hypot(bx, by)
+                turn = math.atan2(by, bx) - math.asin(max(-1.0, min(1.0, ty / max(r, 1e-6))))
+                g["yaw_to"], g["err0"] = ap.wrap(g["yaw_f"] + turn), turn
+                limit = abs(turn) / GOTO_VTH * 2.0 + 1.5
+            else:
+                g["err0"] = (by if kind == "side" else bx) - target
+                limit = abs(g["err0"]) / (GOTO_VY if kind == "side" else GOTO_VX) * 1.6 + 1.0
+            g["sub"], g["t_sub"], g["limit"] = "move", now, limit
+            self.trace.append(dict(t=now, phase="goto", move=g["i"], kind=kind, target=target, err0=g["err0"]))
+        kind, target = g["segs"][g["i"]]
+        axis = {"back": 0, "fwd": 0, "side": 1, "turn": 2}[kind]
+        if kind == "turn":
+            err = ap.wrap(g["yaw_to"] - g["yaw_f"])              # + : the body still has to turn left
+            tol, speed, stop_at = GOTO_YAW_TOL, GOTO_VTH, GOTO_YAW_TOL / 2
+        else:
+            err = (by if kind == "side" else bx) - target        # + : the body still has to move forward / left
+            tol, speed, stop_at = GOTO_TOL, (GOTO_VY if kind == "side" else GOTO_VX), 0.0
+        ahead = err - g["v"][axis] * GOTO_CMD_TAU                # what is left once the delivered command has decayed
+        s0 = 1.0 if g["err0"] >= 0 else -1.0
+        timed = now - g["t_sub"] > g["limit"]
+        # a step is never walked at a ball the camera does not show: the carried position is then only the command
+        lost = kind != "turn" and now - max(g["seen_t"], g["t_sub"]) > GOTO_SIGHT_LOST_S
+        if ahead * s0 <= stop_at or timed or lost:
+            shown = f"{math.degrees(ahead):+.1f} deg" if kind == "turn" else f"{ahead * 100:+.1f} cm"
+            inside = abs(ahead) <= tol and not lost
+            why = "time limit, " if timed else (f"ball not seen for {GOTO_SIGHT_LOST_S} s, " if lost else "")
+            end = f"{kind} {why}{shown} left"
+            g["done"].append(end)
+            self.log(f"  move {g['i'] + 1} of {len(g['segs'])}: {end}{'' if inside else ' (outside its interval)'}")
+            self.trace.append(dict(t=now, phase="goto", move=g["i"], kind=kind, left=ahead, inside=bool(inside),
+                                   timed=bool(timed), lost=bool(lost), seen=g["seen"], ball=[bx, by]))
+            if timed or lost:
+                g["segs"] = g["segs"][:g["i"] + 1]   # the plan ends here: the aim measures standing, align plans again
+            g["sub"], g["t_sub"], g["wait"] = "pause", now, GOTO_PAUSE_S
+            self.goto_cmd()
+            return
+        self.goto_cmd(**{("vx", "vy", "vth")[axis]: s0 * speed})
 
     def track_head(self, m):
         """Head pitch command that keeps a sighting near the middle of the picture while the body walks (the neck and
@@ -565,22 +887,26 @@ class SeePick:
         """Step back from an object that is nearer than the pick window, the head in the lowest look so the camera
         keeps it; stop when it is measured at the pick spot or at BACK_MAX_S, then aim and measure again. A ball lost at
         the feet has no position to gate on: the first sighting is taken as it comes."""
-        if self.back_yaw is None or now - self.t_phase < 0.05:
+        if self.back_yaw is None:
             self.back_yaw = st["yaw"]   # heading when the step back starts (the IMU's; the legs' own count is 3-4 cm off)
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]), gate_m=BACK_GATE_M) if self.obj else self.measure(st)
         if m is not None:
             self.obj = m
+            self.keep(m["x"], m["y"], st)
+            self.back_seen_t = now
             self.track_head(m)
         if (m is not None and m["x"] >= SPOT[0]) or now - self.t_phase >= BACK_MAX_S:
             why = f"object at x {m['x']:.3f}" if m is not None and m["x"] >= SPOT[0] else f"{BACK_MAX_S} s"
             self.stand(self.head)
             self.obj, self.meas, self.far_look, self.far_done = None, [], False, False
             turned = math.degrees(ap.wrap(st["yaw"] - self.back_yaw)) if self.back_yaw is not None else 0.0
-            if not self.lost_backs:
-                # a step back from a measured ball moves it about 4 cm out (robot 2026-11-28, back_t2: x 0.045 to 0.088,
-                # heading +2.9 deg), past the top of the lowest look: aim with the further look at once. Its picture
-                # holds the floor from about 0.035 to 0.13 m, so a step that moved nothing still shows the ball
-                self.far_look, self.far_done, self.far_head = True, True, self.far_head_for(st)
+            # the ball is further out by the part of the step made since it was last seen (a full step is about 4 cm:
+            # robot 2026-11-28, back_t2: x 0.045 to 0.088) and turned by the heading change; the aim looks there
+            e = self.est_now(st)
+            if e is not None:
+                moved = BACK_STEP_M * min(now - (self.back_seen_t or self.t_phase), BACK_MAX_S) / BACK_MAX_S
+                self.keep(e[0] + moved, e[1], st)
+                why += f", ball now about x {e[0] + moved:.3f} y {e[1]:.3f}"
             self.enter("aim", f"step back done: {why}, heading {turned:+.1f} deg")
             return
         self.send_fn({"mode": "walk", "vx": BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": ap.CMD_FOR_S,
@@ -607,6 +933,7 @@ class SeePick:
         m = self.measure(st, gate=(ref["x"], ref["y"]))
         if m is not None:
             self.burst_m = m
+            self.keep(m["x"], m["y"], st)
             self.track_head(m)
         nudge = self.t2 and self.obj["x"] <= NUDGE_FROM
         stop_x = BURST_STOP_X if self.obj["x"] > BURST_STOP_X else self.obj["x"] - BURST_INSIDE_M
@@ -668,6 +995,9 @@ class SeePick:
             # then looks for it instead of biting the same spot again.
             self.trace.append(dict(t=now, phase="pick", ignored=[m["x"], m["y"]], why="outside the pick window"))
             self.seen_elsewhere = (m["x"], m["y"], m["t"])
+            m = None
+        if m is not None and not (PICK_TRACK or self.t2):
+            self.trace.append(dict(t=now, phase="pick", seen=[m["x"], m["y"]], why="the pick's object stays as aimed"))
             m = None
         if m is not None:
             self.obj = m
@@ -742,6 +1072,9 @@ def main():
     p.add_argument("--dry", action="store_true", help="approach, aim and align only, no pick")
     p.add_argument("--no-back", action="store_true",
                    help="never step back (a walking policy with no robot record of backward steps); too close ends the try")
+    p.add_argument("--goto", action="store_true",
+                   help="near-ball moves planned to a target pose with slow one-component commands (needs a walking "
+                        "policy trained on them, battery-walk line N; not bw-s3-wh-2)")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     p.add_argument("--max-s", type=float, default=180.0)
     p.add_argument("--pick-here", nargs=2, type=float, metavar=("X", "Y"),
@@ -770,9 +1103,9 @@ def main():
     cam = ap.ShmCamera()
     send = ap.send_file(a.cmd)
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
-                  no_back=a.no_back,
+                  no_back=a.no_back, goto=a.goto,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
-                  make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, send, detect,
+                  make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
                                                     log=lambda s: print("  approach " + s, flush=True)),
                   log=lambda s: print(s, flush=True))
     print(f"log {log_path}, colour {a.color} HSV {lo}..{hi}, tries {a.tries}{', dry run' if a.dry else ''}", flush=True)
