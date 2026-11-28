@@ -5,7 +5,8 @@ Runs on the A7Z beside walk_wired.py, like approach.py, whose controller it reus
   approach  approach.Approach with this colour's detector: scan, walk, stop with the object about 10 cm ahead
   aim       standing, head aimed at it, MEASURE_N detections -> object centre (foot frame) and width
   align     inside the pick window around the trained spot (SPOT, +-PICK_WIN): pick; to the side: turn in place toward
-            it; too far: a short walk burst; too close: give up this try (walk61 does not step back)
+            it; too far: a short walk burst; too close: step back (BACK_VX, at most BACK_BURSTS bursts a try, a new
+            measurement after each), still too close after them: the try ends without a bite
   pick      {"mode": "seepick", "object": ...} to walk_wired; every new frame that sees the object near the last
             estimate updates it (projected with the joints and gravity logged at its capture time); walk_wired runs
             the policy, drives the jaw on the trained timeline and hands back to stand61 after the rise
@@ -63,6 +64,11 @@ BACK_MAX_S = 1.2           # s: the step back ends here at the latest
 FEET_R = 0.13              # m: last seen nearer than this and not in the aim's picture: it is under the picture at the toes
 #                            (the lowest look starts at x 0.073, the toe front edge is at 0.055): step back, no new search
 LOST_BACKS = 2             # step-backs for a ball lost at the feet before the normal search takes over
+BACK_BURSTS = 2            # step-back bursts a try may use for an object nearer than the pick window (Shawn 2026-11-28, lean a5:
+#                            "往后微调一点位置，后退两步"); still too close after them: the try ends without a bite
+PENDING_WAIT_S = 2.0       # s: a --pick-here aim that saw nothing waits this much longer while the detector holds an unconfirmed
+#                            colour candidate (two learned passes at 0.74-1.05 s). Robot 2026-11-28 lean a5: the sighting at x 0.039,
+#                            captured 0.1 s before the aim gave up, came back 0.12 s after the blind pick had started
 BACK_VX = -0.4             # m/s: robot 2026-11-12, standing start: -0.25 for 2.5 s leaned back 5 deg and never stepped (actions
 #                            under 0.13); -0.4 stepped from 0.4 s, 2 s and 1.5 s runs stayed up (max tilt 11.4 deg). The as-built
 #                            sim steps back at -0.20, which the robot does not.
@@ -156,6 +162,8 @@ class SeePick:
         self.look_n = 0           # body turns made while looking for the object
         self.sight = None         # (x, y) of the last sighting (measure, or the approach's arrival) since the last search
         self.lost_backs = 0       # step-backs made for a ball lost at the feet since it was last seen
+        self.backs = 0            # step-back bursts made in this try (BACK_BURSTS)
+        self.here_blind = False   # --pick-here: the given estimate may still be bitten unseen (no move has been made since)
         self.pick_late = False    # the pick ran past PICK_MAX_S and has not handed back yet
         self.rock_t, self.step_t = -1e9, None   # last time |trunk gyro| > ap.STILL_GYRO; the previous step's time
         self.rock_hard_t = -1e9   # last time |trunk gyro| > ap.HEAD_SWING_GYRO
@@ -280,6 +288,7 @@ class SeePick:
             return
         if self.pick_here is not None:
             self.try_n, self.align_n, self.app, self.meas = 1, 0, None, []
+            self.backs, self.here_blind = 0, True
             self.enter("aim", f"try 1: pick here, estimate x {self.pick_here[0]:.3f} y {self.pick_here[1]:.3f}")
             return
         self.next_try("start")
@@ -292,7 +301,7 @@ class SeePick:
             return
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
-        self.align_n, self.meas = 0, []
+        self.align_n, self.meas, self.backs = 0, [], 0
         self.enter("aim", f"try {self.try_n}: {why}")
 
     def next_try(self, why):
@@ -301,7 +310,7 @@ class SeePick:
             return
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
-        self.align_n = 0
+        self.align_n, self.backs, self.here_blind = 0, 0, False
         self.sight, self.lost_backs = None, 0
         self.app = self.make_approach()
         self.enter("approach", f"try {self.try_n}: {why}")
@@ -318,6 +327,8 @@ class SeePick:
         """Step back from a ball that is under the picture at the toes, the head in the lowest look, then aim again.
         Not a try and no body turn: a search from here cannot show it, and a turn puts a foot on it."""
         self.lost_backs += 1
+        self.backs += 1
+        self.here_blind = False
         self.obj, self.meas = None, []
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.head = dict(ap.NEAR_HEAD)
@@ -391,7 +402,19 @@ class SeePick:
                 self.blind_pick = True
                 self.enter("align")
                 return
-            if self.pick_here is not None and self.app is None:
+            if self.pick_here is not None and self.app is None and self.here_blind:
+                if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + AIM_S + PENDING_WAIT_S:
+                    return   # a colour candidate the learned pass has not ruled on yet: keep measuring, no blind bite
+                if self.meas:
+                    few = {k: float(np.median([q[k] for q in self.meas])) for k in ("x", "y", "size")}
+                    if not self.in_window(few["x"], few["y"]):
+                        # fewer than AIM_MIN_FRAMES sightings, but none of them at the given estimate: align moves to
+                        # them and measures again; a blind bite there is what fell over on 2026-11-28 (lean a5)
+                        self.obj = dict(few, t=max(q["t"] for q in self.meas), cut=any(q["cut"] for q in self.meas))
+                        self.log(f"  seen at x {few['x']:.3f} y {few['y']:.3f} from {len(self.meas)} frames: "
+                                 "outside the pick window, no blind pick on the given estimate")
+                        self.enter("align", f"seen outside the pick window at x {few['x']:.3f} y {few['y']:.3f}")
+                        return
                 self.obj = dict(x=float(self.pick_here[0]), y=float(self.pick_here[1]), size=DEFAULT_SIZE, t=now)
                 self.log("  not seen (blind zone): picking on the given estimate")
                 self.enter("align")
@@ -403,7 +426,7 @@ class SeePick:
             # Last seen nearer than FEET_R (or already stepping back for a ball lost at the feet): it is under the
             # picture at the toes, so the robot steps back and aims again; a new search from here would not show it.
             last = (self.obj["x"], self.obj["y"]) if self.obj else self.sight
-            if not self.no_back and self.lost_backs < LOST_BACKS and (
+            if not self.no_back and self.lost_backs < LOST_BACKS and self.backs < BACK_BURSTS and (
                     self.lost_backs or (last is not None and math.hypot(*last) < FEET_R)):
                 self.back_lost("not seen at the pick spot, last seen at the feet")
                 return
@@ -433,6 +456,7 @@ class SeePick:
             self.seen_elsewhere = None
             self.enter("pick", f"dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm")
             return
+        self.here_blind = False   # from here on the robot moves: the given --pick-here estimate no longer holds
         if self.align_n >= MAX_ALIGN:
             self.next_try(f"still off the spot after {MAX_ALIGN} moves (dx {dx * 100:+.1f} dy {dy * 100:+.1f} cm)")
             return
@@ -441,9 +465,13 @@ class SeePick:
             if self.no_back:
                 self.next_try(f"too close (dx {dx * 100:+.1f} cm) and --no-back: no step back")
                 return
+            if self.backs >= BACK_BURSTS:
+                self.next_try(f"still too close after {BACK_BURSTS} step backs (dx {dx * 100:+.1f} cm): no bite")
+                return
             self.align_n += 1
+            self.backs += 1
             self.head = dict(ap.NEAR_HEAD)
-            self.enter("back", f"too close (dx {dx * 100:+.1f} cm): step back")
+            self.enter("back", f"too close (dx {dx * 100:+.1f} cm): step back {self.backs} of {BACK_BURSTS}")
             return
         self.align_n += 1
         bearing = math.atan2(self.obj["y"] - T2_Y if self.t2 else self.obj["y"], self.obj["x"])
@@ -558,6 +586,14 @@ class SeePick:
         if (st.get("sp_phase") or 0.0) >= 0.85:
             return   # never rewrite the pick command around the hand-back
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]))
+        if m is not None and not self.in_window(m["x"], m["y"]):
+            # the policy was trained with the object at SPOT +-3-4 cm: a sighting outside the pick window never moves the
+            # command's object (robot 2026-11-28 lean a5: a sighting moved it to x 0.0395 during the bend, the duck
+            # reached for it, tilted back to 59 deg and fell). It may mean the ball is not where the bite goes: verify
+            # then looks for it instead of biting the same spot again.
+            self.trace.append(dict(t=now, phase="pick", ignored=[m["x"], m["y"]], why="outside the pick window"))
+            self.seen_elsewhere = (m["x"], m["y"], m["t"])
+            m = None
         if m is not None:
             self.obj = m
         if m is not None or now - self.cmd_t >= CMD_PERIOD:

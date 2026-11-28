@@ -615,3 +615,117 @@ def test_the_time_limit_waits_for_a_pick_in_progress():
         duck.advance()
     assert not duck.over, duck.over[:2]
     assert ctl.time_limit("time limit") is True and ctl.phase == "failed" and ctl.result["why"] == "time limit"
+
+
+# --- robot 2026-11-28 lean a5: the ball 1-2 cm from the beak (x 0.039), the pick reached for it and the duck fell back ----
+
+def here_ctl(duck, sees, pending=False, tries=1):
+    """A --pick-here 0.087 0 run on PickDuck whose camera is replaced by sees(duck, phase) -> True when this tick's frame
+    shows the ball (the fake camera is blind under 5 cm). A shown ball reads at its true place in the robot frame."""
+    detect = lambda frame, accept=None: None   # noqa: E731
+    detect.pending = pending
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, detect,
+                     make_approach=lambda: type("A", (), {"phase": "search", "step": lambda s: None})(),
+                     tries=tries, now=lambda: duck.t, log=lambda s: None, pick_here=(0.087, 0.0))
+
+    def measure(st, gate=None, gate_m=None):
+        if not sees(duck, ctl.phase):
+            return None
+        x, y = duck.obj_robot()
+        m = dict(x=float(x), y=float(y), size=0.012, t=duck.t, cut=False, frame=duck.frame_i, u=320.0, v=300.0, w=20.0)
+        ctl.trace.append(dict(t=duck.t, phase=ctl.phase, meas=m))
+        ctl.sight = (m["x"], m["y"])
+        return m
+    ctl.measure = measure
+    duck.cmds = []
+    send0 = duck.send
+    duck.send = lambda c: (duck.cmds.append((round(duck.t, 2), dict(c))), send0(c))
+    ctl.send_fn = duck.send
+    return ctl
+
+
+def run_here(ctl, duck, until=40.0):
+    while ctl.phase not in ("done", "failed") and duck.t < until:
+        ctl.step()
+        duck.advance()
+
+
+def test_a_sighting_too_close_before_align_steps_back_and_measures_again():
+    """The ball seen at x 0.039 in the aim of a --pick-here try: no pick there; a backward step (BACK_VX), a new aim
+    and measurement, and the pick only once the ball reads inside the window."""
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: True)
+    run_here(ctl, duck)
+    phases = [r["phase"] for r in ctl.trace if "meas" not in r and "ignored" not in r]
+    assert phases.index("back") < phases.index("pick"), phases
+    i_back = next(i for i, r in enumerate(ctl.trace) if r.get("phase") == "back" and "meas" not in r)
+    assert any("meas" in r and r["phase"] == "aim" for r in ctl.trace[i_back:]), "no measurement after the step back"
+    assert back_cmds(duck) and all(c["vx"] == sp.BACK_VX for c in back_cmds(duck))
+    assert len(duck.picks) == 1 and ctl.in_window(duck.picks[0]["x"], duck.picks[0]["y"]), duck.picks
+    assert ctl.result["ok"], ctl.result
+
+
+def test_a_late_sighting_while_the_detector_is_pending_stops_the_blind_pick():
+    """Lean a5's timing: nothing in the aim's 4 s, the detector holds an unconfirmed candidate, and the sighting at
+    0.039 arrives just after the aim would have given up. The blind pick on the given estimate waits for it, then
+    the robot steps back instead of biting."""
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    t_late = sp.SETTLE_S + sp.AIM_S + 0.3
+    ctl = here_ctl(duck, lambda d, ph: d.t >= t_late, pending=True)
+    run_here(ctl, duck)
+    first_pick = min((t for t, c in duck.cmds if c.get("mode") == "seepick"), default=None)
+    first_back = min((t for t, c in duck.cmds if c.get("mode") == "walk" and c.get("vx", 0) < 0), default=None)
+    assert first_back is not None and (first_pick is None or first_back < first_pick), (first_back, first_pick)
+    assert all(ctl.in_window(p["x"], p["y"]) for p in duck.picks), duck.picks
+
+
+def test_still_too_close_after_two_step_backs_ends_the_try_without_a_bite():
+    """A robot whose step back does not move it: two bursts, a measurement after each, then the try ends."""
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: True)
+    duck.advance = lambda dt=0.05, a=duck.advance: (setattr(duck, "cmd", {}) if duck.cmd.get("vx", 0) < 0 else None,
+                                                    a(dt))
+    run_here(ctl, duck)
+    assert not duck.picks and ctl.phase == "failed", (ctl.phase, ctl.result)
+    assert [r["phase"] for r in ctl.trace if "meas" not in r].count("back") == sp.BACK_BURSTS
+    assert "still too close" in ctl.result["why"], ctl.result
+
+
+def test_no_back_still_ends_a_too_close_try_without_a_back_step():
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: True)
+    ctl.no_back = True
+    run_here(ctl, duck)
+    assert not duck.picks and not back_cmds(duck) and "--no-back" in ctl.result["why"], ctl.result
+
+
+def test_a_sighting_outside_the_window_during_the_pick_does_not_move_the_object():
+    """Lean a5: the pick started at x 0.087 and a sighting at 0.039 moved the command's object there. A sighting
+    outside the trained window is traced and ignored: every pick command keeps x 0.087."""
+    duck = PickDuck((0.087, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: ph == "pick")   # unseen in the aim (blind zone), seen during the bend
+    duck.obj_robot = lambda: (0.0395, 0.011)
+    run_here(ctl, duck)
+    objs = [c["object"] for _, c in duck.cmds if c.get("mode") == "seepick"]
+    assert len(objs) > 3 and all(o["x"] == 0.087 and o["y"] == 0.0 for o in objs), objs[:5]
+    assert any(r.get("ignored") for r in ctl.trace)
+
+
+def test_a_sighting_inside_the_window_during_the_pick_still_moves_the_object():
+    duck = PickDuck((0.087, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: ph == "pick")
+    duck.obj_robot = lambda: (0.095, -0.01)
+    run_here(ctl, duck)
+    objs = [c["object"] for _, c in duck.cmds if c.get("mode") == "seepick"]
+    assert objs[0]["x"] == 0.087 and any(o["x"] == 0.095 for o in objs), objs[:3]
+
+
+def test_a_ball_at_the_spot_unseen_still_picks_on_the_given_estimate():
+    """The blind zone: the ball at 0.087 is under the picture. No sighting, no pending candidate: the pick goes on the
+    given estimate as before, with no step back."""
+    duck = PickDuck((0.087, 0.0), ["hold"])
+    ctl = here_ctl(duck, lambda d, ph: False)
+    run_here(ctl, duck)
+    assert len(duck.picks) == 1 and duck.picks[0]["x"] == 0.087 and duck.picks[0]["y"] == 0.0, duck.picks
+    assert not back_cmds(duck) and ctl.result["ok"], ctl.result
+    assert duck.picks[0]["sent_t"] < sp.SETTLE_S + sp.AIM_S + 0.5   # no pending wait without a candidate
