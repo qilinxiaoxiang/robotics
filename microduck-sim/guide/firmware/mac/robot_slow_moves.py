@@ -78,10 +78,11 @@ QUIET_MAX_S = 5.0               # s more at most waiting for the quiet gyro afte
 STALE_S = 0.5                   # s without a fresh brain state: stop
 PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
-HEAD_RATE = 0.35                # rad/s per head joint: every head command is ramped to its target at most this fast.
+HEAD_RATE = 0.55                # rad/s per head joint: every head command is ramped to its target at most this fast.
 #                                 Robot 2026-11-28 pick_map t01/t02b: the first look jumped the neck command 0.35 -> -0.75
 #                                 in one tick (the brain's head EMA reaches it in about 0.3 s) and the hand-back jumped
-#                                 it back (gyro 2.5 rad/s); Shawn: "往前低头太猛 导致一低头就失去平衡往前走几步找平衡"
+#                                 it back (gyro 2.5 rad/s); Shawn: "往前低头太猛 导致一低头就失去平衡往前走几步找平衡".
+#                                 0.35 (about 3 s for the look-down) was calm (r01 gyro 0.28) but "3s也有点太长了": 0.55, about 2 s
 
 
 class Abort(Exception):

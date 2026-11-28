@@ -9,3 +9,6 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
 - r01: 4.0 cm ahead, 0.2 cm left (x 0.073, y +0.002): MISS, jaw -1.3 deg. Find phase gyro max 0.28 rad/s (calm). After
   the pick, walk_wired's own hand-back swung the neck -0.36 -> +0.13 in 0.3 s (gyro 2.76); that motion is the brain's,
   not pick_map's, and is not ramped.
+- HEAD_RATE raised to 0.55 rad/s (about 2 s look-down) on Shawn's "3s也有点太长了 可以稍微快一点点"; he does not want the
+  hand-back swing changed ("不需要").
+- r02: 4.1 cm ahead, 5.2 cm left (x 0.074, y +0.052): MISS, jaw -1.3 deg. Find phase gyro max 0.09 rad/s.
