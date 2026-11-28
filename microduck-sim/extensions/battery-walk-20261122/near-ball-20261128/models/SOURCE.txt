@@ -1,0 +1,17 @@
+Policy files for the near-ball move screen (2026-11-28). Layout as stock-gait-20261128/models: one folder per policy,
+each holding walk61.onnx and stand61.onnx (brain_sim_check.py --models DIR).
+
+s3/  the walking and standing files the robot runs today: deployed set bw-q-lean-imu (microduck-sim/CURRENT-STATE.json
+     fact walking_policy, since 2026-11-28 15:10). Copied from
+     microduck-sim/microduck_rl/cmu/deploy/runs/bw-q-lean-imu/models/ (identical to runs/bw-s3-wh2-skills/models/;
+     only seepick61.onnx differs between the two sets, and it is not used here). walk61 and stand61 are the same file.
+  fae3bfae017a852f052b238ca8a637028f45a3df9c6dddaebb1f0537218e42ed  s3/walk61.onnx
+  fae3bfae017a852f052b238ca8a637028f45a3df9c6dddaebb1f0537218e42ed  s3/stand61.onnx
+
+walk61/  Pollen's walk61 + stand61, the reference (same files as stock-gait-20261128/models/walk61). Copied from
+     microduck-sim/hardware-design-20260912/whole-robot-20260912/runtime-overlay/models/ (brain_sim_check's default --models).
+  e36332d383997d51401897734cd3e79cf5038406feddb18b4d57ecfb141daa6c  walk61/walk61.onnx
+  1569268713e40deea795dd2922dba50d3621e15a872855408b6b1b125b1c094b  walk61/stand61.onnx
+
+Not copied: the set's brain-args (--hard-max-action-sit 4.5 --max-tilt-sit 45) act only in sit mode with
+--wired-guards; this screen uses walk mode without --wired-guards, as the template does.

@@ -1,0 +1,102 @@
+{
+ "id": "Y4",
+ "kind": "yardstick",
+ "status": "killed",
+ "status_note_20261124_night": "Closed 2026-11-24 21:15 by the route review below, on the owner's words (R11 and the steadiness rule): its pass lines counted falls and where they sat, which is not how he judges a walk. The replay data stay in use as the exam of the next stage, read as steadiness numbers.",
+ "question": "Replayed through the brain sim with the command sequences the robot logged in the evening hand test of 2026-11-24 (rcn030_w918 in the walk and stand slots, 918 g body, robot conditions), does the sim show what the robot showed: falls at zero command after a release that follows long mixed walking or a backward press, none while a command is held, no stepping under back -0.2, stepping in place under back -0.4, and no fall in the 17:01 burst session?",
+ "changes_vs_previous": [],
+ "depends_on": [],
+ "reproduces": {
+  "what": "the evening hand test of rcn030_w918 on the robot, 17:01 to 17:25 EST",
+  "reference_number": "17:18:56 log (126 s walk mode): 4 falls, all nose-down at zero command after a release (2 within 1 s of releasing back -0.4, 2 after 4 to 5.5 s of zero command following 14 to 39 s of mixed walking), 0 falls while held; back -0.2 for 4 s: 0 swings; back -0.4: -0.014 to -0.022 m/s on leg odometry or frozen (forward 0.25 reads +0.07 to +0.13); 17:01 burst log (384 s): 0 falls",
+  "evidence": "michael-compare-20261124/robot_test_evening.txt"
+ },
+ "pass": {
+  "metric": "per log, of 16 seeded replays: replays with at least one fall, and where the falls sit relative to the commands; for the backward presses, swings per second per foot and base speed",
+  "threshold": "17:18:56 log: at least 8 of 16 replays fall, and at least 3 of every 4 sim falls come at zero command after a release; 17:01 burst log: at most 2 of 16 replays fall; back -0.2: no stepping (under 0.3 swings per s per foot) in at least 12 of 16; back -0.4: base speed between -0.05 and +0.02 m/s in at least 12 of 16",
+  "measured_by": "brain_sim_check.py --cmd-replay from Michael's branch (worktree microduck_rl-walkstep), commands taken from the log's cmd field as scorecard-20261109/scorecard.py replay_of does, on the Mac mini; the chain script is named in the attempt"
+ },
+ "kill": {
+  "condition": "the 17:18:56 replay falls in fewer than 3 of 16, or the 17:01 burst replay falls in more than 8 of 16",
+  "then": "the sim does not show tonight's failures, so no training is launched against it; a route review names what the sim lacks (the supply dipped to 6.83 V before one fall; leg odometry; command timing) before anything else"
+ },
+ "budget": {
+  "usd": 1,
+  "gpu_hours": 0,
+  "wall_hours": 2,
+  "max_attempts": 2,
+  "note": "Mac mini CPU, shares the sim lock with the KT sweep cell by cell. 2026-11-24 20:10: the Mac mini was at 6.9 of 8 GB swap and the chain had finished 1 of 6 cells in 35 minutes (lock refusals), so the same cells may also run on AWS, cap 1 USD, inside the 10 USD the owner approved for the walking supplement; the first complete set is read"
+ },
+ "launcher": {
+  "run_names": "start with bw-y4-",
+  "where": "Mac mini, detached under mini_bw.sh run, heartbeat in the run's output folder"
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "started": "2026-11-24 19:25",
+   "hypothesis": "The falls are the policy's own behaviour outside what it was trained on, not a hardware event: it was trained on forward bursts of 0.2 to 1.0 s with rests, never on backward commands or on stopping after 14 to 39 s of mixed walking, and its reward pays forward progress whatever the command (walk-supplement-20261124/port_digest.md). The sim has the same policy and the same commands, so it should show the same stepping-on at zero command and the same freeze under back -0.2.",
+   "prediction": "written before the run. 17:18:56 log: 6 to 14 of 16 replays fall at least once, at least 70 % of the falls at zero command after a release. 17:01 burst log: 0 or 1 of 16. Back -0.2: no stepping in at least 14 of 16. Back -0.4: stepping in place, base speed -0.03 to +0.01 m/s.",
+   "command": "on the Mac mini, detached: zsh y4_chain.sh (walk-supplement-20261124/y4_chain.sh), which runs each cell as zsh mini_bw.sh run python ... brain_sim_check.py --cmd-replay ... with run names bw-y4-*; a one-replay smoke under bw-y4-smoke comes first",
+   "launch_match": [
+    "y4_chain\\.sh\\b",
+    "brain_sim_check\\.py\\b.*bw-y4-",
+    "aws_bw\\.py\\b.*bw-y4-"
+   ],
+   "verdict": "fail",
+   "finished": "2026-11-24 20:47",
+   "result": "Not passed, kill line not met. Read from the first complete set, AWS run bw-y4-aws-3 (6 cells, 16 seeds each, all exit 0; g4dn.2xlarge on-demand, 27 min, about 0.34 USD; bw-y4-aws-1 and -2 failed before a full set, the Mac mini chain was stopped at 20:52 after 1 h 19 min). Against the four parts of the pass line: (1) 17:18:56 log: 9 of 16 replays fall at least once (line: at least 8, met), but only 4 of 12 sim falls come at zero command after a release (line: 3 of every 4; the robot: 4 of 4), not met. Of the 8 sim falls under a held command 6 are in the middle of a back -0.4 press, sideways or nose up; on the robot the two falls at a back -0.4 release began after the release (pitch max 6.5 and 5.5 deg in the last held second, 23.5 and 28.0 deg in the second after it; robot_test_evening_falls.txt) and the robot held one -0.4 press for 8.1 s. (2) 17:01 burst log: 2 of 16 fall (line: at most 2), met. (3) back -0.2: 7 of 16 under 0.3 swings per s per foot (line: 12), not met by count: the other 9 seeds had fallen earlier in that log; every seed that reached the press read 0.0 (robot 0.0). (4) back -0.4: 16 of 16 between -0.05 and +0.02 m/s (sim leg odometry -0.012 to -0.030, robot -0.014 to -0.022), met. Outside the pass line: in the 17:13 log the robot never fell and 9 of 16 replays fall; 7 of those fall at zero command during the two head look-around commands (head pitch -0.7 rad, yaw +-1.2 rad, at 28.6 to 35.3 s and 70.0 to 76.6 s; sim falls at 29.7 to 30.6 s and 69.4 to 72.0 s), where the robot stood with full policy action (hold scale 1.0, grip 0, action peak 1.66 and 1.18 rad). Stepping on at zero command after a release does reproduce: sim median 0.61 to 1.32 swings per s per foot in the 17:18:56 cells against 0.12 in the 17:01 cell; robot 0.3 to 2.1 before the falls against 0.01 to 0.35 in the burst session.",
+   "against_prediction": "fall count in the mixed log as predicted (9, predicted 6 to 14); share of falls after a release 33 % against a predicted 70 % or more; burst log 2 against a predicted 0 or 1; back -0.4 as predicted; back -0.2 as predicted in the seeds that reached it. Not predicted: sim falls on head look-around commands at rest.",
+   "evidence": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt"
+  }
+ ],
+ "route_reviews": [
+  {
+   "date": "2026-11-24 21:15",
+   "by": "Fable, session a6fca863",
+   "after_attempt": 1,
+   "finding": "The replay was judged on the wrong thing. Its pass lines counted replays that fall and whether the falls sit after a release; the owner judges a walk by steadiness and had said so on 2026-11-22 and 2026-11-23 (memory judge-walking-by-steadiness). His words tonight: '松手后摔不摔，就看它不同的姿势能不能回到站姿呗', '如果看到它已经在挣扎了，那么松手是很正常的。它挣扎了没有恢复，那就摔倒了 ... 说了看稳定性', and '是看松手前的稳定性'. The tick-by-tick read of the four robot falls (REQUIREMENTS.json R11): one was already tipping when he let go (pitch +11.5 deg at the release, at the end of an 8 s back -0.4 press); three were upright at the release (pitch +2 to +8 deg, action jumps 1 to 4 per s in the last held second) and then stepped and rocked at zero command for 0.9 to 5.4 s (jumps 10 to 22 per s, pitch swinging to 17 deg) before going down. What the replay does reproduce is usable as steadiness numbers: back -0.2 no stepping, back -0.4 a crawl of 0.01 to 0.03 m/s, stepping on at zero command after a release (sim median 0.61 to 1.32 swings per s per foot in the mixed cells against 0.12 in the burst cell; robot 0.3 to 2.1 against 0.01 to 0.35). The hour spent trying to match the moment of each fall was a gate the agent set itself.",
+   "what_this_changes": "No further replay fitting. The next stage (T1) trains the supplement directly and is judged on steadiness numbers with robot anchors: action jumps per s in presses and in the 2 s before and the seconds after a release, stepping at zero command, backward speed. The rerun of Michael's recipe (B1) is dropped on the owner's words '那又拐到复现Michael配方上了': the training code is his own branch at a frozen lock file, and the preflight plus his own exams on the T1 result cover what the rerun would have shown. Whether the steadiness before a release predicts the struggle after it is being computed from the robot logs (walk-supplement-20261124/settle/) and decides which window the exam leads with.",
+   "mature_routes_reopened": "no: the route stays the frozen walk61 with a 6 deg trim and a correction capped at 0.30 rad (route 4 of the S3 review); only the command schedule and two reward terms change",
+   "decision": "change_route",
+   "evidence": [
+    "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt",
+    "michael-compare-20261124/robot_test_evening_falls.txt",
+    "REQUIREMENTS.json"
+   ]
+  }
+ ],
+ "helper_report_20261124": {
+  "received": "2026-11-24 about 21:00, forwarded verbatim by session a88cd480 (the helper that built and ran the replay)",
+  "agrees": "the four pass-line numbers and the verdict (not passed, kill line not met) are the same as in the attempt's result",
+  "adds": "Cost of the three AWS tries about 0.5 USD in all, under the 1 USD cap (bw-y4-aws-1: pyserial missing on the instance; bw-y4-aws-2: uv not on PATH; bw-y4-aws-3: the full set, about 0.34 USD). Replayed commands against the logged ones: 0 mismatches over 38,123 rows. Conditions: the deploy gate's real-case flags (supply 7.2 V, read drops 0.036, sensor noise, servo friction x1.25), the current 918 g manifest, the brain's own stops, IMU pitch trim 4 deg. Left out of the replay: the robot's head zero offsets of that evening (head_roll -3.5, head_yaw -5), because the gate's real case does not set them; they are the first thing to check about the sim's falls on the head look-around commands.",
+  "differs": "the helper counts 5 of the 8 held sim falls inside a back -0.4 press; y4_replay.txt lists 6 (1718_s1 seeds 4, 7, 11, 12 and 1718_s3 seeds 2, 10), and 6 stands"
+ },
+ "stage_end_20261124": {
+  "date": "2026-11-24 20:55",
+  "by": "Fable, session a6fca863",
+  "state": "not passed after 1 of 2 attempts; the one-hour box for building a yardstick (from 19:25) is over, so no second replay is fitted. The owner approved training only if the falls and the backward freeze reproduce; the backward freeze does, the place of the falls does not, so no training launch is covered until he decides.",
+  "what_the_sim_can_judge": "back -0.2 (no stepping) and back -0.4 (crawl of 0.01 to 0.03 m/s) as the robot shows them; stepping on at zero command after a release, by swings per s per foot",
+  "what_it_cannot_judge": "whether and when the robot falls after a release (the sim falls more often, at other moments and in other directions), and standing through head look-around commands (the sim falls in 7 of 16, the robot stood)",
+  "recommendation": "change_route: the walking supplement goes on with the sim judging only the two things it reproduces (backward travel, stepping at zero command after a release); falls after a stop are judged on the robot alone, by the fixed routine. Awaiting the owner's decision; nothing is launched on line W before it."
+ },
+ "result": {
+  "number": "17:18:56 log 9 of 16 replays fall, 4 of 12 falls after a release (line 3 of 4); 17:01 log 2 of 16; back -0.2 7 of 16 (7 of the 7 that reached the press); back -0.4 16 of 16",
+  "evidence": "walk-supplement-20261124/y4-out/bw-y4-aws-3/y4_replay.txt",
+  "date": "2026-11-24"
+ },
+ "yardstick": {
+  "repeat_spread": "16 seeds per log; falls per log 0 to 9 of 16 depending on the stretch",
+  "min_effect": "not established: the measure is not accepted",
+  "robot_agreement": "agrees on backward travel (both presses) and on stepping at zero command after a release; disagrees on where falls sit (sim 4 of 12 after a release, robot 4 of 4) and falls in a log where the robot did not (17:13 log, 9 of 16 seeds)"
+ },
+ "approval": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "同意 [his whole message; it answered the question box: 走路补训要开训练并花钱（上限 10 美元），同意吗？ This stage is the sheet's first step: reproduce the evening falls and the backward freeze in sim on the Mac mini, free, and do not train if they do not reproduce]",
+  "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 19:05 EST",
+  "note": "his message was the two characters 同意. The sheet he saw (two messages before it): base and cap unchanged; commands extended with backward -0.1 to -0.4 and releases, walks of 5 to 15 s, stops of 5 s or more after 2 to 15 s of walking or turning, turns to 0.5; two reward edits (the reference point follows the commanded direction, a cost on stepping at zero command); order: sim reproduction first, then his recipe rerun by our launchers and the extended version, two seeds each; robot pass lines; cap 10 USD."
+ },
+ "next_stages_20261124": "B1 (baseline): Michael's recipe unchanged, rerun by our launchers from the worktree, two seeds, judged against rcn030 in his own sim exams and in this replay. T1 (change): the teleop command task on the same frozen base and cap. Both are written in full, with robot anchors and the incentive audit, when they are activated; the checker allows one active stage per line and a change only after a passed baseline, so they run one after the other, not side by side as the sheet said. Cap for B1 and T1 together: 10 USD.",
+ "robot_pass_lines_shown_to_owner_20261124": "back -0.4 held 4 s reads -0.08 m/s or more on leg odometry; 10 walks of 5 to 15 s then release: 0 falls and steps stop within 2 s; 3 forward walks of 15 s: 0 falls; start-up action jumps 3 per s or fewer"
+}

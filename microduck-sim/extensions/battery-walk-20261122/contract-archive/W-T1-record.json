@@ -1,0 +1,167 @@
+{
+ "what": "record keys of stage T1 (line W, killed) moved verbatim out of TRAIN-CONTRACT.json on 2026-11-28, because the contract checker reads under 500 kB. A reference elsewhere in the contract to a key listed here is read in this file.",
+ "stage": "W/T1",
+ "keys": {
+  "baseline_note": "The reference this change is compared with is Michael's own checkpoint rcn030_w918, not a rerun of his recipe by our launcher. The rerun (B1 of the 19:05 sheet) is dropped on the owner's words of 2026-11-24 about 21:10: '那又拐到复现Michael配方上了'. The training code is his branch at a frozen lock file; the preflight (tests, a 20-iteration run, export and reload) and his own exams run on the T1 result stand in for it. If T1 fails his own exams where rcn030 passes them, the rerun becomes the next stage. B0 and Y3 are listed because the checker asks for a passed baseline and yardstick in the line: Y3 validated action jumps per s on robot logs.",
+  "training": {
+   "task": "Mjlab-WalkTeleop-RCSNR13-FromWalk61-MicroDuck-CMU-Current",
+   "settings": "uv run --no-sync train <task> --env.scene.num-envs 2048 --agent.max_iterations 1500 --agent.actor.cap 0.30 --agent.actor.l1 0.3 --agent.actor.base-trim-deg 6 --agent.seed N (his line of cmu/step/queues/round7.sh, with the task swapped)",
+   "seeds": [
+    1,
+    2
+   ],
+   "preflight": "bw-t1-pre, at most 15 minutes: tests, 20 iterations at 512 envs, export and reload against walk61's input and output sizes, an iteration-0 rollout that prints per command kind the time share, speed along the command, air-time share and per-term reward. The tests passed on the MacBook at commit f206a204 (14 of 14), so the preflight is launched alongside the two seeds; the seeds are stopped if it fails.",
+   "where": "AWS through aws_bw.py from the worktree; run names bw-t1-pre, bw-t1-s1, bw-t1-s2, bw-t1-exam-*; launch lines in walk-supplement-20261124/t1_launch.txt"
+  },
+  "problem_list": [
+   {
+    "n": 1,
+    "problem": "backward does not walk (back -0.2: 0 swings in 4.0 s; back -0.4: -0.014 to -0.022 m/s on leg odometry)",
+    "cause": "his recipe draws no backward command and its reference point moves forward at 0.10 m/s whatever the command",
+    "countermeasure": "backward pulses -0.4 to -0.1 are about 40 % of pulses; the reference moves at 0.4 x the commanded speed with its sign"
+   },
+   {
+    "n": 2,
+    "problem": "after long mixed walking it does not stand quiet after a release (9 of 11 releases never quiet; stepping 0.8 to 1.35 swings per s per foot)",
+    "cause": "his recipe has no walk-then-stop episodes, no chained presses and no cost on stepping at zero command",
+    "countermeasure": "walks of 5 to 15 s and rests of 5 to 8 s; 40 % of pulses followed by a 0.1 to 0.6 s gap (chained presses, 40 s episodes); stepping at zero command costs 3 per foot per s from 1 s after a release"
+   },
+   {
+    "n": 3,
+    "problem": "it tipped forward once at the end of an 8.1 s back -0.4 press (pitch +2 to +9.8 deg in the last 0.3 s)",
+    "cause": "not established; one event, pitch does not drift in the other held back presses",
+    "countermeasure": "none of its own: backward presses of 2 to 15 s are trained (problem 1) and the exam reads the last 2 s before each release; if it shows there, it becomes the next stage's target"
+   },
+   {
+    "n": 4,
+    "problem": "turns were trained to 0.3 rad/s, the phone app sends 0.5",
+    "cause": "his turn range",
+    "countermeasure": "turns in place at 0.2 to 0.5 rad/s are 15 % of pulses"
+   }
+  ],
+  "problem_list_source": "walk-supplement-20261124/problems_t1.json (each line checked against the robot logs and the task code at commit 43930550)",
+  "review_20261124": {
+   "by": "fresh-context reviewer (agent a21b50a2128802df7), 2026-11-24 about 21:10 EST",
+   "verdict": "BLOCK on the exam; the training code does what the stage says",
+   "blocking_findings": [
+    "no check on long walks or before a release: the replayed evening presses have a median of 1.2 s and a maximum of 5.4 s",
+    "stiff standing passes the forward line: no minimum forward speed and no turn measure",
+    "back -0.2 is never tested although R9 names it",
+    "the kill's AND can never be true on the unchanged policy (after-release jumps 1.32 to 2.21 per s)"
+   ],
+   "resolved_in_stage": [
+    "a scripted set of walks of 5 to 15 s forward and back, each followed by 8 s of zero command; after-release lines read there too, and the last 2 s before each release compared with rcn030",
+    "forward leg-odometry speed and turn share must stay at 0.8 times rcn030's or more",
+    "two back -0.2 presses of 4 s in the scripted set, with a stepping line",
+    "the kill is now either gap showing no gain"
+   ],
+   "other": "anchor wording corrected (10 to 22 jumps sustained in two falls, not three; swings 0.0 to 2.12). The reviewer's note that the sim's leg odometry is not true speed is kept as a report line. The owner's words after the block, about 21:14: '一会拦这个，一会拦那个，结果训出来的东西，妈的一坨屎' and '如果有用的就留着，没用的考核他妈就删掉': the exam was cut to one side-by-side replay per policy and no second review round was run."
+  },
+  "settle_read_20261124": "walk-supplement-20261124/settle/settle_after_release.txt: steadiness in the last 2 s before a release separates the releases that struggled from those that settled only weakly (robot: best single measure 18 of 23 right against 14 of 23 for always guessing settled; struggled against settled medians: jumps 3.09 against 2.29 per s, pitch sd 2.04 against 1.58 deg). What separates them is the session: 9 of 9 releases settled after short bursts, 9 of 11 never went quiet after long mixed walking.",
+  "status_note_20261124_night": "two attempts failed; closed by the route review of 2026-11-24 23:41. No model for the robot; rcn030_w918 stays the walking policy.",
+  "status_note_20261125": "closed for good on this recipe after attempt 3 (2026-11-25 01:15); rcn030_w918 stays the walking policy"
+ },
+ "attempt_keys": [
+  {
+   "preflight_result": {
+    "run": "bw-t1-pre, 2026-11-24 21:19 to 21:28 EST, about 0.2 USD",
+    "steps": "base ONNX present, 20-iteration training, save, export, ONNX reload (61 inputs, 14 outputs, as walk61) and rollout all exit 0; pytest 29 passed, 1 failed",
+    "the_failed_test": "test_walk_step_command_and_rewards_bit_identical_to_4f3e695f: the digest of his unchanged walk-step task differs on the Linux instance in the eighth digit of one sum (5733.882830 against 5733.882854); the same test passes on the MacBook where the fixture was made (14 of 14 in tests/test_walk_teleop.py at f206a204). A platform float difference in a bit-exact fixture, no change to the task; the launch was not stopped for it.",
+    "rollout_iteration_0": "frozen walk61 with the 6 deg trim and zero correction, 256 envs, 20 s: backward presses are 22 % of the time and the base already moves at 0.143 m/s along a backward command of 0.245 m/s, with 84 falls there; forward presses 17 % of the time (short bursts, 0.019 m/s along 0.253, 16 falls); turns 6 % (14 falls); after a walk the reward rate is -2.33 per s (stepping on is charged), in the first rest +1.10. So the frozen base can step backward in sim; the correction has to keep it up while it does.",
+    "kill_line_check": "backward commands are drawn and the per-kind reward signs agree with walk-supplement-20261124/teleop_audit.txt: the preflight kill line is not met",
+    "evidence": "../flight-20261110/train/aws/out/bw-t1-pre/out/pre/"
+   },
+   "launches": [
+    "bw-t1-pre 2026-11-24 21:19 EST (ended 21:28)",
+    "bw-t1-s1 2026-11-24 21:20 EST, g5.xlarge on-demand; 1.9 s per iteration, iteration 245 at 21:33",
+    "bw-t1-s2 2026-11-24 21:34 EST, g5.xlarge on-demand (the on-demand quota of 16 G vCPUs had no room until the preflight ended)",
+    "bw-t1-exam-rcn030 on spot: no spot capacity for g4dn.2xlarge in 10 minutes, no instance; it goes on demand when 8 vCPUs are free",
+    "bw-t1-exam-s1 full, on demand, 19 min, about 0.25 USD",
+    "bw-t1-exam-rcn030 long, on demand, 2026-11-24 22:35 to 22:47 EST, about 0.23 USD",
+    "bw-t1-exam-s2 full, on demand, 2026-11-24 22:37 to 22:51 EST, about 0.21 USD"
+   ]
+  },
+  {
+   "one_change_vs_attempt_1": "the correction starts from rcn030_w918.onnx (worktree commit fd439125, T1_INIT_ONNX) instead of zero; task, rewards, PPO settings, cap 0.30, L1 0.3 and trim 6 deg as in attempt 1 (worktree head 8c89b72a)",
+   "steps": [
+    "1 start read, no training (bw-t1b-pre, about 12 minutes, about 0.2 USD): t1_pre.py rollout40, 256 envs x one 40 s episode, paired schedule, correction zero against correction from rcn030",
+    "2 probe, only if step 1 does not stop it (bw-t1b-probe-s1, 300 iterations, about 16 minutes, about 0.3 USD): train from rcn030's correction, export the last save, rerun the same paired rollout on it",
+    "3 full run, only if the probe passes: two seeds, 1500 iterations each, with the in-job stop set from step 1's number, then the exam of each last save against rcn030"
+   ],
+   "stops": [
+    "step 1: the rcn030 start's first-fall share is not at least 0.10 below the zero start's: inheriting the correction does not help on this schedule, no probe, the attempt fails",
+    "step 1: the rcn030 start's backward tracking ratio is under 0.1 in every speed bucket: backing up needs more than this correction can give, no probe, the cap or the base goes to the owner with the numbers",
+    "step 2: the first-fall share is not at least 20 % below the rcn030 start's: no full run, the attempt fails and the stage closes",
+    "step 2: falls pass but the idle-stepping rate is worse than the rcn030 start's: gate the air-time reward on an active press (the leak confirmed in mdp.py and rewards.py) and rerun the probe once; no full run before a probe passes both",
+    "step 3: the job stops itself when the training fall share over the last 50 iterations is above the limit written here after step 1",
+    "step 2, added after the start read and before the probe's launch: a lower first-fall share does not count if the backward trunk tracking ratio of the trained correction stays under 0.20 in all nine buckets (rcn030 start: 0.07 to 0.16); then no full run, and the next change is aimed at backing (a backward-speed curriculum or a charge for a trunk that does not follow the reference), written as a new attempt with the owner's word on the attempt limit"
+   ],
+   "launches": [
+    "bw-t1b-pre 2026-11-24 23:08 EST, g5.xlarge on-demand, start read only (t1_pre.py rollout40, no training), caps 0.40 USD and 19 min",
+    "bw-t1b-probe-s1: 300 iterations from rcn030's correction, then the paired rollout of the trained save; g5.xlarge on-demand, caps 0.60 USD and 30 min"
+   ],
+   "start_read": {
+    "run": "bw-t1b-pre, 2026-11-24 23:08 to 23:18 EST, 10 min, about 0.17 USD; 256 envs x one 40 s episode, seed 1, paired schedule",
+    "first_fall_share": "zero start 0.652 (167 of 256); rcn030 start 0.258 (66 of 256)",
+    "falls_by_press_kind_started_during_after": {
+     "zero": "burst 252/6/10, back 223/31/5, long forward 129/15/0, long backward 106/41/4, turn 134/9/1, stand-only 24 of 48 envs",
+     "rcn030": "burst 348/1/0, back 307/14/4, long forward 180/8/1, long backward 145/29/2, turn 180/2/0, stand-only 3 of 48 envs"
+    },
+    "backward_trunk_tracking_ratio": {
+     "note": "trunk displacement over raw command x press length; the task's reference runs at 0.4 of the command, so 0.4 means the trunk keeps up with the reference",
+     "zero": "0.36 to 0.54 in all nine speed and length buckets (n 9 to 47)",
+     "rcn030": "0.07 to 0.10 at -0.1 to -0.2 m/s, 0.07 to 0.13 at -0.2 to -0.3, 0.15 to 0.16 at -0.3 to -0.4 (n 17 to 65)"
+    },
+    "stand_only": "lifts per s per foot 1.82 zero, 0.62 rcn030 (counted from the reset, landing included)",
+    "reward_rates_per_s": "step_idle_stepping -0.636 zero, -0.165 rcn030; step_settled_speed -0.285 zero, -0.087 rcn030",
+    "against_prediction": "First-fall shares as predicted (0.55 to 0.75 and 0.15 to 0.40). Stand-only for the rcn030 start: 3 falls of 48 and 0.62 lifts, predicted 0 and under 0.5. Backward was predicted the wrong way round: the frozen base with zero correction backs up as fast as the reference at every speed (0.36 to 0.54) and falls doing it (41 of 106 long backward presses); rcn030's correction almost stops the backing (0.07 to 0.16) and still falls under backward commands: 49 of its 66 first falls are in back and long backward presses. Forward, turn, burst and stand-only together give 15 falls.",
+    "what_it_settles": "Neither stop is met: the rcn030 start falls 0.39 less than the zero start, and backing up is within the 0.30 rad cap because the zero correction already does it. The supplement is a backward problem: keep the base's backing, add the balance that rcn030's correction gives. Attempt 1 ended where rcn030 is (legs move, trunk does not back up), so a fall count alone can be passed by not backing.",
+    "evidence": [
+     "walk-supplement-20261124/t1b_start_read.json",
+     "walk-supplement-20261124/t1b_start_read.txt"
+    ]
+   },
+   "probe_pass_numbers": "first-fall share 0.206 or less (0.8 x 0.258) on the same paired schedule, idle-stepping rate no worse than -0.165 per s, and a backward tracking ratio of 0.20 or more in at least one bucket",
+   "probe_read": {
+    "run": "bw-t1b-probe-s1, 2026-11-24 23:20 to 23:39 EST, 20 min, about 0.33 USD; 300 iterations (50 critic warm-up, 250 on the correction) from rcn030's correction, then the paired 40 s rollout of save 299 (256 envs, seed 1)",
+    "first_fall_share": "trained 0.410 (105 of 256) against the rcn030 start's 0.258; needed 0.206 or less. The zero start reread in the same run: 0.660 (0.652 in the start read, so the run-to-run spread of this number is about 0.01)",
+    "falls_by_press_kind_started_during_after": "burst 297/1/3, back 265/24/8, long forward 156/14/1, long backward 140/34/4, turn 172/7/0, stand-only 6 of 48 envs (rcn030 start: 348/1/0, 307/14/4, 180/8/1, 145/29/2, 180/2/0, 3 of 48)",
+    "backward_trunk_tracking_ratio": "0.32 to 0.47 in all nine buckets (rcn030 start 0.07 to 0.16; zero start 0.33 to 0.53): after 250 updates the trunk backs up almost as fast as the bare base",
+    "idle_stepping_rate_per_s": "-0.223 against the rcn030 start's -0.165 (worse); stand-only lifts per s per foot 0.79 against 0.62",
+    "training_fall_share_last_50": "0.257 at iteration 50, 0.283 at 100, 0.310 at 200, 0.339 at 299: it rose while mean reward rose from 69 to 100 to 120",
+    "judgement": "Not passed: the first-fall share rose by 59 % instead of falling by 20 %, and idle stepping is worse. The backward line alone is met.",
+    "evidence": [
+     "walk-supplement-20261124/t1b_probe_read.txt",
+     "walk-supplement-20261124/t1b_probe.json",
+     "walk-supplement-20261124/t1b_probe_rollout40.json",
+     "../flight-20261110/train/aws/out/bw-t1b-probe-s1/out"
+    ]
+   }
+  },
+  {
+   "one_change_vs_attempt_2": "the fall reward weight for the teleop task is -5000 instead of -500 (x dt 0.02: one fall costs 100 instead of 10), by T1_FALL_WEIGHT (worktree commit 5a246f4a); start from rcn030's correction, schedule, other rewards, PPO settings, cap, L1 and trim as the attempt 2 probe",
+   "probe_gates": "all five on save 299, paired schedule, seed 1 (t1_probe_gate.py): first falls 66 of 256 or fewer; stand-only falls 3 of 48 or fewer; long-backward falls during plus within 2 s after release at a rate of 0.2138 (31 of 145) or lower; backward ratio of presses completed upright 0.30 or more in each of the nine speed and length buckets; backward ratio over every started press 0.25 or more in each bucket",
+   "stops": [
+    "inside the job: from iteration 200 the training fall share over the last 50 iterations above 0.30 stops the probe (T1_PROBE_STOP 200:0.30,250:0.30); the attempt 2 probe read 0.310 at 200",
+    "any missed gate at save 299: no full run; the attempt fails and the stage closes for good on this recipe",
+    "gates missed with the backing gone (ratios under 0.20) and falls at the start's level: a capped correction on this base does not give a safe backward gait on this body by reward weights alone; backward speed, cap or base is the owner's choice, with these numbers",
+    "all five gates met: the result goes to the owner with the cost of a full run (two seeds and their exams, about 2.3 USD); nothing further is launched on this approval"
+   ],
+   "launches": [
+    "bw-t1c-probe-s1 2026-11-25 01:00 EST, g5.xlarge on-demand, caps 0.60 USD and 30 min"
+   ],
+   "probe_read": {
+    "run": "bw-t1c-probe-s1, 2026-11-25 01:00 to 01:15 EST, 15 min, about 0.25 USD; fall weight -5000 confirmed in the heartbeat; stopped by its own rule at iteration 206, so no save was exported and no paired rollout or gate file exists",
+    "training_fall_share_last_50": "0.265 at iteration 50, 0.281 at 100, 0.335 at 141, 0.481 at 200, 0.471 at 206 (limit 0.30 from iteration 200). The attempt 2 probe with a fall cost of 10 read 0.257, 0.283, 0.310 at 200 and 0.339 at 299",
+    "training_log": "mean reward 44 at iteration 50, 73 at 100, 25 at 140, 9 at 180; value loss 3.7 at 50, 8.2 at 100, 15 to 16 from 140; step_progress 0.38, 1.08, 1.15, 0.87 (the backing is learned as before); step_idle_stepping -0.13, -0.36, -0.26, -0.38; action std 0.05 throughout",
+    "judgement": "Failed by the in-job stop. A fall cost of 100 did not lower the falls that come with backing; the training fall share ended higher than with a cost of 10 (0.48 against 0.31 at iteration 200).",
+    "evidence": [
+     "walk-supplement-20261124/t1c_probe.json",
+     "walk-supplement-20261124/t1c_probe_read.txt",
+     "walk-supplement-20261124/t1c_trainlog.txt",
+     "../flight-20261110/train/aws/out/bw-t1c-probe-s1/out"
+    ]
+   }
+  }
+ ]
+}

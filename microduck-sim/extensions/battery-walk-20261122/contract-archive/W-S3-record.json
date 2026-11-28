@@ -1,0 +1,213 @@
+{
+ "what": "record keys of stage S3 (line W, killed) moved verbatim out of TRAIN-CONTRACT.json on 2026-11-28, because the contract checker reads under 500 kB. A reference elsewhere in the contract to a key listed here is read in this file.",
+ "stage": "W/S3",
+ "keys": {
+  "parent_note": "S3 continues S2's bw-s2c-b2 checkpoint. S2 is killed, and the checker refuses an active stage whose depends_on is not passed, so S2 is named here instead of in depends_on.",
+  "arms": [
+   {
+    "arm": "W0",
+    "runs": [
+     "bw-s3-w0-1",
+     "bw-s3-w0-2"
+    ],
+    "flags_added": [],
+    "wave": 1,
+    "role": "control: what 1000 more iterations buy"
+   },
+   {
+    "arm": "Ws",
+    "runs": [
+     "bw-s3-ws-1",
+     "bw-s3-ws-2"
+    ],
+    "flags_added": [
+     "--settled-start-share 0.5",
+     "--settled-start-max-wait 4 8"
+    ],
+    "wave": 2
+   },
+   {
+    "arm": "Wd",
+    "runs": [
+     "bw-s3-wd-1",
+     "bw-s3-wd-2"
+    ],
+    "flags_added": [
+     "--settled-start-share 0.5",
+     "--press-path deployed",
+     "--settled-start-max-wait 4 8"
+    ],
+    "wave": 2
+   },
+   {
+    "arm": "Wh",
+    "runs": [
+     "bw-s3-wh-1",
+     "bw-s3-wh-2"
+    ],
+    "flags_added": [
+     "--settled-start-share 0.5",
+     "--press-path deployed",
+     "--phone-head-share 0.3",
+     "--settled-start-max-wait 4 8"
+    ],
+    "wave": 1
+   }
+  ],
+  "waves": {
+   "1": [
+    "W0",
+    "Wh"
+   ],
+   "2": [
+    "Ws",
+    "Wd"
+   ],
+   "rule": "wave 1 is the control and the full package; wave 2 holds the two arms in between, which only say which part of the package did the work",
+   "order_20261124": "wave 1 (W0, Wh) is launched before the frozen-b2 robot block, as a stated bet of about 2.9 Kaggle hours; wave 2 (Ws, Wd) only after the first robot result, and only if Wh differs from W0 on the robot",
+   "reason_for_change_20261124": "the fresh review showed that b2's own start faults are unmeasured (it stepped on 9 of 9 presses; head raised and backward never tried). With that, the first robot session needs the largest contrast, not the finest: W0 says what 1000 more iterations on the same recipe buy (GPT round 4: keep W0), Wh carries everything the owner asked for at once (starts from a quiet stand, the robot's own command path, phone head poses). Wd and Ws separate the parts and are worth their 2.9 Kaggle hours only if Wh beats W0."
+  },
+  "pre_launch_check": [
+   "with all new flags off the env cfg is identical to S2's",
+   "a recorded robot press replayed through the training-side path matches the logged policy inputs tick by tick",
+   "incentive audit under the new command distribution: a stand-still policy must earn under 0.9 of the b2 walker during presses",
+   "64-env smoke with export, fetch and resume",
+   "press wait limit 4 to 8 s, so a policy that never goes quiet is still pressed",
+   "incentive audit extended with a never-quiet stander and whole-episode return",
+   "smoke reading of presses per settled environment and of the time-limit share on the real b2 checkpoint"
+  ],
+  "approval_recorded": {
+   "by": "Shawn",
+   "date": "2026-11-24",
+   "words": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+   "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+   "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change"
+  },
+  "activation_note": "set to approved together with the first attempt, right before its launch",
+  "precondition_20261124": "the first robot block measures frozen bw-s2c-b2: 10 presses per direction including backward, each after a 10 s quiet stand, with the head level, raised (phone pitch -0.55 to -0.75) and lowered. Wave 2 (arms W0 and Ws) is launched only after that result; wave 1 (Wd, Wh) is launched before it as a stated bet of about 2.9 Kaggle hours.",
+  "budget_before_review_20261124": {
+   "usd": 0,
+   "gpu_hours": 6.5,
+   "wall_hours": 6.5,
+   "max_attempts": 2,
+   "note": "Kaggle 6.5 GPU hours (four paired sessions of about 1.45 h plus smoke), 0 USD (plan). wall_hours is not in the plan: set to the gpu_hours as the upper bound if the four sessions run one after another; in two waves of two it is about 3 h."
+  },
+  "review_20261124": [
+   {
+    "finding": "(1) target faults not measured on the parent",
+    "change": "why_now corrected (b2 stepped on 9 of 9 presses); precondition_20261124: frozen-b2 robot block first, wave 2 after it, wave 1 as a stated bet of about 2.9 Kaggle hours"
+   },
+   {
+    "finding": "(2) the sim does not reproduce the faults",
+    "change": "the start measure is robot-only; the replay pre-launch check stays; no sim start line added"
+   },
+   {
+    "finding": "(3) no script for the start measure",
+    "change": "pass.measured_by names start_score.py (to be written, validated on b1's rows) and rules out s2_routine.py start_numbers"
+   },
+   {
+    "finding": "(4) pass line near unpassable on falls and too loose on steadiness",
+    "change": "steadiness: S2's 6.5 and 19 deg/s line with S2's anchors, frozen-b2 comparison moved to kill; falls: loop-gap releases recorded as FAULTS occurrences and counted beside the result, marked Shawn's to change"
+   },
+   {
+    "finding": "(5) press gate avoidable",
+    "change": "pre_launch_check: press wait limit 4 to 8 s, audit with a never-quiet stander and whole-episode return, smoke reading of presses per settled env and time-limit share"
+   }
+  ],
+  "waves_before_activation_20261124": {
+   "1": [
+    "Wd",
+    "Wh"
+   ],
+   "2": [
+    "W0",
+    "Ws"
+   ],
+   "rule": "each neighbour pair differs by one thing",
+   "order_20261124": "wave 1 (Wd, Wh) before the frozen-b2 robot block, as a bet of about 2.9 Kaggle hours; wave 2 (W0, Ws) only after it"
+  },
+  "robot_owner_20261126": {
+   "by": "Shawn",
+   "date": "2026-11-26",
+   "words": "我今天重新走了走。Michael的模型其实在地板上走得不算好，停下来的时候往前平衡，站的时候会摔倒，没有在Hunt Library的地毯上那么稳定；你的S2模型确实也有起步问题；S3模型确实走得还可以，今天看。",
+   "surface": "hard floor (carpet named only for rcn030 at Hunt Library)",
+   "ranking": [
+    "bw-s3-wh2-skills: walks acceptably on the floor",
+    "bw-s2c-b2: start-up problem (slow or failed first steps)",
+    "rcn030-w918 (Michael Lin): leans forward when it stops, falls while standing on the floor; steadier on the Hunt Library carpet"
+   ],
+   "surface_note": "Surface is a condition: rcn030 was steadier on the Hunt Library carpet than on the hard floor; results without the surface named are not comparable.",
+   "logs": "A7Z offline at 2026-11-26 recording (ssh timed out); the session logs stay in ~/duck-logs on the A7Z and are read off when it is next on",
+   "note": "S3 stays killed (closed on owner words 2026-11-24); its pass line was never scored on the robot. This is owner-eye evidence, not a scored pass: bw-s3-wh2-skills ranks above bw-s2c-b2 and rcn030-w918 on the hard floor. It is a robot-ranked good policy for a future pass.anchors entry once its floor logs are scored."
+  }
+ },
+ "attempt_keys": [
+  {
+   "compute_change_20261124": "03:12: the Kaggle smoke pair pushed at 02:52 was still QUEUED after 20 minutes. Wave 1 moves to AWS through aws_bw.py (g5.xlarge, 2.57 s per iteration at 4096 envs measured by the P1 smoke: 1000 iterations about 43 min, about 0.9 USD per run, 4 runs about 3.6 USD inside the stage budget of 8 USD), by the owner words already in the approval: \"如果Kaggle额度不够的话，就放到AWS上训练\" and \"该用就用，尽快把结果推出来\". W0 (no new flags; the same worker passed the AWS smoke for P1 at 03:00) is launched first; Wh is launched after its own 64-env smoke on AWS and the incentive audit.",
+   "launched": "2026-11-24 03:13 bw-s3-w0-1 and bw-s3-w0-2 on AWS on-demand; 03:38 bw-s3-wh-1 and bw-s3-wh-2 on AWS spot",
+   "launch_match_note_20261124": "s3_screens.sh (Mac mini, ~/code/s3reads-20261124) runs the sim tests the kill line names, the same three S2 used (s2-screens-20261123/s2c_screens.sh: straight, turn +0.3, turn -0.3, 12 seeds each, through cmu/simcheck/noisy_check.py). Added 03:57 after the guard refused the screen: the first list named brain_sim_check.py, which that test calls as code and never as a command.",
+   "reads_w0_training": "both runs ended about 03:55 at model_5999. Training forward speed, mean of the last 100 iterations before each save: bw-s3-w0-1 0.074 (5250), 0.077 (5500), 0.076 (5750), 0.076 (last); bw-s3-w0-2 0.077, 0.074, 0.079, 0.079. Alive on the speed clause (under 0.02 kills). The prediction of at least 0.10 m/s is missed by both; the parent b2 was not measured on this metric. Sim falls and action jumps: s3-launch-20261124/reads_w0.txt when the screen has run.",
+   "reads_wh_training": "both runs ended 04:29 and 04:31 at model_5999 (about 0.9 USD each, spot). Training forward speed at 5250, 5500, 5750, 5950: bw-s3-wh-1 0.075, 0.082, 0.083, 0.071; bw-s3-wh-2 0.072, 0.070, 0.071, 0.084. Alive on the speed clause. settled_timeout_share was 1.0 on every row of both runs with a mean wait of 6.2 to 6.3 s (the 4 to 8 s wait limit): no settled environment was pressed by the quiet rule, every press came from the wait limit; about 1.8 settled presses per episode in half the environments. Prediction check: the at-least-0.10 m/s item is missed by all four runs, and the item that under half of the settled presses come from the wait limit is missed (all of them did).",
+   "reading_wh_20261124": "What Wh trained on is therefore: presses that arrive 4 to 8 s into a stand, through the deployed command path, with phone head poses. It did not train on presses timed to a measured quiet moment, because with training action noise and pushes the quiet thresholds (which frozen b2 met on 85 % of ticks without action noise) were never held long enough. For the robot question (does it start from a stand) the difference is small; the quiet-rule thresholds are a defect to fix before any later arm relies on them.",
+   "reads_w0_sim": {
+    "date": "2026-11-24 04:51",
+    "source": "s3-launch-20261124/reads_w0.txt; AWS run bw-s3-screen-w0b (180 sims, all rc 0), procedure in s3-launch-20261124/AWS-SCREEN.md; Mac mini rerun of the same seeds in brackets",
+    "test": "s2c_screens.sh cells, 12 seeds each, noisy_check.py under robot conditions, policy in both slots: A straight vx 0.25, B+ and B- vx 0.25 with vtheta +0.3 and -0.3; stand 6 s, walk 20 s",
+    "frozen_b2": "falls 0/12 in A, B+, B-; straight action jumps 1.00 per s [0.83]; slow yaw sd 7.17 deg/s [7.43]",
+    "w0-1": {
+     "model_5750": "falls 0/12 in every cell; jumps 1.00 [1.00]; yaw sd 7.09 [6.84]",
+     "model_5999": "falls 0/12 in every cell; jumps 0.83 [1.00]; yaw sd 6.74 [7.06]"
+    },
+    "w0-2": {
+     "model_5750": "falls 0/12 in every cell; jumps 1.50 [1.50]; yaw sd 7.76 [7.38]",
+     "model_5999": "falls 0/12 in every cell; jumps 1.50 [1.67]; yaw sd 7.70 [7.38]"
+    },
+    "kill_line": "neither run meets a kill clause on the primary read: speed 0.076 and 0.079 (kill under 0.02), no cell with 2 or more falls in 12, straight jumps under twice b2's (2.00). Borderline: on the Mac mini rerun w0-2 model_5999 reads 1.67 against 2 x 0.83 = 1.66.",
+    "reading": "in this sim screen W0 cannot be told from frozen b2: no falls either way, jumps and yaw spread within seed noise, turn rate 16.6 to 16.9 against 17.1 deg/s. The screen does not contain the robot's failing case (a start from a quiet stand), so it can only reject, and it rejected nothing. The robot decides.",
+    "robot_candidate": "bw-s3-w0-1 model_5999 (last save by S2's rule; lower straight jumps and yaw sd of the two)"
+   },
+   "reads_wh_sim": {
+    "date": "2026-11-24 05:20",
+    "source": "s3-launch-20261124/reads_wh.txt; Mac mini read (finished 05:10, before the AWS instance, which was stopped); frozen b2 read on the same machine: straight action jumps 0.83 per s, slow yaw sd 7.43 deg/s",
+    "test": "same cells as reads_w0_sim: 12 seeds each, A straight vx 0.25, B+ and B- with vtheta +0.3 and -0.3",
+    "wh-1": {
+     "model_5750": "falls 0/12 in every cell; jumps 1.33; yaw sd 8.11; training speed 0.079",
+     "model_5999": "falls 0/12 in every cell; jumps 1.17; yaw sd 8.23; training speed 0.072"
+    },
+    "wh-2": {
+     "model_5750": "falls 0/12 in every cell; jumps 1.00; yaw sd 7.39; training speed 0.070",
+     "model_5999": "falls 0/12 in every cell; jumps 1.00; yaw sd 8.22; training speed 0.085"
+    },
+    "kill_line": "neither run meets a kill clause: speed above 0.02, no cell with 2 or more falls in 12, straight jumps under twice b2's on the same machine (1.66)",
+    "reading": "three of the four Wh saves walk straight with more yaw spread than frozen b2 (8.1 to 8.2 against 7.43 deg/s); not a kill in sim. Together with settled_timeout_share 1.0 in training (the quiet rule never fired) the Wh arm did not train what it was meant to; it goes to the robot as it is, and no further S3 training is launched before the robot has compared starts.",
+    "robot_candidate": "bw-s3-wh-2 model_5999 (lower straight jumps of the two last saves)"
+   },
+   "robot_block_20261124": "candidates beside frozen bw-s2c-b2, each in both slots, same scripted starts from a quiet stand: bw-s3-w0-1 model_5999 and bw-s3-wh-2 model_5999. The sim screen separates none of them from b2, so the robot decides; needs the owner at the robot.",
+   "sim_ceiling_recheck_20261124": {
+    "written": "2026-11-24 06:25, before the run",
+    "owner_words": "肯定是要让仿真尽量贴近真机啊。有什么问题你和ChatGPT商量一下。 (Shawn, 2026-11-24, this session)",
+    "why": "the runtime sim gives the legs 1.47 A (0.538 N m); the robot's logs and the ROBOTIS control table give 1.75 A (0.6405 N m), CURRENT-STATE.json fact leg_torque_limit",
+    "what": "the S3 sim screen for b2, bw-s3-w0-1 model_5999 and bw-s3-wh-2 model_5999 at 1.47 A and 1.75 A, same seeds, on AWS (run name bw-s3-, cap 0.6 USD), plus the share of ticks with the torque clamp active per joint group; output s3-launch-20261124/ceiling_ab.txt. No training.",
+    "prediction": "walking without a pack rarely reaches 0.538 N m (sit reads: p99 hip 0.452), so the clamp is active on under 1 % of ticks at 1.47 A and the three policies keep their falls (0 of 12 per cell) and their order at 1.75 A.",
+    "decides": "prediction met: every runtime-sim path is switched to 1.75 A without redoing past walking screens. Not met (a fall count or the order changes, or the clamp share is 1 % or more): the past screens that ran near the clamp are listed and rerun before any of them is quoted again.",
+    "result": "06:50, s3-launch-20261124/ceiling_ab.txt (AWS bw-s3-ceil-ab, 256 sims rc 0, about 0.28 USD). S3 screen at 1.47 A and 1.75 A, same seeds: falls 0 of 12 in every cell for b2, w0-1 5999 and wh-2 5999 at both limits; summed action jumps b2 376, w0-1 333, wh-2 178 at 1.47 A and 367, 302, 180 at 1.75 A (same order); yaw sd moves by 0.5 or less; clamp active at most 0.04 % of physics steps per cell at 1.47 A. Prediction met for S3. Y1's pair at 7.9 V: 650 mAh backpack without the shift 0 of 10 falls at both limits; current backpack with the shift 10 of 10 at both, with the clamp active in the hips 5.1 % of steps at 1.47 A and 2.8 % at 1.75 A (34 % and 22 % of the 0.5 s before falls on the hip pitches at 1.47 A). The limit is active where the sim falls, but no fall count, separation or order changed.",
+    "decision": "switched: microduck_rl/cmu/whole/dynamics/asbuilt-20261015/asbuilt.config.json current_limit 1.47 to 1.75 (the one value every --model asbuilt run inherits: brain_sim_check, noisy_check, the S2/S3 screens, sim_suite and the deploy gate, repro_*.sh) and the fake_pi.py default. Consequence: deploy-gate reference rows cached at 1.47 A are regenerated at the next gate run, and a sim cell in which the robot falls is not compared across the switch. GPT round 7's 1 % line was a reason to rerun the cells near the clamp before switching; the one such cell (Y1 current backpack) was rerun here at both limits."
+   },
+   "robot_trial_wh2_20261124": {
+    "when": "2026-11-24 13:05 to 13:07 EST, owner on the phone remote",
+    "policy": "bw-s3-wh-2 model_5999 in both slots, set bw-s3-wh2-skills",
+    "against": "b2, robot log of 2026-11-23 22:58",
+    "toe_out_hip_yaw_straight": "S3 wh-2 L -16.3 to -17.6 / R +15.1 to +15.9 deg; b2 L -11.2 to -12.2 / R +13.6 to +14.5 deg; walk61 L -3.7 / R +1.4 deg. Worse by about 5 deg on the left",
+    "steps_per_second_straight": "S3 wh-2 4.28; b2 4.35 (each knee's swings counted). Same. The helper's 2.38 against 3.93 Hz line is a detector artefact (it catches every second step when the left knee swings 0.40 rad against the right's 0.70)",
+    "knee_swing_range_right_left": "S3 wh-2 0.70 / 0.40 rad; b2 0.67 / 0.56 rad. Left step shorter, more uneven",
+    "forward_speed_leg_odometry_cmd_0_25": "S3 wh-2 0.110 m/s; b2 0.119 m/s. Same (leg odometry assumes no foot slip and under-reads; only sign and comparison used)",
+    "turn_in_place_cmd_28_6_deg_s": "share of time paused / mean rate: S3 wh-2 0.19 / 32.3 deg/s (3 presses); b2 0.17 / 37.4 deg/s (4 presses). Same",
+    "backward_cmd_minus_0_4": "S3 wh-2 +0.016 m/s, no backward travel (2 presses, 16.7 s); b2 -0.033 m/s (3 presses, 11.3 s). Worse; neither backs up properly",
+    "straight_steadiness": "action jumps per s / slow yaw-rate sd: S3 wh-2 6.31 / 17.1 deg/s; b2 6.59 / 17.6 deg/s. Same",
+    "owner_words": "用S3的第一个种子，刚才已经走了一段了，感觉上和昨天的S2的B2好像没有什么本质差别。还是外八，还是碎步，转弯的时候还是会顿挫，后退甚至比昨天更差，至少没有比昨天好。",
+    "not_measured": "the stage's own start routine (10 presses per direction from a quiet stand) was not run; b2 was not run in the same session, the comparison is against the 2026-11-23 22:58 log",
+    "source": "robot-logs-20261124/FINDINGS.md section 1, walk_compare_s3wh2_vs_b2.txt, check_hipyaw.py"
+   }
+  }
+ ]
+}

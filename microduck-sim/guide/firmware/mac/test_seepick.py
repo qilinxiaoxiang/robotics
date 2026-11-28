@@ -1057,11 +1057,20 @@ def test_goto_steps_back_from_a_ball_at_the_toes_before_anything_else():
     duck = GotoDuck((0.055, 0.02), ["hold"])
     ctl = run_goto(goto_ctl(duck, 0.055, 0.02), duck)
     first = moves_sent(duck)[0]
-    assert first["vx"] == -sp.GOTO_VX and not first.get("vy") and not first.get("vtheta"), first
+    # a 3.5 cm step is sent slower than GOTO_VX so that its command lasts about GOTO_MIN_MOVE_S
+    assert -sp.GOTO_VX <= first["vx"] <= -sp.GOTO_V_MIN and not first.get("vy") and not first.get("vtheta"), first
     # the lowest look shows the floor from about x 0.07: the step may end early on "ball not seen"; the standing aim
     # then decides, and the bite is only ever inside the window
     assert len(duck.picks) == 1 and ctl.in_window(*picked_at(ctl)), (ctl.phase, ctl.attempts)
     assert picked_at(ctl)[0] > 0.055 + 0.015, ctl.attempts
+
+
+def test_goto_speed_keeps_a_short_move_about_half_a_second_long_inside_the_trained_range():
+    assert sp.goto_speed(0.10, sp.GOTO_V_MIN, sp.GOTO_VX) == sp.GOTO_VX          # a long step: the usual speed
+    assert abs(sp.goto_speed(0.03, sp.GOTO_V_MIN, sp.GOTO_VX) - 0.06) < 1e-9      # 3 cm in 0.5 s
+    assert sp.goto_speed(0.013, sp.GOTO_V_MIN, sp.GOTO_VX) == sp.GOTO_V_MIN       # never under the trained floor
+    assert abs(sp.goto_speed(math.radians(6), sp.GOTO_VTH_MIN, sp.GOTO_VTH) - math.radians(12)) < 1e-9
+    assert sp.goto_speed(math.radians(3), sp.GOTO_VTH_MIN, sp.GOTO_VTH) == sp.GOTO_VTH_MIN
 
 
 def test_goto_turns_on_the_imu_heading_for_a_ball_far_to_the_side():

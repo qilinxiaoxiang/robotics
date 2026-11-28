@@ -1,0 +1,528 @@
+{
+ "id": "S1",
+ "kind": "change",
+ "status": "killed",
+ "question": "Does Pollen's unchanged walking recipe, trained from scratch by our code with the current robot (3000 mAh backpack, 1034.8 g) as its nominal model, stand at zero command, walk straight and turn in place on the robot?",
+ "changes_vs_previous": [
+  "the robot model the recipe trains on: battery-v2m5-20261121 masses and the as-built ankle range (1.36 rad heel stop) in place of Pollen's 737.2 g stock model, built as make_cmu_velocity_env_cfg('current', robot_conditions=False). robot_conditions=False matters: the -CMU-Current task id turns the fitted C2 conditions on by default, and S1 does not use that id. Everything else is the upstream recipe as it stands in our tree (microduck_velocity_env_cfg.py identical to upstream/main): from scratch, 4096 envs, 4000 iterations, official curricula, randomization, noise, rewards and commands; no warm start, no fitted sensor or friction conditions."
+ ],
+ "depends_on": [
+  "Y1",
+  "B0"
+ ],
+ "control_arm": "The same recipe from scratch on Pollen's stock model, two seeds, in a second paired Kaggle session (run names bw-s1-stock-s1/s2; the current-model pair is bw-s1-cur-s1/s2). It never passes S1. It is read twice: during training, as the reference speed curve for the iteration-1000 kill check; and if S1 fails on the robot: a stock-model policy that matches walk61 in the nominal sim (stock and 650 mAh models) means our trainer reproduces Pollen and the fault is our model of this body; one that does not means the trainer or code version is the fault.",
+ "pass": {
+  "metric": "robot, walk mode, with the S1 policy in the walk slot and the stand slot unchanged (stand61), robot as it is (zero shift on, IMU pitch trim 4.0, IMU stall guard deployed): falls and tilt stops per attempt, counted by attempts() with IMU tilt deciding",
+  "threshold": "robot, one seed is enough: 3 of 3 zero-command stands of 15 s without a fall, 3 of 3 straight walks of 20 s at vx 0.25 without a fall or tilt stop, and at most 1 fall in the 6 turns in place (3 left, 3 right, 6 s each at vtheta 0.5, checkup.sh's own turn items). Before the robot, a sim screen that only rejects: nominal current model, started the way the robot usually starts (the command on the first policy tick after the open-loop stand pose), 10 runs of 15 s at vx 0.25, speed along the command at least 0.10 m/s and 0 falls. A freeze that shows only after a zero-command pause is recorded and does not reject (2026-11-22: the gate's paused start called C2 a non-walker, the robot walked from the direct start).",
+  "measured_by": "brain log copied to the Mac, attempts() in c1_robot_vs_sim.py; turns by turn-load-20261121/robot-checkup/checkup.sh. checkup.py today has one 5 s stand and 2 s walks: the 15 s stand and 20 s walk items are added to it (with its tests) before the robot trial. Sim screen: cmu/mac brain_sim_check.py --model asbuilt --manifest current",
+  "anchors": [
+   {
+    "number": "3 of 3 zero-command stands",
+    "measure": "falls in zero-command stands on the robot, from the brain log (IMU tilt decides)",
+    "robot_good": {
+     "policy": "walk61/stand61 on the 650 mAh backpack",
+     "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06, taken before the zero shift existed (walk durations not recorded). With the shift on, one 48 s walk without a fall on 2026-11-20 on the power-bank body (log app1120-ours55b)",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+    },
+    "robot_bad": {
+     "policy": "walk61/stand61 on the 3000 mAh backpack",
+     "value": "zero shift on, trim 4: 1 of 2 stands fell (3.8 s; the other held 6.9 s). All settings of 2026-11-22: 6 of 7 stands fell (0.8-10.6 s)",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+    },
+    "yardstick_stage": "Y1"
+   },
+   {
+    "number": "3 of 3 straight walks of 20 s",
+    "measure": "falls in straight walks at vx 0.25 on the robot, from the brain log (IMU tilt decides)",
+    "robot_good": {
+     "policy": "walk61/stand61 on the 650 mAh backpack",
+     "value": "counted by attempts (stability-scorecard-20261122/scorecard.json, 10 logs): 14 straight walks, 3 reached 20 s, 5 fell before 20 s (1.8 to 5.8 s), 6 ended earlier without a fall, so 3 of the 8 decided walks reached 20 s. The state file's 63 of 67 (2026-11-02..11-06) charges each fall to one logged action and is a different count. Shawn 2026-11-22: many of those falls had outside causes (screws not tight enough, too much play); once those were dealt with the robot walked steadily, and sitting down, standing up and bowing were fine too. The raw count is therefore not the robot's fixed-up level and does not lower the line",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+    },
+    "robot_bad": {
+     "policy": "walk61, bw-c1-s1b, bw-c2-s1b and bw-c2-s2b on the 3000 mAh backpack",
+     "value": "no straight walk reached 20 s: walk61 on the 3000 mAh backpack 0 of 2 (fell at 12.2 and 14.0 s; a mixed walk with turns fell at 15.6 s), C1 0 of 2, C2 seed 1 0 of 9 (8 fell), C2 seed 2 0 of 3",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/robot-logs-20261122"
+    },
+    "yardstick_stage": "Y1"
+   },
+   {
+    "number": "1 fall in the 6 turns",
+    "measure": "falls in turns in place on the robot, from the brain log",
+    "robot_good": {
+     "policy": "walk61/stand61 on the 650 mAh backpack",
+     "value": "63 of 67 walks upright, 33 of 35 turns in place, 92 of 98 zero-command balances, 2026-11-02..11-06",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/CURRENT-STATE.json"
+    },
+    "robot_bad": {
+     "policy": "bw-c2-s2b on the 3000 mAh backpack",
+     "value": "2 of 2 left turns and 2 of 2 right turns in place fell, 2026-11-22",
+     "source": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122/gap-c2-20261122/SUMMARY.txt"
+    },
+    "yardstick_stage": "Y1"
+   }
+  ],
+  "not_anchored": [
+   {
+    "number": "0.10 m/s",
+    "reason": "sim screen for a policy that learned to stand instead of walking; it rejects only, the robot decides"
+   },
+   {
+    "number": "10 runs of 15 s",
+    "reason": "design constant of the sim screen, no robot meaning"
+   },
+   {
+    "number": "0 falls",
+    "reason": "sim screen on the nominal model only; a policy that falls on its own training model is not taken to the robot"
+   }
+  ],
+  "anchor_condition_note": "No good anchor exists at the pass condition: the 63 of 67 record is shift off, every new-backpack walk was shift on, and the 650 mAh backpack is no longer fitted. Robot evidence that the backpack and not the shift is the cause is thin: shift off on the new backpack fell in its only stand (1 attempt); shift on walked 48 s on the power-bank body (1 attempt). None of the 9 walk61 falls on the new backpack has an IMU stall in the 2 s before it. If S1 fails on the robot, the first robot test is the same policy with the shift off.",
+  "pass_line_history": [
+   {
+    "date": "2026-11-22 23:11",
+    "change": "3 of 3 -> at least 2 of 3 straight walks of 20 s",
+    "by": "agent",
+    "reason": "the good reference itself reached 20 s in 3 of 8 decided straight walks, so 3 of 3 asked for more than 'as walk61 did on the 650 mAh backpack'; 2 of 3 is above the reference rate and above every bad group (all 0). 3 of 3 is reported as better than the reference. Stands stay at 3 of 3: the reference held 11 of 12 decided 15 s stands."
+   },
+   {
+    "date": "2026-11-22 23:15",
+    "change": "back to 3 of 3 straight walks of 20 s",
+    "by": "Shawn",
+    "words": "不一定需要放宽吧。实际上旧背包我们之前走了一些，还是比较稳健的；很多次摔都是因为这样那样的原因，比如螺丝没够紧、旷动太大什么的。这些是一些外部原因。我们之后把所有东西，就是能做的外部原因都做完以后，其实是挺稳当的。包括坐下、站起，弯腰起身都挺好的。所以如果有官方的验收线，我们就按官方的验收线来，也不用做得更严格。但是也不需要做得更松吧，除非有特别重要的原因。",
+    "source": "session ef0cfd60"
+   },
+   {
+    "date": "2026-11-23 05:58",
+    "note": "How the stands are taken changed, the numbers did not: the three 15 s stands of the s1 checkup profile now select the walk slot (short command nudge, then zero), so they test the S1 policy. As first written they ran stand61, which S1 does not change and which fell in 6 of 7 stands on this backpack on 2026-11-22 (review finding 1, 2026-11-23). If the new policy stands 3 of 3, it is also what goes in the stand slot for daily use."
+   }
+  ],
+  "official_acceptance": {
+   "finding": "Pollen publishes no numeric acceptance line for a walking policy on the robot. README: '~1-2 h for a usable gait at 4096 envs'. Playbook (upstream CLAUDE.md, 'Training ops & reading a run'): watch the main task term grow, not total reward; gaits need 4000-6000 iterations; when a run looks failed run a headless eval of the actual checkpoint before changing rewards; watch the video as well as the metrics; report what rollouts show.",
+   "consequence": "the approved line stands as approved, neither stricter nor looser; S1's readout follows the playbook (task term and episode length curves, headless eval of the saves, video on the robot trial)",
+   "checked": "2026-11-22 23:15"
+  }
+ },
+ "kill": {
+  "condition": "training, judged against the stock-model control arm at the same iteration, never against a fixed speed (walk61 itself reads 0.025-0.032 m/s 'speed along cmd' on the current model in the reference env, where it falls 9 times per env-minute; a failed C2 save read 0.052): at iteration 2000 both current-model seeds have a mean episode length under half the control arm's and a forward-command speed under half the control arm's, while the control arm's mean episode length is above 10 s. The worker's own fixed-speed early stop is off (--early-stop-iter 0). Robot: 2 or more falls in the first 3 straight walks with both seeds",
+  "then": "route review. Read the control arm first: trainer cannot reproduce Pollen, or the model of this body is wrong (masses are estimates, open-loop stand falls backward in the sim at 0.96 s where the robot holds). Only then does replay-based system identification become the next stage."
+ },
+ "budget": {
+  "usd": 0,
+  "gpu_hours": 12,
+  "wall_hours": 12,
+  "max_attempts": 2,
+  "note": "gpu_hours counts Kaggle quota hours: one paired session runs two jobs, one per T4, for one quota (kaggle-gpu-jobs skill, 2026-10-18 bench). Two sessions of about 5.4 h are about 11 quota hours; the same four runs are about 21 T4-hours of compute."
+ },
+ "approval": {
+  "by": "Shawn",
+  "date": "2026-11-22",
+  "words": "新的授权我先给你。然后原来那个会话里面还有3个任务在后台跑，你看有必要吗？如果没有必要等它们的结果，就可以让它们直接停了。如果有必要等，那你就可以等它们给出反馈结果后，再看看是不是要做一些调整，再开跑。",
+  "source": "session ef0cfd60, reply to the S1 sheet",
+  "note": "The three old-session tasks were waiting shells (a hung 'ssh a7z poweroff' and two watchers of the Mac mini replay chain); stopped on his word. The replay chain itself stays running detached on the Mac mini; S1 does not depend on it."
+ },
+ "route_reviews": [],
+ "result": {
+  "number": "",
+  "evidence": "",
+  "date": ""
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "hypothesis": "walk61 fails on this robot because the body left its training margin (+40 % mass, trunk COM at the edge of the randomization), so the same recipe trained with this body as its nominal model walks on it.",
+   "prediction": "Stock-model control arm: walks in training, forward-command speed above 0.15 m/s and mean episode length above 15 s by iteration 2000. Current-model seeds: at iteration 4000 speed at least 0.12 m/s and mean episode length at least 15 s, and at least one seed passes the sim screen. Named risk, about one in three: the heavier body learns to stand still (the 1.70-2.10 kg flight-pack run of 2026-11-12 did).",
+   "command": "from microduck_rl/: smoke pair first (64 envs, 6 iterations, about 0.1 quota hours): python3 cmu/finetune/kaggle/kaggle_job.py push scratch --run-name bw-s1-smoke-a --pair-run-name bw-s1-smoke-b -- --model current --seed 1 [smoke sizes] -- --model stock --seed 1 [smoke sizes]; then push scratch --run-name bw-s1-cur-s1 --pair-run-name bw-s1-cur-s2 -- --model current --seed 1 --early-stop-iter 0 -- --model current --seed 2 --early-stop-iter 0; and push scratch --run-name bw-s1-stock-s1 --pair-run-name bw-s1-stock-s2 -- --model stock --seed 1 --early-stop-iter 0 -- --model stock --seed 2 --early-stop-iter 0",
+   "started": "2026-11-22 22:58",
+   "launch_match": [
+    "kaggle_job\\.py\\b.*--run-name bw-s1-",
+    "brain_sim_check\\.py\\b.*bw-s1-",
+    "scratch_audit\\.py\\b",
+    "deploy_policy\\.py\\b.*--name bw-s1-",
+    "noisy_check\\.py\\b.*bw-s1-",
+    "run_gate_ablation\\.sh\\b"
+   ],
+   "verdict": "fail",
+   "result": "FAIL on the robot, decided by Shawn 2026-11-23 evening (\"这个肯定不能用\"): both current-model seeds failed the morning trials (seed 1: 5 attempts 5 falls; seed 2: 5 walking segments, 3 falls); seed 2 with the hip zero shifts off and the new left thigh plate fell once in 13 short presses but walks unsteadily: action jumps 10.6 per s on straight presses against walk61's 2.33, 3 of 5 straight presses veered left 27 to 50 deg (robot-logs-20261123/seed2-nohip/summary.txt). The fixed routine was not run in the evening condition and will not be: Shawn judges by how steadily it walks, not by falls. Training itself finished 2026-11-23 05:21 (all four runs at 4000 iterations, both current-model seeds walk in training). EARLIER TEXT: training finished, 2026-11-23 05:21: all four runs reached 4000 iterations. Both current-model seeds walk in training (about 0.135 m/s, 19.4 s episodes) and pass the kill line. Sim screen and robot trial not yet done; the attempt stays running until the robot decides.",
+   "evidence": "; extensions/battery-walk-20261122/robot-logs-20261123/seed2-nohip/summary.txt",
+   "launched": {
+    "smoke": "bw-s1-smoke-a/b (64 envs, 6 iterations) COMPLETE 2026-11-22 23:03, rc 0 both, checkpoints, ONNX and metrics written; current arm used manifest battery-v2m5-20261121 (sha 534b6135)",
+    "kernels": {
+     "current pair": "shawnxiang9527/microduck-bw-s1-cur-s1 (runs bw-s1-cur-s1, bw-s1-cur-s2), pushed 2026-11-22 23:04",
+     "stock pair": "shawnxiang9527/microduck-bw-s1-stock-s1 (runs bw-s1-stock-s1, bw-s1-stock-s2), pushed 2026-11-22 23:05"
+    },
+    "dataset": "shawnxiang9527/microduck-rl-src ca43820fd544d796 (working tree of microduck_rl at bbd140a9 plus other sessions' uncommitted flight edits)",
+    "heartbeat": "Kaggle kernel status (kaggle_job.py status <first run name>); per-run status.json and metrics.jsonl are readable only after the kernel ends (kaggle_job.py fetch)",
+    "watcher": "session cron in session ef0cfd60, every 30 minutes: status of both kernels, fetch and digest on COMPLETE or ERROR; it starts no run",
+    "note": "the training-time kill line can only be read after a kernel ends, so each run goes its full length (cap 5.8 h)"
+   },
+   "control_arm_result": {
+    "recorded": "2026-11-23 04:51",
+    "runs": {
+     "bw-s1-stock-s1": {
+      "iter_1000": {
+       "iter": 1000,
+       "speed_along_fwd_cmd": 0.1831,
+       "mean_ep_len_s": 18.64,
+       "track_linear_velocity_per_s": 1.286
+      },
+      "iter_2000": {
+       "iter": 2000,
+       "speed_along_fwd_cmd": 0.1472,
+       "mean_ep_len_s": 19.19,
+       "track_linear_velocity_per_s": 1.329
+      },
+      "last": {
+       "iter": 3950,
+       "speed_along_fwd_cmd": 0.1575,
+       "mean_ep_len_s": 19.45,
+       "track_linear_velocity_per_s": 1.354
+      },
+      "last10_mean_speed": 0.1483,
+      "last10_mean_ep_len_s": 19.21,
+      "stop_reason": "max_iters reached",
+      "final_iter": 3999,
+      "hours": 5.33,
+      "last_checkpoint": "model_3999.pt",
+      "onnx_missing": []
+     },
+     "bw-s1-stock-s2": {
+      "iter_1000": {
+       "iter": 1000,
+       "speed_along_fwd_cmd": 0.1729,
+       "mean_ep_len_s": 19.34,
+       "track_linear_velocity_per_s": 1.288
+      },
+      "iter_2000": {
+       "iter": 2000,
+       "speed_along_fwd_cmd": 0.1569,
+       "mean_ep_len_s": 19.56,
+       "track_linear_velocity_per_s": 1.348
+      },
+      "last": {
+       "iter": 3950,
+       "speed_along_fwd_cmd": 0.1527,
+       "mean_ep_len_s": 19.28,
+       "track_linear_velocity_per_s": 1.364
+      },
+      "last10_mean_speed": 0.1512,
+      "last10_mean_ep_len_s": 18.96,
+      "stop_reason": "max_iters reached",
+      "final_iter": 3999,
+      "hours": 5.39,
+      "last_checkpoint": "model_3999.pt",
+      "onnx_missing": []
+     }
+    },
+    "episode_length_note": "seconds = mean_ep_len_steps x 0.02 s (50 Hz policy step; the run files record no step length). The largest mean is 986.5 steps, so the cap is near 20 s (inference).",
+    "prediction_check": "predicted by iteration 2000: speed above 0.15 m/s and episode length above 15 s. Read: speed 0.1472 and 0.1569 (seed 1 is 0.003 under the line, seed 2 over), episode length 19.19 and 19.56 s (met). Speed peaks near iteration 1000 (0.183, 0.173) and settles near 0.15 while the turn-tracking reward rises from about 0.42 to 0.75-0.78.",
+    "kill_line_for_current_arm_at_2000": {
+     "control_ep_len_above_10_s": true,
+     "half_of_control_ep_len_s": 9.69,
+     "half_of_control_speed": 0.076,
+     "rule": "kill only if BOTH current-model seeds are under BOTH halves at iteration 2000"
+    },
+    "evidence": "microduck_rl/cmu/finetune/kaggle/out/bw-s1-stock-s1/runs/*/metrics.jsonl, run_record.json, status.json (kernel microduck-bw-s1-stock-s1, 2026-11-22 23:05 to 2026-11-23 04:31)"
+   },
+   "current_arm_result": {
+    "recorded": "2026-11-23 05:21",
+    "runs": {
+     "bw-s1-cur-s1": {
+      "iter_1000": {
+       "iter": 1000,
+       "speed_along_fwd_cmd": 0.1668,
+       "mean_ep_len_s": 19.16,
+       "track_linear_velocity_per_s": 1.323
+      },
+      "iter_2000": {
+       "iter": 2000,
+       "speed_along_fwd_cmd": 0.1266,
+       "mean_ep_len_s": 19.59,
+       "track_linear_velocity_per_s": 1.332
+      },
+      "last": {
+       "iter": 3950,
+       "speed_along_fwd_cmd": 0.1398,
+       "mean_ep_len_s": 19.28,
+       "track_linear_velocity_per_s": 1.361
+      },
+      "last10_mean_speed": 0.1345,
+      "last10_mean_ep_len_s": 19.47,
+      "stop_reason": "max_iters reached",
+      "final_iter": 3999,
+      "hours": 5.36,
+      "model": "current",
+      "manifest": "battery-v2m5-20261121",
+      "manifest_sha256": "534b6135",
+      "last_checkpoint": "model_3999.pt",
+      "onnx_missing": []
+     },
+     "bw-s1-cur-s2": {
+      "iter_1000": {
+       "iter": 1000,
+       "speed_along_fwd_cmd": 0.1798,
+       "mean_ep_len_s": 19.71,
+       "track_linear_velocity_per_s": 1.322
+      },
+      "iter_2000": {
+       "iter": 2000,
+       "speed_along_fwd_cmd": 0.1438,
+       "mean_ep_len_s": 19.84,
+       "track_linear_velocity_per_s": 1.316
+      },
+      "last": {
+       "iter": 3950,
+       "speed_along_fwd_cmd": 0.1347,
+       "mean_ep_len_s": 18.9,
+       "track_linear_velocity_per_s": 1.358
+      },
+      "last10_mean_speed": 0.1351,
+      "last10_mean_ep_len_s": 19.34,
+      "stop_reason": "max_iters reached",
+      "final_iter": 3999,
+      "hours": 5.26,
+      "model": "current",
+      "manifest": "battery-v2m5-20261121",
+      "manifest_sha256": "534b6135",
+      "last_checkpoint": "model_3999.pt",
+      "onnx_missing": []
+     }
+    },
+    "kill_line_at_2000": "not met: speed 0.1266 and 0.1438 against half the control arm's 0.076; episode length 19.59 and 19.84 s against 9.69 s",
+    "killed_in_training": false,
+    "prediction_check": "predicted at iteration 4000: speed at least 0.12 m/s and episode length at least 15 s. Read over the last 10 logged rows: 0.1345 and 0.1351 m/s, 19.47 and 19.34 s: met by both seeds. The named stand-still risk did not happen in training. Speed is about 0.015 m/s under the stock control arm's (0.148, 0.151). The sim-screen part of the prediction is not yet read.",
+    "evidence": "microduck_rl/cmu/finetune/kaggle/out/bw-s1-cur-s1/runs/*/metrics.jsonl, run_record.json, status.json (kernel microduck-bw-s1-cur-s1, 2026-11-22 23:47 to 2026-11-23 05:15); train logs: 0 tracebacks, nan_state 0 on every iteration"
+   },
+   "sim_screen_result": "moved to contract-archive/S1_attempt1_sim_screen_result.json on 2026-11-25 (history of a closed stage; the contract file is limited to 500 kB)",
+   "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training.",
+   "robot_records": "moved to contract-archive/W-S1-attempt1-robot-records.json on 2026-11-28 (history of a closed stage; the contract file is limited to 500 kB): robot_trial_override, robot_prediction_20261123, robot_trial_20261123, robot_trial_override_seed2, robot_prediction_seed2_20261123, robot_trial_seed2_20261123"
+  }
+ ],
+ "ranges_decision": {
+  "decision": "S1 keeps every official randomization and noise range; the robot's measured conditions are not added in this stage.",
+  "reason": "walk61 walked on the 650 mAh robot under the same measured gyro spread (0.36-0.46 x leg speed), friction (x1.25-1.4), read drops (2-4 %) and joint age (17 ms), so they did not cause the regression; C2 added six of them at once and standing still then earned 1.12x. If S1 walks on the robot and shakes, the next stage widens one official range toward the measured value, keeping the official range inside it.",
+  "c1_c2_data_use": "not an initialisation (their weights come from walk61's actor). Used as the exam: about 30 robot walk and stand attempts with known outcomes for judging any sim cell, and as the comparison routine for S1's robot trial.",
+  "owner_question": {
+   "date": "2026-11-22",
+   "words": "是只要在官方模型上简单加一个大电池包，然后开始走官方的全流程训练就行，还是要做很多我们本地化的适配",
+   "source": "session ef0cfd60"
+  },
+  "evidence": [
+   "GAP-AUDIT.md (gyro ratio 'old and new backpack alike')",
+   "docs/SIM-TO-REAL-GAPS.md section 4 (1.12x)",
+   "extensions/flight-20261110/train/kaggle/out/fk-scratch-s1/run_record.json (flight-pack body 1.70-2.10 kg)"
+  ],
+  "outcome_20261123": "wrong. The reason given (walk61 walked on the 650 mAh robot under the same noise, so the noise did not cause the regression) shows only that walk61 tolerates the noise, not that a newly trained policy will. S1 trained without it and the deploy gate rejected both seeds: gyro noise alone makes S1 jitter and fall. Shawn had asked at the start whether the measured data should set the ranges of the from-scratch run; the answer given was 'first round no, second round yes'. Shawn 2026-11-23: \"我昨天最开始就在问。你他妈逼信誓旦旦说'不用，不用'。现在你他妈跟我说真机和训练，'哎呀，没对上，不好意思'。那你他妈早干嘛去了？\" Cost: no usable model from the night; the noise arm that could have run beside S1 starts half a day late."
+ },
+ "launcher": {
+  "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py (preset 'scratch' in kaggle_job.py)",
+  "config_check": "microduck_rl/tests/test_scratch_worker_cfg.py, 7 passed 2026-11-22: stock arm has 0 differences from make_microduck_velocity_env_cfg(); current arm differs only in the robot spec (737.2 g to 1034.8 g over 13 bodies, ankle range 1.571 to 1.36 rad)",
+  "runner_differences": "seed, max_iterations 4000, run_name, tensorboard logger",
+  "not_yet_run": "the GPU path (stepping, metrics hook, ONNX save, early stop); a 64-env, 6-iteration smoke pair runs first, about 0.1 quota hours",
+  "kaggle": "one paired session runs two jobs for one quota (0.206 it/s each on 2026-10-18); 4000 iterations about 5.4 h, cap 5.8 h; two sessions about 11 h of quota",
+  "push_args": "each job: --model current|stock --seed 1|2 --early-stop-iter 0"
+ },
+ "known_differences_not_changed_by_s1": [
+  "Recipe version: the commit that trained walk61 (wandb 441tzs6d, checkpoint 3750) is not recorded, and upstream changed the task after it (robot weights 2026-07-28, velocity2 merged 2026-08-25). S1 runs today's upstream recipe; the stock-model control arm is the check on that.",
+  "Zero shift: the robot runs a hip-roll and head zero shift hidden from the policy (left hip roll 5.5, right -3.5 deg; CURRENT-STATE imu_mount_trim), on Shawn's word, to put the left sole flat. The training model has no such shift: it models the robot as the shift is meant to leave it. walk61's 63 of 67 record (2026-11-02..06) was taken before the shift existed.",
+  "Stand slot: the robot's stand mode keeps stand61. S1 is judged in walk mode only, zero command included, which is how checkup.py's stand item runs.",
+  "Static stance: the sim's open-loop stand on this model falls backward at 0.96 s where the robot holds (cause_sweep_summary.txt). The model is not confirmed against the robot's stance; the scan is pending. S1's sim screen therefore only rejects and the robot decides.",
+  "Control arm joint limits: the stock model keeps Pollen's 1.571 rad ankle range (the heel stop is applied only with our mass parts)."
+ ],
+ "review": {
+  "date": "2026-11-22",
+  "by": "fresh-context reviewer (agent), findings checked against sources by the session",
+  "accepted": [
+   "task id would add C2 conditions (already avoided by the launcher, now written in changes)",
+   "pass line named 3 stands of 15 s that checkup.py does not run",
+   "fixed 0.03 m/s kill speed is not anchored",
+   "walk61 counts on the new backpack mixed robot settings",
+   "zero shift, stand slot, static stance and recipe version were not on the sheet"
+  ],
+  "not_accepted": [
+   "budget 'about 21 GPU hours': that is compute time; the quota cost of two paired sessions is about 11 hours"
+  ]
+ },
+ "stability_scorecard": {
+  "owner_words": {
+   "date": "2026-11-22",
+   "words": "我们是不是不能简单地用摔还是不摔来判断问题，还是要看走的稳定性和具体问题？如果它挣扎了十几秒，然后没摔，或者比如说走了，前几秒非常稳定，后面摔倒了。我觉得是不是还是后者要好一点？这个评价方式还是看二元的摔还是不摔吗？我们是不是还要看舵机的运行轨迹之类的？",
+   "source": "session ef0cfd60 (also his words to the old session: 我一直说要看稳定性、看舵机)"
+  },
+  "rule": "Falls stay the gate of the pass line (a policy that falls does not pass), but every robot attempt and every sim screen run is also scored on how it moves, and policies are ranked and diagnosed on those numbers: seconds upright, trunk pitch and roll spread, peak tilt, leg joint speed, action jumps per second, step frequency, yaw drift, speed along the command, with the first 5 s reported apart from the rest. A steady walk that falls late and a thrashing walk that survives are reported as different results, never as one fall count.",
+  "reference": "stability-scorecard-20261122/scorecard.json: one row per robot attempt, built by stability-scorecard-20261122/scorecard.py, which reuses attempts() and gap_metrics.attempt_metrics on the copied robot logs.",
+  "status": "reference values recorded 2026-11-22",
+  "reference_values": {
+   "units": "medians over attempts (window all) from scorecard.txt; s, jumps/s, mA, rad/s, deg, Hz, deg/s",
+   "straight_walks": {
+    "walk61_650": {
+     "n": 14,
+     "fell": 5,
+     "median_upright_s": 8.93,
+     "action_jumps_per_s": 4.44,
+     "mean_leg_current_ma": 53.5,
+     "leg_speed_rms": 1.51,
+     "pitch_sd_deg": 2.24,
+     "roll_sd_deg": 3.46,
+     "step_hz": 2.7,
+     "yaw_drift_dps": -0.1
+    },
+    "walk61_3000": {
+     "n": 2,
+     "fell": 2,
+     "median_upright_s": 13.09,
+     "action_jumps_per_s": 8.2,
+     "mean_leg_current_ma": 64.5,
+     "leg_speed_rms": 1.89,
+     "pitch_sd_deg": 2.6,
+     "roll_sd_deg": 4.51,
+     "step_hz": 3.29,
+     "yaw_drift_dps": 2.7
+    },
+    "C1": {
+     "n": 2,
+     "fell": 2,
+     "median_upright_s": 2.4,
+     "action_jumps_per_s": 16.89,
+     "mean_leg_current_ma": 106.0,
+     "leg_speed_rms": 2.2,
+     "pitch_sd_deg": 3.41,
+     "roll_sd_deg": 5.42,
+     "step_hz": 2.38,
+     "yaw_drift_dps": 7.6
+    },
+    "C2_seed1": {
+     "n": 9,
+     "fell": 8,
+     "median_upright_s": 4.58,
+     "action_jumps_per_s": 8.31,
+     "mean_leg_current_ma": 78.0,
+     "leg_speed_rms": 1.63,
+     "pitch_sd_deg": 2.68,
+     "roll_sd_deg": 3.27,
+     "step_hz": 2.74,
+     "yaw_drift_dps": -4.1
+    },
+    "C2_seed2": {
+     "n": 3,
+     "fell": 3,
+     "median_upright_s": 7.65,
+     "action_jumps_per_s": 13.49,
+     "mean_leg_current_ma": 96.0,
+     "leg_speed_rms": 1.98,
+     "pitch_sd_deg": 3.45,
+     "roll_sd_deg": 3.38,
+     "step_hz": 3.23,
+     "yaw_drift_dps": -5.4
+    }
+   },
+   "stands": {
+    "walk61_650": {
+     "n": 34,
+     "fell": 1,
+     "median_upright_s": 6.73,
+     "action_jumps_per_s": 0.0,
+     "mean_leg_current_ma": 20.0,
+     "leg_speed_rms": 0.02,
+     "pitch_sd_deg": 0.33,
+     "roll_sd_deg": 0.12,
+     "step_hz": 0.46,
+     "yaw_drift_dps": 0.0
+    },
+    "walk61_3000": {
+     "n": 7,
+     "fell": 6,
+     "median_upright_s": 3.77,
+     "action_jumps_per_s": 15.5,
+     "mean_leg_current_ma": 87.5,
+     "leg_speed_rms": 1.78,
+     "pitch_sd_deg": 5.0,
+     "roll_sd_deg": 3.88,
+     "step_hz": 2.3,
+     "yaw_drift_dps": 22.45
+    },
+    "C1": {
+     "n": 3,
+     "fell": 3,
+     "median_upright_s": 1.84,
+     "action_jumps_per_s": 13.49,
+     "mean_leg_current_ma": 80.0,
+     "leg_speed_rms": 1.7,
+     "pitch_sd_deg": 5.36,
+     "roll_sd_deg": 2.79,
+     "step_hz": 2.7,
+     "yaw_drift_dps": 7.55
+    },
+    "C2_seed1": {
+     "n": 6,
+     "fell": 0,
+     "median_upright_s": 3.68,
+     "action_jumps_per_s": 0.0,
+     "mean_leg_current_ma": 44.0,
+     "leg_speed_rms": 0.16,
+     "pitch_sd_deg": 1.03,
+     "roll_sd_deg": 0.16,
+     "step_hz": 0.68,
+     "yaw_drift_dps": 0.35
+    },
+    "C2_seed2": {
+     "n": 2,
+     "fell": 0,
+     "median_upright_s": 9.21,
+     "action_jumps_per_s": 2.06,
+     "mean_leg_current_ma": 49.5,
+     "leg_speed_rms": 0.54,
+     "pitch_sd_deg": 1.72,
+     "roll_sd_deg": 0.92,
+     "step_hz": 0.94,
+     "yaw_drift_dps": 4.2
+    }
+   }
+  },
+  "separators": [
+   "action jumps per second: 4.4 on the good reference against 8.2 to 16.9 on every bad group",
+   "mean leg current: 54 mA against 65 to 106 mA",
+   "first 5 s against the rest: on the 650 mAh backpack jumps go 2.0 to 2.5 per s, on walk61 with the 3000 mAh backpack 3.3 to 12.9 per s"
+  ],
+  "caveats": [
+   "the good reference is not clean: by attempts 5 of its 14 straight walks fell, 3 of them in one log (app1106-135049); the state file's 63 of 67 is a different count",
+   "no odometry in the logs, so speed along the command is empty",
+   "the 650 mAh stands are split between walk61 at zero command after walking (16 of 34) and stand61 (18 of 34), the 3000 mAh stands are all stand61 runs in trim experiments (7 of 7), so stands are not like for like",
+   "walk61 on the 3000 mAh backpack has 2 pure straight walks (fell at 12.2 and 14.0 s) and one mixed walk with turns (fell at 15.6 s)"
+  ],
+  "good_reference_at_pass_line": {
+   "straight_walks_20s": {
+    "n": 14,
+    "upright_at_least_20s": 3,
+    "fell_before_20s": 5,
+    "ended_before_20s_without_fall": 6
+   },
+   "stands_15s": {
+    "n": 34,
+    "upright_at_least_15s": 11,
+    "fell_before_15s": 1,
+    "ended_before_15s_without_fall": 22
+   }
+  }
+ },
+ "peer_findings": {
+  "received": "2026-11-22 23:31",
+  "from": "session local_f162825f (wrote HANDOVER-20261122-night.md), on Shawn's word to pass them on",
+  "effect_on_training": "none: S1 keeps running as launched",
+  "action_replay_walking_pitch": "Open-loop replay of robot servo goals: sim trunk pitches backward against the robot by 22.8 deg (C2, 47 windows) and 24.3 deg (walk61 on the 650 mAh backpack, 80 windows, manifest battery-20261104) at 0.3 s, and is on its back by 0.6 s. Not a reason to stop S1: (1) it is the same for walk61-650, a policy trained in this sim that walked on the robot, so it does not separate good from bad; (2) closed loop, walk61 walks in the same sim (SIM-TO-REAL-GAPS 5.1), which a model error of that size in real walking dynamics would not allow; (3) the method's own check is weak in walking: the self-test's walk windows read pitch 1.7 but roll 8.6 deg at 0.3 s and 8 of 10 pass 5 deg tilt (median 0.24 s); (4) of everything swept, only the initial trunk pitch moves it (IMU offset -2 to the feet-flat value: -22.8 to -47.9 for C2, -24.3 to -41.5 for 650; delay, servo friction, mass x1.2 and floor friction leave the walk loss at 84-90), which points at the replay's initial state rather than the mass layout. Model error and initialisation error are not separated. The test that separates them: on the walk61-650 walk windows, sweep the initial trunk forward velocity and pitch; one common value that removes the bias at 0.1 s and 0.3 s means initialisation. Not part of S1; run only if S1 fails on the robot or on Shawn's word.",
+  "adopted_record_only": [
+   "robot trial scorecard: the 3 s after the walk command is released are scored as their own window (8 of 11 C2 straight falls came after release)",
+   "sim screen: a zero-command stand readout in the replay-fitted stand cell (action-replay-20261122/results/fit_best.json), printed beside the nominal cell; it never accepts or rejects"
+  ],
+  "already_on_the_sheet": [
+   "gate direct start (the S1 sim screen uses it)",
+   "IMU stall guard and lead test at the next power-on",
+   "IMU pitch offset against ankle zero waits for the 3D scan",
+   "action jumps and leg speed are in the stability scorecard"
+  ],
+  "not_used_by_s1": [
+   "actuator-network data (only if S1 fails on the robot)"
+  ],
+  "source": "action-replay-20261122/summary.txt (lines 5-33 self-test, 57-60 and 85-88 cell, 129-132 and 157-160 feet-flat IMU, 179-203 sweeps); gap-c2-20261122/SUMMARY.txt"
+ },
+ "killed_note": "2026-11-23 evening, Shawn's decision at the stage end: the from-scratch policy is not usable as it is; redirect to a fine-tune of seed 2 (S2). The checkpoint stays the starting point of S2."
+}

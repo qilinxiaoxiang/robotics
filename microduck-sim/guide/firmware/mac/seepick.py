@@ -110,6 +110,9 @@ GOTO_X = 0.090             # m: where the moves leave the ball ahead (window 0.0
 GOTO_TOL = 0.012           # m: a move's interval, the ball this near its target along the move's own axis
 GOTO_YAW_TOL = math.radians(4)   # a turn's interval around its target heading
 GOTO_VX, GOTO_VY, GOTO_VTH = 0.08, 0.07, 0.3   # m/s, m/s, rad/s: one component at a time
+# A short move is sent slower so that its command lasts about GOTO_MIN_MOVE_S: the near-ball policy trains on commands
+# held 0.4 s or longer, down to 0.04 m/s and 0.15 rad/s (cmu_press_commands.py NEAR_HOLD_S, NEAR_VX, NEAR_WZ).
+GOTO_V_MIN, GOTO_VTH_MIN, GOTO_MIN_MOVE_S = 0.04, 0.15, 0.5
 GOTO_SIDE_MAX = 0.06       # m: a ball further to the side than this is turned to; nearer, the body steps sideways
 GOTO_TURN_CLEAR = 0.10     # m: no turn in place with the ball nearer than this (the toes swing about 3 cm in a 30 deg turn)
 GOTO_MAX_M = 0.12          # m: the longest single move
@@ -217,6 +220,12 @@ def near_accept(kin, st, w, h):
         whole = x > 2 and y > 2 and x + bw < w - 2 and y + bh < h - 2
         return whole and 0.75 <= bw / float(bh) <= 1.33
     return accept
+
+
+def goto_speed(amount, lowest, highest):
+    """Command size of one --goto move: `highest` for a long move, lower for a short one so the command lasts about
+    GOTO_MIN_MOVE_S, never under `lowest` (the slowest command the near-ball policy trains on)."""
+    return max(lowest, min(highest, amount / GOTO_MIN_MOVE_S))
 
 
 class SeePick:
@@ -839,20 +848,22 @@ class SeePick:
                 r = math.hypot(bx, by)
                 turn = math.atan2(by, bx) - math.asin(max(-1.0, min(1.0, ty / max(r, 1e-6))))
                 g["yaw_to"], g["err0"] = ap.wrap(g["yaw_f"] + turn), turn
-                limit = abs(turn) / GOTO_VTH * 2.0 + 1.5
+                g["speed"] = goto_speed(abs(turn), GOTO_VTH_MIN, GOTO_VTH)
+                limit = abs(turn) / g["speed"] * 2.0 + 1.5
             else:
                 g["err0"] = (by if kind == "side" else bx) - target
-                limit = abs(g["err0"]) / (GOTO_VY if kind == "side" else GOTO_VX) * 1.6 + 1.0
+                g["speed"] = goto_speed(abs(g["err0"]), GOTO_V_MIN, GOTO_VY if kind == "side" else GOTO_VX)
+                limit = abs(g["err0"]) / g["speed"] * 1.6 + 1.0
             g["sub"], g["t_sub"], g["limit"] = "move", now, limit
             self.trace.append(dict(t=now, phase="goto", move=g["i"], kind=kind, target=target, err0=g["err0"]))
         kind, target = g["segs"][g["i"]]
         axis = {"back": 0, "fwd": 0, "side": 1, "turn": 2}[kind]
         if kind == "turn":
             err = ap.wrap(g["yaw_to"] - g["yaw_f"])              # + : the body still has to turn left
-            tol, speed, stop_at = GOTO_YAW_TOL, GOTO_VTH, GOTO_YAW_TOL / 2
+            tol, speed, stop_at = GOTO_YAW_TOL, g["speed"], GOTO_YAW_TOL / 2
         else:
             err = (by if kind == "side" else bx) - target        # + : the body still has to move forward / left
-            tol, speed, stop_at = GOTO_TOL, (GOTO_VY if kind == "side" else GOTO_VX), 0.0
+            tol, speed, stop_at = GOTO_TOL, g["speed"], 0.0
         ahead = err - g["v"][axis] * GOTO_CMD_TAU                # what is left once the delivered command has decayed
         s0 = 1.0 if g["err0"] >= 0 else -1.0
         timed = now - g["t_sub"] > g["limit"]
