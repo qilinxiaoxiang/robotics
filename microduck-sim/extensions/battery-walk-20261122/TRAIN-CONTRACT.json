@@ -4702,7 +4702,7 @@
     {
      "id": "N1",
      "kind": "change",
-     "status": "running",
+     "status": "killed",
      "leaves_untouched": "This stage's question is the agent's choice (Shawn: \"你可以看看有没有必要\", \"你自己把所有事情定下来\"). It leaves untouched his open complaints about the walk itself (toe-out, short steps, stuttering turns, no walking backward: line W), the pick's own misses and the leftward bite (lines Q and QR), the search and the walk up to the ball (approach.py), and the own-foot rule of the camera.",
      "question": "Does one continued training run of the deployed walk policy on small one-component commands, paid for ending and staying at the pose the command integrates to, give a policy that in the simulator steps forward and sideways by the commanded few centimetres and turns in place without walking, while its ordinary walking stays as it was?",
      "changes_vs_previous": [
@@ -4762,7 +4762,7 @@
         "aws_bw\\.py launch --run bw-n1-near-(?:pre|s1|s2)\\b",
         "mini_bw\\.sh run zsh moves_n1\\.sh\\b"
        ],
-       "verdict": "running",
+       "verdict": "fail",
        "preflight_result": "bw-n1-near-pre, 60 iterations on a g5.2xlarge spot instance, 2026-11-28 17:24 to 17:34 EST, about 0.25 USD. Six metric rows (mac-mini:~/code/microduck-train-aws/bw-n1-near-pre/out/runs/bw-n1-near-pre/metrics.jsonl): near_share 0.256 to 0.259 (predicted 0.25); near_presses_per_episode 0.78, 1.29, 1.98, 2.24 over the last four rows as episodes lengthened (line: above 1); near_pose_reward_per_s 0.97 to 1.45 after the first row (line: above 0.5); near_pos_err_m 0.052 to 0.060 m and near_yaw_err_rad 0.25 rad at the parent's weights (predicted start 0.05 m). The bucket acts; no kill condition met. One-change check on run_record.json against the parent's (bw-s3-wh-2): 86 leaves equal; the leaves that differ are the run's identity (run_name, seed, gpu, max_iters, max_hours, times), init_checkpoint (this run starts from the parent's last save, the parent from bw-s2c-b2), last_metrics, and the new press.near and near_stop blocks. No other setting differs.",
        "launches": [
         {
@@ -4790,7 +4790,10 @@
          "cap": "wall limit 66 min, at most 1.45 USD"
         }
        ],
-       "launch_notes": "Seed 1 needed four launch commands: the first three were refused with MaxSpotInstanceCountExceeded while AWS still counted the finished preflight's spot request (closed 17:40); nothing was created by them. Worst-case spend of the stage 0.25 + 1.45 + 1.45 = 3.15 USD against the 4.0 budget. Watchers: a background wait on both DONE markers and a 15-minute session check; neither starts a run."
+       "launch_notes": "Seed 1 needed four launch commands: the first three were refused with MaxSpotInstanceCountExceeded while AWS still counted the finished preflight's spot request (closed 17:40); nothing was created by them. Worst-case spend of the stage 0.25 + 1.45 + 1.45 = 3.15 USD against the 4.0 budget. Watchers: a background wait on both DONE markers and a 15-minute session check; neither starts a run.",
+       "result": "valid: both seeds ran 6000 to 6999 with no in-job stop (run_record failed None, stop None), 750 of 750 screen runs rc 0, falls 0 of 250 per policy. KILL. Neither seed steps on a goal move: g_fwd dx -0.09 / -0.01 cm against 4.8 (s3 -0.07), g_side dy -0.02 / -0.01 cm against 4.2 (s3 -0.05), seeds with a foot lift 0 of 10 on g_fwd, g_side and g_turn. Turns: g_turn heading +14.2 / +12.7 deg against 20.6 (s3 +10.9); spinL travel 3.93 / 2.51 cm and spinR 3.36 / 5.58 cm against at most 2.0 (s3 6.94 / 5.32). (D) normal walking: n1s1 holds (fwd10 +8.44 cm, fwd15 +14.18); n1s2 out (fwd10 +6.09 cm against 8.73 +-2, heading +9.0 deg). Training metric near_pos_err_m ended 0.0561 / 0.0566 m, the value at the parent's weights (0.052 to 0.060): it never fell. Kill lines fired: short step 3 cm or more off (both seeds, both moves), turn travel 3.5 cm or more (n1s1 spinL, n1s2 spinR). Prediction (error under 0.03 m, odds 65 %) was wrong. Cost: preflight about 0.25 USD, seeds about 1.13 and 1.10 USD (aws_bw.py status at shutdown).",
+       "evidence": "near-ball-20261128/n1_verdict.txt",
+       "lesson": "The near_pose reward did not make the policy step from a stand: the audit's 1.5 per s gap between following and standing was not enough against whatever stepping costs it under this body and noise, and the policy kept the standing value. The in-job stop could not catch it: its line (near_pos_err_m above 0.06 at relative iteration 400) sat above the do-nothing value 0.056, so a policy that never moved passed it. A stop line on a training metric must lie below the value the do-nothing policy scores. What did move: in-place turn travel fell by about a third to a half against s3 in three of four cells and g_turn heading rose 2 to 3 deg; both stay outside the lines."
       }
      ],
      "route_reviews": [],
@@ -4809,6 +4812,14 @@
        "note 3: travel in (B) is the median of hypot(dx, dy). note 4 (gait sway against the 3 cm width): not measured; the preflight's near_pose reward on the parent shows whether sway alone costs the reward.",
        "one change: the reviewer read mdp.py, cmu_asbuilt.py, apply_masses.py, make_variants.py and heading_hold.py as inert for this run; a second check compares the parent's source bundle with today's tree hunk by hunk, and the preflight's run_record.json is compared with bw-s3-wh-2's before the seeds start"
       ]
+     },
+     "result": {
+      "verdict": "killed",
+      "number": "g_fwd dx -0.09 / -0.01 cm against 4.8; g_side dy -0.02 / -0.01 cm against 4.2; foot lift 0 of 10 seeds",
+      "date": "2026-11-28",
+      "evidence": "near-ball-20261128/n1_verdict.txt",
+      "summary": "valid: both seeds ran 6000 to 6999 with no in-job stop (run_record failed None, stop None), 750 of 750 screen runs rc 0, falls 0 of 250 per policy. KILL. Neither seed steps on a goal move: g_fwd dx -0.09 / -0.01 cm against 4.8 (s3 -0.07), g_side dy -0.02 / -0.01 cm against 4.2 (s3 -0.05), seeds with a foot lift 0 of 10 on g_fwd, g_side and g_turn. Turns: g_turn heading +14.2 / +12.7 deg against 20.6 (s3 +10.9); spinL travel 3.93 / 2.51 cm and spinR 3.36 / 5.58 cm against at most 2.0 (s3 6.94 / 5.32). (D) normal walking: n1s1 holds (fwd10 +8.44 cm, fwd15 +14.18); n1s2 out (fwd10 +6.09 cm against 8.73 +-2, heading +9.0 deg). Training metric near_pos_err_m ended 0.0561 / 0.0566 m, the value at the parent's weights (0.052 to 0.060): it never fell. Kill lines fired: short step 3 cm or more off (both seeds, both moves), turn travel 3.5 cm or more (n1s1 spinL, n1s2 spinR). Prediction (error under 0.03 m, odds 65 %) was wrong. Cost: preflight about 0.25 USD, seeds about 1.13 and 1.10 USD (aws_bw.py status at shutdown).",
+      "decision": "The agent's decision under Shawn's hand-over (2026-11-28 about 16:15, '你自己把所有事情定下来'): stage killed by its kill line; no further training on line N is queued. The need for small standing-start moves is reduced by Shawn's own flow of 17:50 (stop nearer, bite directly inside a region, at most two moves; seepick --stop-near --direct, coded) and by the camera plus IMU fusion he asked for at 18:29. Whether a slow-step policy is still needed is read from robot runs of that flow; a new stage would need a route review first. Neither N1 policy goes on the robot."
      }
     }
    ]
