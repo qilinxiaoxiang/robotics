@@ -1,0 +1,506 @@
+"""Stage N0R of the battery-walk training contract (extensions/battery-walk-20261122/TRAIN-CONTRACT.json): does the
+deployed walking policy answer slow commands on the robot the way the simulator read them in N0?
+
+Runs on the A7Z beside walk_wired.py (brain running, walking policy loaded, the robot standing on stand61) with an orange
+ball on the floor about 12 cm ahead of the toes (20 cm for fwd25). For every move in MOVES, REPEATS times:
+  1. the head goes to seepick's look-down pose at the ball (SeePick.look_at, one SeePick.fix_look) and stays there for
+     the whole move: every command written carries the head keys (a command without them sends the head home, and that
+     turned the trunk 16 to 24 deg in the stops of 2026-11-28, near-ball-20261128/robot-20261128/FINDINGS.md section 3)
+  2. once the head is still and the gyro quiet: the ball's place (median of MEASURE_N standing sightings,
+     SeePick.measure in its aim mode: head-still rule, own-foot exception) and the IMU heading
+  3. the move's command, rewritten every DT for its seconds; then the zero command with the same head pose
+  4. POST_S standing, then until the gyro is quiet; the ball and the heading again
+  5. body displacement in the start frame from the two ball sightings (displacement()), heading change from the IMU
+The verdict of N0R (verdict()) is printed at the end and written with every repeat to --out (JSON) and a tick trace
+(JSONL beside it). Nothing here trains, simulates or moves anything but the commands listed in MOVES.
+
+  ~/.venvs/duck-policy/bin/python robot_slow_moves.py              on the A7Z, walk_wired running, robot standing
+  ~/.venvs/duck-policy/bin/python robot_slow_moves.py --dry-run    the plan, no motion
+  ~/.venvs/duck-policy/bin/python robot_slow_moves.py --only side20
+"""
+import argparse
+import collections
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import approach as ap  # noqa: E402
+import duck_posture  # noqa: E402
+import seepick as sp  # noqa: E402
+
+# --- N0R pass and kill lines (TRAIN-CONTRACT.json, stage N0R "pass" and "kill") ---------------------------------------
+SLOW_ROWS = ("slow_fwd", "slow_side", "slow_turn")
+SLOW_MOVE_M = 0.015          # (a) a slow move "stood still": displaced under this (hypot) ...
+SLOW_TURN_DEG = 10.0         # ... and turned under this
+SLOW_PASS_N = 7              # (a) passes with at least this many of the 9 slow repeats standing still
+KILL_MOVE_M = 0.03           # kill: a slow repeat displaced this much or more ...
+KILL_N = 5                   # ... in at least this many of the 9
+ANCHOR_BANDS = {"side20": ("y", 0.019, 0.057),   # (b) vy 0.20 for 2 s ends 1.9 to 5.7 cm to the left (sim 3.8)
+                "fwd25": ("x", 0.022, 0.068)}    # (b) vx 0.25 for 0.6 s ends 2.2 to 6.8 cm forward (sim 4.5)
+ANCHOR_PASS_N = 2            # (b) each anchor in its band in at least this many of its 3 repeats
+SIM_BACK_CM = {"back10": 0.2, "back20": 9.4}     # read, not deciding: the simulator's retreat for these commands
+
+# --- the move list: (name, vx, vy, vtheta, seconds, repeats, deciding) ------------------------------------------------
+Move = collections.namedtuple("Move", "name vx vy vtheta seconds repeats deciding")
+MOVES = (Move("slow_fwd", 0.10, 0.0, 0.0, 2.0, 3, True),
+         Move("slow_side", 0.0, 0.10, 0.0, 2.0, 3, True),
+         Move("slow_turn", 0.0, 0.0, 0.15, 2.0, 3, True),
+         Move("side20", 0.0, 0.20, 0.0, 2.0, 3, True),
+         Move("fwd25", 0.25, 0.0, 0.0, 0.6, 3, True),
+         Move("back10", -0.10, 0.0, 0.0, 2.0, 3, False),
+         Move("back20", -0.20, 0.0, 0.0, 2.0, 3, False))
+
+# --- the routine ------------------------------------------------------------------------------------------------------
+BALL_NEAR_X = sp.TOE_X + 0.12   # m, foot frame: the ball 12 cm ahead of the toes (seepick.TOE_X, the toe's front edge)
+BALL_FAR_X = sp.TOE_X + 0.20    # m: 20 cm ahead of the toes, for fwd25
+BALL_X = {"fwd25": BALL_FAR_X}  # rows not named here use BALL_NEAR_X
+ZONE_X, ZONE_Y = 0.04, 0.06     # m: before a repeat the ball must lie within this of the row's place (x) and of the
+#                                 middle (y); further (the anchors walk it away) the person puts it back first
+LOOK_AHEAD = {"back20": 0.045}  # m: the move's head pose looks this much beyond the ball, so a ball the move carries
+#                                 away (the simulator retreats 9.4 cm at -0.20) stays in the picture: start and end then
+#                                 sit about equally either side of its middle (a look-down picture holds about 9 cm)
+LOOK_TRIES_X = (0.0, -0.05, 0.05)   # m: the looks tried, relative to the expected place, when the ball is looked for
+DT = 0.05                       # s: one tick; commands are rewritten every tick, seepick's main-loop rate
+CMD_SAFE_S = 2.0                # s: the brain's last commands this long must all be the zero walk command (stand61)
+MEASURE_N = sp.AIM_N            # standing sightings per ball measurement (median)
+MEASURE_S = 4.0                 # s allowed for them
+SETTLE_MAX_S = 4.0              # s at most waiting for a still head and a quiet gyro before a measurement
+POST_S = 2.0                    # s standing after a move before the quiet check
+QUIET_MAX_S = 5.0               # s more at most waiting for the quiet gyro after POST_S
+STALE_S = 0.5                   # s without a fresh brain state: stop
+PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
+HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
+
+
+class Abort(Exception):
+    """Ends the run. write: whether the zero command may still be written (False once the brain left walk mode)."""
+
+    def __init__(self, why, write=True):
+        super().__init__(why)
+        self.why, self.write = why, write
+
+
+def displacement(start, end):
+    """Body displacement (dx forward, dy left, m) in the START frame and heading change (rad, left +).
+
+    The ball lies still on the floor. b_s is its place in the start frame, b_e in the end frame, and the end frame sits at
+    d in the start frame, turned by dpsi = wrap(yaw_end - yaw_start). Then b_e = R(-dpsi) (b_s - d), so
+        d = b_s - R(dpsi) b_e,
+    the start ball minus the end ball rotated back by the yaw change. approach.rotate(x, y, a) expresses a point in a
+    frame turned by a, so R(dpsi) b_e = approach.rotate(b_e, -dpsi)."""
+    dpsi = ap.wrap(end["yaw"] - start["yaw"])
+    ex, ey = ap.rotate(end["x"], end["y"], -dpsi)
+    return start["x"] - ex, start["y"] - ey, dpsi
+
+
+def stand_safe(cmd):
+    """The zero walk command: what runs stand61. "stand" (the open-loop stand) is not safe: the duck fell in it."""
+    return (isinstance(cmd, dict) and cmd.get("mode") == "walk"
+            and all(abs(float(cmd.get(k, 0) or 0)) < 1e-6 for k in ("vx", "vy", "vtheta")))
+
+
+def verdict(reps):
+    """N0R from the repeat records (dicts with name, valid, dx, dy, dturn_deg). Invalid repeats count as not standing
+    still and not in band. A run that lacks a deciding row is INCOMPLETE (KILL is still decided on the 9 slow repeats)."""
+    by = collections.defaultdict(list)
+    for r in reps:
+        by[r["name"]].append(r)
+    slow = [r for n in SLOW_ROWS for r in by[n]]
+    n_slow = sum(m.repeats for m in MOVES if m.name in SLOW_ROWS)
+    still = [r for r in slow if r["valid"] and math.hypot(r["dx"], r["dy"]) < SLOW_MOVE_M and abs(r["dturn_deg"]) < SLOW_TURN_DEG]
+    crept = [r for r in slow if r["valid"] and math.hypot(r["dx"], r["dy"]) >= KILL_MOVE_M]
+    a = len(still) >= SLOW_PASS_N
+    anchors = {}
+    for name, (axis, lo, hi) in ANCHOR_BANDS.items():
+        rs = by[name]
+        inside = [r for r in rs if r["valid"] and lo <= r["d" + axis] <= hi]
+        anchors[name] = dict(run=len(rs), in_band=len(inside), ok=len(inside) >= ANCHOR_PASS_N,
+                             band_cm=[lo * 100, hi * 100], axis=axis)
+    b = all(v["ok"] for v in anchors.values())
+    complete = len(slow) == n_slow and all(v["run"] == next(m.repeats for m in MOVES if m.name == k)
+                                           for k, v in anchors.items())
+    if len(crept) >= KILL_N:
+        overall = "KILL"
+    elif not complete:
+        overall = "INCOMPLETE"
+    else:
+        overall = "PASS" if a and b else "FAIL"
+    back = {n: [round(-r["dx"] * 100, 1) if r["valid"] else None for r in by[n]] for n in SIM_BACK_CM}
+    return dict(overall=overall, slow_still=len(still), slow_crept=len(crept), slow_run=len(slow), a=a,
+                anchors=anchors, b=b, back_retreat_cm=back, sim_back_cm=dict(SIM_BACK_CM))
+
+
+class SlowMoves:
+    """The routine. pk is a seepick.SeePick used for its camera measurement and head aiming only (never stepped);
+    state / state_at / raw_send / now are the brain's (fakes in test_robot_slow_moves.py). recent_cmds() -> the brain's
+    commands of the last CMD_SAFE_S as dicts {"mode": row mode, "cmd": command in force} (plus the control file's).
+    sleep(dt) waits one tick, ask(prompt) waits for Enter, say(line) prints a line for the person at the robot."""
+
+    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES):
+        self.pk, self.state, self.raw_send, self.recent_cmds = pk, state, raw_send, recent_cmds
+        self.now, self.sleep, self.ask, self.say, self.moves = now, sleep, ask, say, tuple(moves)
+        self.head = None          # the head pose every command carries
+        self.ball = None          # the last measured ball (dict x, y, yaw) or None when it has to be placed
+        self.placed_x = None      # where the person was last asked to put it (foot-frame x)
+        self.want_ball = None     # (x, y) foot frame of the current placement ask (tests read it)
+        self.reps, self.ticks = [], []
+        self.fresh_t, self.rock_t = None, -1e9
+        self.where = ("setup", 0, "")
+        self.sent_any = False
+        self.result = None
+
+    # --- commands --------------------------------------------------------------------------------------------------
+    def send(self, cmd):
+        """Every command is a walk command carrying the head keys; anything else is refused before it is written."""
+        head = cmd.get("head") or {}
+        if cmd.get("mode") != "walk" or any(k not in head for k in HEAD_KEYS):
+            raise ValueError(f"refused a command without the head pose: {cmd}")
+        self.raw_send(cmd)
+        self.sent_any = True
+        self.ticks.append(dict(t=self.now(), where=list(self.where), sent=cmd))
+
+    def zero_cmd(self):
+        return {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": dict(self.head)}
+
+    def move_cmd(self, m):
+        return {"mode": "walk", "vx": m.vx, "vy": m.vy, "vtheta": m.vtheta, "for_s": ap.CMD_FOR_S, "head": dict(self.head)}
+
+    def stop(self, write=True):
+        """The zero command with the head pose in force, written first on every way out (if anything was written)."""
+        if write and self.sent_any and self.head:
+            self.raw_send(self.zero_cmd())
+            self.ticks.append(dict(t=self.now(), where=list(self.where), sent=self.zero_cmd(), stop=True))
+
+    # --- one tick --------------------------------------------------------------------------------------------------
+    def check(self, st):
+        now = self.now()
+        if st is not None and now - st["t"] <= ap.STATE_MAX_AGE_S:
+            self.fresh_t = now
+        elif self.fresh_t is None or now - self.fresh_t > STALE_S:
+            raise Abort("大脑状态没有更新（walk_wired 日志停了）")
+        if st is None:
+            return
+        if st["mode"] != "walk":
+            raise Abort(f"大脑离开了走路模式（现在是 {st['mode']}）", write=False)
+        gz = st["gb"][2]
+        if gz >= duck_posture.UPRIGHT_GZ:
+            tilt = math.degrees(math.acos(max(-1.0, min(1.0, -gz))))
+            raise Abort(f"机器人没站直（倾斜 {tilt:.0f}°）")
+        g = st.get("gyro")
+        if g is not None and math.sqrt(sum(v * v for v in g)) > ap.STILL_GYRO:
+            self.rock_t = now
+
+    def tick(self, cmd):
+        """One tick: read the state, check it, write cmd, wait DT. Returns the state read."""
+        st = self.state()
+        self.check(st)
+        self.send(cmd)
+        if st is not None:
+            self.ticks.append(dict(t=self.now(), where=list(self.where), mode=st["mode"], yaw=st.get("yaw"),
+                                   gb=list(st["gb"]), gyro=st.get("gyro"),
+                                   head_q={k: st["q"].get(k) for k in HEAD_KEYS}))
+        self.sleep(DT)
+        return st
+
+    def head_still(self, st):
+        was = self.pk.state_at(self.now() - sp.HEAD_STILL_DT)
+        return was is None or all(abs(st["q"][k] - was["q"][k]) <= sp.HEAD_STILL_RAD for k in HEAD_KEYS)
+
+    def quiet(self):
+        return self.now() - self.rock_t >= ap.STILL_S
+
+    def stand_until_still(self, min_s, max_s):
+        t0 = self.now()
+        while True:
+            st = self.tick(self.zero_cmd())
+            el = self.now() - t0
+            if st is not None and el >= min_s and self.head_still(st) and self.quiet():
+                return True
+            if el >= max_s:
+                return False
+
+    # --- the ball --------------------------------------------------------------------------------------------------
+    def aim(self, x):
+        """Seepick's look-down pose at the floor point (x, 0), corrected once from the joints as they read; no head yaw
+        (approach.HEAD_YAW_WALK: the moves step with the head straight)."""
+        st = self.state()
+        self.check(st)
+        self.pk.head = dict(self.pk.look_at(st, x, 0.0), head_yaw=0.0)
+        self.head = dict(self.pk.head)
+        self.stand_until_still(sp.SETTLE_S, sp.SETTLE_S + SETTLE_MAX_S)
+        st = self.state()
+        self.check(st)
+        if self.pk.fix_look(st, x, 0.0):
+            self.pk.head = dict(self.pk.head, head_yaw=0.0)
+            self.head = dict(self.pk.head)
+            self.stand_until_still(sp.AIM_FIX_SETTLE_S, sp.AIM_FIX_SETTLE_S + SETTLE_MAX_S)
+
+    def measure(self):
+        """Median of MEASURE_N standing sightings (seepick's aim-mode measurement) and of the IMU heading over them, or
+        None. The head stays as it is."""
+        self.stand_until_still(0.0, SETTLE_MAX_S)
+        pk = self.pk
+        pk.phase, pk.t_phase = "aim", self.now()   # its aim rules: head still, own-foot exception, no box older than this
+        meas, yaws, t0 = [], [], self.now()
+        while len(meas) < MEASURE_N and self.now() - t0 < MEASURE_S:
+            st = self.state()
+            self.check(st)
+            if st is not None:
+                yaws.append(st.get("yaw", 0.0))
+                m = pk.measure(st)
+                if m is not None:
+                    meas.append(m)
+            self.send(self.zero_cmd())
+            self.sleep(DT)
+        if len(meas) < MEASURE_N:
+            return None
+        y0 = yaws[0]
+        yaw = ap.wrap(y0 + float(np.median([ap.wrap(y - y0) for y in yaws])))
+        return dict(x=float(np.median([m["x"] for m in meas])), y=float(np.median([m["y"] for m in meas])),
+                    yaw=yaw, n=len(meas))
+
+    def find(self, x):
+        """Look for the ball around foot-frame x (LOOK_TRIES_X) and measure it; None when no look shows it."""
+        for dx in LOOK_TRIES_X:
+            self.aim(x + dx)
+            b = self.measure()
+            if b is not None:
+                return b
+        return None
+
+    def place(self, x, why, warn=""):
+        """Ask the person to put the ball at foot-frame (x, 0) and find it; Abort after PLACE_TRIES."""
+        for k in range(PLACE_TRIES):
+            self.want_ball = (x, 0.0)
+            self.ask(f"{why}{warn}：把球放到脚尖正前方约 {(x - sp.TOE_X) * 100:.0f} cm，放好按回车")
+            self.placed_x = x
+            b = self.find(x)
+            if b is not None:
+                self.say(f"看到球了：脚尖前 {(b['x'] - sp.TOE_X) * 100:.1f} cm，左 {b['y'] * 100:+.1f} cm")
+                return b
+            why = f"没看到球（第 {k + 1} 次）"
+        raise Abort(f"连续 {PLACE_TRIES} 次放球后都没看到球")
+
+    def in_zone(self, b, x):
+        return b is not None and abs(b["x"] - x) <= ZONE_X and abs(b["y"]) <= ZONE_Y
+
+    # --- checks before anything moves ------------------------------------------------------------------------------
+    def preflight(self):
+        """None when the run may start, else the Chinese reason it may not. Nothing moves before this passes."""
+        rows = self.recent_cmds()
+        if not rows:
+            return f"读不到大脑最近 {CMD_SAFE_S:.0f} 秒的命令，不开始"
+        bad = [r for r in rows if r.get("mode") not in (None, "walk") or not stand_safe(r.get("cmd"))]
+        if bad:
+            return f"大脑最近 {CMD_SAFE_S:.0f} 秒的命令不是原地站立（例如 {bad[-1]}），不开始"
+        st = self.state()
+        if st is None or self.now() - st["t"] > ap.STATE_MAX_AGE_S:
+            return "大脑状态没有更新（walk_wired 没在跑？），不开始"
+        if st["mode"] != "walk":
+            return f"大脑不在走路模式（现在是 {st['mode']}），不开始"
+        label, nums = duck_posture.classify(st["gb"], [st["q"][n] for n in duck_posture.NAMES])
+        if label != "standing":
+            return f"机器人没有站着（{label}，倾斜 {nums['tilt_deg']}°），不开始"
+        return None
+
+    # --- the moves -------------------------------------------------------------------------------------------------
+    def run_rep(self, m, k):
+        x = BALL_X.get(m.name, BALL_NEAR_X)
+        self.where = (m.name, k, "start")
+        if not self.in_zone(self.ball, x):
+            self.ball = self.place(x, f"{m.name} 第{k}次前球离得太远" if self.ball else f"{m.name} 第{k}次前没看到球")
+        self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0))
+        start = self.measure()
+        tries = 0
+        while start is None:
+            tries += 1
+            if tries > PLACE_TRIES:
+                raise Abort(f"{m.name} 第{k}次开始前一直看不到球")
+            self.ball = self.place(x, f"{m.name} 第{k}次开始前看不到球")
+            self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0))
+            start = self.measure()
+        self.where = (m.name, k, "move")
+        t0 = self.now()
+        while self.now() - t0 < m.seconds:
+            self.tick(self.move_cmd(m))
+        self.where = (m.name, k, "stop")
+        t1 = self.now()
+        while self.now() - t1 < POST_S:
+            self.tick(self.zero_cmd())
+        self.stand_until_still(0.0, QUIET_MAX_S)
+        self.where = (m.name, k, "end")
+        end = self.measure()
+        rep = dict(name=m.name, rep=k, cmd=[m.vx, m.vy, m.vtheta], seconds=m.seconds, deciding=m.deciding,
+                   head=dict(self.head), start=start, end=end, valid=end is not None)
+        if end is None:
+            rep.update(dx=None, dy=None, dturn_deg=None, why="ball not seen after the move")
+            self.reps.append(rep)
+            self.ball = None
+            self.say(f"{m.name} 第{k}次: 动完后看不到球，这次作废")
+            return
+        dx, dy, dpsi = displacement(start, end)
+        rep.update(dx=dx, dy=dy, dturn_deg=math.degrees(dpsi))
+        self.reps.append(rep)
+        self.ball = end
+        self.say(f"{m.name} 第{k}次: 前 {dx * 100:+.1f} cm, 左 {dy * 100:+.1f} cm, 转 {math.degrees(dpsi):+.1f}°, "
+                 f"球 {(start['x'] - sp.TOE_X) * 100:.1f}→{(end['x'] - sp.TOE_X) * 100:.1f} cm")
+
+    def run(self):
+        self.result = dict(verdict=None, aborted=None, refused=None, reps=self.reps)
+        try:
+            why = self.preflight()
+            if why:
+                self.result["refused"] = why
+                self.say(why)
+                return self.result
+            first = self.moves[0]
+            x = BALL_X.get(first.name, BALL_NEAR_X)
+            self.ball = self.find(x)
+            if self.ball is None:
+                self.result["refused"] = "站着看不到球，不开始（球应在脚尖正前方约 %d cm）" % round((x - sp.TOE_X) * 100)
+                self.say(self.result["refused"])
+                self.stop()
+                return self.result
+            self.placed_x = x
+            self.say(f"开始：球在脚尖前 {(self.ball['x'] - sp.TOE_X) * 100:.1f} cm，左 {self.ball['y'] * 100:+.1f} cm")
+            warned_back = False
+            for m in self.moves:
+                x = BALL_X.get(m.name, BALL_NEAR_X)
+                warn = ""
+                if m.vx < 0 and not warned_back:
+                    warn, warned_back = "（接下来机器人可能会往后退一步）", True
+                if x != self.placed_x or warn:
+                    self.ball = self.place(x, f"下一项 {m.name}", warn)
+                for k in range(1, m.repeats + 1):
+                    self.run_rep(m, k)
+            self.stop()
+        except Abort as e:
+            self.stop(e.write)
+            self.result["aborted"] = e.why
+            self.say(f"停止：{e.why}" + ("，已写原地站立命令" if e.write and self.sent_any else "，没有再写命令"))
+        except KeyboardInterrupt:
+            self.stop()
+            self.result["aborted"] = "Ctrl-C"
+            self.say("停止：按了 Ctrl-C，已写原地站立命令")
+        except Exception as e:   # noqa: BLE001  any fault: the stop first, then the reason
+            self.stop()
+            self.result["aborted"] = repr(e)
+            self.say(f"停止：程序出错（{e!r}），已写原地站立命令")
+        v = verdict(self.reps)
+        self.result["verdict"] = v
+        self.say_verdict(v)
+        return self.result
+
+    def say_verdict(self, v):
+        a = v["anchors"]
+        self.say(f"慢动作：{v['slow_still']}/{v['slow_run']} 次站住（要 ≥{SLOW_PASS_N}/9），"
+                 f"{v['slow_crept']} 次移动 ≥{KILL_MOVE_M * 100:.0f} cm（≥{KILL_N} 次就 KILL）")
+        for n, s in a.items():
+            self.say(f"{n}：{s['in_band']}/{s['run']} 次在 {s['band_cm'][0]:.1f}–{s['band_cm'][1]:.1f} cm 内（要 ≥{ANCHOR_PASS_N}）")
+        for n, vals in v["back_retreat_cm"].items():
+            if vals:
+                shown = ", ".join("作废" if r is None else f"{r:+.1f}" for r in vals)
+                self.say(f"{n} 后退（只记录）：{shown} cm，模拟器 {SIM_BACK_CM[n]} cm")
+        self.say(f"N0R 结论：{v['overall']}")
+
+    def trace_rows(self):
+        return self.ticks + [dict(r, src="seepick") for r in self.pk.trace]
+
+
+# --- the robot side ---------------------------------------------------------------------------------------------------
+def log_cmds(log_path, cmd_path, span=CMD_SAFE_S, tail_bytes=1_000_000):
+    """The brain's commands of the last `span` s from the end of walk_wired's log (its `cmd` field, the command in force
+    each tick) plus the control file's content. Reads only the last tail_bytes: never the whole log on the A7Z."""
+    with open(log_path, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - tail_bytes))
+        data = f.read()
+    rows = []
+    for ln in data.split(b"\n")[1:]:
+        try:
+            r = json.loads(ln)
+            rows.append(dict(t=float(r["t"]), mode=r.get("mode"), cmd=r.get("cmd")))
+        except (ValueError, KeyError, TypeError):
+            continue
+    if not rows or time.time() - rows[-1]["t"] > 1.0:
+        return []   # no fresh row: the check refuses
+    out = [r for r in rows if r["t"] >= rows[-1]["t"] - span]
+    try:
+        with open(cmd_path) as f:
+            out.append(dict(t=time.time(), mode=None, cmd=json.load(f), src=cmd_path))
+    except FileNotFoundError:
+        pass
+    except ValueError:
+        out.append(dict(t=time.time(), mode=None, cmd=None, src=cmd_path))
+    return out
+
+
+def print_plan(moves, say=print):
+    say("计划（每项 3 次，球在脚尖前 12 cm，fwd25 时 20 cm）：")
+    for m in moves:
+        x = BALL_X.get(m.name, BALL_NEAR_X)
+        say(f"  {m.name}: vx {m.vx:+.2f} vy {m.vy:+.2f} vtheta {m.vtheta:+.2f}, {m.seconds} s x {m.repeats}，"
+            f"球 {(x - sp.TOE_X) * 100:.0f} cm，{'判定' if m.deciding else '只记录'}")
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser()
+    p.add_argument("--only", choices=[m.name for m in MOVES], default=None, help="run this one row")
+    p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
+    p.add_argument("--cmd", default="/tmp/duck_cmd.json")
+    p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
+    p.add_argument("--colour-only", action="store_true", help="the colour filter alone, no learned detector")
+    p.add_argument("--out", default=f"/tmp/robot_slow_moves_{time.strftime('%m%d-%H%M%S')}.json")
+    a = p.parse_args(argv)
+    moves = [m for m in MOVES if a.only in (None, m.name)]
+    print_plan(moves)
+    if a.dry_run:
+        return 0
+    from duck_kin import DuckKin
+    import orange_target
+    lo, hi = sp.COLORS["orange"]
+    if a.colour_only:
+        detect = lambda f, accept=None: orange_target.detect(f, lo, hi, ap.MIN_AREA, accept=accept)  # noqa: E731
+    else:   # as seepick.main: the colour filter proposes, the learned detector decides
+        import ball_detect
+        import functools
+        detect = ball_detect.BallDetect(lo, hi, ap.MIN_AREA,
+                                        learned=functools.partial(ball_detect.learned_target.detect, threads=2))
+    log_path = a.log or ap.find_log()
+    if not log_path:
+        sys.exit("找不到 walk_wired 日志：先在手机上启动大脑")
+    kin = DuckKin()
+    tail = sp.SeeTail(log_path)
+    cam = ap.ShmCamera()
+    send = ap.send_file(a.cmd)
+    pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
+    ctl = SlowMoves(pk, tail.latest, send, lambda: log_cmds(log_path, a.cmd), time.time, time.sleep,
+                    ask=lambda s: input(s + " "), say=lambda s: print(s, flush=True), moves=moves)
+    try:
+        res = ctl.run()
+    finally:
+        cam.close()
+        out = dict(ctl.result or {}, log=log_path, moves=[m._asdict() for m in moves],
+                   constants=dict(SLOW_MOVE_M=SLOW_MOVE_M, SLOW_TURN_DEG=SLOW_TURN_DEG, SLOW_PASS_N=SLOW_PASS_N,
+                                  KILL_MOVE_M=KILL_MOVE_M, KILL_N=KILL_N, ANCHOR_BANDS=ANCHOR_BANDS,
+                                  ANCHOR_PASS_N=ANCHOR_PASS_N, SIM_BACK_CM=SIM_BACK_CM, BALL_NEAR_X=BALL_NEAR_X,
+                                  BALL_FAR_X=BALL_FAR_X))
+        trace = os.path.splitext(a.out)[0] + ".jsonl"
+        with open(a.out, "w") as f:
+            json.dump(out, f, indent=1, default=float)
+        with open(trace, "w") as f:
+            for row in ctl.trace_rows():
+                f.write(json.dumps(row, default=float) + "\n")
+        print(f"结果 {a.out}，逐拍记录 {trace}", flush=True)
+    return 0 if res and res.get("verdict") and not res.get("refused") else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
