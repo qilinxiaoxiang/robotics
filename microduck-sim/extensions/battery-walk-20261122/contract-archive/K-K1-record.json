@@ -1,0 +1,312 @@
+{
+ "id": "K1",
+ "kind": "baseline",
+ "status": "killed",
+ "status_note_20261124_evening": "killed 2026-11-24 17:40 by the route review after attempt 1 (robot: 0 of 2 sit rises, 0 of 4 clean bends); the owner redirected sit and bend toward Michael's frozen-base route (closed_on_owner_words); next stage KT",
+ "status_note": "approved by Shawn's 2026-11-24 words (approval); kept proposed because the checker allows one active stage per line and a baseline only after a passed yardstick: K1 becomes approved when KY passes (KY is under 15 minutes on the Mac mini)",
+ "question": "Does Pollen's own sit and bend recipe, retrained on the 918 g body under robot conditions, warm-started from Pollen's actors (and from scratch for the bend), give sit-and-rise and bend-and-rise that end in a steady stand on the robot?",
+ "changes_vs_previous": [],
+ "depends_on": [
+  "Y3"
+ ],
+ "reproduces": {
+  "what": "Pollen's sit and ground-pick cfgs from scratch by our code on the 918 g body (arms sit-s1, sit-s2, bend-p1)",
+  "reference_number": "groundpick61 on the earlier body held the bend once for about 80 s at trunk pitch +37.4 deg (2026-11-01); bank lines 18 of 20 cycles",
+  "evidence": "../../scan-20261101/README.md"
+ },
+ "arms": [
+  {
+   "arm": "sit-s1",
+   "class": "baseline",
+   "runs": [
+    "bw-k1-sit-s1"
+   ],
+   "recipe": "Pollen's sit cfg from scratch to 1250 iterations, then the same-task resume to 2250, robot conditions on"
+  },
+  {
+   "arm": "sit-s2",
+   "class": "baseline",
+   "runs": [
+    "bw-k1-sit-s2"
+   ],
+   "recipe": "as sit-s1, second seed"
+  },
+  {
+   "arm": "bend-p1",
+   "class": "baseline",
+   "runs": [
+    "bw-k1-bend-p1"
+   ],
+   "recipe": "Pollen's ground-pick cfg from scratch, 4000 iterations read, robot conditions on"
+  },
+  {
+   "arm": "sit-w1",
+   "class": "own recipe",
+   "runs": [
+    "bw-k1-sit-w1"
+   ],
+   "recipe": "warm start from sitstand61's actor and normaliser (warm_start_rules)"
+  },
+  {
+   "arm": "bend4-w1",
+   "class": "own recipe",
+   "runs": [
+    "bw-k1-bend4-w1"
+   ],
+   "recipe": "bend4 recipe, warm start from groundpick61's actor (warm_start_rules)"
+  },
+  {
+   "arm": "bend4-s1",
+   "class": "own recipe",
+   "runs": [
+    "bw-k1-bend4-s1"
+   ],
+   "recipe": "bend4 from scratch"
+  }
+ ],
+ "warm_start_rules": "100 critic-only iterations with the actor, action noise and input normaliser frozen; actor learning rate capped at 0.0001; at iteration 0 and before unfreezing every deterministic action matches the source actor within 0.0001 on fixed inputs",
+ "conditions": "robot conditions on",
+ "pre_launch_check": [
+  "body mass and stance against the manifest",
+  "the torque arithmetic for the 918 g body (line K feasibility)",
+  "the reward audit: standing still, half-bending, staying down and squatting on the knee stop each earn at most 0.8 of a full bend cycle; never sitting, never rising and leaning back when seated each earn at most 0.8 of a full sit cycle",
+  "64-env smoke with export, fetch and resume",
+  "static torque arithmetic for the bend hold and the sit on the 918 g body against the 0.538 N m limit"
+ ],
+ "pass": {
+  "metric": "robot trials of bend-and-rise and sit-and-rise, each ending in an unaided stand under the walking policy",
+  "threshold": "5 of 5 bend-and-rise and 5 of 5 sit-and-rise on the robot, each ending in a 5 s unaided stand under the walking policy; in the bend the mouth reaches the floor mark during the 4 s hold",
+  "measured_by": "brain log of each robot trial, read on the Mac; falls by attempts() with IMU tilt deciding",
+  "anchors": [
+   {
+    "number": "5 of 5 bend-and-rise",
+    "measure": "bend-and-rise trials that end in an unaided stand",
+    "robot_good": {
+     "policy": "groundpick61 on the earlier body (2026-11-01)",
+     "value": "held the bend once for about 80 s: 'Bend: 20:40:30-20:41:50, groundpick phase 0.33, neck -1.266, head -0.256, IMU trunk pitch +37.4 deg', head lowest point about 3 mm over the floor; the rise is not recorded",
+     "source": "../../scan-20261101/README.md",
+     "also": "CURRENT-STATE.json fact ankle_bend_stall: 'In the held bend (groundpick phase 0.33) both ankles stop at about 1.25 rad', verified 2026-11-01, log duck_wired_log_app1101-203552.jsonl"
+    },
+    "robot_bad": {
+     "policy": "groundpick61 on the 918 g body",
+     "value": "2 of 2 bends fell backward at +0.8 s and +0.9 s",
+     "source": "robot-logs-20261123/s2-night/owner_bend_sit.txt",
+     "record": "S2 owner_phone_session_b1_20261124"
+    },
+    "yardstick_stage": "Y3",
+    "robot_good_also": {
+     "policy": "seepick61 on the 650 mAh body (2026-11-06, attempt 5, standing pick)",
+     "value": "\"the pick bowed (trunk 47 deg), bit and rose with the beak empty.\"",
+     "source": "../../guide/firmware/mac/robot-runs-20261106-seepick/README.md",
+     "note": "a bow and rise by the seeing pick, not groundpick61"
+    },
+    "yardstick_stage_before_20261124": "KY"
+   }
+  ],
+  "not_anchored": [
+   {
+    "number": "5 s unaided stand",
+    "reason": "design constant: length of the stand that ends each trial"
+   },
+   {
+    "number": "4 s hold",
+    "reason": "design constant: length of the bend's hold at the floor mark"
+   },
+   {
+    "number": "5 of 5 sit-and-rise",
+    "reason": "no robot result of sitstand61 on the earlier body is recorded: docs/PET_ROBOT_LOG.md 2026-10-29 lists sitstand61 among what runs on the robot, with no count; DECISIONS.md and CURRENT-STATE.json hold none"
+   }
+  ],
+  "anchor_gap": "the sit has no robot-good anchor (not_anchored); the bend's good anchor shows a held bend on the earlier body, not a completed bend-and-rise",
+  "conditions_20261124": [
+   "the brain's bend exit gate (still a phase timer today)",
+   "the receiving walker: frozen bw-s2c-b2 in training; if the walking policy changes, the hand-back is rechecked"
+  ]
+ },
+ "kill": {
+  "condition": "per seed: sit, 4 or fewer of 20 complete sit-rise-stand cycles at two consecutive read points from 1250, and early at 500 and 1000 from training metrics: episode length and the task's main reward term not rising over two reads; bend, two consecutive 250-iteration windows with median knee angle above 1.30 rad, or mean hold pitch under 20 deg, or (warm-started arms) falls per minute above twice the iteration-250 reference; for from-scratch arms, by iteration 1500 no episode reaches the hold phase",
+  "then": "the seed stops; when every seed of an arm is dead the arm stops, and with all arms dead a route review comes before attempt 2",
+  "bend_clause_reading_20261124": "written 05:05, before the second window of any from-scratch bend arm was read: a from-scratch arm starts with no bend at all (window 0 of bw-k1-bend4-s1b: knee 0.419 rad, pitch 1.5 deg), so the two-window knee and pitch clause would stop every from-scratch arm at iteration 500 whatever it later learns. For from-scratch arms the windows are recorded from iteration 0 and decide only from iteration 1500 on, together with the clause that by 1500 some episode reaches the hold phase; that is why these arms run with --bend-guard observe. Warm-started arms are judged by the two-window clause from their first window.",
+  "early_clause_reading_20261124": "written 04:58, after the 500 read and before the 1000 read: the sit environment has no fall termination, so episode length is fixed at 600 steps and cannot rise; the early clause is therefore read on two numbers, mean episode reward and posture_composite, and a seed is dead early only when neither rises from 500 to 1000 (the clause's two reads). posture_pose_legs, the largest positive term, is recorded and does not decide. At 500 both seeds rose on posture_composite against 250 (0.688 to 0.795 and 0.735 to 0.891 per s). The 1250 read of completed cycles is the first read of the task itself.",
+  "condition_before_review_20261124": "per seed: sit, 4 or fewer of 20 complete sit-rise-stand cycles at two consecutive read points; bend, two consecutive 250-iteration windows with median knee angle above 1.30 rad, or mean hold pitch under 20 deg, or falls per minute above twice the iteration-250 reference"
+ },
+ "bank": "bank a sit at 18 of 20 cycles with at most 5 % of seated time leaned back over 20 deg; bank a bend at 18 of 20 cycles with mouth within 3 cm, hold pitch 25 to 45 deg, stable hand-back and 99th-percentile hip, knee and ankle torque at most 0.50 N m",
+ "budget": {
+  "usd": 25,
+  "gpu_hours": 0,
+  "wall_hours": 13,
+  "max_attempts": 2,
+  "note": "20 USD of AWS credit, five g5.xlarge runs of 1.5 to 2.6 h plus smoke (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 5 x 2.6 h if the runs go one at a time; aws_train.py runs two (spot) to four (on-demand) g5.xlarge at once.",
+  "note_20261124": "usd 25 for six arms (review); wall_hours 13 not recomputed for the six arms"
+ },
+ "launcher": {
+  "launcher": "extensions/flight-20261110/train/aws_train.py launch",
+  "run_names": "start with bw-k1-",
+  "note": "each attempt is written with its prediction and launch_match right before its launch",
+  "aws_entry": "aws_bw.py in this contract's folder",
+  "pushes": {
+   "bw-k1-sit-s1": "python3 aws_bw.py launch --run bw-k1-sit-s1 --market on-demand --dollars 1.5 --hours 1.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task sitstand --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 1250'  (then the resume to 2250 from its model_1250.pt)",
+   "bw-k1-sit-s2": "the same with --seed 2",
+   "bw-k1-bend4-s1": "python3 aws_bw.py launch --run bw-k1-bend4-s1 --market on-demand --dollars 3.6 --hours 3.4 --worker cmu/finetune/kaggle/skill_worker.py --flags='--seed 1 --task groundpick --bend-recipe bend4 --handback-walker cmu/whole/runtime-overlay/models-bw-s2c/bw-s2c-b2.onnx --model current --conditions robot --num-envs 4096 --save-interval 250 --metric-interval 50 --expect-manifest-sha be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a --max-iters 4000'",
+   "bw-k1-bend-p1": "as bend4-s1 with --bend-recipe pollen and no --handback-walker; launched only after the Pollen-recipe ground-pick reward audit has run",
+   "bw-k1-smoke": "64 envs, a few iterations: export, fetch, resume from its own save, and the warm start from sitstand61 and groundpick61; the warm-start arms launch after it"
+  }
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "started": "2026-11-24 04:20",
+   "hypothesis": "Pollen's sit and ground-pick recipes, trained from scratch by our code on the weighed 918 g body under robot conditions, give policies that find the forward lean this body needs (centre of mass 18 mm behind the feet with a level trunk) and so sit, rise, bend and rise without the backward fall sitstand61 and groundpick61 show on this body.",
+   "prediction": "written before the launch. Training: at 1250 iterations at least one of the two sit seeds completes 10 of 20 sit-rise-stand cycles in the training environment, and at 2250 at least one reaches the bank line of 18 of 20; a bend arm reaches the hold phase by iteration 1500 and one bend arm banks by 4000 (18 of 20 cycles, hold pitch 25 to 45 deg, 99th-percentile torque at most 0.50 N m). Robot: 5 of 5 sit-and-rise is unlikely on the first policy (about 1 in 4) and 5 of 5 bend-and-rise about 1 in 3, because the sim replay did not reproduce what the earlier body did on the robot (KY) and the brain's exit gates are still phase timers. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+   "command": "from this folder: the launches in launcher.pushes, sit-s1, sit-s2 and bend4-s1 first with the smoke; bend-p1 after its reward audit; sit-w1 and bend4-w1 after the smoke shows the warm start exact",
+   "launch_match": [
+    "aws_bw\\.py\\b.*bw-k1-",
+    "skill_worker\\.py\\b.*--run-name bw-k1-",
+    "skill_audit\\.py\\b.*bw-k1-",
+    "sim_batch_worker\\.py\\b.*bw-k1-",
+    "skill_reads\\.py\\b.*bw-k1-",
+    "bw-k1-targets\\.py\\b",
+    "deploy_policy\\.py\\b.*--name bw-k1-"
+   ],
+   "preflight": {
+    "torque": "done: line K feasibility.statement_20261124 (hardest point 0.217 N m at the knee, 0.40 of 0.538)",
+    "incentive_audit": "sit recipe on the 918 g body: never rising earns 0.649 and leaning back when seated 0.488 of a full sit cycle (limit 0.8): PASS. bend4 recipe: PASS (skills agent's audit, 2026-11-24 about 03:00). Pollen-recipe ground-pick audit and the three stand_walker cases: NOT RUN, so arm bend-p1 does not launch until they have. Correction 2026-11-24 04:55: the sit figures 0.649 and 0.488 were measured under official conditions (skill_audit.py's default), while K1 trains under robot conditions. The sit audit is being rerun with --conditions robot in AWS run bw-k1-audit-a together with the two ground-pick recipes; the sit seeds already running are judged against that rerun, and a sit degenerate case above 0.8 of a full cycle stops them. Result 2026-11-24 05:12, bw-k1-audit-a under robot conditions (k1-launch-20261124/audit-a/; gate 0.8 of the intended behaviour's reward per s). Sit (intended 5.73 per s): never_rises 0.790, lean_back 0.540, stand 0.710, never_sits 0.727, stand_walker 0.302: PASS, by 0.01 on never_rises, so the sit seeds continue and their resumes go ahead. bend4 (intended 5.96 per s): every case at or below 0.24 (stand -2.47, squat -1.83, stand_walker -4.97): PASS. Pollen ground pick (intended 9.14 per s): stand 0.844, stay_down 0.811, squat 1.034, stand_walker 0.898, half_bend 0.743: FAIL, so arm bend-p1 is not launched. Two limits of this audit: 'intended' is Pollen's policy on a mass-compensated body, because on the 918 g body sitstand61 itself does a poor sit (3.42 per s, against which every sit case is above 1); and Pollen's ground-pick recipe fails this gate although it produced groundpick61 on Pollen's body, so a ratio near the gate does not by itself predict what training finds. The 1250 sit read therefore reports the share of episodes that never rise, and Pollen's ground-pick recipe stays the mature route to reopen if both bend4 arms die.",
+    "smoke": "skill_worker.py has not run on a GPU: export, fetch, resume and the warm start are checked by bw-k1-smoke while the from-scratch arms start. The owner's words are not to wait; a crash in the first minutes of a real run costs under 1 USD per run. Result 2026-11-24 04:58: bw-k1-smoke-a and bw-k1-smoke-b passed: export and fetch work, the warm start from sitstand61 and groundpick61 reproduces their actions exactly (max abs diff 0.0), and the resume loaded model_4.pt (sha matches), continued at iterations 5 to 7 with the step counter (120) and the optimiser's learning rate restored.",
+    "body": "--expect-manifest-sha be3d2984 on every run (918.00 g)"
+   },
+   "verdict": "fail",
+   "launch_match_note_20261124": "bw-k1-targets.py added 05:50: the CPU re-measurement of the sit recipe's stand and seated target heights and rest-pose tilt on the 918 g body (k1-launch-20261124/k1_targets.py), which the guard denied because no pattern named it. deploy_policy.py --name bw-k1- added 09:35: the deploy tool's check (contract, skill rehearsal gate in simulation on the laptop, no cloud cost) of the sit and bend set before the robot session; the copy to the robot happens only with the owner at the robot",
+   "reads_20261124": "moved to contract-archive/K1_attempt1_reads_20261124.json on 2026-11-25 (history of a closed stage; the contract file is limited to 500 kB)",
+   "robot_trial_20261124": {
+    "when": "2026-11-24 12:59 (bend, 1 attempt) and 13:04 to 13:13 EST (sit 2 attempts, bend 3 attempts), owner on the phone remote",
+    "policies": "sit: bw-k1-sit-s2r model_2249 with --hard-max-action-sit 4.5 --max-tilt-sit 45; bend: model_1999 with default stops (set bw-s3-wh2-skills)",
+    "sit_result": "0 of 2 sit-and-rise: both rises ended resting on the head at 28 to 30 deg and were declared failed after 4 s; the descent dives to 32 deg with the centre of mass 26 mm past the toes",
+    "bend_result": "0 of 4 clean: 4 of 4 struck the head (descent and the second dip at phase 0.63 to 0.70), 2 of 4 fell after the hand-back at phase 0.9 with the neck still at -1.3 to -1.4 rad",
+    "owner_words": "坐下也试了，非常差 ... 他的头会磕在地上 ... 弯腰要磕一次头，起身要再把头磕在地上磕一次",
+    "sim_before_robot": "Sit: s2r model_2249 read peak tilt 31 to 38 deg and largest action 3.48 to 4.03 rad in the sim, and that motion was accepted by widening the stops from 30 to 45 deg and 3.0 to 4.5 rad; no head-to-floor reading was taken. Bend: the sim read mouth lowest 2.75 to 3.1 cm, measured at the mouth point, while the part that strikes is the forehead (owner 2026-11-24) and the model reads at least 16 mm high in the one pose with known truth.",
+    "source": "robot-logs-20261124/FINDINGS.md sections 2 to 4"
+   },
+   "result": "robot: sit 0 of 2, bend 0 of 4 without a head strike, 2 of 4 fell after hand-back; pass line 5 of 5 each cannot be met by these policies",
+   "evidence": "robot-logs-20261124/FINDINGS.md"
+  }
+ ],
+ "route_reviews": [
+  {
+   "date": "2026-11-24 17:40",
+   "by": "Fable, session a88cd480",
+   "after_attempt": 1,
+   "finding": "Attempt 1 failed on the robot and in its own reads. Sit (Pollen's recipe on the 918 g body, 1250 + 1000 iterations, two seeds, also with re-measured seat and stand targets): 49 to 70 of 100 sim cycles complete, peak tilt median 31 to 33 deg in every save; on the robot 2 of 2 rises ended resting on the forehead with one knee bent. Bend (2000 iterations, one seed): a squat (hip 0.2 to 0.3 rad, knee 1.2) where Pollen's policy folds at the hips; on the robot the forehead struck the floor 4 of 4 and it fell 2 of 4 after the hand-back. Pass needed 5 of 5 on each skill. No arm was ever trained on the body the recipe was tuned on, the seat pose was never swept on our body, and the sit read copies training disturbances, so it is not an exam.",
+   "what_this_changes": "From-scratch training of Pollen's recipes on the 918 g body is closed. Michael's rcn030_w918 showed on the robot (2026-11-24 evening) that a frozen Pollen policy with a fixed pitch trim on its IMU input plus a capped learned correction walks on this body where our from-scratch line and our unbounded fine-tunes did not. The next stage (KT) asks in sim, with no training, whether a fixed pitch trim carries frozen sitstand61 and groundpick61 through their cycles on the 918 g body. Its answer picks the route: capped correction on the frozen skill, or the ladder of PLAN-RESTART-20261124.md version 5.",
+   "mature_routes_reopened": "yes: a fourth route, the frozen exported actor plus a pitch trim and a correction capped at about 0.3 rad (michael-compare-20261124/recipe.md, residual_for_skills.md), is added ahead of retraining; it needs only the exported actors, which are on disk.",
+   "decision": "kill",
+   "evidence": [
+    "k1-review-20261124/runs.md",
+    "rise-analysis-20261124",
+    "gpt-consult-20261124/brief_r16.md",
+    "michael-compare-20261124/recipe.md",
+    "michael-compare-20261124/residual_for_skills.md",
+    "PLAN-RESTART-20261124.md"
+   ]
+  }
+ ],
+ "result": {
+  "number": "",
+  "evidence": "",
+  "date": ""
+ },
+ "approval_recorded": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练",
+  "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+  "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+  "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+  "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each approved stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+ },
+ "activation_note": "set to approved together with the first attempt, right before its launch (and after KY has passed)",
+ "arms_before_review_20261124": [
+  {
+   "arm": "sit-warm",
+   "runs": [
+    "bw-k1-sit-w1",
+    "bw-k1-sit-w2"
+   ],
+   "recipe": "warm start from sitstand61's actor and normaliser, fresh critic, 2250 iterations",
+   "reads_at": [
+    1250,
+    1500,
+    2000,
+    2250
+   ]
+  },
+  {
+   "arm": "bend-warm",
+   "runs": [
+    "bw-k1-bend-w1",
+    "bw-k1-bend-w2"
+   ],
+   "recipe": "the bend4 recipe (bend guard on task metrics, in-episode hand-back to bw-s2c-b2), warm start from groundpick61's actor and normaliser, fresh critic, 4000 iterations",
+   "reads_at": [
+    0,
+    250,
+    1000,
+    4000
+   ]
+  },
+  {
+   "arm": "bend-scratch",
+   "runs": [
+    "bw-k1-bend-s1"
+   ],
+   "recipe": "bend4 from scratch, 4000 iterations"
+  }
+ ],
+ "reproduces_before_review_20261124": {
+  "what": "Pollen's groundpick61 and sitstand61 recipe (the bend4 recipe for the bend) on the 918 g body",
+  "reference_number": "groundpick61 on the earlier body held the bend once for about 80 s at trunk pitch +37.4 deg (2026-11-01); bank lines 18 of 20 cycles",
+  "evidence": "../../scan-20261101/README.md"
+ },
+ "budget_before_review_20261124": {
+  "usd": 20,
+  "gpu_hours": 0,
+  "wall_hours": 13,
+  "max_attempts": 2,
+  "note": "20 USD of AWS credit, five g5.xlarge runs of 1.5 to 2.6 h plus smoke (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 5 x 2.6 h if the runs go one at a time; aws_train.py runs two (spot) to four (on-demand) g5.xlarge at once."
+ },
+ "arms_note_20261124": "by the method (training-effort skill section 2 item 4) Pollen's recipe from scratch by our code on our body is the baseline; a warm start from an exported actor is our own recipe. Run names bw-k1-<arm>.",
+ "review_20261124": [
+  {
+   "finding": "(1) sit has no good anchor and one failure looks like the brain's gate",
+   "change": "sit stays not_anchored; the rise-gate note is in KY sit_note_20261124"
+  },
+  {
+   "finding": "(2) not a baseline, five things changed",
+   "change": "baseline arms are Pollen's cfgs from scratch (sit-s1, sit-s2, bend-p1); warm starts and bend4 are own-recipe arms"
+  },
+  {
+   "finding": "(3) pass depends on unfinished brain work and on the receiving walker",
+   "change": "pass.conditions_20261124 names the bend exit gate and the receiving walker"
+  }
+ ],
+ "approval": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "坐下和弯腰别等了，仿真评分挪到AWS上跑",
+  "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 04:14",
+  "note": "launch without waiting for the yardstick; the pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change. Earlier words on direction and parallel launch are in approval_recorded."
+ },
+ "status_note_20261124": "approved 04:20 on the owner's words above; KY closed (killed) without gating it",
+ "depends_on_before_20261124": [
+  "KY"
+ ],
+ "depends_on_note": "Y3 (line W, passed) validated the robot-side measure this stage's pass line counts with: scripted trials and attempts() falls with IMU tilt deciding. KY, the sim replay yardstick, is killed and validates nothing here.",
+ "closed_on_owner_words": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "我们弯腰和坐下的模型，是不是也能参考这个方式去训练？",
+  "source": "session a88cd480-4605-48ff-a88d-4fce48d24006, 2026-11-24 about 16:30, after Michael's rcn030_w918 walked on the robot",
+  "note": "'这个方式' is Michael's frozen walk61 plus a capped learned correction; he then answered '同意' to the frozen pitch-trim sweep (stage KT)"
+ },
+ "route_reviews_20261124_evening": "see route_reviews[0]",
+ "read_points_20261124": "training-side only (KY route review): the kill line's sit cycles, knee angle, hold pitch and falls per minute are read in the training environment's own metrics and episodes on AWS; no replay ranks arms for the robot."
+}

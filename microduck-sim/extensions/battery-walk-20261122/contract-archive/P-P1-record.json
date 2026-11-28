@@ -1,0 +1,225 @@
+{
+ "id": "P1",
+ "kind": "change",
+ "status": "killed",
+ "status_note_20261124c": "killed 2026-11-24 evening: attempt 2's robot candidate bf-b4-full-3 model_5500 failed the pass line on the robot (both forward walks ended in the tilt guard and a fall, robot-logs-20261124/pack-evening/SUMMARY.txt, commit cae6245c); 2 of 2 attempts used. The take-off and landing work continues in P2 from the same save, which stands with the pack.",
+ "question": "Continued for 1500 iterations on the pack body flightpack-v1-w918-20261124 under robot conditions with the fans off, does bw-s2c-b2 stand and walk on the robot with the pack fitted?",
+ "changes_vs_previous": [
+  "the body: the walking policy bw-s2c-b2 continued on the flight-pack body flightpack-v1-w918-20261124 (918 g robot plus the 905 g pack as weighed, 1823 g; inertia 2.23x roll, 1.32x pitch, 5.28x yaw; in the default stand pose the centre of mass sits on the backward tip point), fans off, the pack's mass, centre of mass and inertia ramped in over the first 500 iterations counted from the fork"
+ ],
+ "depends_on": [
+  "Y3",
+  "B0"
+ ],
+ "body": "microduck_rl/cmu/model variant flightpack-v1-w918-20261124",
+ "training": "bw-s2c-b2 (cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt) continued for 1500 iterations with --model flightpack-v1-w918-20261124 --conditions robot, learning rate capped at 0.00005, the pack ramped in over the first 500 iterations from the fork",
+ "pre_launch_check": [
+  "frozen screen on the Mac mini: frozen bw-s2c-b2 and b2d_250 on the pack body, 20 seeds each, stand 10 s and walk 5 s (b2d_250 is B2R's save, kept as a reference)",
+  "ramp rule: the ramp is skipped only if frozen b2 stands 10 s in 20 of 20 and walks at least 0.25 m in 5 s in 20 of 20 without a fall at full load",
+  "64-env smoke with export, fetch and resume",
+  "the frozen-policy screen is run and recorded in this effort's folder; an agent's informal run on 32 envs (0 falls on the 918 g body, 170 on the full pack, 25 at ramp fraction 0.5, in 10 s) is not a record",
+  "entry mode: the brain's restart enters fixed stand first, which already tips this robot; how the robot reaches policy standing with the pack without fixed stand is settled and tried on the bare robot before the pack test"
+ ],
+ "pass": {
+  "metric": "robot with the pack fitted, flight batteries strapped in and unplugged: unaided 10 s stands, then 4 s forward walks at 0.25 m/s",
+  "threshold": "on the robot, pack fitted, flight batteries strapped in and unplugged: 3 of 3 unaided stands of 10 s; then 5 forward walks of 4 s at 0.25 m/s with visible forward travel and no fall through the release. A catch or tilt stop is a failed trial and ends the block.",
+  "measured_by": "walk_wired brain log of each run, a slice copied to the Mac and read there; Shawn's own observation of each run",
+  "anchors": [
+   {
+    "number": "no fall through the release",
+    "measure": "falls or tilt stops in plain walks at vx 0.25 on the robot",
+    "robot_good": {
+     "policy": "walk61 on the 650 mAh body",
+     "value": "counted by attempts: 14 straight walks, 5 fell (1.8 to 5.8 s), 3 reached 20 s; stands 34, 1 fell. At that rate (9 of 14 upright) 5 of 5 walks has a chance of about 0.11 if walks were independent; the 4 s walks here are shorter than the 1.8 to 5.8 s fall times, so the rate is rough. The 63 of 67 count is the older ledger, marked HISTORICAL in the fact",
+     "source": "../../CURRENT-STATE.json fact walking_stability (stability-scorecard-20261122/scorecard.json)"
+    },
+    "robot_bad": {
+     "policy": "T1 (2026-10-30), no pack",
+     "value": "the plain 0.25 walk fell sideways at 3.4 s; 0.15 m/s with the neck at -0.8 fell at 2.7 s",
+     "source": "CURRENT-STATE.json walking_policy candidates"
+    },
+    "yardstick_stage": "Y3",
+    "copied_from": "B2R pass.anchors number '1': same measure (falls or tilt stops in plain walks at vx 0.25 on the robot)",
+    "yardstick_note": "B2R's anchor was validated by the flight contract's B2Y; in this contract the press scripts and attempts() fall count were validated by Y3",
+    "robot_good_before_review_20261124": {
+     "policy": "walk61 (deployed), no pack",
+     "value": "63 of 67 walks stayed upright in the run ledger of 2026-11-02 to 2026-11-06, about 0.3 not upright per 5 walks; repeated in step 1 of this trial",
+     "source": "CURRENT-STATE.json servo_rail_v ledger rows; step 1 logs of this trial"
+    }
+   }
+  ],
+  "not_anchored": [
+   {
+    "number": "3 of 3",
+    "reason": "trial size: the number of stands, as in B2R"
+   },
+   {
+    "number": "10 s",
+    "reason": "design constant: stand length, as in B2R"
+   },
+   {
+    "number": "5 forward walks",
+    "reason": "trial size: the number of walks, as in B2R"
+   },
+   {
+    "number": "4 s",
+    "reason": "design constant: walk length, as in B2R"
+   },
+   {
+    "number": "0.25 m/s",
+    "reason": "the robot-tested forward command (CURRENT-STATE.json walking facts)"
+   }
+  ],
+  "anchor_limit": "B2R's anchor comes from walks without a pack; no policy has walked on this robot with the pack (B2R anchor_limit)"
+ },
+ "kill": {
+  "condition": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s During the ramp: forward speed under 0.02 m/s at iteration 500 (falls per episode between reads at the same ramp fraction are not measurable).",
+  "then": "the seed stops; with both seeds dead the stage stops and a route review comes before attempt 2",
+  "condition_before_review_20261124": "per seed, after full load: two reads (every 250 iterations) with 4 or more falls in 20 in either sim test, or median forward speed under 0.03 m/s",
+  "attempt2_reading_20261124": "written 05:10, before any attempt-2 run. There is no ramp end any more, so the clauses read: (a) unchanged, training speed_along_fwd_cmd under 0.02 m/s at 500 iterations from the fork: the seed is dead (the worker stops itself, --early-stop-iter 500 --early-stop-speed 0.02); (b) new, load not arriving: at 1000 iterations the share of environments at levels 9 to 10 (the quantity the worker logs; corrected 05:22 before any launch, GPT round 5) is 0 and the mean level has not risen since the 750 row: dead; (c) unchanged, the full-pack sim test (20 envs, stand 10 s then walk 5 s at vx 0.25) on the saves at 1250 and 1500: 4 or more falls in 20 in either test, or median forward speed under 0.03 m/s, on both reads: dead. A seed that is alive on (a) to (c) at 1500 goes to the robot trial in the pass line; nothing else passes it."
+ },
+ "budget": {
+  "usd": 10,
+  "gpu_hours": 0,
+  "wall_hours": 2,
+  "max_attempts": 2,
+  "note": "10 USD of AWS credit (plan); gpu_hours counts Kaggle quota, none used. wall_hours is not in the plan: 1500 iterations at aws_train.py's 2.4 s per iteration on g5.xlarge is 1.0 h per run, two runs one after another."
+ },
+ "launcher": {
+  "run_names": "bf-b4-off-1, bf-b4-off-2 (start with bf-b4-)",
+  "worker": "microduck_rl/cmu/finetune/kaggle/scratch_worker.py",
+  "aws_entry": "aws_bw.py in this contract's folder",
+  "note": "each attempt is written with its prediction and launch_match right before its launch",
+  "pushes": {
+   "bf-b4-off-1": "python3 aws_bw.py launch --run bf-b4-off-1 --market on-demand --dollars 4 --hours 3 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-ramp-iters 500 --max-lr 0.00005'",
+   "bf-b4-off-2": "python3 aws_bw.py launch --run bf-b4-off-2 --market on-demand --dollars 4 --hours 3 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 2 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-ramp-iters 500 --max-lr 0.00005'",
+   "smoke": "the same flags with --max-iters 6 under run name bf-b4-smoke, --dollars 1 --hours 0.5"
+  },
+  "pushes_attempt2": {
+   "bf-b4-audit2": "the incentive audit: pack_frozen_screen.py --incentive at pack fractions 0, 0.5 and 1.0 on a GPU instance, 256 envs per cell, for b2, b2 fed a zero command and bf-b4-off-1 model_6000, with the raw command-progress term reported so that any weight W follows; plus the 4-env environment test of the new flags",
+   "bf-b4-gr-1": "python3 aws_bw.py launch --run bf-b4-gr-1 --market on-demand --dollars 1.7 --hours 1.6 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-levels 11 --max-lr 0.00005 --early-stop-iter 500 --early-stop-speed 0.02 --cmd-progress-weight W'  (W from the audit)",
+   "bf-b4-gr-2": "the same with --run bf-b4-gr-2 --seed 2",
+   "bf-b4-g-1": "python3 aws_bw.py launch --run bf-b4-g-1 --market on-demand --dollars 1.7 --hours 1.6 --worker cmu/finetune/kaggle/scratch_worker.py --flags='--seed 1 --model flightpack-v1-w918-20261124 --conditions robot --max-iters 1500 --init-checkpoint cmu/whole/runtime-overlay/models-bw-s2c/checkpoints/bw-s2c-b2_model_4999.pt --heading-hold 1.0 --heading-hold-law brain --heading-hold-gain 3 4.5 --heading-hold-trim 0.35 --press-speed-share 0.5 --expect-manifest-sha 1eca4b94438838577b17c73c0c2b71fa90b24518079b29fa686e1d47069a0d15 --pack-levels 11 --max-lr 0.00005 --early-stop-iter 500 --early-stop-speed 0.02'  (levels only)",
+   "order": "audit first; then gr-1, gr-2, then g-1 as slots allow (us-east-1 holds 4 on-demand and 2 spot g5.xlarge, shared with K1 and S3); spot is used when on-demand is full"
+  }
+ },
+ "attempts": [
+  {
+   "n": 1,
+   "started": "2026-11-24 02:55",
+   "hypothesis": "bw-s2c-b2 falls on the full pack body when frozen (informal 32-env run: 170 falls in 10 s; the recorded 20-seed screen is this attempt's pre-launch check), because the pack doubles the mass, moves the centre of mass back onto the tip point and multiplies yaw inertia by 5.3. Continued on that body with the pack's mass, centre of mass and inertia ramped in over 500 iterations and the learning rate capped at 0.00005, the same policy learns to stand and walk with the pack, fans off.",
+   "prediction": "written before the launch. Training: both seeds stand at full load at the last save (at most 3 falls in 20 in the 10 s stand test) and keep a forward speed of at least 0.05 m/s. Robot: 3 of 3 unaided 10 s stands is more likely than not; 5 of 5 walks of 4 s is unlikely (about 1 in 3), because the paper margins are thin (centre of mass 0.25 mm behind the backward tip point in the default stance, hip-roll static torque 0.64 to 0.71 of the limit) and walk61 itself fell in 5 of 14 straight walks without any pack. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+   "command": "from this folder: recorded frozen screen on the Mac mini, AWS smoke (bf-b4-smoke), then the two launches in launcher.pushes",
+   "launch_match": [
+    "aws_bw\\.py\\b.*bf-b4-",
+    "scratch_worker\\.py\\b.*--run-name bf-b4-",
+    "scratch_audit\\.py\\b.*bf-b4-",
+    "brain_sim_check\\.py\\b.*bf-b4-",
+    "deploy_policy\\.py\\b.*--name bf-b4-",
+    "pack_frozen_screen\\.py\\b"
+   ],
+   "verdict": "fail",
+   "preflight": {
+    "aws_smoke": "passed 2026-11-24 03:00 (p1-launch-20261124/COMMANDS.md): on-demand instance up, uv sync 55 s, checkpoint loaded (iterations continue from 4999, action std mean 0.22), lr capped at 0.00005 from the first update, body 1823.00 g with pack_ramp_fraction 0.24 to 1.00, ONNX 61 in 14 out pulled to the Mac mini, both instances terminated; 2.57 s per iteration at 4096 envs",
+    "frozen_screen": "not run before the launch: the launch guard denied its Mac mini start through mini_lock.sh (the lock script sits in the flight contract folder, which has no launch-ready stage). Launched without it because none of its outcomes changes this launch: the ramp stays at 500 iterations either way (the informal 32-env run saw 170 falls in 10 s for frozen b2 at full load). The recorded screen still runs, as the reference the saves are compared with.",
+    "caps": "--hours 1.6 --dollars 1.7 per run (1500 iterations x 2.57 s = 64 min plus setup, 30 % margin)"
+   },
+   "launched": "2026-11-24 03:07, bf-b4-off-1 and bf-b4-off-2, commands in p1-launch-20261124/COMMANDS.md",
+   "ended": "2026-11-24 03:59 (both seeds stopped by the agent at iteration 6000 to 6100 of 6499; about 1.0 USD each)",
+   "result": "Both seeds dead on the speed clause. Sim reads at full pack (20 envs, stand 10 s then walk 5 s at vx 0.25, p1-launch-20261124/reads.txt): save 5250 (trained to half load) stand falls 0 of 20 in both seeds, walk falls 7 and 6 of 20, median forward speed 0.073 and 0.032 m/s; save 5500 (ramp end) stand falls 0, walk falls 0, median forward speed 0.0008 and 0.0010 m/s (kill: under 0.02 at iteration 500). Training forward speed (speed_along_fwd_cmd, all envs): 0.041 at ramp 0.9, 0.033 at 5500, then between -0.005 and 0.000 on every row from 5750 to 6000 in both seeds, while episode length rose from 750 to 900 steps and mean reward from 66 to 89. For scale: the same metric reads 0.075 for the W0 runs on the 918 g body. Frozen bw-s2c-b2 at full pack (frozen_screen.txt): stood 13 of 20, walked upright 3 of 20, median 0.098 m in 5 s.",
+   "reading": "The policy learned to stand with the full pack and stopped walking. It is not a strength limit shown by these numbers: the half-way save walked at full load at b2 speed in 13 of 20 (seed 1). Standing still under a walk command earned more than walking with a one in three chance of falling, and the load rose faster than the walk could adapt at a learning rate capped at 0.00005. The stand-against-walk reward audit on the pack body was not run before this launch; it is being read now (p1-launch-20261124/incentive_pack.txt), with joint torque during the walk (torque_walk.txt).",
+   "evidence": "p1-launch-20261124/reads.txt, reads/, frozen_screen.txt; mac-mini:~/code/microduck-train-aws/bf-b4-off-1 and bf-b4-off-2 (metrics.jsonl, model_5000 to model_6000)",
+   "prediction_check": "missed: predicted both seeds stand at full load and keep at least 0.05 m/s; they stand (0 falls in 20) and do not walk."
+  },
+  {
+   "n": 2,
+   "started": "2026-11-24 05:10",
+   "hypothesis": "Attempt 1 failed because the load rose on a clock while the reward paid a stander more than a walker at full pack. If each environment's pack fraction rises only while that environment still walks (11 levels, start levels 0 to 5, up on an episode with no fall and mean forward speed of at least 0.04 m/s under a forward command, down on a fall or on standing), the policy keeps a walking gait as the load arrives; and if a walk command also pays in proportion to speed along it, standing under a walk command stops being the best-paid behaviour.",
+   "prediction": "written before the launch. Audit: with the progress term at weight 2 to 4 the stander earns at most 0.85 of b2 on forward-command ticks at pack fractions 0 and 0.5; at fraction 1.0 the stander still earns more than b2 at any of these weights, because b2 falls there. Training: an arm with the progress term reaches a mean level of 8 or more by 1500 in at least one seed with probability about 0.4; a last save that passes the full-pack sim test (at most 3 falls in 20, median speed at least 0.03 m/s) about 1 in 3; the levels-only arm about 1 in 5. Robot: 3 of 3 stands likely if a save passes the sim test; 5 of 5 walks of 4 s about 1 in 5. The back-test scored this agent's 'can walk' predictions 0 of 9.",
+   "command": "from this folder: launcher.pushes_attempt2, the audit first, the arms only after the audit's numbers are written into preflight.incentive_audit_result",
+   "launch_match": [
+    "aws_bw\\.py\\b.*bf-b4-",
+    "scratch_worker\\.py\\b.*--run-name bf-b4-",
+    "pack_frozen_screen\\.py\\b",
+    "sim_batch_worker\\.py\\b.*bf-b4-",
+    "brain_sim_check\\.py\\b.*bf-b4-",
+    "deploy_policy\\.py\\b.*--name bf-b4-"
+   ],
+   "preflight": {
+    "moved_to": "contract-archive/P1-attempt2-preflight-20261124.json",
+    "note": "Moved unchanged on 2026-11-28 to keep this file under the checker's 500 kB limit; the stage is killed.",
+    "incentive_audit": "measured so far, training environment at full pack without the new term (p1-launch-20261124/incentive_pack.txt, 32 envs, forward-command ticks, reward per s): stander 5.88, the same policy fed a zero command 5.75, frozen b2 1.75 with 32 of 32 falls; standing loses 0.03 per s of linear tracking. So without a change the reward fails the audit at full pack. The audit of the changed design is this attempt's first command (bf-b4-audit2) and gates the arms by the rule in incentive_audit_rule."
+   },
+   "verdict": "fail",
+   "verdict_reason_20261124": "bf-b4-full-3 model_5500 on the robot with the pack: two forward presses, both tilt-guard stops and falls (robot-logs-20261124/pack-evening/SUMMARY.txt)",
+   "design_full_1_20261124": "moved unchanged on 2026-11-27 to contract-archive/P1-attempt2-design-20261124.json (key design_full_1_20261124): the contract file reached the checker's 500 kB read limit",
+   "design_full_2_20261124": "moved unchanged on 2026-11-27 to contract-archive/P1-attempt2-design-20261124.json (key design_full_2_20261124): the contract file reached the checker's 500 kB read limit",
+   "design_full_3_20261124": "moved unchanged on 2026-11-27 to contract-archive/P1-attempt2-design-20261124.json (key design_full_3_20261124): the contract file reached the checker's 500 kB read limit"
+  }
+ ],
+ "route_reviews": [
+  {
+   "date": "2026-11-24 05:00",
+   "by": "Fable, session 36bac9bf",
+   "after_attempt": 1,
+   "finding": "Both seeds of attempt 1 became standers. Cause read in the training environment at full pack (p1-launch-20261124/incentive_pack.txt, 32 envs, forward-command ticks, reward per s): the trained stander earns 5.88, the same policy fed a zero command 5.75, frozen b2 1.75 with 32 of 32 falls; over a 20 s episode the stander returns 120.6 against b2's 8.2. Standing still under a walk command loses 0.03 per s of linear tracking and gains about 0.56 upright, 0.75 action rate and more on angular tracking and pose; there is no fall term among the 16 reward terms. Strength is not what these numbers show as the limit: the save trained to half load walked at full load without a fall in 13 and 14 of 20 at a median 0.073 and 0.032 m/s (reads.txt), and frozen b2 at half load fell in 4 of 20 walks at 0.386 m median (frozen_screen.txt). The load also rose on a clock (500 iterations) whether or not the policy still walked.",
+   "what_failed_in_method": "the stand-against-walk incentive audit on the new body was not run before the launch (the 2026-10-16 ft1 mistake repeated); the checker now refuses a baseline or change attempt without incentive_audit (claude-config fa39de2). The frozen screen was also skipped before the launch.",
+   "mature_routes_reopened": "p1-launch-20261124/literature_payload.md: RMA (Kumar 2021), Walk These Ways (Margolis 2022), Dao et al. 2022 (Cassie loads) and legged_gym randomize payload per episode from the start and gate difficulty on measured performance, with rewards under which standing earns about zero when a walk is commanded. None reports more than about 50 % added mass; this pack adds 99 %. The fixed-clock ramp of attempt 1 is in none of them.",
+   "what_this_changes": "attempt 2 keeps the fork from bw-s2c-b2 and changes how load arrives and what a walk command pays: (1) per-environment pack levels, promoted only while the environment walks (no fall and mean forward speed at least 0.04 m/s under a forward command) and demoted on a fall or on standing; (2) in one arm, a reward term paid on forward-command ticks in proportion to speed along the command, sized by an incentive audit at pack fractions 0, 0.5 and 1.0 so that the stander earns at most 0.85 of the walker where the walker walks. Arm G carries (1) only, arm GR (1) and (2), so the read tells which is needed. The pass line and the robot trial are unchanged.",
+   "decision": "change_route",
+   "evidence": [
+    "p1-launch-20261124/incentive_pack.txt",
+    "p1-launch-20261124/reads.txt",
+    "p1-launch-20261124/frozen_screen.txt",
+    "p1-launch-20261124/literature_payload.md"
+   ]
+  }
+ ],
+ "result": {
+  "number": "",
+  "evidence": "",
+  "date": ""
+ },
+ "moved_from": "flight contract (extensions/flight-20261110/TRAIN-CONTRACT.json) line B stage B4W, the plan's B4: moved 2026-11-24 because the launch guard gives a launch to the contract whose folder holds the script, and this stage uses this contract's trainer (scratch_worker.py), checkpoint and launcher",
+ "depends_on_note": "cross-line dependencies on line W's passed yardstick Y3 and baseline B0 (the checker reads depends_on across the file); B4W depended on the flight contract's B2Y, which this file cannot name",
+ "approval_recorded": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "因为飞行背包已经做好了，我不想等太久。",
+  "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+  "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+  "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+  "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+ },
+ "activation_note": "set to approved together with the first attempt, right before its launch",
+ "robot_order_20261124": [
+  "a hand-guarded policy stand",
+  "the 3 unaided stands of 10 s",
+  "the 5 forward walks"
+ ],
+ "review_20261124": [
+  {
+   "finding": "(1) paper margins at the edge",
+   "change": "line P feasibility carries check.json's numbers and says the margins are thin"
+  },
+  {
+   "finding": "(2) no robot data on this body",
+   "change": "pre_launch_check: the frozen screen is recorded here before launch; robot order starts with a hand-guarded policy stand"
+  },
+  {
+   "finding": "(3) entry mode not written",
+   "change": "pre_launch_check: entry without fixed stand settled and tried on the bare robot first"
+  }
+ ],
+ "approval": {
+  "by": "Shawn",
+  "date": "2026-11-24",
+  "words": "因为飞行背包已经做好了，我不想等太久。",
+  "source": "session 36bac9bf-70c0-4bab-aeb0-55c3a39149bb, 2026-11-24 about 02:00 (quoted at the top of PLAN-48H-20261124.md)",
+  "note": "direction and parallel launch approved by these words; the stage's pass and kill numbers were shown to him in the plan message of 2026-11-24 and are his to change",
+  "words_full": "我们不仅有Kaggle的额度，还有AWS的额度呀。该用就用，尽快把结果推出来 ... 它坐下和站起，然后弯腰和起身，这个东西是可以平行推出去训的，对吧？ ... 推出去一起训呗。如果Kaggle额度不够的话，就放到AWS上训练 ... 因为飞行背包已经做好了，我不想等太久。我们真的需要串行那么多训吗？我们能从这个S3训两个版本，一个是飞行背包的，一个是这个普通的。然后基于S2同时训两个分支。还是说飞行背包要从头训一个新模型？你自己看呢 ... 我们的主线不是说它能走就行了 ... 我们之后还要去什么把球捡起来、听指令这些东西要串起来 ... 你最好一两天就把这个事情搞完。如果说不实际，那么我们再讨论别的方案。",
+  "words_excerpt_note": "verbatim excerpt of the 02:00 message (words_full); each stage with a cloud budget quotes its own part because the checker refuses one quote for several stages"
+ },
+ "status_note_20261124": "set back to proposed 04:22: attempt 1 failed (both seeds stopped), so nothing launches under P1 until its route review and attempt 2 are written; the approval stays as recorded and the stage becomes approved again with attempt 2. The cause reads already queued on the Mac mini (torque and incentive at full pack) finish there.",
+ "status_note_20261124b": "approved again 05:10 with attempt 2, on the approval already recorded; the route review of 05:00 is in route_reviews"
+}
