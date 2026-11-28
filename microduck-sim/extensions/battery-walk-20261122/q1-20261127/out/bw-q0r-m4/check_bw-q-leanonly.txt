@@ -1,0 +1,13 @@
+contract: obs [1, 61] -> actions [1, 14] OK (/Users/shawnxiang/code/bw-gate-mirror/microduck_rl/cmu/deploy/candidates/seepick61-leanonly-20261128/seepick61.onnx)
+walking gate: carried from base set bw-s3-wh2-skills (passed); walk61.onnx and stand61.onnx hashes equal the base set's
+skill gate: seepick61 (pick) 48 Brain sims one after another (candidate and replaced file, 3 conditions x 8 seeds), about 28 min (estimate 35 s each); run it on the Mac mini mirror and deploy with --reuse-check
+  candidate nominal: completed 5/8, held 0, falls 3 {'right': 1, 'left': 1, 'backward': 1}, brain stops 3, largest action 2.51 rad, peak tilt 91.28725634804182 deg
+  candidate volt82: completed 8/8, held 0, falls 0 , brain stops 0, largest action 2.26 rad, peak tilt 53.511056223271346 deg
+  candidate floor06: completed 4/8, held 0, falls 4 {'right': 2, 'backward': 2}, brain stops 4, largest action 2.95 rad, peak tilt 85.89023909225276 deg
+  replaced nominal: completed 1/8, held 0, falls 7 {'right': 7}, brain stops 7, largest action 2.61 rad, peak tilt 87.43413527669857 deg
+  replaced volt82: completed 1/8, held 0, falls 7 {'right': 7}, brain stops 7, largest action 2.4 rad, peak tilt 85.88268554540123 deg
+  replaced floor06: completed 2/8, held 0, falls 6 {'right': 6}, brain stops 6, largest action 2.62 rad, peak tilt 91.19311880424367 deg
+  pick gate passed: candidate completed 17/24 (held 0, falls 7) vs replaced file 4/24 (held 0, falls 20)
+walking gate passed (carried from base set bw-s3-wh2-skills), seepick61 skill gate passed (candidate completed 17/24 (held 0, falls 7) vs replaced file 4/24 (held 0, falls 20), largest action 2.95 rad), brain args --hard-max-action-sit 4.5 --max-tilt-sit 45; gate passed on the current robot (battery-v2m5-w918-20261123); slots seepick61; policy set in /Users/shawnxiang/code/bw-gate-mirror/microduck_rl/cmu/deploy/runs/bw-q-leanonly/models
+send that directory (or the ONNX and this name) to whoever runs `deploy` on the robot's MacBook; within 24 h and with identical sim code there, `deploy ... --reuse-check` copies it without gating again
+EXIT 0
