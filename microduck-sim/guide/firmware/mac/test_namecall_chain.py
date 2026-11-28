@@ -165,7 +165,9 @@ def test_writer_writes_zero_walk_and_yields_to_other_writers(tmp_path):
     assert not w.write({"head_yaw": 0.5})                   # someone started a walk: yield
     assert json.load(open(p))["vx"] == 0.25
     json.dump({"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0, "quack": 3}, open(p, "w"))
-    assert not w.write({"head_yaw": 0.5})                   # a quack from the app: not ours to overwrite
+    # a quack merged into the zero walk (voice_actor's name quack, R18): claimable, and the counter is kept so the brain
+    # neither loses nor repeats that quack (before 2026-11-28 the writer yielded and the look never followed the ack)
+    assert w.write({"head_yaw": 0.5}) and json.load(open(p))["quack"] == 3
     json.dump({"mode": "walk", "vx": 0, "vy": 0, "vtheta": 0}, open(p, "w"))
     assert w.write({"head_yaw": 0.5})                       # a plain zero walk: claimable
     json.dump({"mode": "off"}, open(p, "w"))
@@ -1015,3 +1017,135 @@ def test_follow_brain_rejects_conflicting_flags():
         with pytest.raises(SystemExit):
             nc.parse_args(["--follow-brain", *extra])
     assert nc.parse_args(["--follow-brain"]).follow_brain
+
+
+# ----------------------------------------------------------------- R18 bridge: Voice Mochi's "ack" -> namecall_look.py
+
+class _Scene:
+    """A fake brain for namecall_look.run_look: a scene clock, a tick row per sleep, a control file, a process list."""
+
+    def __init__(self, tmp_path, cmd0, row_cmd=None, procs=()):
+        self.log = str(tmp_path / "duck_wired_log_v.jsonl")
+        self.cmd = str(tmp_path / "cmd.json")
+        self.t = time.time()
+        self.procs = list(procs)
+        self.events = []          # (at_s, fn) run from sleep()
+        self.t0 = self.t
+        self.row_cmd = row_cmd or dict(ZERO)
+        with open(self.cmd, "w") as f:
+            json.dump(cmd0, f)
+        for i in range(5):
+            self.row(self.t - 1.0 + 0.2 * i)
+
+    def row(self, t=None):
+        with open(self.log, "a") as f:
+            f.write(json.dumps(dict(t=self.t if t is None else t, mode="walk", cmd=self.row_cmd, torque=True)) + "\n")
+
+    def now(self):
+        return self.t
+
+    def sleep(self, dt):
+        self.t += dt
+        self.row()
+        for ev in list(self.events):
+            if self.t - self.t0 >= ev[0]:
+                self.events.remove(ev)
+                ev[1]()
+
+    def run(self, **kw):
+        import namecall_look as nl
+        return nl.run_look(cmd=self.cmd, brain_logs=self.log.replace("_v.jsonl", "_*.jsonl"), face=False, now=self.now,
+                           sleep=self.sleep, procs=lambda: list(self.procs), **kw)
+
+    def read(self):
+        return json.load(open(self.cmd))
+
+
+def test_r18_voice_ack_idle_looks_keeps_the_quack_and_ends_on_the_plain_zero_walk(tmp_path, capsys):
+    """voice_actor quacked (quack counter merged into the zero walk); the duck is idle: namecall's look runs, every
+    head write keeps the quack counter, and the end leaves the zero-command walk without a head key."""
+    s = _Scene(tmp_path, dict(ZERO, quack=7))
+    seen = []
+    s.events = [(t, (lambda: seen.append(s.read()))) for t in (0.5, 1.5, 3.0)]
+    out = s.run()
+    first = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert first["look"] is True and out["end"] == "done" and out["writes"] > 50
+    assert all(c.get("quack") == 7 and "head" in c for c in seen)
+    yaws = [c["head"]["head_yaw"] for c in seen]
+    assert all(abs(y) <= 0.6 + 1e-6 for y in yaws)                     # S3 cap
+    assert s.read() == dict(ZERO, quack=7)                              # back to the plain zero walk
+
+
+def test_r18_voice_ack_side_from_the_ear_lag_turns_toward_the_caller(tmp_path, capsys):
+    import namecall_look as nl
+    rng = np.random.default_rng(1)
+    src = np.concatenate([np.zeros(FS), rng.standard_normal(FS // 2) * np.hanning(FS // 2)])   # room, then the call
+    left, right = src, np.concatenate([np.zeros(8), src[:-8]])          # the right ear hears it 8 samples later: left
+    floor = 1e-3 * rng.standard_normal((len(src), 2))
+    lag, peak = nl.ear_pair_lag(np.stack([left, right], axis=1) + floor)
+    assert abs(lag + 8) < 0.5 and peak > nc.SIDE_LAG_MIN_PEAK
+    lag0, peak0 = nl.ear_pair_lag(floor)                                # room noise only: no usable side
+    assert peak0 < nc.SIDE_LAG_MIN_PEAK
+    s = _Scene(tmp_path, dict(ZERO))
+    seen = []
+    s.events = [(1.5, lambda: seen.append(s.read()))]
+    s.run(lag=lag, peak=peak)
+    first = json.loads(capsys.readouterr().out.splitlines()[0])
+    assert first["side"] == 1 and seen[0]["head"]["head_yaw"] > nc.DEFAULT_HEAD["head_yaw"] + 0.2
+
+
+def test_r18_voice_ack_busy_is_quack_only_and_never_writes(tmp_path, capsys):
+    walking = dict(ZERO, vx=0.25, for_s=0.6)
+    for cmd0, row, procs, word in ((walking, walking, (), "for_s"),
+                                    (dict(ZERO, head={"head_pitch": 0.9}), ZERO, ("approach.py",), "approach.py"),
+                                    (dict(ZERO), ZERO, ("seepick.py", "pick_loop.py"), "pick_loop.py")):
+        d = tmp_path / word.replace(".", "_")
+        d.mkdir()
+        s = _Scene(d, cmd0, row_cmd=row, procs=procs)
+        out = s.run()
+        first = json.loads(capsys.readouterr().out.splitlines()[0])
+        assert first["look"] is False and word in first["why"] and out["end"] == "busy"
+        assert s.read() == cmd0
+
+
+def test_r18_voice_ack_waits_for_rest_after_a_walk(tmp_path, capsys):
+    """The fetch just ended: the brain walked 1 s ago, the command is back at zero. Quack only."""
+    s = _Scene(tmp_path, dict(ZERO))
+    with open(s.log, "a") as f:
+        f.write(json.dumps(dict(t=s.t - 1.0, mode="walk", cmd=dict(ZERO, vx=0.25), torque=True)) + "\n")
+        f.write(json.dumps(dict(t=s.t, mode="walk", cmd=dict(ZERO), torque=True)) + "\n")
+    out = s.run()
+    assert out["end"] == "busy" and "moving" in out["why"]
+
+
+def test_r18_voice_ack_task_or_app_starting_mid_look_takes_the_head_back(tmp_path, capsys):
+    approach = dict(ZERO, head={"head_pitch": 0.9, "head_yaw": 0.0})
+    s = _Scene(tmp_path, dict(ZERO))
+
+    def start_approach():
+        with open(s.cmd, "w") as f:
+            json.dump(approach, f)
+    s.events = [(1.0, start_approach)]
+    out = s.run()
+    assert out["end"].startswith("busy") and s.read() == approach       # never written over, no head-home write
+    d = tmp_path / "app"
+    d.mkdir()
+    s2 = _Scene(d, dict(ZERO))
+
+    def app_takes_lease():
+        with open(s2.cmd + ".driver", "w") as f:
+            json.dump({"id": "page-1", "name": "phone", "last": time.monotonic()}, f)
+    s2.events = [(1.0, app_takes_lease)]
+    out = s2.run()
+    assert out["end"].startswith("busy") and "phone" in out["end"]
+
+
+def test_r18_voice_ack_sigterm_before_a_fetch_leaves_the_zero_walk(tmp_path, capsys):
+    import namecall_look as nl
+    s = _Scene(tmp_path, dict(ZERO))
+
+    def term():
+        raise nl.Stop()
+    s.events = [(1.0, term)]
+    out = s.run()
+    assert out["end"].startswith("stopped") and s.read() == dict(ZERO)

@@ -147,6 +147,26 @@ BRAIN_FRESH_S = 1.5
 # a speed, or any of these was seen in the last IDLE_QUIET_S. Unsure (an unreadable control file) counts as busy.
 TASK_SCRIPTS = ("approach.py", "seepick.py", "pick_loop.py", "pickup.py", "jaw_ctl.py", "hold.py", "t1_robot_test.py")
 IDLE_QUIET_S = 3.0
+# the phone app's writer (duck-command.py) keeps its driver lease next to the control file; a holder other than these
+# that wrote in the last LEASE_IDLE_S (duck-command IDLE_S) is driving. voice-mochi hands its lease back after the name
+# quack, and its fetch runs approach.py, which TASK_SCRIPTS catches.
+IDLE_DRIVERS = ("voice-mochi",)
+LEASE_IDLE_S = 20.0
+
+
+def lease_holder(path, idle_s=LEASE_IDLE_S):
+    """duck-command.py's lease record ({"id", "name", "last" monotonic}) while it is held, else None."""
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        return d if 0 <= time.monotonic() - float(d["last"]) <= idle_s else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def without_quack(cmd):
+    """The command without the quack counter (any writer may merge a new quack into the command in force)."""
+    return {k: v for k, v in cmd.items() if k != "quack"} if isinstance(cmd, dict) else cmd
 QUACK_DEAF_S = 0.6               # the detector stays deaf this long after the player ends
 QUACK_ALWAYS_OFF_S = 0.35        # a take the library planned silent still answers a call: one quack this long after arrival
 # ... unless the caller is really repeating: the library's novelty drops x0.75 per call and recovers with a 40 s time
@@ -1295,12 +1315,15 @@ class BrainGate:
         running = procs_named(TASK_SCRIPTS) if procs is None else procs
         if running:
             return "task running: " + ", ".join(sorted(set(running)))
+        driver = lease_holder(self.cmd_file + ".driver")
+        if driver is not None and driver.get("id") not in IDLE_DRIVERS:
+            return f"{driver.get('name') or driver.get('id')} is driving (duck-command lease)"
         cmds = [st.get("cmd") or {}] if st else []
         if os.path.exists(self.cmd_file):
             cur = read_cmd_file(self.cmd_file)
             if cur is None:
                 return "control file unreadable: unsure counts as busy"
-            if own is None or cur != own:
+            if own is None or without_quack(cur) != without_quack(own):
                 cmds.append(cur)
                 if isinstance(cur, dict) and cur.get("head") is not None:
                     return "another program holds the head"
@@ -1313,6 +1336,33 @@ class BrainGate:
                 return f"walking with command {c}"
         return None
 
+    def recent_motion(self, quiet_s=IDLE_QUIET_S, max_bytes=262144):
+        """A speed or timed burst in the brain's own rows of the last quiet_s, or None. Reads only the log's tail (a
+        one-shot look has no memory of the last poll; never more than max_bytes, never the whole log)."""
+        if not self.log:
+            return None
+        try:
+            with open(self.log, "rb") as f:
+                f.seek(0, 2)
+                f.seek(max(0, f.tell() - max_bytes))
+                lines = f.read().split(b"\n")[1:]
+        except OSError:
+            return "brain log unreadable: unsure counts as busy"
+        t_min = self.now() - quiet_s
+        for line in reversed(lines):
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if float(row.get("t", 0)) < t_min:
+                break
+            c = row.get("cmd") or {}
+            if row.get("mode") not in ("walk", "stand", "sit"):
+                return f"brain in {row.get('mode')} mode {self.now() - float(row['t']):.1f} s ago"
+            if isinstance(c, dict) and (c.get("for_s") is not None or (c.get("mode") == "walk" and not zero_walk(c))):
+                return f"moving {self.now() - float(row['t']):.1f} s ago ({c})"
+        return None
+
     def note_busy(self, st, own=None, procs=None):
         """Poll once (every 0.5 s from the run loop): returns the busy reason, remembers when it was last busy."""
         why = self.busy_now(st, own, procs)
@@ -1323,6 +1373,9 @@ class BrainGate:
     def idle_why_not(self, st, own=None, procs=None, quiet_s=IDLE_QUIET_S):
         """None when the duck is idle and was idle for quiet_s, else why the call gets a quack only."""
         why = self.note_busy(st, own, procs)
+        if why:
+            return why
+        why = self.recent_motion(quiet_s)
         if why:
             return why
         last = getattr(self, "busy_t", None)
@@ -1436,11 +1489,11 @@ class CmdWriter:
         cur = read_cmd_file(self.path)
         if cur is None:
             return not self.seated
-        if self.mine is not None and cur == self.mine:
+        if self.mine is not None and without_quack(cur) == without_quack(self.mine):
             return True
         if self.seated:
-            return isinstance(cur, dict) and cur.get("mode") == "sit" and set(cur) <= {"mode", "head"}
-        return zero_walk(cur) and set(cur) <= ZERO_KEYS
+            return isinstance(cur, dict) and cur.get("mode") == "sit" and set(cur) <= {"mode", "head", "quack"}
+        return zero_walk(cur) and set(cur) <= ZERO_KEYS | {"quack"}
 
     def write(self, head=None, vtheta=0.0, for_s=None):
         want = dict(WALK_ZERO)
@@ -1456,6 +1509,11 @@ class CmdWriter:
         if not self.claimable():
             self.taken = read_cmd_file(self.path)
             return False
+        cur = read_cmd_file(self.path)
+        if isinstance(cur, dict) and "quack" in cur:
+            # keep the counter another writer merged in (voice_actor's name quack): the brain plays a quack on a new
+            # value, so dropping or changing it here would cost or repeat one
+            want["quack"] = cur["quack"]
         if not self.dry:
             tmp = self.path + ".namecall.tmp"
             with open(tmp, "w") as f:

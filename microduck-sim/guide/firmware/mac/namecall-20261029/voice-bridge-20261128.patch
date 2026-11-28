@@ -1,0 +1,174 @@
+--- a/cmu/mac/voice_actor.py	2026-11-28 15:55:36
++++ b/cmu/mac/voice_actor.py	2026-11-28 15:56:14
+@@ -40,8 +40,37 @@
+ FETCH_DETECTOR = os.environ.get("VOICE_FETCH_DETECTOR", "yoloe")
+ FETCH_MAX_S = 60.0 if FETCH_DETECTOR == "colour" else 120.0
+ STOP_CMD = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
++# R18 (Shawn 2026-11-28: 最初站着的时候 叫他一声 它能看着主人 ... 在行进中或者盯着球的时候 ... 可以只发出叫声 不看主人):
++# after the name quack, namecall_look.py (robotics name-call code, next to approach.py) looks at the caller when the duck
++# stands idle and exits at once when it is busy. VOICE_LOOK=0 turns the look off.
++LOOK = os.environ.get("VOICE_LOOK", "1") != "0"
+ 
+ 
++class Look:
++    """At most one namecall_look.py; ended (SIGTERM, it leaves the plain zero walk) before a fetch, a stop or a new ack."""
++
++    def __init__(self):
++        self.proc = None
++
++    def start(self, lag=None, peak=None):
++        self.end()
++        argv = [PY, "-u", "namecall_look.py"]
++        if lag is not None:
++            argv += ["--lag", str(lag), "--peak", str(peak if peak is not None else 1.0)]
++        out = open(os.path.join(LOGS, "voice_look.out"), "a")
++        self.proc = subprocess.Popen(argv, cwd=APPROACH_DIR, stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL)
++
++    def end(self):
++        if self.proc is not None and self.proc.poll() is None:
++            self.proc.terminate()
++            try:
++                self.proc.wait(timeout=2.0)
++            except subprocess.TimeoutExpired:
++                self.proc.kill()
++                self.proc.wait()
++        self.proc = None
++
++
+ def emit(**ev):
+     ev["t"] = round(time.time(), 3)
+     print(json.dumps(ev), flush=True)
+@@ -150,6 +179,7 @@
+ def main():
+     writer = Writer(os.path.join(HERE, "duck-command.py"))
+     fetch = Fetch(writer)
++    look = Look()
+     emit(event="ready", current=writer.ready.get("current"), driver=writer.ready.get("driver"))
+     for line in sys.stdin:
+         try:
+@@ -164,8 +194,11 @@
+                     # the quack's merge takes the driver lease for 20 s, and false wakes come about once a minute of
+                     # talk: the phone remote was refused while voice held it (2026-11-27 16:32). Hand it straight back.
+                     writer.ask("release", id=CLIENT["id"])
+-                emit(event="ack")
++                    if LOOK:   # the look decides idle or busy itself and only then touches the head
++                        look.start(req.get("lag"), req.get("peak"))
++                emit(event="ack", look=bool(LOOK and not fetch.running()))
+             elif op == "fetch":
++                look.end()   # the head comes back before approach.py takes it (2026-11-27: recentre before the walk)
+                 if fetch.running():
+                     emit(event="fetch_refused", why="a fetch is already running")
+                     continue
+@@ -185,6 +218,7 @@
+                 fetch.start()
+                 emit(event="fetch_started", out=fetch.out_path)
+             elif op == "stop":
++                look.end()
+                 was = fetch.running()
+                 fetch.kill("voice stop")
+                 mode = (writer.ask("read").get("current") or {}).get("mode")
+@@ -200,6 +234,7 @@
+                 emit(event="error", error=f"unknown op {op!r}")
+         except Exception as e:  # one bad request never ends the session
+             emit(event="error", error=f"{type(e).__name__}: {e}")
++    look.end()
+     if fetch.running():
+         fetch.kill("voice link closed")
+         writer.stop()
+--- a/cmu/mac/voice_mochi.py	2026-11-28 15:55:36
++++ b/cmu/mac/voice_mochi.py	2026-11-28 15:55:56
+@@ -16,6 +16,7 @@
+   ~/.venvs/duck-voice/bin/python voice_mochi.py --wav f.wav --dry-run   a 48 kHz WAV instead of the microphones
+ """
+ import argparse
++import collections
+ import json
+ import os
+ import queue
+@@ -151,8 +152,8 @@
+                 pass
+         self.events.put({"event": "link_closed"})
+ 
+-    def send(self, op):
+-        self.proc.stdin.write(json.dumps({"op": op}) + "\n")
++    def send(self, op, **fields):
++        self.proc.stdin.write(json.dumps({"op": op, **fields}) + "\n")
+         self.proc.stdin.flush()
+ 
+     def close(self):
+@@ -226,6 +227,18 @@
+         time.sleep(BLOCK / INPUT_HZ)
+ 
+ 
++def ear_side(ears):
++    """{"lag", "peak"} of the left ear against the right over the buffered ears (namecall_look.ear_pair_lag, the
++    robotics checkout's name-call code), or {} when it cannot be read: the look then starts straight ahead."""
++    try:
++        sys.path.insert(0, str(ROBOTICS_MAC))
++        import namecall_look
++        lag, peak = namecall_look.ear_pair_lag(np.concatenate(list(ears)))
++        return {} if lag is None else {"lag": lag, "peak": peak}
++    except Exception:
++        return {}
++
++
+ def interrupt(*_):
+     raise KeyboardInterrupt
+ 
+@@ -263,16 +276,20 @@
+ 
+         t = 0.0
+         last_wake = -1e9
++        # R18: the last 2.5 s on both ears, so the name's side (left-right lag) goes with the ack to namecall_look.py
++        ears = collections.deque(maxlen=int(2.5 * INPUT_HZ / BLOCK))
+         level, level_t = 0.0, 0.0
+         for block in (blocks_wav(args.wav) if args.wav else blocks_live(args.on_robot)):
+             end = t + len(block) / INPUT_HZ
++            ears.append(block[:, :2])
+             hit = wake.feed(block) and end - last_wake > REFRACTORY_S
+             if hit:
+                 last_wake = end
+-                say("听到 Mochi，正在听指令…", log, event="wake")
++                side = ear_side(ears)
++                say("听到 Mochi，正在听指令…", log, event="wake", **side)
+                 status.set(last_wake=round(time.time(), 3))
+                 if actor:   # the duck quacks at its name, so the caller knows to say the command now (2026-11-27)
+-                    actor.send("ack")
++                    actor.send("ack", **side)   # and looks at the caller if it stands idle (R18, namecall_look.py)
+             shadow.feed(t, block, wake_time=end if hit else None, poll_time=end)
+             t = end
+             level = max(level, float(np.max(np.abs(block[:, :2]))))
+--- a/cmu/mac/test_voice_actor.py	2026-11-28 15:56:23
++++ b/cmu/mac/test_voice_actor.py	2026-11-28 15:56:32
+@@ -130,6 +130,31 @@
+         end = self.read_cmd()
+         self.assertEqual((end["mode"], end["vx"], "for_s" in end), ("walk", 0.0, False))
+ 
++    def test_ack_starts_the_look_with_the_ear_lag_and_a_fetch_ends_it_first(self):
++        """R18: after the name quack voice_actor starts namecall_look.py (which decides idle or busy itself) with the
++        side's ear lag; a fetch terminates it before approach.py starts."""
++        marks = os.path.join(self.d, "look_marks.txt")
++        with open(os.path.join(self.d, "namecall_look.py"), "w") as f:
++            f.write("import signal, sys, time\n"
++                    f"open({marks!r}, 'a').write(' '.join(sys.argv[1:]) + '\\n')\n"
++                    f"signal.signal(signal.SIGTERM, lambda *_: (open({marks!r}, 'a').write('term\\n'), sys.exit(0)))\n"
++                    "time.sleep(30)\n")
++        p = self.actor()
++        p.stdin.write(json.dumps({"op": "ack", "lag": -8.0, "peak": 0.6}) + "\n")
++        p.stdin.flush()
++        ev = json.loads(p.stdout.readline())
++        self.assertEqual((ev["event"], ev["look"]), ("ack", True))
++        self.assertIsNotNone(self.read_cmd().get("quack"))
++        time.sleep(0.8)
++        self.assertEqual(self.send(p, "fetch")["event"], "fetch_started")
++        with open(marks) as f:
++            lines = f.read().split()
++        self.assertEqual(lines[:4], ["--lag", "-8.0", "--peak", "0.6"])
++        self.assertIn("term", lines)
++        self.send(p, "stop")
++        p.stdin.close()
++        p.wait(5)
+ 
++
+ if __name__ == "__main__":
+     unittest.main()

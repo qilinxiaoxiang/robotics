@@ -437,14 +437,21 @@
         "test_r18_pick_in_progress_is_quack_only",
         "test_r18_unsure_or_just_stopped_is_quack_only_then_idle_after_quiet",
         "test_r18_own_head_pose_is_not_a_task_and_a_task_start_ends_the_take",
-        "test_follow_brain_answers_while_driven_with_a_quack_then_with_the_head_and_never_exits"
+        "test_follow_brain_answers_while_driven_with_a_quack_then_with_the_head_and_never_exits",
+        "test_r18_voice_ack_idle_looks_keeps_the_quack_and_ends_on_the_plain_zero_walk",
+        "test_r18_voice_ack_side_from_the_ear_lag_turns_toward_the_caller",
+        "test_r18_voice_ack_busy_is_quack_only_and_never_writes",
+        "test_r18_voice_ack_waits_for_rest_after_a_walk",
+        "test_r18_voice_ack_task_or_app_starting_mid_look_takes_the_head_back",
+        "test_r18_voice_ack_sigterm_before_a_fetch_leaves_the_zero_walk"
       ],
       "evidence": [
         "Earlier behaviour this restores: the head look is namecall.py's (R3/R7/R11, deployed 2026-11-04), guarded since 004c5188 (2026-11-12) to move only at a fresh zero-command walk or a finished seat, quacking otherwise. It has not run since 2026-11-21 19:34, when duck-namecall.service was disabled and stopped on Shawn's word after a false MOCHI wake turned the head -80 deg during a turn test (CURRENT-STATE a7z_namecall_start). The live listener since then is Voice Mochi (voice_actor.py 'ack'), which only quacks.",
-        "2026-11-28 code: BrainGate.busy_now/idle_why_not in namecall.py add the task-process, for_s, foreign-head and 3 s quiet checks to the --follow-brain head gate; before this an approach.py pause (zero walk with its own head key) passed the gate and namecall would have taken the head. Off-robot tests only; not deployed."
+        "2026-11-28 code: BrainGate.busy_now/idle_why_not in namecall.py add the task-process, for_s, foreign-head and 3 s quiet checks to the --follow-brain head gate; before this an approach.py pause (zero walk with its own head key) passed the gate and namecall would have taken the head. Off-robot tests only; not deployed.",
+        "2026-11-28 bridge for Voice Mochi (the listener Shawn uses; namecall.py cannot listen beside it, both open the I2S card and there is no dsnoop): namecall_look.py runs namecall's own look once per voice_actor 'ack' (no quack of its own), with the same idle rule checked at start, every tick and every 0.5 s for processes; it also treats a phone-app driver lease as busy and keeps voice_actor's quack counter when it writes. Direction: ear_pair_lag gives the left-right lag from Voice Mochi's two ears on CallLocaliser's STFT and lag grid, which namecall.respond reads as the side; no front/back. Head yaw capped at 0.6 rad because the S3 walking set has no robot record of head commands. The voice_actor/voice_mochi hook is namecall-20261029/voice-bridge-20261128.patch for branch voice/mochi-s3-live (not applied; 6/6 voice_actor tests pass on a patched copy)."
       ],
       "status": "built",
-      "gap": "not deployed and no live readback. namecall.py and Voice Mochi both open the I2S card (no dsnoop), so they cannot listen at the same time: with Voice Mochi on, the look needs namecall to take its wake from voice_actor or a shared capture device."
+      "gap": "not deployed and no live readback; the voice hook patch is not yet applied by the voice branch's owner; the 0.6 rad yaw cap on S3 is a guess from the 2026-11-27 note, not a measured limit."
     }
   ]
 }
