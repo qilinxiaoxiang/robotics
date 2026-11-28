@@ -4317,7 +4317,7 @@
     {
      "id": "Q0",
      "kind": "yardstick",
-     "status": "running",
+     "status": "killed",
      "question": "With no training, in the brain-sim replay on the current 918 g model under robot conditions with S3 as the stand slot: do frozen seepick61 and frozen groundpick61 carry a pick (fold, ball at x 0.085, beak closes on it, rise, hand-back) at a fixed IMU pitch trim and/or ankle lean, and does the replay repeat the robot's rankings? The answer picks the start policy and the offset for Q1's capped correction (stage question chosen by the agent: Shawn handed the training over, '训练你接着看').",
      "changes_vs_previous": [],
      "depends_on": [],
@@ -4337,11 +4337,11 @@
       "then": "route review; pick the seepick61 fine-tune route only if a different evaluator repeats the robot rankings"
      },
      "budget": {
-      "usd": 1.0,
+      "usd": 2.0,
       "gpu_hours": 0,
       "wall_hours": 1,
       "max_attempts": 2,
-      "note": "CPU replay; AWS (aws_bw.py) when the Mac mini would take more than 30 min (2026-11-24 KT: Shawn objected to a slow Mac mini run)"
+      "note": "CPU replay; AWS (aws_bw.py) when the Mac mini would take more than 30 min (2026-11-24 KT: Shawn objected to a slow Mac mini run). 2026-11-27 20:20, session 7837414e (agent's decision, not Shawn's number): cap raised from 1.0 to 2.0 USD. Six launches bw-q0-aws-1..6 spent about 0.80 USD, most of it on setup, and the wall cap cut the sweep after 6 of 28 cells. The remaining deciding cells (both 650 mAh controls, all seepick61 cells) run as bw-q0-aws-7 (near) and bw-q0-aws-8 (far), 0.55 USD cap each. Authority: Shawn 2026-11-24, memory use-compute-before-departure: simulation reads with more than a few cells go to AWS from its credits; the agent does not set ceilings below what the read needs. The one-hour yardstick time box has passed with no fitting done; the overrun is launch plumbing, recorded here."
      },
      "launcher": "q0_pick_replay.py",
      "approval": {
@@ -4362,11 +4362,25 @@
        "started": "2026-11-27",
        "hypothesis": "seepick61 at trim 0 falls backward in the rise on 918 g like groundpick61; a forward trim or ankle lean moves the fall later but a fixed offset alone will not carry the rise",
        "prediction": "best offset cell <= 8 of 32 completed picks; the 918 g control falls backward >= 24 of 32",
-       "command": "q0_pick_replay.py --sweep (Mac mini, or AWS via aws_bw.py)",
+       "command": "q0_pick_replay.py --sweep (Mac mini, or AWS via aws_bw.py); 2026-11-27 17:08 bw-q0-aws-6 ran 6 of 28 cells (all groundpick61 on 918 g, near); 20:2x bw-q0-aws-7 (--only the 8 remaining near cells) and bw-q0-aws-8 (--only the 7 seepick61 far cells) finish the same sweep",
+       "partial_result": "bw-q0-aws-6: groundpick61 on 918 g completes 0 of 32 at every offset; backward falls 30, 31, 30, 27, 22 at trims 0, 2, 6, 10, 14 and 20 at ankle lean 0.11 (q0-20261127/out/bw-q0-aws-6/bw-q0-1/q0_result.txt). KY repeat line met (30 >= 19). No groundpick61 cell reaches the Q1 start line (<= 16).",
        "launch_match": [
         "q0_pick_replay\\.py\\b"
        ],
-       "verdict": "running"
+       "result": "21 of 28 cells, 32 episodes each (the 7 groundpick61 far cells were not run: that policy does not see the ball). By the written line the yardstick FAILS: the 918 g groundpick61 control repeats KY (30 of 32 backward falls, median 0.94 s; robot 0.8 and 0.9 s), but neither 650 mAh control completes 24 of 32: groundpick61 0 of 32 (24 backward falls, median 2.8 s, in the rise; the robot held 10 of 10 bends on that body) and seepick61 4 of 32. Two separate causes. (1) Measure defect: the head_strike class counts the jaw's soft pad (geom jaw_soft, 48 to 50 mm from the mouth tip) touching the floor at 1.64 to 1.74 s, right after the bite closes; it fires in 28 of 32 episodes of the seepick61 650 mAh control. Without that class the control completes 21 of 32 with 0 backward falls (still 3 short of 24). (2) Open sim gap: groundpick61's rise on the 650 mAh body falls in sim and not on the robot, as in KY (15 and 12 of 20). What the replay does repeat for the seepick family: on the 650 mAh body, held at the end 21 of 32 with the ball at x 0.085 against 6 of 32 at x 0.11 to 0.147 (robot: holds at x 0.098 to 0.100 on 10-30, 11-01 and 11-06; 4 of 4 empty bites at x 0.110 to 0.125 on 11-12, CURRENT-STATE ball_pickup_runtime). Frozen seepick61 on 918 g: trim 0 completes 0 of 32 (1 without the head class), 13 backward and 9 side falls. Best offset cell: ankle lean 0.11 with trim 6.3, backward falls 5 of 32, forward 5, held at hand-back 17, at the end 13, completed without the head class 9; far placement with the same offset: backward falls 0, held at the end 8. Prediction check: 'best cell <= 8 completed' holds by the written classes (3) and misses by one without the head class (9); '918 g control >= 24 backward falls' holds (30).",
+       "verdict": "fail",
+       "evidence": "q0-20261127/out/bw-q0-all/q0_result.txt and cells/*.json (bw-q0-aws-6, -7, -8 merged); AWS spend about 0.80 + 0.31 + 0.30 USD",
+       "ended": "2026-11-27"
+      }
+     ],
+     "route_reviews": [
+      {
+       "after_attempt": 1,
+       "date": "2026-11-27",
+       "by": "agent, session 7837414e (Shawn handed the training over; this review is the agent's, not his)",
+       "finding": "The replay cannot serve as a pass/fail exam for bends in general: groundpick61's rise on the 650 mAh body falls in sim (24 of 32) where the robot held 10 of 10, the same gap KY found, still unexplained. For the seepick family it orders what the robot ordered (650 mAh near 21 held against far 6; 918 g groundpick falls at the robot's time), once the jaw-pad contact is no longer counted as a head strike. No policy has a good bend or pick on the 918 g robot, so no robot-good anchor exists on the current body. Three more facts shape the route. (a) Fixed offsets alone do not make a pick on 918 g, but ankle lean 0.11 takes frozen seepick61 from 13 backward falls to 5 and from 1 held to 13: the weight-behind problem (R10) is largely a posture offset, and what is left is forward falls and the rise. (b) Static reach (q0-20261127/pick_reach.txt): with the feet still the beak tip reaches a floor ball only in a strip about 3 cm long, and less than 3 cm to either side; today's stops spread 3.6 to 6.3 cm in x and 9 cm in y, so a feet-still pick cannot absorb the stop spread whatever its training. (c) S3 cannot do the fine adjust: its smallest forward move in today's traces is 5 to 10 cm, the coast after a stop 0.9 to 7.1 cm (n 4), and every in-place turn overshot by 8 to 24 deg. Michael Lin has no pick or fine-step method that worked on the robot (dock and nudge: 0 of 3 docks and falls on 11-20 and 11-21, old body; rcn030 step-look-step stops 6 to 16 cm from the ball).",
+       "decision": "change_route",
+       "next": "Q0 stays killed as written; its line is not loosened. Proposed to Shawn (no launch before his approval and a fresh-context review): Q1 trains the pick on 918 g at the trained spot from frozen seepick61 with the ankle lean, as a capped correction (0.30 rad, L1), with a fine-tune from the full checkpoint sp-b-1027 model_2500.pt as the parallel arm; judged in this replay with the head class corrected, against the seepick61 650 mAh numbers measured here (21 of 32 near, 6 of 32 far) and with a robot trial of the first save that shows no backward fall, because the 918 g body has no robot-good anchor. Positioning is handled outside the pick policy first: approach.py's stop bias (median 0.127 against 0.087) is removed and a stop outside the window is retried; a trained small-step skill is considered only if the measured stop spread after that still misses the window too often."
       }
      ]
     }

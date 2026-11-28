@@ -1,0 +1,113 @@
+pick_reach.py, 918 g body (918.0 g), solver (least_squares + SLSQP, 8 random restarts plus warm starts per target). Feet flat (Body.measure). COM 9.25..25.5 mm ahead of the heel (real tip band 6.25..28.5 with 3.0 mm kept), forehead >= 5.0 mm, tip within 1.0 mm of target. x = mm ahead of the model heel (foot-frame x with heel = 0, assumption); y = mm from the midline of the two foot contact patches; z = mm above the floor. Joints in rad, right-side sign, left leg mirrored; hip roll/yaw and head roll stay at NEUTRAL.
+joint ranges (rad): right_hip_pitch -1.57..+1.57, right_knee -1.57..+1.57, right_ankle -1.36..+1.36, neck_pitch -1.57..+1.05, head_pitch -1.57..+1.57, head_yaw -2.97..+2.97
+
+Anchors
+  pose A: tip (107.3, -3.0, 42.8) COM 16.3 pitch +28.7 forehead 37.4 R-L sole z +0.7  (your measurement: 107.3 ahead, 42.8 high, COM 16.3)
+  stand (STAND_POSE_20261122 right side, mirrored): tip (102.6, -0.3, 213.6) COM 13.4 pitch +2.5 forehead 217.0 R-L sole z +0.0
+
+Forward reach, tip z = 8 mm, head yaw 0, tip y left free and reported (with yaw 0 the 5 sagittal joints cannot steer y; y = 0 with head yaw is the y 0 row of the lateral tables)
+  x  60 (0.060 m) no   closest: hip +1.571 knee -0.316 ankle -1.360 neck -1.571 head -0.136  tip (66.5, -1.6, 19.7) COM 6.3 pitch +30.0 forehead -4.6 R-L sole z +0.8  miss 21.3 mm; active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x  70 (0.070 m) no   closest: hip +1.571 knee -0.347 ankle -1.360 neck -1.571 head -0.274  tip (74.8, -2.1, 17.4) COM 8.3 pitch +31.8 forehead -2.2 R-L sole z +0.9  miss 16.6 mm; active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x  80 (0.080 m) no   closest: hip +1.571 knee -0.390 ankle -1.360 neck -1.571 head -0.421  tip (83.2, -2.7, 14.8) COM 10.9 pitch +34.3 forehead -0.0 R-L sole z +1.1  miss 11.8 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x  90 (0.090 m) no   closest: hip +1.571 knee -0.444 ankle -1.360 neck -1.571 head -0.582  tip (91.9, -3.5, 11.9) COM 13.9 pitch +37.3 forehead 2.0 R-L sole z +1.2  miss 6.9 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 100 (0.100 m) no   closest: hip +1.571 knee -0.506 ankle -1.360 neck -1.571 head -0.755  tip (100.5, -4.3, 8.9) COM 16.9 pitch +40.9 forehead 4.3 R-L sole z +1.5  miss 1.7 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 110 (0.110 m) YES  hip +1.571 knee -0.567 ankle -1.360 neck -1.571 head -0.963  tip (110.0, -5.3, 8.0) COM 19.5 pitch +44.3 forehead 7.1 R-L sole z +1.7  active: right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 120 (0.120 m) YES  hip +1.571 knee -0.645 ankle -1.360 neck -1.571 head -1.223  tip (120.0, -6.4, 8.0) COM 22.1 pitch +48.8 forehead 7.5 R-L sole z +2.1  active: right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 130 (0.130 m) YES  hip +1.571 knee -0.772 ankle -1.360 neck -1.556 head -1.571  tip (130.0, -8.0, 8.0) COM 25.5 pitch +56.0 forehead 8.0 R-L sole z +2.7  active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  x 140 (0.140 m) no   closest: hip +1.571 knee -0.836 ankle -1.360 neck -1.423 head -1.571  tip (137.8, -8.8, 9.5) COM 29.3 pitch +59.6 forehead 9.4 R-L sole z +3.1  miss 6.0 mm; active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  x 150 (0.150 m) no   closest: hip +1.510 knee -0.933 ankle -1.360 neck -1.328 head -1.571  tip (145.4, -9.6, 10.8) COM 33.3 pitch +61.7 forehead 10.8 R-L sole z +3.3  miss 12.3 mm; active: COM front limit, right sole lift, right_ankle at min, head_pitch at min
+  x 160 (0.160 m) no   closest: hip +1.060 knee -1.226 ankle -1.360 neck -1.474 head -1.571  tip (154.1, -9.2, 11.6) COM 37.5 pitch +52.8 forehead 12.2 R-L sole z +2.4  miss 17.9 mm; active: COM front limit, right_ankle at min, head_pitch at min
+  x 170 (0.170 m) no   closest: hip +0.496 knee -1.569 ankle -1.359 neck -1.565 head -1.406  tip (164.0, -7.8, 12.6) COM 42.6 pitch +40.2 forehead 13.7 R-L sole z +1.4  miss 23.1 mm; active: COM front limit, right_knee at min, right_ankle at min, neck_pitch at min
+  x 180 (0.180 m) no   closest: hip +0.630 knee -1.569 ankle -1.355 neck -1.447 head -1.569  tip (168.3, -9.3, 13.7) COM 43.8 pitch +48.1 forehead 14.8 R-L sole z +2.0  miss 30.1 mm; active: COM front limit, right_knee at min, right_ankle at min, head_pitch at min
+  x 190 (0.190 m) no   closest: hip +0.794 knee -1.571 ankle -1.360 neck -1.129 head -1.459  tip (173.8, -11.0, 14.6) COM 46.6 pitch +57.3 forehead 15.4 R-L sole z +2.8  miss 37.4 mm; active: COM front limit, right_knee at min, right_ankle at min
+  x 200 (0.200 m) no   closest: hip +0.730 knee -1.571 ankle -1.248 neck -1.018 head -1.413  tip (178.5, -11.7, 16.1) COM 50.2 pitch +60.0 forehead 16.7 R-L sole z +3.1  miss 46.2 mm; active: COM front limit, right_knee at min
+
+Forward reach, tip z = 20 mm, head yaw 0, tip y left free and reported (with yaw 0 the 5 sagittal joints cannot steer y; y = 0 with head yaw is the y 0 row of the lateral tables)
+  x  60 (0.060 m) no   closest: hip +1.571 knee -0.204 ankle -1.271 neck -1.571 head -0.077  tip (63.8, -1.4, 25.3) COM 5.6 pitch +28.7 forehead -0.5 R-L sole z +0.7  miss 10.8 mm; active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  70 (0.070 m) no   closest: hip +1.571 knee -0.245 ankle -1.289 neck -1.571 head -0.213  tip (72.2, -1.8, 22.9) COM 7.2 pitch +30.0 forehead 2.0 R-L sole z +0.8  miss 5.9 mm; active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  80 (0.080 m) no   closest: hip +1.571 knee -0.295 ankle -1.310 neck -1.571 head -0.353  tip (80.3, -2.3, 20.4) COM 8.9 pitch +31.7 forehead 4.5 R-L sole z +0.9  miss 0.9 mm; active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  90 (0.090 m) YES  hip +1.571 knee -0.186 ankle -1.094 neck -1.570 head -0.493  tip (90.0, -3.2, 20.0) COM 17.4 pitch +37.7 forehead 5.7 R-L sole z +1.2  active: right_hip_pitch at max, neck_pitch at min
+  x 100 (0.100 m) YES  hip +1.571 knee -0.264 ankle -1.160 neck -1.566 head -0.673  tip (100.0, -3.8, 20.0) COM 17.4 pitch +38.5 forehead 13.7 R-L sole z +1.3  active: right_hip_pitch at max, neck_pitch at min
+  x 110 (0.110 m) YES  hip +1.516 knee -0.444 ankle -1.290 neck -1.571 head -0.847  tip (110.0, -4.4, 20.0) COM 17.4 pitch +38.2 forehead 19.3 R-L sole z +1.3  active: neck_pitch at min
+  x 120 (0.120 m) YES  hip +1.571 knee -0.531 ankle -1.360 neck -1.571 head -1.139  tip (120.0, -5.3, 20.0) COM 17.8 pitch +42.3 forehead 19.9 R-L sole z +1.6  active: right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 130 (0.130 m) YES  hip +1.571 knee -0.648 ankle -1.360 neck -1.571 head -1.471  tip (129.8, -6.7, 20.0) COM 21.3 pitch +48.9 forehead 20.4 R-L sole z +2.1  active: right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 140 (0.140 m) no   closest: hip +1.571 knee -0.769 ankle -1.360 neck -1.417 head -1.564  tip (139.5, -8.2, 20.3) COM 26.2 pitch +55.9 forehead 20.7 R-L sole z +2.7  miss 1.2 mm; active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  x 150 (0.150 m) no   closest: hip +1.550 knee -0.848 ankle -1.360 neck -1.284 head -1.545  tip (146.9, -9.0, 21.7) COM 30.3 pitch +59.2 forehead 22.0 R-L sole z +3.0  miss 7.9 mm; active: COM front limit, right_ankle at min
+  x 160 (0.160 m) no   closest: hip +1.206 knee -1.078 ankle -1.360 neck -1.366 head -1.508  tip (154.8, -8.8, 22.8) COM 34.7 pitch +52.7 forehead 23.5 R-L sole z +2.4  miss 14.4 mm; active: COM front limit, right_ankle at min
+  x 170 (0.170 m) no   closest: hip +0.588 knee -1.453 ankle -1.359 neck -1.570 head -1.471  tip (164.3, -7.4, 23.8) COM 40.1 pitch +38.9 forehead 25.2 R-L sole z +1.3  miss 20.3 mm; active: COM front limit, right_ankle at min, neck_pitch at min
+  x 180 (0.180 m) no   closest: hip +0.511 knee -1.569 ankle -1.359 neck -1.438 head -1.431  tip (170.9, -8.1, 24.7) COM 43.0 pitch +41.1 forehead 26.1 R-L sole z +1.5  miss 26.5 mm; active: COM front limit, right_knee at min, right_ankle at min
+  x 190 (0.190 m) no   closest: hip +0.708 knee -1.571 ankle -1.355 neck -1.122 head -1.412  tip (176.0, -10.2, 25.2) COM 45.2 pitch +52.7 forehead 26.3 R-L sole z +2.4  miss 33.8 mm; active: COM front limit, right_knee at min, right_ankle at min
+  x 200 (0.200 m) no   closest: hip +0.655 knee -1.571 ankle -1.254 neck -1.037 head -1.406  tip (180.0, -10.8, 26.4) COM 48.4 pitch +55.4 forehead 27.5 R-L sole z +2.6  miss 42.8 mm; active: COM front limit, right_knee at min
+
+Continuous forward limits (SLSQP max / min tip x at the given z, y free, yaw 0, seeded from the grid)
+  z 8: max x  130.0 mm  hip +1.571 knee -0.772 ankle -1.360 neck -1.556 head -1.571  tip (130.0, -8.0, 8.0) COM 25.5 pitch +56.0 forehead 8.0 R-L sole z +2.7  active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  z 8: min x  103.2 mm  hip +1.571 knee -0.528 ankle -1.360 neck -1.571 head -0.814  tip (103.2, -4.6, 8.0) COM 18.0 pitch +42.1 forehead 5.0 R-L sole z +1.6  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  z 20: max x  138.2 mm  hip +1.571 knee -0.757 ankle -1.360 neck -1.443 head -1.568  tip (138.2, -8.0, 20.0) COM 25.5 pitch +55.2 forehead 20.4 R-L sole z +2.7  active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  z 20: min x   81.8 mm  hip +1.571 knee -0.307 ankle -1.316 neck -1.571 head -0.378  tip (81.8, -2.4, 20.0) COM 9.3 pitch +32.0 forehead 5.0 R-L sole z +0.9  active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+
+Lowest tip height reachable per x (y free, yaw 0; same constraints)
+  x  60: z min   36.1 mm  hip +1.571 knee +0.065 ankle -1.000 neck -1.571 head +0.054  tip (60.0, -1.1, 36.1) COM 9.3 pitch +28.8 forehead 5.0 R-L sole z +0.7  active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  70: z min   29.1 mm  hip +1.571 knee -0.078 ankle -1.121 neck -1.571 head -0.141  tip (70.0, -1.7, 29.1) COM 9.2 pitch +30.1 forehead 5.0 R-L sole z +0.8  active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  80: z min   21.4 mm  hip +1.571 knee -0.266 ankle -1.279 neck -1.571 head -0.343  tip (80.0, -2.3, 21.4) COM 9.3 pitch +31.8 forehead 5.0 R-L sole z +0.9  active: COM back limit, forehead, right_hip_pitch at max, neck_pitch at min
+  x  90: z min   15.3 mm  hip +1.571 knee -0.404 ankle -1.360 neck -1.571 head -0.533  tip (90.0, -3.1, 15.3) COM 11.9 pitch +35.1 forehead 5.0 R-L sole z +1.1  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 100: z min    9.8 mm  hip +1.571 knee -0.495 ankle -1.360 neck -1.571 head -0.740  tip (100.0, -4.2, 9.8) COM 16.5 pitch +40.2 forehead 5.0 R-L sole z +1.4  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 110: z min    6.0 mm  hip +1.571 knee -0.585 ankle -1.360 neck -1.571 head -0.973  tip (110.0, -5.4, 6.0) COM 20.4 pitch +45.4 forehead 5.0 R-L sole z +1.8  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 120: z min    5.5 mm  hip +1.571 knee -0.672 ankle -1.360 neck -1.571 head -1.254  tip (120.0, -6.7, 5.5) COM 22.8 pitch +50.3 forehead 5.0 R-L sole z +2.2  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  x 130: z min    8.0 mm  hip +1.571 knee -0.772 ankle -1.360 neck -1.556 head -1.571  tip (130.0, -8.0, 8.0) COM 25.5 pitch +56.0 forehead 8.0 R-L sole z +2.7  active: COM front limit, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  x 140: z min   23.1 mm  hip +1.571 knee -0.753 ankle -1.360 neck -1.411 head -1.558  tip (140.0, -8.0, 23.1) COM 25.5 pitch +54.9 forehead 23.6 R-L sole z +2.6  active: COM front limit, right_hip_pitch at max, right_ankle at min
+  x 150: z min   43.6 mm  hip +1.546 knee -0.744 ankle -1.360 neck -1.214 head -1.483  tip (150.0, -7.8, 43.6) COM 25.5 pitch +53.0 forehead 44.6 R-L sole z +2.4  active: COM front limit, right_ankle at min
+  x 160: z min   80.7 mm  hip +0.970 knee -0.942 ankle -1.360 neck -1.352 head -1.439  tip (160.0, -5.2, 80.7) COM 25.5 pitch +31.5 forehead 83.1 R-L sole z +0.9  active: COM front limit, right_ankle at min
+  x 170: no pose with the tip at this x under the constraints
+  x 180: no pose with the tip at this x under the constraints
+  x 190: no pose with the tip at this x under the constraints
+  x 200: no pose with the tip at this x under the constraints
+
+Lateral reach at x = 87 mm, z = 8 mm, head yaw free (no hip roll/yaw)
+  max +y (left): none found
+  max -y (right): none found
+  y -60 no   closest: hip +1.569 knee -0.534 ankle -1.357 neck -1.568 head -0.678 yaw -0.829  tip (93.6, -47.9, 24.4) COM 18.0 pitch +42.5 forehead -10.4 R-L sole z +1.6  miss 31.8 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -40 no   closest: hip +1.571 knee -0.449 ankle -1.360 neck -1.571 head -0.590 yaw -0.511  tip (91.3, -32.6, 19.7) COM 14.1 pitch +37.6 forehead -5.2 R-L sole z +1.3  miss 21.9 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -20 no   closest: hip +1.571 knee -0.425 ankle -1.360 neck -1.571 head -0.554 yaw -0.226  tip (90.2, -16.6, 15.2) COM 13.0 pitch +36.3 forehead -0.8 R-L sole z +1.2  miss 12.9 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y  +0 no   closest: hip +1.571 knee -0.426 ankle -1.360 neck -1.571 head -0.529 yaw +0.042  tip (89.4, -0.7, 12.9) COM 13.0 pitch +36.3 forehead 1.3 R-L sole z +1.2  miss 8.6 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +20 no   closest: hip +1.571 knee -0.413 ankle -1.360 neck -1.571 head -0.521 yaw +0.316  tip (90.3, +15.5, 16.7) COM 12.3 pitch +35.6 forehead -1.7 R-L sole z +1.1  miss 15.5 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +40 no   closest: hip +1.571 knee -0.431 ankle -1.360 neck -1.571 head -0.519 yaw +0.603  tip (91.3, +30.8, 21.9) COM 13.1 pitch +36.6 forehead -6.1 R-L sole z +1.2  miss 25.1 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +60 no   closest: hip +1.571 knee -0.490 ankle -1.360 neck -1.571 head -0.499 yaw +0.913  tip (92.6, +44.0, 27.3) COM 16.0 pitch +40.0 forehead -10.9 R-L sole z +1.4  miss 35.2 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+
+Lateral reach at x = 109 mm, z = 8 mm, head yaw free (no hip roll/yaw)
+  max +y (left): y   +0.7 mm  hip +1.571 knee -0.560 ankle -1.360 neck -1.571 head -0.936 yaw +0.097  tip (109.0, +0.7, 8.0) COM 19.1 pitch +44.0 forehead 5.0 R-L sole z +1.7  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  max -y (right): y   -8.1 mm  hip +1.571 knee -0.563 ankle -1.360 neck -1.571 head -0.947 yaw -0.048  tip (109.0, -8.1, 8.0) COM 19.3 pitch +44.1 forehead 5.0 R-L sole z +1.7  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -60 no   closest: hip +1.571 knee -0.809 ankle -1.360 neck -1.571 head -1.571 yaw -0.885  tip (112.6, -52.8, 21.7) COM 26.8 pitch +58.1 forehead -7.1 R-L sole z +2.9  miss 25.8 mm; active: COM front limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min, head_pitch at min
+  y -40 no   closest: hip +1.571 knee -0.640 ankle -1.337 neck -1.534 head -1.190 yaw -0.472  tip (116.5, -33.4, 14.8) COM 22.8 pitch +49.8 forehead -4.3 R-L sole z +2.2  miss 16.8 mm; active: forehead, right_hip_pitch at max
+  y -20 no   closest: hip +1.567 knee -0.557 ankle -1.353 neck -1.559 head -0.958 yaw -0.210  tip (110.0, -17.7, 11.3) COM 19.4 pitch +44.0 forehead 1.5 R-L sole z +1.7  miss 6.7 mm; active: forehead, right_hip_pitch at max, right_ankle at min
+  y  +0 YES  hip +1.571 knee -0.560 ankle -1.360 neck -1.571 head -0.937 yaw +0.086  tip (109.0, +0.0, 8.0) COM 19.1 pitch +43.9 forehead 5.5 R-L sole z +1.7  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +20 no   closest: hip +1.571 knee -0.536 ankle -1.360 neck -1.571 head -0.920 yaw +0.357  tip (109.3, +16.0, 13.6) COM 18.1 pitch +42.6 forehead -0.3 R-L sole z +1.6  miss 10.9 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +40 no   closest: hip +1.571 knee -0.566 ankle -1.360 neck -1.571 head -0.969 yaw +0.657  tip (110.2, +31.6, 19.6) COM 19.4 pitch +44.3 forehead -5.7 R-L sole z +1.7  miss 22.3 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +60 no   closest: hip +1.571 knee -0.842 ankle -1.360 neck -1.571 head -1.571 yaw +1.159  tip (112.7, +48.8, 24.9) COM 28.3 pitch +60.0 forehead -8.3 R-L sole z +3.1  miss 30.2 mm; active: COM front limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min, head_pitch at min
+
+Lateral reach at x = 87 mm, z = 20 mm, head yaw free (no hip roll/yaw)
+  max +y (left): y   +8.7 mm  hip +1.571 knee -0.355 ankle -1.360 neck -1.571 head -0.458 yaw +0.192  tip (87.0, +8.7, 20.0) COM 9.3 pitch +32.3 forehead 5.0 R-L sole z +0.9  active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  max -y (right): y  -13.8 mm  hip +1.571 knee -0.362 ankle -1.360 neck -1.571 head -0.481 yaw -0.186  tip (87.2, -13.8, 20.0) COM 9.7 pitch +32.6 forehead 5.0 R-L sole z +1.0  active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -60 no   closest: hip +1.571 knee -0.484 ankle -1.360 neck -1.571 head -0.583 yaw -0.917  tip (90.7, -50.8, 31.8) COM 15.7 pitch +39.6 forehead -5.8 R-L sole z +1.4  miss 22.6 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -40 no   closest: hip +1.571 knee -0.396 ankle -1.360 neck -1.571 head -0.537 yaw -0.581  tip (89.4, -35.8, 26.6) COM 11.4 pitch +34.6 forehead -0.5 R-L sole z +1.1  miss 12.1 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -20 no   closest: hip +1.571 knee -0.363 ankle -1.360 neck -1.571 head -0.490 yaw -0.280  tip (87.6, -19.3, 21.4) COM 9.7 pitch +32.7 forehead 3.9 R-L sole z +1.0  miss 2.6 mm; active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y  +0 YES  hip +1.571 knee -0.226 ankle -1.167 neck -1.571 head -0.449 yaw +0.049  tip (87.0, -0.0, 20.0) COM 14.6 pitch +35.9 forehead 5.0 R-L sole z +1.1  active: forehead, right_hip_pitch at max, neck_pitch at min
+  y +20 no   closest: hip +1.571 knee -0.354 ankle -1.360 neck -1.571 head -0.462 yaw +0.361  tip (88.0, +18.5, 22.8) COM 9.2 pitch +32.2 forehead 2.9 R-L sole z +0.9  miss 5.0 mm; active: COM back limit, forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +40 no   closest: hip +1.571 knee -0.381 ankle -1.360 neck -1.571 head -0.460 yaw +0.663  tip (89.4, +34.1, 28.4) COM 10.6 pitch +33.7 forehead -1.7 R-L sole z +1.0  miss 15.1 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +60 no   closest: hip +1.571 knee -0.452 ankle -1.360 neck -1.571 head -0.429 yaw +0.996  tip (91.1, +47.2, 34.3) COM 14.1 pitch +37.8 forehead -6.4 R-L sole z +1.3  miss 25.7 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+
+Lateral reach at x = 118 mm, z = 20 mm, head yaw free (no hip roll/yaw)
+  max +y (left): y  +19.1 mm  hip +1.571 knee -0.555 ankle -1.360 neck -1.571 head -1.117 yaw +0.420  tip (118.0, +19.1, 20.0) COM 18.9 pitch +43.7 forehead 5.0 R-L sole z +1.7  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  max -y (right): y  -27.7 mm  hip +1.571 knee -0.581 ankle -1.360 neck -1.571 head -1.193 yaw -0.379  tip (118.0, -27.7, 20.0) COM 19.8 pitch +45.2 forehead 5.0 R-L sole z +1.8  active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y -60 no   closest: hip +1.571 knee -0.837 ankle -1.360 neck -1.456 head -1.571 yaw -0.918  tip (117.8, -54.3, 27.2) COM 28.8 pitch +59.7 forehead -0.4 R-L sole z +3.1  miss 12.6 mm; active: COM front limit, forehead, right_hip_pitch at max, right_ankle at min, head_pitch at min
+  y -40 no   closest: hip +1.571 knee -0.658 ankle -1.343 neck -1.571 head -1.411 yaw -0.574  tip (119.4, -38.7, 22.8) COM 22.1 pitch +50.5 forehead 2.4 R-L sole z +2.2  miss 5.4 mm; active: forehead, right_hip_pitch at max, neck_pitch at min
+  y -20 YES  hip +1.571 knee -0.547 ankle -1.360 neck -1.571 head -1.141 yaw -0.247  tip (118.0, -20.0, 20.0) COM 18.3 pitch +43.2 forehead 10.0 R-L sole z +1.6  active: right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y  +0 YES  hip +1.555 knee -0.523 ankle -1.360 neck -1.571 head -1.066 yaw +0.085  tip (118.0, +0.0, 20.0) COM 17.4 pitch +40.9 forehead 18.2 R-L sole z +1.5  active: right_ankle at min, neck_pitch at min
+  y +20 no   closest: hip +1.571 knee -0.554 ankle -1.354 neck -1.570 head -1.125 yaw +0.434  tip (118.0, +19.8, 20.3) COM 18.9 pitch +44.0 forehead 4.8 R-L sole z +1.7  miss 0.5 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min
+  y +40 no   closest: hip +1.571 knee -0.750 ankle -1.360 neck -1.571 head -1.571 yaw +0.850  tip (121.0, +38.5, 24.9) COM 24.3 pitch +54.8 forehead 0.6 R-L sole z +2.6  miss 9.4 mm; active: forehead, right_hip_pitch at max, right_ankle at min, neck_pitch at min, head_pitch at min
+  y +60 no   closest: hip +1.571 knee -0.858 ankle -1.360 neck -1.470 head -1.571 yaw +1.185  tip (116.7, +49.2, 29.9) COM 29.7 pitch +60.9 forehead -1.6 R-L sole z +3.2  miss 17.4 mm; active: COM front limit, forehead, right sole lift, right_hip_pitch at max, right_ankle at min, head_pitch at min
+
+Reading
+  z 8 mm: grid-feasible x 110..130 mm, continuous 103..130 mm; lateral at x 109: y max +y (left) +1 / max -y (right) -8
+  z 20 mm: grid-feasible x 90..130 mm, continuous 82..138 mm; lateral at x 87: y max +y (left) +9 / max -y (right) -14; at x 118: y max +y (left) +19 / max -y (right) -28
+  Static only (no momentum, servo sag, contact or ball); a pose here is necessary for a feet-still pick, not sufficient. Real stops: x 0.113..0.176 m, y -0.06..+0.03 m.
+run time 211 s, 154287 kinematic evaluations
