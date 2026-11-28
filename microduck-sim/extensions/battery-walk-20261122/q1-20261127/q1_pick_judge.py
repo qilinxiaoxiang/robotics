@@ -19,6 +19,10 @@ Changes from Q0 (the rest is Q0's code and Q0's output lines, so results compare
   - control cells, run only when named in --only, each with Q0's own policy file and Q0's body and conditions:
     groundpick61_b650_t0, groundpick61_b650_t0_far, seepick61_b650_t0, seepick61_b650_t0_far (650 mAh body
     battery-20261104-w-20261124, as q0_pick_replay.flags_for) and groundpick61_w918_t0.
+  - --skill-gyro-table PATH (default off): in seepick mode the gyro noise sd per axis comes from the table (robot bend
+    logs, bend-conditions/skill_gyro_table.json) by skill phase (sp_phase descent < 0.34 <= hold < 0.40 <= rise) and
+    leg rms speed bin, instead of noisy_check's walking model; recorded in each cell JSON and the result header.
+    --trace N: per-tick JSONL of the first N episodes of each cell beside the cell file.
   - --episodes (default 64), --seeds dev|heldout, --seed-base N. dev starts at 1000 (Q0's seeds 1000-1031 first);
     heldout starts at 500000, which no Q0 run used. dev is for choosing a save, heldout for the verdict.
 
@@ -184,6 +188,63 @@ def seed_range(a):
     return lo, hi
 
 
+# ------------------------------------------------------------------------------------------------------ skill gyro noise
+# --skill-gyro-table: noisy_check.main's per-tick wrapper draws the gyro noise as nrng.normal(0, gsd, 3) with
+# gsd = math.hypot(gyro_noise, gyro_noise_dq * rms) (microduck_rl cmu/simcheck/noisy_check.py, tick()). The judge swaps
+# noisy_check's module global `math` for a proxy whose hypot, when called from that wrapper for gsd (the first hypot of
+# the tick: `gsd` not yet bound in the caller's frame) while the brain is in seepick mode, returns the table's sd for the
+# skill phase and the wrapper's own `rms` (true leg rms speed). Every other call, and every call outside the skill, is
+# math.hypot. The draw count per tick is unchanged (3 normals), so the noise stream stays aligned with a plain run.
+# Mode and phase are the brain's state when the tick starts (the previous tick's result): the switch tick and the
+# hand-back tick each keep the earlier mode's noise.
+SKILL_HOLD = (0.34, 0.40)  # seepick sp_phase: the jaw closes at the bottom (walk_brain SP_JAW close 0.34-0.40)
+
+
+def skill_phase_name(sp_phase):
+    """seepick sp_phase -> the robot-log phase whose noise applies: descent / hold / rise."""
+    if sp_phase < SKILL_HOLD[0]:
+        return "descent"
+    return "hold" if sp_phase < SKILL_HOLD[1] else "rise"
+
+
+def table_sd(table, sp_phase, rms):
+    """The table's gyro sd (rad/s per axis) for a seepick phase and a leg rms speed."""
+    edges, row = table["bin_edges"], table["sd"][skill_phase_name(sp_phase)]
+    for k in range(len(row)):
+        if rms < edges[k + 1]:
+            return float(row[k])
+    return float(row[-1])
+
+
+def make_skill_math(table, real_math, tick_file, note=None):
+    """A stand-in for noisy_check's `math` module: hypot() as described above, everything else from real_math.
+    tick_file: noisy_check.__file__ (the caller frame must be its `tick`). note(sd) is called with each table sd."""
+    import types
+
+    proxy = types.ModuleType("math_skill_gyro")
+    proxy.__dict__.update({k: v for k, v in vars(real_math).items() if not k.startswith("__")})
+    tick_file = os.path.realpath(tick_file)
+
+    def hypot(*xs):
+        fr = sys._getframe(1)
+        co = fr.f_code
+        if co.co_name == "tick" and os.path.realpath(co.co_filename) == tick_file:
+            loc = fr.f_locals
+            brain = loc.get("self")
+            if "gsd" not in loc and "rms" in loc and getattr(brain, "mode", None) == "seepick":
+                sd = table_sd(table, float(brain.sp_phase), float(loc["rms"]))
+                if note is not None:
+                    note(sd)
+                return sd
+        return real_math.hypot(*xs)
+
+    proxy.hypot = hypot
+    return proxy
+
+
+TRACE_JOINTS = ("right_hip_pitch", "right_knee", "right_ankle", "left_hip_pitch", "left_knee", "left_ankle")
+
+
 # ------------------------------------------------------------------------------------------------------ worker side
 def worker(job):
     """One episode in this process: patch the brain's skill call and add the per-tick probe, then run noisy_check."""
@@ -304,6 +365,53 @@ def worker(job):
 
     probe = Probe()
     bsc.STORY = probe
+    if job.get("skill_gyro_table"):
+        noisy_check.math = make_skill_math(job["skill_gyro_table"], math, noisy_check.__file__)
+    trace = [] if job.get("trace_path") else None
+    if trace is not None:  # read-only wrapper inside noisy_check's (installed first, so noisy's `orig` is this one)
+        brain_tick = walk_brain.Brain.tick
+        jix = [walk_brain.NAMES.index(n) for n in TRACE_JOINTS]
+
+        def traced_tick(self, *args, **kw):
+            # The trace must never change or break the episode: the brain's own tick runs first with the caller's
+            # arguments untouched, and any error while recording is kept as one trace row instead of being raised.
+            mode0, ph0 = self.mode, float(getattr(self, "sp_phase", 0.0))
+            out = brain_tick(self, *args, **kw)
+            try:
+                record_tick(self, mode0, ph0, out, *args)
+            except Exception as err:  # noqa: BLE001
+                if not trace or "trace_error" not in trace[-1]:
+                    trace.append(dict(trace_error=f"{type(err).__name__}: {err}"))
+            return out
+
+        def record_tick(self, mode0, ph0, out, want, t, pos_t, vel_t, quat, gyro, imu_valid, *rest):
+            nz = sys._getframe(2).f_locals  # noisy_check tick: rms, gsd
+            bs = sys._getframe(3).f_locals  # brain_sim_check main: g_sensor = the gyro before the noise
+            goal, kp, info = out
+            d, m = probe.d, probe.m
+            R = d.xmat[probe.trunk].reshape(3, 3)
+            true_q = []
+            for n in TRACE_JOINTS:
+                try:
+                    true_q.append(round(float(d.qpos[m.joint(n).qposadr[0]]), 4))
+                except (KeyError, IndexError):
+                    true_q.append(None)
+            g = goal or {}
+            trace.append(dict(
+                t=round(float(t), 3), mode=mode0, mode_after=self.mode, sp_phase=round(ph0, 4),
+                skill_phase=skill_phase_name(ph0) if mode0 == "seepick" else None,
+                gyro_true=[round(float(x), 5) for x in bs.get("g_sensor", (np.nan,) * 3)],
+                gyro_noisy=[round(float(x), 5) for x in gyro], gyro_sd=round(float(nz.get("gsd", np.nan)), 5),
+                leg_rms=round(float(nz.get("rms", np.nan)), 4),
+                grav=[round(float(x), 5) for x in (info.get("gb") or (np.nan,) * 3)],
+                trunk_pitch_deg=round(-math.degrees(math.asin(max(-1.0, min(1.0, float(R[2, 0]))))), 2),
+                servo_fresh=bool(imu_valid),  # brain_sim_check passes the servo-read flag in this slot
+                joints=list(TRACE_JOINTS),
+                goal=[round(float(g[n]), 4) if n in g else None for n in TRACE_JOINTS],
+                pos_read=[round(float(walk_brain.to_model(n, pos_t[k])), 4) for n, k in zip(TRACE_JOINTS, jix)],
+                pos_true=true_q))
+
+        walk_brain.Brain.tick = traced_tick
     rng = np.random.default_rng(job["seed"])
     if job.get("place", "near") == "far":
         bx, dy = float(rng.uniform(*FAR_X)), float(rng.uniform(-FAR_Y, FAR_Y))
@@ -361,6 +469,14 @@ def worker(job):
     # Q0's rule (any head contact over 1 N is a strike), for the line-by-line comparison with q0_result.txt
     e["completed_q0_rule"] = cls == "completed" and e["head_any_t"] is None
     e["fall_in_skill"] = e["t60"] is not None and e["t60"] >= 0 and (hb_t is None or e["t60"] <= hb_t)
+    if trace is not None:
+        try:  # a trace that cannot be written never costs the episode its result
+            with open(job["trace_path"], "w") as f:
+                for x in trace:
+                    f.write(json.dumps(x, default=str) + "\n")
+            e["trace"] = os.path.basename(job["trace_path"])
+        except Exception as err:  # noqa: BLE001
+            e["trace_error"] = f"{type(err).__name__}: {err}"
     print(json.dumps(e))
 
 
@@ -449,6 +565,16 @@ def run_cells(a, todo, out, pols):
     mdirs = {p: models_dir(out, p, pols[p]) for p in {c["policy"] for c in todo}}
     pinfo = {p: dict(path=str(pols[p]), sha256_8=sha8(pols[p])) for p in mdirs}
     bfs = q0_bam_friction_scale() if a.bam_friction_scale is None else float(a.bam_friction_scale)
+    sgt = None  # --skill-gyro-table: path, sha256 and the table itself (sent to every worker)
+    if a.skill_gyro_table:
+        import hashlib
+        p = Path(a.skill_gyro_table).expanduser().resolve()
+        tab = json.loads(p.read_text())
+        if len(tab["bin_edges"]) - 1 != len(tab["sd"]["descent"]) or set(tab["sd"]) != {"descent", "hold", "rise"} or \
+                any(len(v) != len(tab["sd"]["descent"]) for v in tab["sd"].values()):
+            print(f"FAILED: {p} needs sd.descent / hold / rise with one value per bin of bin_edges", flush=True)
+            return 1
+        sgt = dict(path=str(p), sha256=hashlib.sha256(p.read_bytes()).hexdigest(), table=tab)
     heartbeat(out, "RUNNING", 0, len(todo), "started")
     t_all = time.time()
     for k, c in enumerate(todo):
@@ -464,9 +590,19 @@ def run_cells(a, todo, out, pols):
                 print(f"FAILED {c['name']}: {path} was run at BAM friction scale {old.get('bam_friction_scale')}, not "
                       f"{bfs}; use another --run or --redo", flush=True)
                 return 1
+            if (old.get("skill_gyro_table") or {}).get("sha256") != (sgt or {}).get("sha256"):
+                print(f"FAILED {c['name']}: {path} was run with skill gyro table {old.get('skill_gyro_table')}, not "
+                      f"{None if sgt is None else {k: sgt[k] for k in ('path', 'sha256')}}; use another --run or --redo",
+                      flush=True)
+                return 1
             continue
         flags = flags_for(c["body"], out, bfs)
         jobs = [dict(c, seed=seed_lo + i, flags=flags, models=str(mdirs[c["policy"]])) for i in range(a.episodes)]
+        for i, job in enumerate(jobs):
+            if sgt is not None:
+                job["skill_gyro_table"] = sgt["table"]
+            if i < a.trace:
+                job["trace_path"] = str(out / "cells" / f"{c['name']}_trace_s{job['seed']}.jsonl")
         t0 = time.time()
 
         def one(job):
@@ -492,6 +628,11 @@ def run_cells(a, todo, out, pols):
                    bam_friction_scale_source="--bam-friction-scale" if a.bam_friction_scale is not None
                    else "sim_suite.base_flags (Q0)", episodes=eps, summary=summarise(eps), wall_s=round(time.time() - t0, 1),
                    time=time.strftime("%Y-%m-%dT%H:%M:%S"))
+        if sgt is not None:  # keys only with the option, so a plain run's cell JSON keeps its old form
+            rec["skill_gyro_table"] = dict(option=a.skill_gyro_table, path=sgt["path"], sha256=sgt["sha256"],
+                                           hold_phase=list(SKILL_HOLD))
+        if a.trace:
+            rec["trace_episodes"] = min(a.trace, a.episodes)
         path.write_text(json.dumps(rec, indent=1))
         s = rec["summary"]
         print(f"{time.strftime('%H:%M:%S')} {c['name']}: completed {s['completed']}/{s['n']}, backward falls "
@@ -516,6 +657,12 @@ def combine(d, out_txt, out_json):
              f"x {BALL_X} |y| <= {Y_JITTER} / far x {FAR_X} |y| <= {FAR_Y}, {SP_AFTER} s under S3 after the hand-back; "
              f"seeds {seeds}; head rule: {JAW_SOFT_BODY} >= {JAW_SOFT_HARD_N:g} N, other head geoms > {HEAD_FORCE_N:g} N; "
              f"classes in order: {', '.join(CLASSES)}"]
+    sgts = sorted({json.dumps(r.get("skill_gyro_table"), sort_keys=True) for r in recs.values()})
+    if any(s != "null" for s in sgts):  # header unchanged for runs without the option
+        lines[0] += ("; skill gyro noise (seepick mode, sp_phase descent < 0.34 <= hold < 0.40 <= rise): "
+                     + ", ".join("walking model" if s == "null" else
+                                 f"--skill-gyro-table {json.loads(s)['option']} sha256 {json.loads(s)['sha256']}"
+                                 for s in sgts))
     rows = []
     for c in cells(pols, controls=True):
         r = recs.get(c["name"])
@@ -580,8 +727,19 @@ def main():
                          "load friction of every servo times X); default = Q0's value from sim_suite.base_flags (1.25); "
                          "recorded in each cell JSON and the result header. Rise replay fit: "
                          "q0-20261127/rise-replay/fit.txt")
+    ap.add_argument("--skill-gyro-table", default=None, metavar="PATH",
+                    help="while the brain is in seepick mode, gyro noise sd per axis from this table (phase of the skill "
+                         "x leg rms speed bin; bend-conditions/skill_gyro_table.json = the robot's bend logs) instead of "
+                         "noisy_check's walking model; before the switch and after the hand-back the walking model; "
+                         "path and sha256 go into each cell JSON and the result header; default off")
+    ap.add_argument("--trace", type=int, default=0, metavar="N",
+                    help="per-tick trace (JSONL beside the cell file, cells/<cell>_trace_s<seed>.jsonl) of the first N "
+                         "episodes of each cell: time, mode, skill phase, true and noisy gyro, injected gyro sd, gravity "
+                         "reading, trunk pitch, leg rms speed, hip pitch / knee / ankle goals, read and true positions")
     ap.add_argument("--out-root", default=str(HERE / "out"), help="where out/<run> goes (AWS: $OUT)")
     a = ap.parse_args()
+    if a.trace < 0:
+        ap.error("--trace must be 0 or more")
     if a.worker:
         return worker(json.loads(a.worker))
     if a.combine:

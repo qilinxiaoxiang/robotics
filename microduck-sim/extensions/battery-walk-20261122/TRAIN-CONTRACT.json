@@ -4462,6 +4462,73 @@
        "next": "Q0b is killed as written; no second servo fit. No Q1 launch. (1) Robot reading, 2026-11-28 with Shawn at the robot: frozen seepick61 with the ankle lean and IMU offset inside the exported graph on the 918 g body, 5 attempts with the ball placed at the trained spot; the replay predicts about half held and standing (16 of 32) with more backward than forward falls (6 against 3). That reading is the missing robot record on this body and decides whether the replay may judge Q1. (2) Tonight, from logs already on disk and with no simulation: measure in the 10 robot bend logs the gyro noise against leg speed, the dropped-read share and the joint lag during the bend and rise, and compare with what the replay injects at the same leg speeds; a condition larger than the robot's in this motion is corrected to the measured value in a new yardstick stage, never tuned on outcomes."
       }
      ]
+    },
+    {
+     "id": "Q0c",
+     "kind": "yardstick",
+     "status": "running",
+     "question": "With the gyro noise during the bend set to what the robot's own bend logs show, in place of the model fitted on walking, does the pick replay repeat the robot's rankings for every pick or bend policy that has robot runs? Q0b failed on one of them: groundpick61 on the 650 mAh body rises 10 of 10 on the robot and completed 0 of 32 in the replay, falling backward at a median of 2.72 s into the skill, which is 1.1 s into the rise. Measured after Q0b on the same 10 robot bends (q1-20261127/bend-conditions/bend_conditions.txt): in the rise the replay's gyro noise is 2.9, 6.0 and 13 times the robot's at leg speeds of 0.3 to 0.6, 0.6 to 1.2 and above 1.2 rad/s (robot 0.046 to 0.051 rad/s per axis, replay 0.15 to 0.60); in the fast part of the descent 2.8 to 3.2 times. Dropped servo reads (robot 0.027, replay 0.036) and tick timing are within about 1.4 times and stay as they are. Joint-speed noise also stays as it is, and there the replay is the cleaner side in most bins (replay to robot 0.37 to 0.96; above it only in the fastest bins, 1.2 to 1.8), and the replay adds no gravity noise at all; the robot values are upper bounds that still contain real motion. Stage question chosen by the agent.",
+     "changes_vs_previous": [
+      "gyro noise while the skill runs (from the switch into the skill to the hand-back): per-axis sd read from q1-20261127/bend-conditions/skill_gyro_table.json by skill phase (descent, hold, rise) and leg-speed bin; the values are the robot's measured upper bounds from 10 groundpick61 bends on the 650 mAh body, unscaled. Walking before the switch and the S3 stand after the hand-back keep the walking model. One measured correction, made once; no value is tuned on fall counts or pick results"
+     ],
+     "depends_on": [],
+     "reproduces": {
+      "what": "the same three robot records as Q0 and Q0b: groundpick61 on the 650 mAh body completes its bend (robot 10 of 10, bend-compare-20261124/bend_metrics.json); groundpick61 on the 918 g body falls backward (robot 2 of 2 at 0.8 and 0.9 s, robot-logs-20261123/s2-night/owner_bend_sit.txt); seepick61 on the 650 mAh body holds the ball near the trained spot and closes on nothing 1 to 4 cm further out (CURRENT-STATE.json ball_pickup_runtime: holds at x 0.098-0.100, 4 of 4 empty bites at x 0.110-0.125 on 2026-11-12)",
+      "reference_number": "Q0b with the walking gyro model: groundpick61 650 mAh completed 0 of 32 with 31 backward falls; groundpick61 918 g 31 of 32 backward falls; seepick61 650 mAh completed 21 of 32 near and 9 of 32 far",
+      "evidence": "q1-20261127/out/bw-q0b-1/q1_result.txt"
+     },
+     "pass": {
+      "metric": "32 replay episodes per cell on Q0's seeds, q1_pick_judge.py with BAM friction scale 1.4 (Q0b's fit, unchanged) and the measured skill gyro table: completed = ball between the beak halves at the end, steady stand 5 s after the hand-back to S3, no fall, no hard head strike; backward falls in the skill",
+      "threshold": "all three, word for word Q0b's: (a) groundpick61 on the 650 mAh body completes >= 24 of 32; (b) groundpick61 on the 918 g body falls backward in >= 19 of 32; (c) seepick61 on the 650 mAh body completes at least 8 of 32 more at the trained spot than in the far band. The seepick61 near count is reported beside (c) against Q0's 24.",
+      "what_the_result_decides": "whether the replay still contradicts a robot record it has. A pass is necessary before Q1 saves are judged in this replay and is not sufficient by itself: none of (a), (b), (c) puts a robot-ranked policy on the 918 g body with the ankle lean, which is what Q1 trains. The robot record of frozen seepick61 with the lean on that body (planned 2026-11-28) is the second condition before any Q1 save goes to the robot on this replay's word; whether a Q1 training launch may come before that record is settled in the Q1 stage sheet and by its own reviewer, not here. Cells seepick61_w918_t0, seepick61_w918_lean011 and seepick61_w918_leanonly run in the same sweep and give the frozen baselines under the corrected noise; they do not decide this stage",
+      "measured_by": "q1-20261127/q1_pick_judge.py --bam-friction-scale 1.4 --skill-gyro-table q1-20261127/bend-conditions/skill_gyro_table.json (sha256 cf223058...f894d7); the offline check q1-20261127/bend-conditions/check_skill_gyro.py shows the injected sd equals the table within 3 % at 30 of 30 grid points and the walking model outside the skill"
+     },
+     "kill": {
+      "condition": "any line missed with the measured table: groundpick61 on the 650 mAh body completes under 24 of 32, or groundpick61 on the 918 g body falls backward in under 19 of 32, or seepick61 on the 650 mAh body completes fewer than 8 of 32 more near than far. The table is applied once as measured; no second table and no scaling on outcomes",
+      "then": "route review. No further replay stage tonight: the yardstick time box (one hour from Q0's first attempt) is already spent, so after a miss the replay stays unusable as a judge and Q1 waits for the robot record of frozen seepick61 with the ankle lean on the 918 g body"
+     },
+     "yardstick": {
+      "repeat_spread": "32 episodes per cell; near a rate of one half the binomial spread is 2.8 episodes, and KY measured 3 backward falls in 20 between seeds (ky-20261124/yardstick.txt), so two cells are told apart from about 8 of 32",
+      "min_effect": "8 of 32 between two cells",
+      "robot_agreement": "Tested by lines (a), (b) and (c) on three robot-ranked records. The gyro table and the servo fit both come from the 10 groundpick61 bends on the 650 mAh body, so line (a) shares its logs with both corrections (its outcome, falls, is fitted by neither); lines (b) and (c) are a body and a policy neither correction saw. The table is applied to seepick61 as well, on the assumption that a seeing pick shakes the gyro as a fixed-spot bend does (same legs-planted motion); no seepick61 log was used to check that."
+     },
+     "budget": {
+      "usd": 1.0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 1,
+      "note": "CPU replay on AWS through aws_bw.py, 7 cells of 32 episodes (Q0b's same sweep: 24 min, about 0.31 USD by the launcher's estimate). Simulation reads with more than a few cells go to AWS (Shawn 2026-11-24). Line Q replay spend before this stage: about 2.0 USD."
+     },
+     "launcher": "q1_pick_judge.py",
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-27",
+      "words": "同意重跑",
+      "source": "session 7837414e, question dialog 2026-11-27 about 22:55",
+      "note": "His choice in a question dialog whose question read: '今晚再花约 0.3 美元在 AWS 重跑一次叼球仿真对照（把弯腰时的陀螺仪噪声改成真机实测值，不训练），同意吗？训练合同的检查要求每笔云端花费有你本人的话，上一轮对照已用掉你之前同意的那笔。' The option he chose stated the agent's estimate of about a one-in-four chance of a pass. It covers this one rerun of about 0.3 USD and nothing else. The stage's question and pass line are the agent's choice; the pass line is Q0b's, unchanged."
+     },
+     "not_in_this_stage": [
+      "any training",
+      "robot runs",
+      "tuning the table, the servo value or any other condition on fall counts or pick results",
+      "the slower start of the robot's knees and ankles at the rise (robot 208 and 256 ms from goal to motion against 0 and 49 ms in the open-loop sim, bend_conditions.txt): noted, not changed here"
+     ],
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-27",
+       "hypothesis": "In Q0b the old-body rise is lost 1.1 s into the rise, where the legs move at 0.3 to 2 rad/s and the replay feeds the policy gyro noise of 0.15 to 0.60 rad/s per axis against the robot's 0.05. groundpick61 reads the gyro and commands the hips and ankles from it, so noise of that size can by itself drive the backward tip; with the robot's measured noise the closed loop may hold the rise. Against it: the open-loop replay of the robot's own goals, which contains no sensor noise at all, also falls backward 10 of 10 about 1.2 s after the rise command at friction 1.4, and on the 918 g body the sim goes backward faster and further than the robot. Those two readings say part of the gap sits in the body or servo model, which this stage does not touch.",
+       "prediction": "(b) passes: groundpick61 on 918 g falls backward in at least 24 of 32. (c) passes: seepick61 on the 650 mAh body completes 20 to 27 near and 6 to 12 far. (a) is more likely missed than met: groundpick61 on the 650 mAh body completes 4 to 16 of 32, under the line of 24; I put a pass on (a) at about one in four. Frozen seepick61 on 918 g with the ankle lean and IMU offset rises from 16 to 17 to 22 of 32. The stage is run although (a) is predicted to miss because it is the measured correction the Q0b route review named, costs about 0.3 USD, and returns a lesson either way: the per-tick traces of the first 4 episodes per cell show what the trunk, gyro reading and leg joints do in the half second before the fall when the noise is the robot's, which neither Q0b (no traces) nor the open-loop replay (no policy) can show.",
+       "command": "aws_bw.py launch --run bw-q0c-1 (on-demand g4dn.2xlarge, cap 0.7 USD): q1_pick_judge.py --sweep --episodes 32 --seeds dev --bam-friction-scale 1.4 --skill-gyro-table cmu/q0/skill_gyro_table.json --trace 4 --only groundpick61_b650_t0,groundpick61_w918_t0,seepick61_b650_t0,seepick61_b650_t0_far,seepick61_w918_t0,seepick61_w918_lean011,seepick61_w918_leanonly",
+       "launch_match": [
+        "aws_bw\\.py launch --run bw-q0c-",
+        "q1_pick_judge\\.py\\b"
+       ],
+       "files": "q1_pick_judge.py sha256 baa55f7c...6bda6f298 (the reviewed code with the trace wrapper made unable to break an episode); skill_gyro_table.json sha256 cf223058...ebf894d7",
+       "review": "Fresh-context review before the launch (opus, session 7837414e): no finding blocks this read. Taken into the stage: what a pass decides (see pass.what_the_result_decides) and the joint-speed noise wording. Limits the result is read under: (1) the table's estimator removes anything slower than about 100 ms, so a slow gyro error (bias, scale, axis, lag) is missing from the replay and the lowered noise may make it too easy; a log check of gyro against the quaternion's rate runs beside this stage. (2) The open-loop replay falls with no noise at all, so a pass on (a) would be a closed-loop effect over a body or servo gap that is still there; the traces are read for where that gap went. (3) The robot holds the bottom pose about 14 s per bend and the replay 0.24 s on seepick's clock, and the hold row's two fastest bins rest on few ticks, so a miss on (a) does not cleanly refute the noise hypothesis. (4) Line (b)'s robot fall sits in the descent, where the correction is smallest, and rests on 2 runs. (5) Before any count is read: the traces' gyro_sd column equals the table inside the skill, and the cell files carry the table's sha256.",
+       "verdict": "running"
+      }
+     ]
     }
    ]
   }

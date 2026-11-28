@@ -1,0 +1,92 @@
+{
+ "purpose": "Gyro noise sd per axis (rad/s) that q1_pick_judge.py --skill-gyro-table injects while the brain is in seepick mode, instead of noisy_check's walking model hypot(0.02, 0.35 x rms leg speed)",
+ "units": "rad/s, per gyro axis",
+ "leg_speed": "rms over the 10 leg servos of the joint speed (rad/s); robot: central position difference; sim: the sim's true joint speed as noisy_check uses it",
+ "bin_edges": [
+  0.0,
+  0.05,
+  0.15,
+  0.3,
+  0.6,
+  1.2,
+  99.0
+ ],
+ "sd": {
+  "descent": [
+   0.03236,
+   0.03808,
+   0.05476,
+   0.07661,
+   0.10985,
+   0.21103
+  ],
+  "hold": [
+   0.0062,
+   0.03714,
+   0.05185,
+   0.09041,
+   0.07096,
+   0.65286
+  ],
+  "rise": [
+   0.01813,
+   0.04032,
+   0.07071,
+   0.05035,
+   0.05131,
+   0.04624
+  ]
+ },
+ "filled": [
+  {
+   "phase": "hold",
+   "bin": [
+    0.6,
+    1.2
+   ],
+   "from_": "all phases",
+   "n": 187
+  }
+ ],
+ "estimator": "per axis sample minus the centred 5-sample mean, divided by sqrt(1 - 1/5) (white-noise sd equivalent), rms over axes and ticks in the bin; ticks need 5 consecutive fresh, IMU-valid rows. Real motion stays in the residual, so every value is an upper bound of the robot's noise.",
+ "phases_robot": "groundpick mode rows of the robot logs: descent = gp_phase < 0.329 before the rise command, hold = gp_phase at 0.33 before the rise command, rise = from the rise command to the hand-back",
+ "phases_sim": "seepick sp_phase (0 -> 1 at 0.25 per s): descent [0, 0.34), hold [0.34, 0.40) (the jaw closes at the bottom, SP_JAW close_start 0.34 / close_end 0.40), rise [0.40, hand-back at 0.9)",
+ "source_logs": [
+  {
+   "bend": "gp1102_112"
+  },
+  {
+   "bend": "gp1104_270"
+  },
+  {
+   "bend": "gp1106_131"
+  },
+  {
+   "bend": "gp1106_402"
+  },
+  {
+   "bend": "gp1113a_135"
+  },
+  {
+   "bend": "gp1113a_146"
+  },
+  {
+   "bend": "gp1113a_243"
+  },
+  {
+   "bend": "gp1113b_312"
+  },
+  {
+   "bend": "gp1113b_348"
+  },
+  {
+   "bend": "gp1117_113"
+  }
+ ],
+ "source": {
+  "analysis": "q1-20261127/bend-conditions/bend_conditions.py",
+  "data": "q1-20261127/bend-conditions/bend_conditions.json",
+  "windows": "q0-20261127/rise-replay/windows/raw_gp11*.json.gz (logs listed in windows/index.json)"
+ },
+ "made": "2026-11-27"
+}
