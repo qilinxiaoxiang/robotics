@@ -1028,6 +1028,7 @@ class _Scene:
         self.log = str(tmp_path / "duck_wired_log_v.jsonl")
         self.cmd = str(tmp_path / "cmd.json")
         self.caller = str(tmp_path / "duck_caller.json")
+        self.faces = str(tmp_path / "caller_faces.sqlite")   # R19 b face store, never the real ~/duck-state one
         self.quat = quat          # raw BNO085 quaternion in every tick row (R19 world heading), None = no quat
         self.t = time.time()
         self.procs = list(procs)
@@ -1060,6 +1061,7 @@ class _Scene:
     def run(self, **kw):
         import namecall_look as nl
         kw.setdefault("caller_path", self.caller)
+        kw.setdefault("faces_path", self.faces)
         return nl.run_look(cmd=self.cmd, brain_logs=self.log.replace("_v.jsonl", "_*.jsonl"), face=False, now=self.now,
                            sleep=self.sleep, procs=lambda: list(self.procs), **kw)
 
@@ -1174,9 +1176,10 @@ def _raw_quat_for_body_yaw(target):
 class _EmbFinder(FakeFinder):
     """FakeFinder whose sightings carry an embedding, as facefind's do after want_embedding()."""
 
-    def __init__(self, gaze, world=None, t_face=0.0):
+    def __init__(self, gaze, world=None, t_face=0.0, emb=None):
         super().__init__(gaze, world, t_face)
         self.wanted = 0
+        self.emb = emb
 
     def want_embedding(self, n=1):
         self.wanted = n
@@ -1184,7 +1187,7 @@ class _EmbFinder(FakeFinder):
     def latest(self, now=None, stale_s=1.0):
         r = super().latest(now, stale_s)
         if r is not None and self.wanted:
-            r["embedding"] = [1.0 / math.sqrt(512)] * 512
+            r["embedding"] = list(self.emb) if self.emb is not None else [1.0 / math.sqrt(512)] * 512
         return r
 
 
@@ -1207,7 +1210,8 @@ def test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_ya
     assert abs(rec["head_pitch"] - 0.9) < 0.02 and rec["range_m"] > 0 and rec["range_cue"] == "box_h"
     assert rec["side"] == 1 and rec["lag"] == -8.0 and len(rec["embedding"]) == 512
     assert t_face <= rec["t"] <= s.t
-    r = nl.read_caller(10.0, path=s.caller, now=s.now)
+    # read 5 s after the lock: the look's own length follows namecall's wall-clock-seeded Expressor (10 to 15 s)
+    r = nl.read_caller(10.0, path=s.caller, now=lambda: rec["t"] + 5.0)
     assert r is not None and r["bearing"] == rec["bearing"] and 0 <= r["age_s"] <= 10.0
     assert nl.read_caller(1.0, path=s.caller, now=lambda: s.t + 60.0) is None   # too old for the caller
     assert nl.read_caller(None, path=str(tmp_path / "none.json")) is None
@@ -1276,3 +1280,124 @@ def test_r19_range_from_face_size_within_30_percent_at_1_and_2_m():
             if view_up_deg == 0.0:
                 assert abs(box_only - d) / d < 0.30
     assert embedded == 1 and ff.embed_left == 0
+
+
+def _unit(v):
+    v = np.asarray(v, np.float64)
+    return v / np.linalg.norm(v)
+
+
+def _near(v, cos, rng):
+    """A unit vector at cosine `cos` from unit v (a perturbed sample of the same face)."""
+    r = rng.standard_normal(v.shape)
+    r = _unit(r - (r @ v) * v)
+    return cos * v + math.sqrt(1 - cos * cos) * r
+
+
+def test_r19b_same_face_is_the_same_caller_across_a_restart_and_a_new_face_is_new(tmp_path):
+    """Synthetic ArcFace-like embeddings: Shawn's face, then his face again at cosine 0.55 to 0.8 (another look) after
+    the store was closed and reopened (a brain restart or reboot: the file is all that survives), and a stranger
+    (random, cosine near 0): Shawn is the same person every time and the owner candidate, the stranger is new and not."""
+    import caller_faces as cf
+    rng = np.random.default_rng(19)
+    path = str(tmp_path / "duck-state" / "caller_faces.sqlite")
+    shawn = _unit(rng.standard_normal(512))
+    first = cf.observe_once(shawn, t=1000.0, path=path)
+    assert first["match"] == "new" and first["score"] is None and first["owner_candidate"] is True
+    assert os.path.exists(path) and first["match_cos"] == 0.40
+    seen = []
+    for k, c in enumerate((0.8, 0.6, 0.55, 0.7, 0.65)):
+        r = cf.observe_once(_near(shawn, c, rng), t=2000.0 + k, path=path)     # one process per look
+        seen.append(r)
+        assert r["match"] == "same" and r["person"] == first["person"] and r["owner_candidate"] is True, r
+        assert r["score"] >= 0.40
+    other = _unit(rng.standard_normal(512))
+    o = cf.observe_once(other, t=3000.0, path=path)
+    assert o["match"] == "new" and o["person"] != first["person"] and o["owner_candidate"] is False
+    assert o["score"] < 0.2
+    again = cf.observe_once(_near(other, 0.7, rng), t=3001.0, path=path)
+    assert again["match"] == "same" and again["person"] == o["person"] and again["owner_candidate"] is False
+    back = cf.observe_once(_near(shawn, 0.6, rng), t=4000.0, path=path)
+    assert back["person"] == first["person"] and back["match"] == "same" and back["people"] == 2
+    with cf.CallerFaces(path) as store:                                         # kept on disk, assigned
+        n = store.mem.db.execute("SELECT person_id, COUNT(*) FROM samples GROUP BY person_id").fetchall()
+        assert dict(n) == {first["person"]: 7, o["person"]: 2}
+        assert store.owner_candidate() == first["person"]
+
+
+def test_r19b_a_real_face_and_its_augmented_copies_are_one_caller_other_faces_are_new(tmp_path):
+    """The InsightFace sample photo (pet/identity/samples/t1.jpg, 6 people) through the duck's own pipeline
+    (pet.identity.face.FacePipeline, buffalo_sc): face A stored, the store reopened, A flipped / darkened / blurred /
+    halved / JPEG q30 is the same caller every time; every other face in the photo is a new person."""
+    import pytest
+    cv2 = pytest.importorskip("cv2")
+    import caller_faces as cf
+    img_path = os.path.join(cf.ROOT, "pet", "identity", "samples", "t1.jpg")
+    if not os.path.exists(img_path) or not os.path.isdir(os.path.join(cf.ROOT, "pet", "identity", "models", "buffalo_sc")):
+        pytest.skip("pet/identity sample image or buffalo_sc models not fetched (fetch_models.sh)")
+    from pet.identity.face import FacePipeline
+    import caller_faces as cf
+    pipe = FacePipeline()
+    img = cv2.imread(img_path)
+
+    def faces(im):
+        fs = pipe.analyze(im)
+        return sorted(fs, key=lambda f: float(f.bbox[0]))
+
+    base = faces(img)
+    assert len(base) == 6
+    path = str(tmp_path / "caller_faces.sqlite")
+    a = cf.observe_once(base[0].embedding, t=1.0, path=path)
+    assert a["match"] == "new" and a["owner_candidate"]
+    augs = {"flip": lambda im: cv2.flip(im, 1),
+            "dark": lambda im: (im * 0.5).astype(np.uint8),
+            "blur": lambda im: cv2.GaussianBlur(im, (5, 5), 1.5),
+            "half": lambda im: cv2.resize(im, None, fx=0.5, fy=0.5),
+            "jpeg30": lambda im: cv2.imdecode(cv2.imencode(".jpg", im, [cv2.IMWRITE_JPEG_QUALITY, 30])[1], 1)}
+    for k, (name, f) in enumerate(augs.items()):
+        fs = faces(f(img))
+        if name == "flip":
+            fs = fs[::-1]
+        r = cf.observe_once(fs[0].embedding, t=10.0 + k, path=path)
+        assert r["match"] == "same" and r["person"] == a["person"], (name, r)
+    for k, f in enumerate(base[1:]):
+        r = cf.observe_once(f.embedding, t=100.0 + k, path=path)
+        assert r["match"] == "new" and not r["owner_candidate"], (k, r)
+        assert r["score"] < 0.40
+    assert cf.observe_once(base[0].embedding, t=200.0, path=path)["person"] == a["person"]
+
+
+def test_r19b_each_look_writes_who_into_the_caller_record_and_log_and_survives_restart(tmp_path, capsys):
+    """Through run_look: the first look's face is new and the owner candidate; a second look (a new process, same
+    store file) with a perturbed copy says same person; a third look with another face says new. who goes into
+    /tmp/duck_caller.json, the end record and the namecall log's caller row (without the embedding)."""
+    rng = np.random.default_rng(7)
+    shawn = _unit(rng.standard_normal(512))
+    faces = str(tmp_path / "home" / "duck-state" / "caller_faces.sqlite")
+    outs = []
+    for k, emb in enumerate((shawn, _near(shawn, 0.6, rng), _unit(rng.standard_normal(512)))):
+        d = tmp_path / f"look{k}"
+        d.mkdir()
+        s = _Scene(d, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
+        logp = str(d / "look.jsonl")
+        out = s.run(finder=lambda n, e=emb, t=s.t + 0.5: _EmbFinder(n.head.gaze, world=(0.3, 0.9), t_face=t, emb=e),
+                    faces_path=faces, log_path=logp)
+        rec = json.load(open(s.caller))
+        assert rec["who"] == out["who"] and "embedding" in rec
+        rows = [json.loads(x) for x in open(logp) if '"caller"' in x]
+        row = [r for r in rows if r.get("kind") == "caller"][-1]
+        assert row["who"]["match"] == out["who"]["match"] and row["embedding"] is True
+        outs.append(out["who"])
+    assert outs[0]["match"] == "new" and outs[0]["owner_candidate"] is True
+    assert outs[1]["match"] == "same" and outs[1]["person"] == outs[0]["person"] and outs[1]["score"] >= 0.40
+    assert outs[2]["match"] == "new" and outs[2]["person"] != outs[0]["person"] and not outs[2]["owner_candidate"]
+
+
+def test_r19b_a_broken_store_never_stops_the_look(tmp_path, capsys):
+    s = _Scene(tmp_path, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
+    bad = tmp_path / "not_a_dir"
+    bad.write_text("x")
+    out = s.run(finder=lambda n: _EmbFinder(n.head.gaze, world=(0.0, 0.9), t_face=s.t + 0.5),
+                faces_path=str(bad / "faces.sqlite"))
+    assert out["caller"] is True and "error" in out["who"]
+    assert "embedding" in json.load(open(s.caller))

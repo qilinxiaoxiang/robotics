@@ -27,6 +27,12 @@ centres the face), the head pitch, a range from the face size, the side cue and,
 face, its 512-d ArcFace embedding. A look without a face lock writes nothing, so the previous record stays, aged by its
 t. read_caller(max_age_s) is the reader for the return leg (R20).
 
+Who called (R19 b): when the record carries the embedding, caller_faces.CallerFaces (a SQLite store under the duck
+user's home, --faces, default ~/duck-state/caller_faces.sqlite) compares it with every face kept from earlier calls
+(cosine >= 0.40, pet/identity's face match value) and adds it: the record and the log get who = {person, match "same" |
+"new", score, second, owner_candidate}. The first person the store ever keeps is the owner candidate. A store failure
+leaves who = {error} and the rest of the record as before.
+
 Prints one JSON line when it decides ({"look": true|false, "why": ...}) and one when it ends ({"end": ...}).
 """
 import argparse
@@ -181,7 +187,23 @@ class Stop(Exception):
     pass
 
 
-def remember_caller(n, caller_path, lag=None, peak=None, side=None, side_lag=None):
+def who_called(rec, faces_path, log=None):
+    """R19 b: rec's embedding against the remembered callers (caller_faces); sets rec["who"] and returns it."""
+    if rec.get("embedding") is None or faces_path is False:
+        return None
+    try:
+        import caller_faces
+        who = caller_faces.observe_once(rec["embedding"], t=rec["t"], path=faces_path,
+                                        quality=float(rec.get("score") or 1.0))
+    except Exception as e:           # noqa: BLE001 - a bad store never stops the look
+        who = dict(error=repr(e))
+        if log is not None:
+            log.write("warn", why=f"caller face store: {e!r}")
+    rec["who"] = who
+    return who
+
+
+def remember_caller(n, caller_path, lag=None, peak=None, side=None, side_lag=None, faces_path=None):
     """Wrap n._bearing_seen so the first face lock of this look writes the R19 caller record (and rewrites it once
     when a later frame brings the embedding the first one lacked). Returns the state dict (record, writes)."""
     import namecall as nc
@@ -197,6 +219,7 @@ def remember_caller(n, caller_path, lag=None, peak=None, side=None, side_lag=Non
         row = nc.tail_json(n.gate.log) if n.gate is not None and n.gate.log else None
         rec = caller_record(sight.get("t", now_), sight, gaze_yaw, gaze_pitch, imu_yaw_of_row(row), side=side,
                             side_lag=side_lag, lag=lag, peak=peak)
+        who_called(rec, faces_path, n.log)
         try:
             write_json_atomic(caller_path, rec)
         except OSError as e:
@@ -211,8 +234,9 @@ def remember_caller(n, caller_path, lag=None, peak=None, side=None, side_lag=Non
 
 def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CAP, max_s=LOOK_MAX_S, face=True,
              now=time.time, sleep=time.sleep, procs=None, log_path=None, tick_s=0.02, finder=None,
-             caller_path=CALLER_FILE):
-    """The look, once. Returns the end record. procs: a callable for the task-process scan (tests); finder: a face
+             caller_path=CALLER_FILE, faces_path=None):
+    """The look, once. Returns the end record. faces_path: the R19 face store (None = caller_faces' default,
+    False = none). procs: a callable for the task-process scan (tests); finder: a face
     finder object, or a callable taking the NameCall and returning one (tests), used instead of facefind's."""
     import namecall as nc
     argv = ["--follow-brain", "--no-sound", "--no-person", "--no-keepalive"]
@@ -251,7 +275,8 @@ def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CA
     if want is not None:
         want(1)                      # R19: the caller's face, once per look
     rec = n.respond(det, now())
-    mem = remember_caller(n, caller_path, lag=lag, peak=peak, side=rec.get("side"), side_lag=rec.get("side_lag"))
+    mem = remember_caller(n, caller_path, lag=lag, peak=peak, side=rec.get("side"), side_lag=rec.get("side_lag"),
+                          faces_path=faces_path)
     emit(look=True, side=rec.get("side"), side_lag=rec.get("side_lag"), target_yaw=rec.get("target_yaw"),
          yaw_cap=n.head.yaw_cap)
     t0 = now()
@@ -292,7 +317,8 @@ def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CA
             if n.writer.mine is not None and nc.without_quack(cur) == nc.without_quack(n.writer.mine):
                 n.writer.write(None)   # the plain zero-command walk: the policy's own head pose comes back
     out = dict(end=end, s=round(now() - t0, 2), writes=n.writer.writes if n.writer else 0,
-               caller=mem["record"] is not None, caller_writes=mem["writes"])
+               caller=mem["record"] is not None, caller_writes=mem["writes"],
+               who=(mem["record"] or {}).get("who"))
     emit(**out)
     return out
 
@@ -307,6 +333,8 @@ def main(argv=None):
     ap.add_argument("--max-s", type=float, default=LOOK_MAX_S)
     ap.add_argument("--no-face", action="store_true")
     ap.add_argument("--caller", default=CALLER_FILE, help="R19 caller record written at the first face lock")
+    ap.add_argument("--faces", default=None, help="R19 face store (default $NAMECALL_FACES_DB or "
+                    "~/duck-state/caller_faces.sqlite)")
     ap.add_argument("--log", default=os.path.expanduser(time.strftime("~/duck-logs/namecall_look_%m%d-%H%M%S.jsonl")))
     a = ap.parse_args(argv)
 
@@ -314,7 +342,7 @@ def main(argv=None):
         raise Stop()
     signal.signal(signal.SIGTERM, term)
     run_look(lag=a.lag, peak=a.peak, cmd=a.cmd, brain_logs=a.brain_logs, yaw_cap=a.yaw_cap, max_s=a.max_s,
-             face=not a.no_face, log_path=a.log, caller_path=a.caller)
+             face=not a.no_face, log_path=a.log, caller_path=a.caller, faces_path=a.faces)
 
 
 if __name__ == "__main__":
