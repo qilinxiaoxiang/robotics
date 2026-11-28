@@ -1,0 +1,86 @@
+{
+  "goal": "Continue MicroDuck Pickup through two actual Fable5.2 reviews with independent judgment; verify AWS core/vCPU capacity and eligible Credits before training; all heavy replays on Mac mini.",
+  "obligations": [
+    {
+      "id": "auth",
+      "description": "Check Claude authentication live",
+      "scope": {
+        "target": "claude auth status"
+      },
+      "check": {
+        "kind": "command",
+        "command_contains": [
+          "claude auth status"
+        ],
+        "output_contains": [
+          "\"loggedIn\": true"
+        ]
+      }
+    },
+    {
+      "id": "reviews",
+      "description": "Validate two actual Fable5.2 replies and save independent source-backed disposition",
+      "scope": {
+        "target": "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128"
+      },
+      "check": {
+        "kind": "command",
+        "command_contains": [
+          "review-20261128",
+          "validate"
+        ],
+        "output_contains": [
+          "TWO_FABLE_REVIEWS_VALIDATED"
+        ]
+      }
+    },
+    {
+      "id": "aws",
+      "description": "Verify live AWS G CPU quota, instance physical cores and usage",
+      "scope": {
+        "target": "us-east-1 g5.xlarge"
+      },
+      "check": {
+        "kind": "command",
+        "command_contains": [
+          "aws-readiness.json"
+        ],
+        "output_contains": [
+          "32",
+          "g5.xlarge"
+        ]
+      }
+    },
+    {
+      "id": "credits",
+      "description": "Eligible Credits inaccessible pending account login; API denied",
+      "scope": {
+        "target": "AWS Billing Credits"
+      },
+      "terminal": "external_boundary",
+      "handoff": {
+        "action": "Sign in to existing AWS Credits Chrome tab, then read remaining eligible EC2 Credits and expiry",
+        "required_authority": "User AWS login; no expansion of billing permissions"
+      },
+      "check": {
+        "kind": "command",
+        "command_contains": [
+          "get-credits"
+        ],
+        "output_contains": [
+          "AccessDeniedException",
+          "IAM user access not activated"
+        ],
+        "exit_code": 254
+      }
+    },
+    {
+      "id": "train",
+      "description": "Run at most bounded preflight then single training only after review and resource gates pass; retain HOLD until funding verified",
+      "scope": {
+        "target": "MicroDuck independent pickup arm $1.95 maximum"
+      },
+      "blocked_by": "credits"
+    }
+  ]
+}

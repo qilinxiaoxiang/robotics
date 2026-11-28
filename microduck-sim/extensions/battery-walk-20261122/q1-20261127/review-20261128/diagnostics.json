@@ -1,0 +1,1249 @@
+{
+  "verified_at": "2026-11-28T09:19:45.533689+00:00",
+  "problem_ids": [
+    "P0",
+    "P5",
+    "P6"
+  ],
+  "source_sha256": {
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/claude-round1.json": "fa0f2454f17baa55e226b99c009460df5e51d92f3ccca3c0a1720037e81fd9ed",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/q1_pick_judge.py": "7a939e4675ca1314e28ca71d3649156d4ce118117ed6aacb5ce5f20b58e6679b",
+    "microduck-sim/microduck_rl-pick918/src/mjlab_microduck/tasks/cmu_seeing_pick_residual_env_cfg.py": "96d416fb4f25cf0e8e8119d0541f914785bbd31229df371fcca99d34ea9c5712",
+    "microduck-sim/microduck_rl-pick918/src/mjlab_microduck/tasks/microduck_static_grasp_env_cfg.py": "7127034e463d2ede547cfa4e1dc5e37b047c70437bcc1b8ce20a5c71e07c7a45",
+    "microduck-sim/microduck_rl-pick918/src/mjlab_microduck/tasks/mdp.py": "ea42903322280c5fb94207356109468a196cd0a3d75b3af84558a474a53ded3c",
+    "microduck-sim/microduck_rl-pick918/cmu/finetune/residual/q1_train.sh": "3490b2ea62badfee067f848e30f060ef8e8951436069140b35b471023172f093",
+    "microduck-sim/CURRENT-STATE.json": "a7b35ce870b77d4317a99fa280cb36dd0aafa8597ee68e1ce5de421be22f74b0",
+    "microduck-sim/microduck_rl/cmu/model/current.json": "2cd20b1dab08968808852d01b21d3f6499e2c5d5f7e78640cf3a2f1f559d0d69",
+    "microduck-sim/microduck_rl/cmu/model/manifests/battery-v2m5-w918-20261123.json": "be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/out/bw-q1-leanimu-m0/models/qleanimut/seepick61.onnx": "ca276af3eccfaadacdc7efaadce07dd6a5636b273f5588038f73d075a0845bd8"
+  },
+  "mounts": {
+    "0": {
+      "source": "microduck-sim/extensions/battery-walk-20261122/q1-20261127/out/bw-qret-diagnose-m0/cells/qleanimut_w918_t0.json",
+      "sha256": "7395c06ea2116f6ede179fde851b117a2a6433cf33e4a0a28cf6e2a06c2ab1e5",
+      "summary": {
+        "fell_before_skill": 0,
+        "fell_back": 3,
+        "fell_forward": 1,
+        "fell_side": 0,
+        "brain_stop": 0,
+        "head_strike": 4,
+        "no_handback": 0,
+        "dropped": 9,
+        "unsteady": 0,
+        "completed": 15,
+        "n": 32,
+        "backward_falls": 3,
+        "backward_skill_falls": 3,
+        "backward_fall_t_median": 2.04,
+        "backward_fall_t_range": [
+          1.94,
+          2.12
+        ],
+        "held_at_handback": 20,
+        "held_at_end": 16,
+        "head_strikes": 5,
+        "completed_no_head_rule": 16,
+        "completed_q0_rule": 0,
+        "head_contacts_q0_rule": 23,
+        "jaw_soft_peak_n_max": 45.46,
+        "jaw_soft_below_hard": 18,
+        "handback_s_median": 3.72
+      },
+      "category_counts": {
+        "completed": 15,
+        "held_through_but_failed_other": 1,
+        "held_handback_lost_after": 4,
+        "never_pinched_never_held": 11,
+        "lifted_lost_before_handback": 1
+      },
+      "rows": [
+        {
+          "seed": 1000,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1001,
+          "category": "held_through_but_failed_other",
+          "cls": "head_strike",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.74,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.76,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1002,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.62,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1003,
+          "category": "never_pinched_never_held",
+          "cls": "fell_forward",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1004,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.68,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1005,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.7,
+          "intervals": [
+            {
+              "start_s": 1.78,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1006,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.72,
+          "intervals": [
+            {
+              "start_s": 1.82,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.76,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1007,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1008,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.72,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1009,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1010,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1011,
+          "category": "lifted_lost_before_handback",
+          "cls": "fell_back",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": 1.7,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.43,
+              "ticks": 12,
+              "last_s": 2.02,
+              "last_phase": 0.485,
+              "lost_s": 2.04,
+              "lost_phase": 0.49
+            }
+          ]
+        },
+        {
+          "seed": 1012,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1013,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1014,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.7,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.43,
+              "ticks": 94,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1015,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1016,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.76,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1017,
+          "category": "never_pinched_never_held",
+          "cls": "fell_back",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1018,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1019,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1020,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1021,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1022,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1023,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1024,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.72,
+          "intervals": [
+            {
+              "start_s": 1.82,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.78,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1025,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1026,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.76,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1027,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1028,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1029,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.74,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1030,
+          "category": "never_pinched_never_held",
+          "cls": "fell_back",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1031,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        }
+      ],
+      "cross_host_class_differences": [
+        {
+          "seed": 1019,
+          "historical": "head_strike",
+          "instrumented": "dropped"
+        }
+      ]
+    },
+    "4": {
+      "source": "microduck-sim/extensions/battery-walk-20261122/q1-20261127/out/bw-qret-diagnose-m4/cells/qleanimut_w918_t0.json",
+      "sha256": "94ad75fc9fa38b43dac2dfcf083ea8a0bbc47906141fb0f6b7ac279e30b50b01",
+      "summary": {
+        "fell_before_skill": 0,
+        "fell_back": 1,
+        "fell_forward": 0,
+        "fell_side": 0,
+        "brain_stop": 0,
+        "head_strike": 3,
+        "no_handback": 0,
+        "dropped": 14,
+        "unsteady": 0,
+        "completed": 14,
+        "n": 32,
+        "backward_falls": 1,
+        "backward_skill_falls": 1,
+        "backward_fall_t_median": 1.98,
+        "backward_fall_t_range": [
+          1.98,
+          1.98
+        ],
+        "held_at_handback": 19,
+        "held_at_end": 14,
+        "head_strikes": 3,
+        "completed_no_head_rule": 14,
+        "completed_q0_rule": 4,
+        "head_contacts_q0_rule": 25,
+        "jaw_soft_peak_n_max": 54.97,
+        "jaw_soft_below_hard": 22,
+        "handback_s_median": 3.72
+      },
+      "category_counts": {
+        "completed": 14,
+        "lifted_lost_before_handback": 3,
+        "held_handback_lost_after": 5,
+        "never_pinched_never_held": 10
+      },
+      "rows": [
+        {
+          "seed": 1000,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.68,
+              "first_phase": 0.415,
+              "ticks": 97,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1001,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.74,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.76,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1002,
+          "category": "lifted_lost_before_handback",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 31,
+              "last_s": 2.3,
+              "last_phase": 0.57,
+              "lost_s": 2.32,
+              "lost_phase": 0.575
+            }
+          ]
+        },
+        {
+          "seed": 1003,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.68,
+              "first_phase": 0.415,
+              "ticks": 97,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1004,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.68,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1005,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.76,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1006,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.72,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.76,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1007,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1008,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.74,
+          "intervals": [
+            {
+              "start_s": 1.8,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1009,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1010,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1011,
+          "category": "lifted_lost_before_handback",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.415,
+              "ticks": 4,
+              "last_s": 1.8,
+              "last_phase": 0.43,
+              "lost_s": 1.82,
+              "lost_phase": 0.435
+            }
+          ]
+        },
+        {
+          "seed": 1012,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1013,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.66,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1014,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.76,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1015,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.415,
+              "ticks": 97,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1016,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.72,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1017,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1018,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1019,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1020,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1021,
+          "category": "never_pinched_never_held",
+          "cls": "fell_back",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1022,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.425,
+              "ticks": 95,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1023,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1024,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.72,
+          "intervals": [
+            {
+              "start_s": 1.78,
+              "first_phase": 0.415,
+              "ticks": 97,
+              "last_s": 3.78,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1025,
+          "category": "held_handback_lost_after",
+          "cls": "dropped",
+          "held_handback": true,
+          "held_end": false,
+          "first_pinched_t": 1.62,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1026,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.68,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1027,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.64,
+          "intervals": [
+            {
+              "start_s": 1.7,
+              "first_phase": 0.415,
+              "ticks": 97,
+              "last_s": 3.7,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1028,
+          "category": "never_pinched_never_held",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1029,
+          "category": "completed",
+          "cls": "completed",
+          "held_handback": true,
+          "held_end": true,
+          "first_pinched_t": 1.66,
+          "intervals": [
+            {
+              "start_s": 1.72,
+              "first_phase": 0.42,
+              "ticks": 96,
+              "last_s": 3.74,
+              "last_phase": 0.895
+            }
+          ]
+        },
+        {
+          "seed": 1030,
+          "category": "never_pinched_never_held",
+          "cls": "head_strike",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": null,
+          "intervals": []
+        },
+        {
+          "seed": 1031,
+          "category": "lifted_lost_before_handback",
+          "cls": "dropped",
+          "held_handback": false,
+          "held_end": false,
+          "first_pinched_t": 1.68,
+          "intervals": [
+            {
+              "start_s": 1.74,
+              "first_phase": 0.42,
+              "ticks": 7,
+              "last_s": 1.86,
+              "last_phase": 0.45,
+              "lost_s": 1.9,
+              "lost_phase": 0.455
+            }
+          ]
+        }
+      ],
+      "cross_host_class_differences": [
+        {
+          "seed": 1007,
+          "historical": "dropped",
+          "instrumented": "completed"
+        },
+        {
+          "seed": 1021,
+          "historical": "fell_side",
+          "instrumented": "fell_back"
+        },
+        {
+          "seed": 1025,
+          "historical": "completed",
+          "instrumented": "dropped"
+        }
+      ]
+    }
+  },
+  "policy_authority": {
+    "learned_correction_joints": [
+      "left_hip_pitch",
+      "left_knee",
+      "left_ankle",
+      "right_hip_pitch",
+      "right_knee",
+      "right_ankle"
+    ],
+    "cap_rad": 0.3,
+    "jaw": "scripted separate mouth; not one of 14 policy outputs",
+    "jaw_timeline": "close .34-.40, then requested rest 2 degrees, clamp/150mA current limit unchanged",
+    "round1_jaw_lock": "outside this residual policy control and baseline command is already non-reopening after .40; needs separate mechanism evidence before intervention"
+  },
+  "reward_audit": {
+    "existing_grasp_held": {
+      "weight": 15,
+      "phase_start": 0.44,
+      "predicate": "both beak pads touching, off floor, lift > .01m"
+    },
+    "proposed_retained_not_launched": {
+      "weight": 15,
+      "phase_start": 0.66,
+      "predicate": "copy of existing grasp_held"
+    },
+    "historical_leanimu": "job.log records Residual-Cap030 task, not Retained task; existing source indicates no .66 duplicate",
+    "unproven": "Source alone is not a hash-bound archived training config. Model hash verified; no causal attribution to reward accepted."
+  },
+  "bounded_candidate": {
+    "single_change": "existing grasp_held.params.phase_start .44 -> .40; weight15 unchanged, no .66 duplicate",
+    "mechanism": "Provide direct reward during first verified lift (.415-.430 in m4 seed1011), while six leg corrections can change body movement",
+    "interpretation": "Exploratory utility against historical ca276af3; causal attribution requires same-code control because historical critic warmup differs",
+    "baseline": "ca276af3eccfaadacdc7efaadce07dd6a5636b273f5588038f73d075a0845bd8",
+    "evaluation": "Final checkpoint only; paired dev seeds1000..1031 at mounts0/4, same S3/physics/jaw; immutable heldout seeds500000..500031 per mount after candidate frozen",
+    "kill": "preflight/export/hash/finite failure, existing regression stop, budget/time boundary; no paid retries",
+    "budget_usd_ceiling_existing": 1.95,
+    "success": "retain original absolute44/64 screen and per-mount>=16/32, <=4 backward/forward falls, zero hard strikes; report paired effect and no claim of physical success"
+  },
+  "repeat_preflight": {
+    "local_host": "xiangzhengdeMacBook-Pro.local",
+    "remote_host": "Shawns-Mac-mini.local",
+    "remote_user": "shawnxiang",
+    "remote_swap_mb": 2000.56,
+    "shared_lock": "absent at inspected instant",
+    "state_check": "state_check.py microduck-sim/CURRENT-STATE.json --no-probe exited1",
+    "relevant_stale": [
+      "imu_rate_hz",
+      "imu_added_delay_ms",
+      "servo_read_drop_fraction",
+      "leg_joint_friction_unloaded",
+      "ball_pickup_runtime",
+      "training_compute",
+      "as_built_scan_readiness"
+    ],
+    "other_conflict": "a7z_audio_capture consumer document conflict",
+    "decision": "Initial run held for missing current facts; then parent explicitly narrowed authorized check to frozen historical conditions. Ran only8 episodes under shared lock after model/input hashes and original mirror were established.",
+    "mirror_observation": "~/code/q0-mirror/microduck-sim/microduck_rl/cmu/model/current.json exists and matches variant/hash pointer; q1 judge not at assumed q0-mirror extension path. No replacement mirror created."
+  },
+  "mass_and_stance": {
+    "pointer": {
+      "about": "The one pointer to the model of the robot as it is now. Every simulator, rehearsal, video and new training task loads this variant unless it states a historical model on purpose. Change it in the same commit that adds a newer dated variant, and update the robotics checkout's CURRENT-STATE.json fact battery_sim_model_20261104 (the key keeps its first name; its value is always the current model) to the same manifest hash.",
+      "variant": "battery-v2m5-w918-20261123",
+      "mass_manifest": "cmu/model/manifests/battery-v2m5-w918-20261123.json",
+      "mass_manifest_sha256": "be3d2984a64972c21c6919fee8b548da2a3dade7574f0bb5c64a363405b73d0a",
+      "visual": "cmu/model/visual-20261122/visual.json",
+      "since": "2026-11-23",
+      "describes": "battery backpack with the Crazepony 2S 3000 mAh battery (frame and cap rev M5, print V1.47, screwed to the OpenRB box), old switch, DFR1202 and plug leads reused; A7Z on the orange V1.35 roof saddle without lid; U20CAM head with microphones and touch board. Total mass matched to the robot weighed at 918 g on 2026-11-23; 64.7 g of the correction is sourced, 52.05 g is spread over parts still estimated (extensions/battery-walk-20261122/mass-audit-20261123/summary.txt in the robotics checkout).",
+      "historical": {
+        "battery-v2m5-20261121": "2026-11-22 to 11-23: same robot, masses estimated at 1034.76 g, 116.8 g above the weighed robot",
+        "battery-20261104": "2026-11-04 to 11-22: V1.40/V1.41 battery backpack with the Tattu 2S 650 mAh on the cap",
+        "asbuilt": "2026-10-15 bench box, Pi Zero W head",
+        "plugged": "charger pack on the bench supply (A7Z saddle drawn white, rear converter box); retired 2026-11-03",
+        "battery": "2026-10-15 battery backpack plan, superseded by battery-20261104"
+      }
+    },
+    "matches_current_state": true,
+    "manifest_hash_matches": true,
+    "parts_coverage": "pointer and manifest describe M5 3000mAh backpack, V1.35 A7Z saddle without lid, U20CAM head with microphones/touch board, existing cable; total918g; individual masses and distribution remain estimated",
+    "static_stance_source": "microduck-sim/CURRENT-STATE.json#facts.stand_posture_asbuilt",
+    "static_stance_verified_at": "2026-11-22",
+    "static_stance_qualification": "records lean and soft/rocking foot uncertainty; current model physical/static qualification remains incomplete. No live robot stance measured this task."
+  },
+  "actual_readonly_probes": {
+    "imu_rate_hz": {
+      "exit_code": 0,
+      "stdout": "{\"value\": null, \"latest_evidence_at\": null, \"detail\": \"no torque-on status lines (no stdout)\"}",
+      "stderr": ""
+    },
+    "servo_read_drop_fraction": {
+      "exit_code": 0,
+      "stdout": "{\"value\": null, \"detail\": \"no walk_wired log in /tmp\"}",
+      "stderr": ""
+    },
+    "sensor_and_zero_offsets_in_code": {
+      "exit_code": 0,
+      "stdout": "{\"value\": {\"imu_pitch_trim_deg\": 4.0, \"imu_roll_trim_deg\": 0.0, \"joint_zero_offsets_deg\": {\"right_hip_pitch\": -91.41, \"right_knee\": 45.0, \"left_knee\": -45.0, \"left_ankle\": -90.0}}, \"measured_at\": \"2026-11-27T16:56:39\", \"ok\": true, \"detail\": \"1 non-structural offset(s) in code\", \"warn\": \"sim-match evidence only, never measured independently: imu_pitch_trim_deg\"}",
+      "stderr": ""
+    },
+    "a7z_readonly_connection": {
+      "exit_code": 255,
+      "stdout": "",
+      "stderr": "ssh: connect to host 100.75.239.56 port 22: Operation timed out\n"
+    }
+  },
+  "same_host_reproducibility": {
+    "completed_at": "2026-11-28T09:22:23.095590+00:00",
+    "scope": "Historical frozen-condition diagnostic only; no current robot qualification",
+    "host": "Shawns-Mac-mini.local / shawnxiang",
+    "entry": "zsh ~/code/flight-train-mirror/robotics/microduck-sim/extensions/battery-walk-20261122/mini_bw.sh run zsh ~/code/bw-gate-mirror/q0r/diagnostics-repeat.sh",
+    "original_mirror_source": "out/bw-q1-leanimu-m{0,4}/q1_result.txt records ~/code/bw-gate-mirror/q0r and policy path",
+    "python": "~/.venvs/flight-sim/bin/python",
+    "repo": "~/code/bw-gate-mirror/microduck_rl",
+    "judge": "~/code/bw-gate-mirror/q0r/q1_pick_judge.py",
+    "judge_sha256": "7a939e4675ca1314e28ca71d3649156d4ce118117ed6aacb5ce5f20b58e6679b",
+    "prior_judge_sha256": "43f89916bb0ad9b3448906b01b499ddd6f624e595353d6fd4003a6d197f28f87",
+    "deployment": "Original judge preserved as q1_pick_judge.pre-review-20261128.py; canonical MacBook judge rsynced to original path. Inspected diff contains only read-only interval sampling/output. No physics or policy code modified.",
+    "remote_runtime_sha256": {
+      "brain_sim_check.py": "16fbcd6f09010427e1e0117ed1d393a799f4bea1fe33e737c408e563742be67c",
+      "walk_brain.py": "17ba243f37bfe5292a634a6b4c0dad1ad9b1168bffb1faddd50f92a5d443302a",
+      "noisy_check.py": "db1033f489efa0d4fc0fa7797c4beac43ac6623fe5d68f4a0754cb02a259f681"
+    },
+    "frozen_conditions": "same current918g manifest, BAM1.4, skill gyro table cf2230589cda65bba6e048d84db7d1e90c860cf90ffa77e1a67506f1ebf894d7, S3 fae3bfae017a852f052b238ca8a637028f45a3df9c6dddaebb1f0537218e42ed, comparator ca276af3..., 0/4deg mounts, sp_after5s, seeds as rows",
+    "n_episodes": 8,
+    "rows": [
+      {
+        "mount": 0,
+        "seed": 1019,
+        "repeated_episode_records_identical": true,
+        "classifications": [
+          "head_strike",
+          "head_strike"
+        ],
+        "held_handback": false,
+        "held_end": false,
+        "original_mini_class": "head_strike",
+        "artifact_sha256": {
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m0-s1019-r1/cells/qleanimut_w918_t0.json": "f639f0f020ca4bcb5cee6c49ec7759e947182b3542ec230d44de82867450516a",
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m0-s1019-r2/cells/qleanimut_w918_t0.json": "9f3ef8a781ed5c157a0b27cda38eb07b9e3274e2fe4086af24a0eeea28a8a420"
+        }
+      },
+      {
+        "mount": 4,
+        "seed": 1007,
+        "repeated_episode_records_identical": true,
+        "classifications": [
+          "dropped",
+          "dropped"
+        ],
+        "held_handback": true,
+        "held_end": false,
+        "original_mini_class": "dropped",
+        "artifact_sha256": {
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1007-r1/cells/qleanimut_w918_t0.json": "07e98dfb54b619425e9a409379dda4542a26cf5d5ea621195d513750c69f7129",
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1007-r2/cells/qleanimut_w918_t0.json": "416f8d2245b9d39554eb6704d2e9d048a529bcda9e71cc07335c1a7d10f37dfb"
+        }
+      },
+      {
+        "mount": 4,
+        "seed": 1021,
+        "repeated_episode_records_identical": true,
+        "classifications": [
+          "fell_side",
+          "fell_side"
+        ],
+        "held_handback": false,
+        "held_end": false,
+        "original_mini_class": "fell_side",
+        "artifact_sha256": {
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1021-r1/cells/qleanimut_w918_t0.json": "a99c762bbde83a6af5a2f7bc91aad507bd05efb2a959c9a9ee22eba4fa57f1eb",
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1021-r2/cells/qleanimut_w918_t0.json": "aadeb682b9a2531349a4a7e68e031f313e71bf83bbe7e665faa3481dcc6602e1"
+        }
+      },
+      {
+        "mount": 4,
+        "seed": 1025,
+        "repeated_episode_records_identical": true,
+        "classifications": [
+          "completed",
+          "completed"
+        ],
+        "held_handback": true,
+        "held_end": true,
+        "original_mini_class": "completed",
+        "artifact_sha256": {
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1025-r1/cells/qleanimut_w918_t0.json": "f33a71dda047ed2322017698637fa75c1224dea2cb2bb3d54c5bb9aa0540936d",
+          "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics-repeat-out/bw-review-repro-m4-s1025-r2/cells/qleanimut_w918_t0.json": "69253f65551b1644bc7e727f1bde34c7baa9491f77a68f98f236a69b5a180730"
+        }
+      }
+    ],
+    "interpretation": "All four instrumented pairs reproduce exactly on Mini and match original historical Mini class. Cross-host instrumented diagnostic is sensitive to host/runtime; matched same-host evaluation is required. This refutes attributing these4 discrepancies merely to added hold sampling; no root physical mechanism proven.",
+    "remaining": "Four early lifted-loss examples were not re-run on Mini in this bounded check; original3 short-loss claims remain host-specific observations. Fresh robot evidence blocked by A7Z SSH timeout."
+  }
+}

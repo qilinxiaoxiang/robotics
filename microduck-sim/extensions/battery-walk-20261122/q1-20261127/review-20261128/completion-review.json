@@ -1,0 +1,68 @@
+{
+  "reviewed_at_utc": "2026-11-28T09:24:54.018450+00:00",
+  "scope": "Independent read-only completion review of original request and actual source artifacts. No cloud, simulation, robot or CUA action performed by this reviewer.",
+  "decision": "Accept bounded partial handoff with explicit unresolved Credits/training; do not claim entire task complete or automatic Stop pass.",
+  "verified": {
+    "actual_fable_responses": 2,
+    "round1": "Existing response recovered, not newly submitted; disclosed accurately",
+    "models": [
+      "claude-fable-5-2",
+      "claude-fable-5-2"
+    ],
+    "mini_replay_episode_pairs": 4,
+    "episodes": 8,
+    "all_selected_pair_episode_records_identical": true,
+    "categories_recomputed": {
+      "completed": 29,
+      "held_through_but_failed_other": 1,
+      "held_handback_lost_after": 9,
+      "never_pinched_never_held": 21,
+      "lifted_lost_before_handback": 4
+    },
+    "counterfactual_recomputed": {
+      "completed_episodes": 29,
+      "completed_receiving_extra": 29,
+      "completed_extra_ticks": 107,
+      "not_completed_episodes": 35,
+      "not_completed_receiving_extra": 14,
+      "not_completed_extra_ticks": 53
+    },
+    "core_distinction": "AWS source records32vCPU OnDemandG quota, g5.xlarge4vCPU =2 cores x2 threads",
+    "original_entrypoint_holds": "CLAUDE-REVIEW.md, retained-run.json and TRAIN-CONTRACT Q-retained all HOLD; historical .66 commands explicitly not launchable as revised candidate"
+  },
+  "findings": [
+    {
+      "severity": "minor",
+      "file": "completion-spec.json",
+      "finding": "Credits evidence predicate says exit_code1 and command_contains aws-readiness.json, while actual native GetCredits failure in inherited root tool evidence is exit254 and command calls aws billing. Fix evidence binding before relying on hook closure."
+    },
+    {
+      "severity": "minor",
+      "file": "DECISION.md",
+      "finding": "Inventory match should explicitly mean consistency of source records (CURRENT-STATE/pointer), not newly observed fitted hardware. Current no-fresh-readiness disclaimer otherwise bounds it."
+    }
+  ],
+  "unresolved_original_obligations": [
+    "Eligible remaining Credits amount, expiry and EC2 applicability: actual GetCredits denied and Chrome login required; training-account matching still required.",
+    "Fresh hardware condition/stance facts unavailable because A7Z SSH timed out.",
+    "No paid preflight or full training: review independently HOLD in addition to missing Credits.",
+    "Full visual pickup/physical comparison acceptance remains open."
+  ],
+  "source_sha256": {
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/DECISION.md": "f0e422b2da8de45eeec792960e1fa4eba11bddcfeb818d37458b55c7b1e0578f",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/claude-round2.json": "9278d564804d0e02c5e1823d45dd9ba2435f5cb36288469e6989dad020f91a51",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/claude-round1.json": "fa0f2454f17baa55e226b99c009460df5e51d92f3ccca3c0a1720037e81fd9ed",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/diagnostics.json": "01bafa514e1ad004ee9c284ce5335d74ca78a7b317953d7b98d489f0ea29ad82",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/counterfactual-window.json": "cd29df5665911ddff88cb1d607198f47aa8e2bab53baaf55877a854dbd2ecb22",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/review-20261128/aws-readiness.json": "6a0cd3ee483228256151997d44e22d70483e4cd3fd30fe8ef45da219e42ce745",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/CLAUDE-REVIEW.md": "193e91cd0d393aa55e33888e9cd462d2fc5e2681ef9253ebd43252d0f79c8611",
+    "microduck-sim/extensions/battery-walk-20261122/q1-20261127/retained-run.json": "6b42ef08ce1ccd86b2205e91959fd252807f3fb36e7067cd5b964cda4ba0fe3b"
+  },
+  "not_claimed": [
+    "Fresh live AWS API reread by this reviewer",
+    "Full64 same-host repeatability",
+    "Physical fitted-part inspection",
+    "Causal reward effectiveness",
+    "Passing automatic Stop enforcement"
+  ]
+}

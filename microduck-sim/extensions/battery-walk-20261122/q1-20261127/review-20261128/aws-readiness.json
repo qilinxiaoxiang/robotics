@@ -1,0 +1,101 @@
+{
+  "verified_at_utc": "2026-11-28T09:18:27.872803+00:00",
+  "scope": "Read-only resource gate for Q-retained. No training, quota or permission changes.",
+  "account": "same default CLI account ending 6665",
+  "region": "us-east-1",
+  "quota": {
+    "on_demand": {
+      "name": "Running On-Demand G and VT instances",
+      "value_vcpu": 32.0,
+      "pending_running_g_vcpu": 0,
+      "available_vcpu": 32.0,
+      "source": "AWS Service Quotas get-service-quota and account-wide EC2 describe-instances"
+    },
+    "spot": {
+      "name": "All G and VT Spot Instance Requests",
+      "value_vcpu": 8.0,
+      "pending_running_g_vcpu": 0,
+      "available_vcpu": 8.0,
+      "source": "AWS Service Quotas get-service-quota and account-wide EC2 describe-instances"
+    }
+  },
+  "instance": {
+    "type": "g5.xlarge",
+    "cpu": {
+      "DefaultVCpus": 4,
+      "DefaultCores": 2,
+      "DefaultThreadsPerCore": 2
+    },
+    "gpu": [
+      {
+        "Name": "A10G",
+        "Manufacturer": "NVIDIA",
+        "Count": 1,
+        "LogicalGpuCount": 1,
+        "GpuPartitionSize": 1.0,
+        "Workloads": [
+          "ml-ai",
+          "graphics"
+        ],
+        "MemoryInfo": {
+          "SizeInMiB": 22888
+        }
+      }
+    ],
+    "on_demand_linux_price": [
+      {
+        "description": "$1.006 per On Demand Linux g5.xlarge Instance Hour",
+        "usd": "1.0060000000",
+        "unit": "Hrs",
+        "effective_date": "2026-11-01T00:00:00Z"
+      }
+    ],
+    "capacity_note": "Quota availability is not a reservation or guarantee of physical EC2 capacity."
+  },
+  "active_instance_types": [
+    "t4g.small"
+  ],
+  "credits": {
+    "get_credits": {
+      "error": "aws: [ERROR]: An error occurred (AccessDeniedException) when calling the GetCredits operation: IAM user access not activated",
+      "exit_code": 254
+    },
+    "balance_verified": false,
+    "expiry_verified": false,
+    "ec2_eligibility_verified": false,
+    "ce_applied_credit_usd": "39.6589510198",
+    "ce_period": "2026-11-01 through 2026-11-28 inclusive",
+    "ce_estimated": true,
+    "interpretation": "Applied-credit records do not establish an unexpired remaining balance or EC2 eligibility. Historical 150 USD grant minus applied credits is only an estimate. FreeTier plan balance is a different credit category.",
+    "required_next_evidence": "Read live AWS Billing Credits console remaining amount, expiry, enabled state, and applicable products for this account, without changing IAM permissions.",
+    "console": {
+      "source": "Parent agent native Chrome observation, communicated in this session",
+      "result": "Credits URL displayed AWS login page; no active session. User login requested; no IAM/billing permissions changed."
+    },
+    "existing_profiles": [
+      "default"
+    ],
+    "fallback_profile_result": "aws configure list-profiles lists default only; no alternative configured reader profile established."
+  },
+  "plan": {
+    "source": "q1-20261127/retained-run.json and TRAIN-CONTRACT.json line QR/Q-retained",
+    "market": "on-demand",
+    "sequential_instances": 2,
+    "vcpus_per_instance": 4,
+    "cores_per_instance": 2,
+    "preflight_usd_cap": 0.45,
+    "full_usd_cap": 1.5,
+    "total_usd_cap": 1.95,
+    "preflight_hour_cap": 0.4,
+    "full_hour_cap": 1.35,
+    "preconditions": "Actual two-round Fable review and unexpired EC2-eligible credits covering budget, fresh quota/duplicate checks, and mini mirror verified before launch."
+  },
+  "mini": {
+    "reachable": true,
+    "host": "Shawns-Mac-mini.local",
+    "user": "shawnxiang",
+    "checked_at_utc": "2026-11-28T09:17:48Z",
+    "source": "ssh mac-mini hostname; whoami; date -u"
+  },
+  "decision": "HOLD: quota passes for one sequential g5.xlarge; Credits balance/expiry/eligibility remains unverified due observed billing API denial. Review gate independently required."
+}

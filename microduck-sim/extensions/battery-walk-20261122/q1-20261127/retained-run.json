@@ -1,0 +1,38 @@
+{
+  "stage": "Q-retained",
+  "working_directory": "/Users/xiangzheng/code/robotics/microduck-sim/extensions/battery-walk-20261122",
+  "commands": {
+    "bw-qret-pre": "python3 aws_bw.py launch --run bw-qret-pre --market on-demand --types g5.xlarge --preset flight --repo ../../microduck_rl-pick918 --repo-asset cmu/whole/runtime-overlay/models/seepick61.onnx --repo-asset cmu/finetune/residual/assets/seepick61_model_2500.pt=../microduck_rl-grasp/cmu/finetune/kaggle/out/sp-a-1027/runs/sp-b-1027/model_2500.pt --dollars 0.45 --hours 0.4 --cmd \"Q1_ENVS=64 Q1_ITERS=60 bash cmu/finetune/residual/q1_train.sh retained 1\"",
+    "bw-qret-s1": "python3 aws_bw.py launch --run bw-qret-s1 --market on-demand --types g5.xlarge --preset flight --repo ../../microduck_rl-pick918 --repo-asset cmu/whole/runtime-overlay/models/seepick61.onnx --repo-asset cmu/finetune/residual/assets/seepick61_model_2500.pt=../microduck_rl-grasp/cmu/finetune/kaggle/out/sp-a-1027/runs/sp-b-1027/model_2500.pt --dollars 1.5 --hours 1.35 --cmd \"Q1_ENVS=2048 Q1_ITERS=640 bash cmu/finetune/residual/q1_train.sh retained 1\""
+  },
+  "preconditions": "Current us-east-1 On-Demand G quota minus account-wide pending/running G usage >=4 vCPUs; unexpired EC2-eligible remaining credits cover the budget; verify Mac mini reachable. For each name check launch ledger, live/tag history and mirror before creating an instance. Run smoke first, verify DONE, model_59 and ONNX hashes, finite output and learned correction active after warmup; then launch full once. Save export model_639, hash and stats. Stop if either existing attempt failed. No duplicate launch or override.",
+  "comparison": "Both use seed 1 and the same parent weights and evaluation. The historical comparator predates the shared critic warm-up correction; interpret paired gains as whole-policy performance and allow a one-update confound when attributing them to reward.",
+  "review": {
+    "date": "2026-11-28",
+    "by": "Independent fresh-context review before launch",
+    "finding": "At mount 4 only 6 of 20 initially held balls were lost in the frozen reference, at mount 0 only 1 of 18. Recovering all seven cannot give 44/64 from 29/64. A crouched hold may still gain the reward and S3 takes over after hand-back in replay. Record narrower retention effects independently of the absolute screen and test with matching physics."
+  },
+  "outcomes": {
+    "metric": "completed picks in the replay (q1_pick_judge.py, 918 g body, dev seeds 1000 to 1031, 32 episodes per cell, cell <arm>_w918_t0: the lean and the offset are inside the trained graph) of an arm's last save, summed over the cells with the sim IMU mounted at 0 deg and at 4 deg",
+    "threshold": "at least 44 of the 64 episodes completed, at least 16 of 32 in each cell, at most 4 backward or forward falls in the 64 and no hard head strike",
+    "measured_by": "Use q1_pick_judge.py with frozen settings from q1-20261127/out/bw-q1-leanimu-m0 and -m4 (dev seeds 1000..1031, same placements). Report individual paired gains/losses, held at hand-back and at the five-second end, falls by direction, all hard strikes via summary.head_strikes. Compare final export to trained q1_leanimu_s1_639.onnx (ca276af3), plus the untrained leanimu reference. Use final checkpoint only.",
+    "meaning": "Same predeclared simulation screen as Q1, never proof of robot pickup. For the next-day paired robot comparison, count visible ball held through the rise, stable return and five-second hold, with failure phase recorded."
+  },
+  "paired_robot": "Paired placements at the agreed spot with the same S3, guards and hardware; alternate order AB/BA. Count a visible ball and five seconds unaided standing after hand-back, log failure phase. Report physical counts separately.",
+  "status": "HOLD: two authentic Fable5.2 review rounds complete; neither the original extra .66 bonus nor revised .40 reward-start candidate is cleared for paid launch. Eligible Credits remain unverified (API denied, browser login pending). Commands below are historical proposed .66 commands and MUST NOT be executed as the revised recipe.",
+  "review_20261128": {
+    "decision": "HOLD",
+    "record": "review-20261128/DECISION.md",
+    "models": [
+      "claude-fable-5-2",
+      "claude-fable-5-2"
+    ],
+    "revised_candidate": {
+      "change": "Existing grasp_held phase_start .44 to .40, weight15; no duplicate .66 term",
+      "implementation": "Not changed; discussion candidate rejected for launch"
+    },
+    "mini_reproduction": "8 episodes, four selected rows repeated twice, all match original Mini class",
+    "credits": "Remaining balance, expiry and EC2 applicability unverified; user login to training account ending6665 required",
+    "launch_authorized_now": false
+  }
+}
