@@ -158,6 +158,7 @@ class PickMap(rsm.SlowMoves):
         """SeePick's writes: its seeing-pick command as it is; a walk command gets the head pose in force."""
         if cmd.get("mode") == "seepick":
             self.raw_send(cmd)
+            self.head_sent = None   # the pick policy moves the head; the next walk command ramps from the joints
             self.sent_any = True
             self.ticks.append(dict(t=self.now(), where=list(self.where), sent=cmd))
             return

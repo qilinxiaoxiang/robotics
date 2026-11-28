@@ -78,6 +78,10 @@ QUIET_MAX_S = 5.0               # s more at most waiting for the quiet gyro afte
 STALE_S = 0.5                   # s without a fresh brain state: stop
 PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
+HEAD_RATE = 0.35                # rad/s per head joint: every head command is ramped to its target at most this fast.
+#                                 Robot 2026-11-28 pick_map t01/t02b: the first look jumped the neck command 0.35 -> -0.75
+#                                 in one tick (the brain's head EMA reaches it in about 0.3 s) and the hand-back jumped
+#                                 it back (gyro 2.5 rad/s); Shawn: "往前低头太猛 导致一低头就失去平衡往前走几步找平衡"
 
 
 class Abort(Exception):
@@ -157,6 +161,7 @@ class SlowMoves:
         self.sent_any = False
         self.result = None
         self.toe = sp.TOE_X       # m, foot frame: the toe line; run() replaces it with this stance's (seepick.toe_line)
+        self.head_sent = None     # the head pose last written (ramped); None after a non-walk command: start from the joints
 
     # --- commands --------------------------------------------------------------------------------------------------
     def send(self, cmd):
@@ -164,9 +169,29 @@ class SlowMoves:
         head = cmd.get("head") or {}
         if cmd.get("mode") != "walk" or any(k not in head for k in HEAD_KEYS):
             raise ValueError(f"refused a command without the head pose: {cmd}")
+        cmd = dict(cmd, head=self.ramp_head(head))
         self.raw_send(cmd)
         self.sent_any = True
         self.ticks.append(dict(t=self.now(), where=list(self.where), sent=cmd))
+
+    def ramp_head(self, target):
+        """target moved toward from the last written head by at most HEAD_RATE * DT per joint (HEAD_RATE)."""
+        cur = self.head_sent
+        if cur is None:
+            st = self.state()
+            q = (st or {}).get("q") or {}
+            cur = {k: float(q[k]) if q.get(k) is not None else float(target[k]) for k in HEAD_KEYS}
+        step = HEAD_RATE * DT
+        out = dict(target)
+        for k in HEAD_KEYS:
+            d = float(target[k]) - cur[k]
+            out[k] = round(cur[k] + max(-step, min(step, d)), 4)
+        self.head_sent = {k: out[k] for k in HEAD_KEYS}
+        return out
+
+    def head_ramping(self):
+        return bool(self.head and self.head_sent and any(abs(float(self.head[k]) - self.head_sent[k]) > 1e-3
+                                                         for k in HEAD_KEYS))
 
     def zero_cmd(self):
         return {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": dict(self.head)}
@@ -177,6 +202,8 @@ class SlowMoves:
     def stop(self, write=True):
         """The zero command with the head pose in force, written first on every way out (if anything was written)."""
         if write and self.sent_any and self.head:
+            if self.head_sent:   # hold the head where the ramp has it; no jump on the way out
+                self.head = dict(self.head, **self.head_sent)
             self.raw_send(self.zero_cmd())
             self.ticks.append(dict(t=self.now(), where=list(self.where), sent=self.zero_cmd(), stop=True))
 
@@ -222,6 +249,9 @@ class SlowMoves:
         t0 = self.now()
         while True:
             st = self.tick(self.zero_cmd())
+            if self.head_ramping():   # the settle starts once the head command has reached its target
+                t0 = self.now()
+                continue
             el = self.now() - t0
             if st is not None and el >= min_s and self.head_still(st) and self.quiet():
                 return True

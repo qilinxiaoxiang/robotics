@@ -11,7 +11,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import pick_map as pm  # noqa: E402
+import pick_map as pm
+import robot_slow_moves as rsm  # noqa: E402
 import seepick as sp  # noqa: E402
 from test_approach import KIN  # noqa: E402
 from test_seepick import GotoDuck  # noqa: E402
@@ -257,3 +258,23 @@ def test_dry_run_prints_the_plan_and_moves_nothing(capsys):
     assert pm.main(["--dry-run", "--tries", "4"]) == 0
     out = capsys.readouterr().out
     assert "4 次" in out and "叼住" in out
+
+
+def test_head_commands_ramp_at_most_head_rate_between_walk_writes():
+    """Shawn 2026-11-28: the look-down at the floor was too abrupt (neck command jumped 1.1 rad in one tick)."""
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.11, 0.01)], tries=1)
+    res = ctl.run()
+    assert res["aborted"] is None and res["refused"] is None, (res, ctl.lines)
+    step = rsm.HEAD_RATE * rsm.DT + 1e-6
+    prev = None
+    sent = [e["sent"] for e in ctl.ticks if "sent" in e and not e.get("stop")]
+    assert any(c.get("mode") == "seepick" for c in sent)
+    for c in sent:
+        if c.get("mode") != "walk":
+            prev = None          # after the pick the ramp restarts from the joints
+            continue
+        h = c["head"]
+        if prev is not None:
+            assert all(abs(h[k] - prev[k]) <= step for k in pm.HEAD_KEYS), (prev, h)
+        prev = h

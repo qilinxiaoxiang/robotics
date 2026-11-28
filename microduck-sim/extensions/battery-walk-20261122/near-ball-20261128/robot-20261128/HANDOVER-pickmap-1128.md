@@ -1,0 +1,11 @@
+
+## Head ramp, 2026-11-28 18:55 onward
+
+Shawn: "往前低头太猛 导致一低头就失去平衡往前走几步找平衡", "低头看地阶段太猛". Cause: the first look jumped the neck
+command 0.35 -> -0.75 rad in one tick. `robot_slow_moves.HEAD_RATE` = 0.35 rad/s now ramps every head command
+pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_between_walk_writes`); deployed to the A7Z
+(previous copies in `~/duck-bak-1128-ramp/`).
+
+- r01: 4.0 cm ahead, 0.2 cm left (x 0.073, y +0.002): MISS, jaw -1.3 deg. Find phase gyro max 0.28 rad/s (calm). After
+  the pick, walk_wired's own hand-back swung the neck -0.36 -> +0.13 in 0.3 s (gyro 2.76); that motion is the brain's,
+  not pick_map's, and is not ramped.
