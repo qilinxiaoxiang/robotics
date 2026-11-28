@@ -1,6 +1,6 @@
 {
   "about": "Shawn's requirements for the duck answering to its name (namecall.py). One entry per requirement with his words (local time, America/New_York), the acceptance that decides it, the sim tests that guard it and the live evidence. Add a requirement here in the same turn he states or changes one; report progress and the next task from this file (requirements_check.py prints the gaps). status: met (sim tests and a live readback agree), built (code and sim tests pass, no live readback yet), partial (some live evidence, a known failing case), gap (fails live or not built).",
-  "updated": "2026-11-27",
+  "updated": "2026-11-28",
   "requirements": [
     {
       "id": "R1",
@@ -421,6 +421,30 @@
       ],
       "status": "partial",
       "gap": "one live success only, with the ball 25 cm away; no far-ball (about 1 m) walk yet; voice stop during a walk not shown; no head turn on the name on S3 (namecall's turn is off since 11-21 and untested on S3)"
+    },
+    {
+      "id": "R18",
+      "title": "Idle and standing: a call turns the head to the owner; busy (walking, watching the ball, picking, any task): quack only",
+      "shawn": [
+        "2026-11-28 about 15:50 (chat 2026-11-28, pick-fix session): 还有就是 最初站着的时候 叫他一声 它能看着主人的设定还是恢复 在行进中或者盯着球的时候 或者做其他事情的时候 可以只发出叫声 不看主人",
+        "2026-11-28 (same session): 叫名字看主人这东西我们之前做过的"
+      ],
+      "acceptance": "On the robot with namecall.py --follow-brain running: (1) idle standing (brain in walk mode at zero command, no for_s, no head pose written by another program, none of approach.py, seepick.py, pick_loop.py, pickup.py, jaw_ctl.py, hold.py, t1_robot_test.py running, and all of that for the last 3 s) + 'Mochi': the head turns toward the caller and the quack plays; (2) during a walk (any non-zero walk command or a timed for_s burst), an approach.py or seepick.py run (voice fetch included), a pick (brain mode seepick or pick_loop.py running) or any other task: the quack plays and namecall writes nothing to /tmp/duck_cmd.json; (3) a task that starts during a take ends the take at once. Unsure (unreadable control file, stale brain log) answers with a quack only. Counted live: at least 3 idle calls with a head turn and 3 calls during a walk or approach run with the head command untouched (namecall log: answer 'quack' with head_why 'busy ...').",
+      "tests": [
+        "test_r18_idle_standing_call_turns_the_head",
+        "test_r18_walking_call_is_quack_only",
+        "test_r18_approach_running_at_zero_speed_with_its_own_head_is_quack_only",
+        "test_r18_pick_in_progress_is_quack_only",
+        "test_r18_unsure_or_just_stopped_is_quack_only_then_idle_after_quiet",
+        "test_r18_own_head_pose_is_not_a_task_and_a_task_start_ends_the_take",
+        "test_follow_brain_answers_while_driven_with_a_quack_then_with_the_head_and_never_exits"
+      ],
+      "evidence": [
+        "Earlier behaviour this restores: the head look is namecall.py's (R3/R7/R11, deployed 2026-11-04), guarded since 004c5188 (2026-11-12) to move only at a fresh zero-command walk or a finished seat, quacking otherwise. It has not run since 2026-11-21 19:34, when duck-namecall.service was disabled and stopped on Shawn's word after a false MOCHI wake turned the head -80 deg during a turn test (CURRENT-STATE a7z_namecall_start). The live listener since then is Voice Mochi (voice_actor.py 'ack'), which only quacks.",
+        "2026-11-28 code: BrainGate.busy_now/idle_why_not in namecall.py add the task-process, for_s, foreign-head and 3 s quiet checks to the --follow-brain head gate; before this an approach.py pause (zero walk with its own head key) passed the gate and namecall would have taken the head. Off-robot tests only; not deployed."
+      ],
+      "status": "built",
+      "gap": "not deployed and no live readback. namecall.py and Voice Mochi both open the I2S card (no dsnoop), so they cannot listen at the same time: with Voice Mochi on, the look needs namecall to take its wake from voice_actor or a shared capture device."
     }
   ]
 }

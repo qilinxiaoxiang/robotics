@@ -141,6 +141,12 @@ KEEPALIVE_CMD = ("aplay", "-q", "-t", "raw", "-f", "S16_LE", "-c", "2", "-r", "4
 # policy default head pose (stand61.onnx metadata default_joint_pos; read from the model when it is there)
 DEFAULT_HEAD = {"neck_pitch": 0.349, "head_pitch": 0.349, "head_yaw": 0.0, "head_roll": 0.0}
 BRAIN_FRESH_S = 1.5
+# R18 (Shawn 2026-11-28: 最初站着的时候 叫他一声 它能看着主人 ... 在行进中或者盯着球的时候 或者做其他事情的时候 可以只发出
+# 叫声 不看主人): the head answers only an idle duck. Busy, so a quack only: one of these task programs runs (approach.py
+# also runs under voice_actor's fetch), the command carries a timed burst (for_s), a head pose another program wrote,
+# a speed, or any of these was seen in the last IDLE_QUIET_S. Unsure (an unreadable control file) counts as busy.
+TASK_SCRIPTS = ("approach.py", "seepick.py", "pick_loop.py", "pickup.py", "jaw_ctl.py", "hold.py", "t1_robot_test.py")
+IDLE_QUIET_S = 3.0
 QUACK_DEAF_S = 0.6               # the detector stays deaf this long after the player ends
 QUACK_ALWAYS_OFF_S = 0.35        # a take the library planned silent still answers a call: one quack this long after arrival
 # ... unless the caller is really repeating: the library's novelty drops x0.75 per call and recovers with a 40 s time
@@ -1283,6 +1289,47 @@ class BrainGate:
             st["ok"] = True
         return st
 
+    def busy_now(self, st, own=None, procs=None):
+        """Why the duck is busy with a task right now (R18), or None when it is idle. st is state(); own is the last
+        command this program wrote (its own head pose is not someone else's task)."""
+        running = procs_named(TASK_SCRIPTS) if procs is None else procs
+        if running:
+            return "task running: " + ", ".join(sorted(set(running)))
+        cmds = [st.get("cmd") or {}] if st else []
+        if os.path.exists(self.cmd_file):
+            cur = read_cmd_file(self.cmd_file)
+            if cur is None:
+                return "control file unreadable: unsure counts as busy"
+            if own is None or cur != own:
+                cmds.append(cur)
+                if isinstance(cur, dict) and cur.get("head") is not None:
+                    return "another program holds the head"
+        for c in cmds:
+            if not isinstance(c, dict):
+                continue
+            if c.get("for_s") is not None:
+                return f"timed command in force ({c.get('mode')}, for_s {c.get('for_s')})"
+            if c.get("mode") == "walk" and not zero_walk(c):
+                return f"walking with command {c}"
+        return None
+
+    def note_busy(self, st, own=None, procs=None):
+        """Poll once (every 0.5 s from the run loop): returns the busy reason, remembers when it was last busy."""
+        why = self.busy_now(st, own, procs)
+        if why:
+            self.busy_why, self.busy_t = why, self.now()
+        return why
+
+    def idle_why_not(self, st, own=None, procs=None, quiet_s=IDLE_QUIET_S):
+        """None when the duck is idle and was idle for quiet_s, else why the call gets a quack only."""
+        why = self.note_busy(st, own, procs)
+        if why:
+            return why
+        last = getattr(self, "busy_t", None)
+        if last is not None and self.now() - last < quiet_s:
+            return f"busy {self.now() - last:.1f} s ago ({self.busy_why}): waits {quiet_s:g} s of rest"
+        return None
+
 
 class GyroTurn:
     """Body rotation from the brain's tick log: integrates gyro_body z (rad/s, + left) over the rows that appear while
@@ -2058,7 +2105,14 @@ class NameCall:
         ok, st = self.gate_ok()
         if ok and getattr(self.a, "follow_brain", False) and st and st.get("mode") == "stand":
             return False, dict(st, ok=False, why="brain in stand mode: answers with a quack, the head stays")
+        if ok and getattr(self.a, "follow_brain", False) and self.gate is not None:
+            why = self.gate.idle_why_not(st, own=self._own_cmd())
+            if why:
+                return False, dict(st, ok=False, why=f"busy, answers with a quack only (R18): {why}")
         return ok, st
+
+    def _own_cmd(self):
+        return None if self.writer is None else self.writer.mine
 
     def respond_audio(self, det, now, why):
         """A recognised name while the head may not move (the app drives, stand mode, no brain): answer with a quack
@@ -2169,6 +2223,12 @@ class NameCall:
                         if not ok and self.turn_until is None and st and (
                                 st["mode"] not in ("walk", "stand", "sit") or (st["why"] and "stale" in st["why"])):
                             self.drop_take(st["why"])
+                        elif self.gate is not None and self.turn_until is None:
+                            # R18: a task starting mid-take (approach.py's zero walk with its own head) takes the
+                            # head back at once; the poll also feeds the quiet-time memory of the idle rule
+                            busy = self.gate.note_busy(st, own=self._own_cmd())
+                            if busy:
+                                self.drop_take(busy)
                     elif not ok and (self.head is None or not self.head.active or st["mode"] not in ("walk",)):
                         if st and st["mode"] not in ("walk", "stand", "sit"):
                             log.write("stop", why=st["why"])

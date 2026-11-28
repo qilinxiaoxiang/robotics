@@ -925,6 +925,90 @@ def test_follow_brain_treats_stand_mode_as_quack_only(tmp_path):
     assert not ok and "stand" in st["why"]
 
 
+def _r18(tmp_path, monkeypatch, row_cmd, file_cmd, procs=(), mode="walk", **extra):
+    """A follow-brain NameCall over a fake brain: one tick row, one control file, a fake process list."""
+    log, cmd = str(tmp_path / "duck_wired_log_r.jsonl"), str(tmp_path / "cmd.json")
+    brain_log(log, mode, row_cmd, **extra)
+    if file_cmd is not None:
+        with open(cmd, "w") as f:
+            f.write(file_cmd if isinstance(file_cmd, str) else json.dumps(file_cmd))
+    monkeypatch.setattr(nc, "procs_named", lambda names=None: list(procs))
+    a = args(cmd=cmd, no_gate=False, brain_logs=str(tmp_path / "duck_wired_log_*.jsonl"), follow_brain=True)
+    return nc.NameCall(a, nc.Log(None, echo=False)), log, cmd
+
+
+ZERO = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
+
+
+def test_r18_idle_standing_call_turns_the_head(tmp_path, monkeypatch):
+    """R18 (Shawn 2026-11-28: 最初站着的时候 叫他一声 它能看着主人): resting on the walking policy, nothing else running."""
+    n, _, _ = _r18(tmp_path, monkeypatch, ZERO, ZERO)
+    ok, st = n.head_ready()
+    assert ok, st
+
+
+def test_r18_walking_call_is_quack_only(tmp_path, monkeypatch):
+    walk = dict(ZERO, vx=0.25, for_s=0.6)
+    n, _, _ = _r18(tmp_path, monkeypatch, walk, walk)
+    ok, st = n.head_ready()
+    assert not ok and "walking" in st["why"]
+
+
+def test_r18_approach_running_at_zero_speed_with_its_own_head_is_quack_only(tmp_path, monkeypatch):
+    """approach.py (also voice_actor's fetch) stands still between passes with the head on the ball: zero speed, its own
+    head key. Neither the process nor the foreign head may let the name take the head."""
+    look = dict(ZERO, head={"head_pitch": 0.9, "head_yaw": 0.1})
+    n, _, _ = _r18(tmp_path, monkeypatch, look, look, procs=["approach.py"])
+    ok, st = n.head_ready()
+    assert not ok and "approach.py" in st["why"]
+    n2, _, _ = _r18(tmp_path, monkeypatch, look, look, procs=[])        # the head key alone is enough
+    ok, st = n2.head_ready()
+    assert not ok and "head" in st["why"]
+
+
+def test_r18_pick_in_progress_is_quack_only(tmp_path, monkeypatch):
+    n, _, _ = _r18(tmp_path, monkeypatch, {"mode": "seepick"}, {"mode": "seepick"}, mode="seepick", sp_phase=0.4)
+    ok, st = n.head_ready()
+    assert not ok and "seepick" in st["why"]
+    n2, _, _ = _r18(tmp_path, monkeypatch, ZERO, ZERO, procs=["pick_loop.py", "seepick.py"])   # between picks
+    ok, st = n2.head_ready()
+    assert not ok and "pick_loop.py" in st["why"]
+
+
+def test_r18_unsure_or_just_stopped_is_quack_only_then_idle_after_quiet(tmp_path, monkeypatch):
+    n, log, cmd = _r18(tmp_path, monkeypatch, ZERO, "{not json")
+    ok, st = n.head_ready()
+    assert not ok and "unsure" in st["why"]
+    clock = [1e9]
+    n.gate.now = lambda: clock[0]
+    with open(cmd, "w") as f:
+        json.dump(dict(ZERO, vtheta=0.3), f)
+    assert not n.head_ready()[0]                                        # turning
+    with open(cmd, "w") as f:
+        json.dump(ZERO, f)
+    clock[0] += 1.0
+    ok, st = n.head_ready()
+    assert not ok and "busy" in st["why"]                               # stopped 1 s ago: still busy
+    clock[0] += nc.IDLE_QUIET_S
+    brain_log(log, "walk", ZERO, age=-(clock[0] - time.time()))          # a fresh row on the fake clock
+    assert n.head_ready()[0]
+
+
+def test_r18_own_head_pose_is_not_a_task_and_a_task_start_ends_the_take(tmp_path, monkeypatch):
+    n, _, cmd = _r18(tmp_path, monkeypatch, ZERO, ZERO)
+    n.head.default = dict(nc.DEFAULT_HEAD)
+    n.head.start(0.0, 0.8, 0.2, hold=True)
+    head, _, _ = n.head.tick(0.0)
+    assert n.writer.write(head)
+    assert n.head_ready()[0]                                            # our own head command does not block us
+    st = n.gate.state()
+    assert n.gate.note_busy(st, own=n._own_cmd()) is None
+    with open(cmd, "w") as f:                                           # approach.py takes the head
+        json.dump(dict(ZERO, head={"head_pitch": 0.9}), f)
+    busy = n.gate.note_busy(n.gate.state(), own=n._own_cmd())
+    assert busy and n.drop_take(busy) and not n.head.active
+
+
 def test_follow_brain_rejects_conflicting_flags():
     import pytest
     for extra in (["--audio-only"], ["--no-gate"], ["--turn"], ["--idle"]):
