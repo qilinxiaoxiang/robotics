@@ -410,7 +410,8 @@
       "id": "R17",
       "title": "Voice-driven ball finding (Mochi, fetch) walks on the S3 walking policy",
       "shawn": [
-        "2026-11-26: 先改吧，然后语音驱动找球可能也从这个模型出发找球。"
+        "2026-11-26: 先改吧，然后语音驱动找球可能也从这个模型出发找球。",
+        "2026-11-28 (chat, edge-features session): 行进过程中，喊他的时候，它不会看主人，而是叫唤，对吗 ... 我说stop，它应该stop下来对吗，不管是在微调位置还是approach"
       ],
       "acceptance": "On the robot with bw-s3-wh2-skills loaded: 'Mochi, fetch the ball' from a standing duck finds the orange ball with approach.py (camera loop over the running brain), walks to it and stops about 10 cm in front without a fall; 'Mochi, stop' stops it; hard floor, surface named in the record.",
       "tests": [],
@@ -452,6 +453,30 @@
       ],
       "status": "built",
       "gap": "not deployed and no live readback; the voice hook patch is not yet applied by the voice branch's owner; the 0.6 rad yaw cap on S3 is a guess from the 2026-11-27 note, not a measured limit."
+    },
+    {
+      "id": "R19",
+      "title": "At the first call, remember the caller's face and where the caller stands relative to the duck",
+      "shawn": [
+        "2026-11-28 (chat, edge-features session): 最开始喊他的时候，它会不会看主人了，预期是会的，此时它能不能记住这张脸和主人的相对位置？"
+      ],
+      "acceptance": "Proposed (not yet agreed): at the face lock of an idle-standing look (R18 case 1), the duck stores the caller's bearing in the world heading frame (IMU yaw + head yaw), the head pitch, a range estimate from the face size, the time, and a face embedding; the record survives the following fetch and is read by R20. Live: 3 calls from known spots (about 1 m and 2 m, three bearings), stored bearing within about 15 deg and range within about 30 % of the tape-measured spot.",
+      "tests": [],
+      "evidence": [],
+      "status": "gap",
+      "gap": "Nothing stores the caller yet: namecall_look.py turns the head to the face and drifts home without writing the face lock. pet/identity (face.py, InsightFace buffalo_sc embedding) exists on the Mac side but is not wired to the look."
+    },
+    {
+      "id": "R20",
+      "title": "After the pick, walk back to the start spot and face the caller; look up at them when they are in view",
+      "shawn": [
+        "2026-11-28 (chat, edge-features session): 捡起球以后，回到它自己的初始位置，并对着主人，像宠物把球捡回来一样。虽然不一定能看到主人。因为主人如果站着，可能会超出它的视野，但如果视野范围能能看到主人，就看着主人。"
+      ],
+      "acceptance": "Proposed (not yet agreed): in one fetch, after a held pick the duck walks back on dead reckoning (IMU heading + delivered walk command) to within about 25 cm of its start spot, turns to the R19 caller bearing, and looks up toward the stored pitch; if the face finder sees a face it holds the gaze (R7), otherwise it stays facing that bearing. Ball still held at the end. Refines R15 (handover) and R14 step 'walk back to the caller'.",
+      "tests": [],
+      "evidence": [],
+      "status": "gap",
+      "gap": "Depends on walking with the ball held, which is the open R15 gap (line QR training on pickup retention). Dead reckoning exists inside approach.py/seepick.py per run but the start pose is not kept across the fetch, and no return leg exists."
     }
   ]
 }
