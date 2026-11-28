@@ -364,19 +364,20 @@
         "2026-11-03 source reconciliation: the earlier \"no robot pickup yet\" phrase is superseded. PROJECT-CONTEXT final_goal step 4 records a tape-corrected real seepick61 hold on 10/30; t2-chain-20261101/README.md records a real T2 grip on 11/01 followed by a fall 0.9 s after stand61 hand-back. docs/PET_ROBOT_LOG.md 11/02 14:12 records 9 calls/9 quacks with one wrong-side gaze; 11/03 12:50 records dock-e/f training-metric plateau 17-23%, no final held-out eval or robot test. These are component evidence only."
       ],
       "status": "gap",
-      "gap": "Full call -> spoken grounded request -> continuous visual approach/pick -> stable carry -> return to the original caller remains unaccepted. Spoken intent and identity components exist in pet/voice and pet/identity, but their offline checks do not establish the physical fetch chain. T2 pickup and stable loaded hand-back are unreliable; dock-e/f have not had final held-out evaluation. Earlier throw-following requirement remains, as a later expansion of the initial floor-ball scenario. Handover follows R15."
+      "gap": "Full call -> spoken grounded request -> continuous visual approach/pick -> walk back -> return to the original caller remains unaccepted. Spoken intent and identity components exist in pet/voice and pet/identity, but their offline checks do not establish the physical fetch chain. T2 pickup and the rise out of the bow are unreliable; dock-e/f have not had final held-out evaluation. Earlier throw-following requirement remains, as a later expansion of the initial floor-ball scenario. Handover follows R15. Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
     },
     {
       "id": "R15",
       "title": "Return to the original caller and hold the ball for the person to take",
       "shawn": [
-        "2026-11-03: 回到叫它的人面前，等人从嘴里取走"
+        "2026-11-03: 回到叫它的人面前，等人从嘴里取走",
+        "2026-11-28 (chat, edge-features session): 叼着球走路不存在不稳的问题 球的重量忽略不计 只要夹紧也不可能掉下来 就正常走就行 根本不存在不稳的问题"
       ],
       "acceptance": "In the same physical fetch attempt, return to the person who called, stop with balance maintained, keep the ball held while waiting, and allow that person to take it. Returning to an empty start point, dropping it on the floor, or merely closing an empty jaw does not establish handover. Numeric distance/duration and the sensing/trigger for release remain proposed engineering parameters until agreed.",
       "tests": [],
       "evidence": [],
       "status": "gap",
-      "gap": "No verified loaded walking, original-caller reacquisition, or human-take release behavior. Establish grasp truth, stable rise/walk transitions, caller identity and a measured handover trigger before full-chain acceptance."
+      "gap": "No original-caller reacquisition or human-take release behavior yet; needs a reliable pick and rise, caller identity (R19) and a measured handover trigger before full-chain acceptance. Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
     },
     {
       "id": "R16",
@@ -470,13 +471,14 @@
       "id": "R20",
       "title": "After the pick, walk back to the start spot and face the caller; look up at them when they are in view",
       "shawn": [
-        "2026-11-28 (chat, edge-features session): 捡起球以后，回到它自己的初始位置，并对着主人，像宠物把球捡回来一样。虽然不一定能看到主人。因为主人如果站着，可能会超出它的视野，但如果视野范围能能看到主人，就看着主人。"
+        "2026-11-28 (chat, edge-features session): 捡起球以后，回到它自己的初始位置，并对着主人，像宠物把球捡回来一样。虽然不一定能看到主人。因为主人如果站着，可能会超出它的视野，但如果视野范围能能看到主人，就看着主人。",
+        "2026-11-28 (chat, edge-features session): 叼着球走路不存在不稳的问题 球的重量忽略不计 只要夹紧也不可能掉下来 就正常走就行 根本不存在不稳的问题"
       ],
       "acceptance": "Proposed (not yet agreed): in one fetch, after a held pick the duck walks back on dead reckoning (IMU heading + delivered walk command) to within about 25 cm of its start spot, turns to the R19 caller bearing, and looks up toward the stored pitch; if the face finder sees a face it holds the gaze (R7), otherwise it stays facing that bearing. Ball still held at the end. Refines R15 (handover) and R14 step 'walk back to the caller'.",
       "tests": [],
       "evidence": [],
       "status": "gap",
-      "gap": "Depends on walking with the ball held, which is the open R15 gap (line QR training on pickup retention). Dead reckoning exists inside approach.py/seepick.py per run but the start pose is not kept across the fetch, and no return leg exists."
+      "gap": "No return leg exists yet: dead reckoning lives inside approach.py/seepick.py per run and the start pose is not kept across the fetch. Depends only on the pick itself succeeding (rise holding the ball). Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
     }
   ]
 }
