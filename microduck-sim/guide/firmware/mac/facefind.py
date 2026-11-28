@@ -70,6 +70,7 @@ class FaceFinder:
         self.person_err = None
         self.lock = threading.Lock()
         self.result = None
+        self.embed_left = 0             # want_embedding(): frames still to embed the largest face on (R19)
         self.last_idx = None
         self.n_frames = 0
         self.ms = []
@@ -145,7 +146,7 @@ class FaceFinder:
         h, w = img.shape[:2]
         t0 = time.perf_counter()
         try:
-            dets, _ = self.pipeline.detect(img, max_num=0)
+            dets, kps = self.pipeline.detect(img, max_num=0)
         except Exception as e:      # a detector failure must not take the listener down
             self.err = repr(e)
             return None
@@ -154,13 +155,26 @@ class FaceFinder:
         if len(self.ms) > 200:
             del self.ms[:100]
         faces = []
-        for d in np.asarray(dets).reshape(-1, 5):
+        dets = np.asarray(dets).reshape(-1, 5)
+        kps_all = np.asarray(kps).reshape(-1, 5, 2) if kps is not None and np.size(kps) == len(dets) * 10 else None
+        for i, d in enumerate(dets):
             yaw, pitch, size = face_angles(d[:4], w, h)
-            faces.append(dict(yaw_err=round(yaw, 4), pitch_err=round(pitch, 4), size=round(size, 4), score=round(float(d[4]), 3)))
+            f = dict(yaw_err=round(yaw, 4), pitch_err=round(pitch, 4), size=round(size, 4), score=round(float(d[4]), 3),
+                     width=round(float(d[2] - d[0]) / F_PX, 4))           # box width as an angle (R19 range)
+            if kps_all is not None:
+                # eye to eye (SCRFD landmarks 0 and 1) as an angle, like size: the R19 range cue
+                f["ipd"] = round(float(np.linalg.norm(kps_all[i, 1] - kps_all[i, 0])) / F_PX, 4)
+                f["_kps"] = kps_all[i]
+            faces.append(f)
         faces.sort(key=lambda f: -f["size"])
+        emb = self._embed(img, faces[0]) if faces and self.embed_left > 0 else None
+        for f in faces:
+            f.pop("_kps", None)
         res = dict(t=t, ms=round(ms, 1), n=len(faces), faces=faces)
         if faces:
-            res.update({k: faces[0][k] for k in ("yaw_err", "pitch_err", "size", "score")})
+            res.update({k: faces[0][k] for k in ("yaw_err", "pitch_err", "size", "score", "width", "ipd") if k in faces[0]})
+        if emb is not None:
+            res["embedding"] = emb
         with self.lock:
             # keep the last sighting when this frame has none: latest() ages it out by STALE_S
             if faces or self.result is None or "yaw_err" not in self.result:
@@ -172,6 +186,29 @@ class FaceFinder:
             self.person_run_t = t
             self.analyse_person(img, t)
         return res
+
+    def want_embedding(self, n=1):
+        """Embed the largest face of the next n frames whose eyes are far enough apart (R19: remember the caller's
+        face). The FacePipeline already holds the ArcFace session, so this costs one 112 px recogniser run per frame."""
+        self.embed_left = int(n)
+
+    def _embed(self, img, face):
+        """512-d unit embedding (list) of one face via pet.identity.face's alignment and recogniser, or None (no
+        landmarks, eyes under the pipeline's min_ipd_px, a pipeline without a recogniser, or any error)."""
+        k = face.get("_kps")
+        embed = getattr(self.pipeline, "embed_aligned", None)
+        if k is None or embed is None:
+            return None
+        if float(np.linalg.norm(k[1] - k[0])) < float(getattr(self.pipeline, "min_ipd_px", 0.0)):
+            return None
+        try:
+            from pet.identity.face import align_face
+            e = np.asarray(embed([align_face(img, k)]))[0]
+        except Exception as ex:      # noqa: BLE001 - the face finder must keep running
+            self.err = repr(ex)
+            return None
+        self.embed_left -= 1
+        return [round(float(v), 5) for v in e]
 
     def analyse_person(self, img, t):
         """One face-less frame through the person detector -> the person result dict (also stored), or None."""

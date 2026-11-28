@@ -1024,9 +1024,11 @@ def test_follow_brain_rejects_conflicting_flags():
 class _Scene:
     """A fake brain for namecall_look.run_look: a scene clock, a tick row per sleep, a control file, a process list."""
 
-    def __init__(self, tmp_path, cmd0, row_cmd=None, procs=()):
+    def __init__(self, tmp_path, cmd0, row_cmd=None, procs=(), quat=None):
         self.log = str(tmp_path / "duck_wired_log_v.jsonl")
         self.cmd = str(tmp_path / "cmd.json")
+        self.caller = str(tmp_path / "duck_caller.json")
+        self.quat = quat          # raw BNO085 quaternion in every tick row (R19 world heading), None = no quat
         self.t = time.time()
         self.procs = list(procs)
         self.events = []          # (at_s, fn) run from sleep()
@@ -1038,8 +1040,11 @@ class _Scene:
             self.row(self.t - 1.0 + 0.2 * i)
 
     def row(self, t=None):
+        r = dict(t=self.t if t is None else t, mode="walk", cmd=self.row_cmd, torque=True)
+        if self.quat is not None:
+            r["quat"] = list(self.quat)
         with open(self.log, "a") as f:
-            f.write(json.dumps(dict(t=self.t if t is None else t, mode="walk", cmd=self.row_cmd, torque=True)) + "\n")
+            f.write(json.dumps(r) + "\n")
 
     def now(self):
         return self.t
@@ -1054,6 +1059,7 @@ class _Scene:
 
     def run(self, **kw):
         import namecall_look as nl
+        kw.setdefault("caller_path", self.caller)
         return nl.run_look(cmd=self.cmd, brain_logs=self.log.replace("_v.jsonl", "_*.jsonl"), face=False, now=self.now,
                            sleep=self.sleep, procs=lambda: list(self.procs), **kw)
 
@@ -1149,3 +1155,124 @@ def test_r18_voice_ack_sigterm_before_a_fetch_leaves_the_zero_walk(tmp_path, cap
     s.events = [(1.0, term)]
     out = s.run()
     assert out["end"].startswith("stopped") and s.read() == dict(ZERO)
+
+
+# ----------------------------------------------------------------- R19: remember where the caller stands (and the face)
+
+def _raw_quat_for_body_yaw(target):
+    """A raw BNO085 quaternion (rotation about z) whose walk_brain body heading is closest to target."""
+    from walk_brain import body_quat, yaw_of
+    best = None
+    for a in np.linspace(-math.pi, math.pi, 3601):
+        q = (math.cos(a / 2), 0.0, 0.0, math.sin(a / 2))
+        err = abs((yaw_of(body_quat(q)) - target + math.pi) % (2 * math.pi) - math.pi)
+        if best is None or err < best[0]:
+            best = (err, q)
+    return best[1]
+
+
+class _EmbFinder(FakeFinder):
+    """FakeFinder whose sightings carry an embedding, as facefind's do after want_embedding()."""
+
+    def __init__(self, gaze, world=None, t_face=0.0):
+        super().__init__(gaze, world, t_face)
+        self.wanted = 0
+
+    def want_embedding(self, n=1):
+        self.wanted = n
+
+    def latest(self, now=None, stale_s=1.0):
+        r = super().latest(now, stale_s)
+        if r is not None and self.wanted:
+            r["embedding"] = [1.0 / math.sqrt(512)] * 512
+        return r
+
+
+def test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_yaw(tmp_path, capsys):
+    """Idle look, a face 0.5 rad left of the nose, the IMU heading 2.9 rad: the first face lock writes the caller with
+    bearing = wrap(imu_yaw + head_yaw) (2.9 + 0.5 wraps to -2.88), the pitch, a range, the side and the embedding."""
+    import namecall_look as nl
+    from walk_brain import body_quat, yaw_of
+    q = _raw_quat_for_body_yaw(2.9)
+    imu = yaw_of(body_quat(q))
+    s = _Scene(tmp_path, dict(ZERO), quat=q)
+    t_face = s.t + 0.5
+    out = s.run(finder=lambda n: _EmbFinder(n.head.gaze, world=(0.5, 0.9), t_face=t_face), lag=-8.0, peak=0.5)
+    assert out["caller"] is True and out["caller_writes"] == 1
+    rec = json.load(open(s.caller))
+    assert abs(rec["imu_yaw"] - imu) < 1e-3 and abs(imu - 2.9) < 0.01
+    assert abs(rec["head_yaw"] - 0.5) < 0.02
+    want = (rec["imu_yaw"] + rec["head_yaw"] + math.pi) % (2 * math.pi) - math.pi
+    assert abs(rec["bearing"] - want) < 1e-3 and rec["bearing"] < -2.8         # wrapped into +-pi
+    assert abs(rec["head_pitch"] - 0.9) < 0.02 and rec["range_m"] > 0 and rec["range_cue"] == "box_h"
+    assert rec["side"] == 1 and rec["lag"] == -8.0 and len(rec["embedding"]) == 512
+    assert t_face <= rec["t"] <= s.t
+    r = nl.read_caller(10.0, path=s.caller, now=s.now)
+    assert r is not None and r["bearing"] == rec["bearing"] and 0 <= r["age_s"] <= 10.0
+    assert nl.read_caller(1.0, path=s.caller, now=lambda: s.t + 60.0) is None   # too old for the caller
+    assert nl.read_caller(None, path=str(tmp_path / "none.json")) is None
+    assert not [p for p in os.listdir(tmp_path) if ".tmp" in p]                 # tmp file renamed, none left
+
+
+def test_r19_no_face_lock_writes_nothing_and_keeps_the_previous_caller(tmp_path, capsys):
+    s = _Scene(tmp_path, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
+    old = dict(t=s.t - 300.0, bearing=1.0, head_yaw=1.0, range_m=1.5)
+    with open(s.caller, "w") as f:
+        json.dump(old, f)
+    out = s.run(finder=lambda n: FakeFinder(n.head.gaze, world=None))      # nobody in view
+    assert out["caller"] is False and out["caller_writes"] == 0
+    assert json.load(open(s.caller)) == old
+    import namecall_look as nl
+    assert nl.read_caller(60.0, path=s.caller, now=s.now) is None             # the old record shows its age
+    d = tmp_path / "busy"
+    d.mkdir()
+    s2 = _Scene(d, dict(ZERO), procs=("approach.py",))
+    out = s2.run(finder=lambda n: FakeFinder(n.head.gaze, world=(0.0, 0.9)))
+    assert out["end"] == "busy" and not os.path.exists(s2.caller)            # busy: no look, no record
+
+
+def test_r19_range_from_face_size_within_30_percent_at_1_and_2_m():
+    """A synthetic adult face (IPD 66 mm, SCRFD box 200 x 160 mm: not the assumed sizes) projected with the calibrated
+    focal length at 1 m and 2 m, straight on and seen 40 deg from below (box height x cos 40), through
+    FaceFinder.analyse and face_range_m: within 30 %. The embedding comes once after want_embedding(1)."""
+    import facefind
+    import namecall_look as nl
+    fx = nl.focal_px()
+    assert abs(fx - 534.18) < 1.0                                               # u20cam_intrinsics.json (calibration)
+
+    class Pipe:
+        min_ipd_px = 0.0
+
+        def __init__(self):
+            self.box = None
+
+        def detect(self, img, max_num=0):
+            (x1, y1, x2, y2), kps = self.box
+            return np.array([[x1, y1, x2, y2, 0.9]], np.float32), np.array([kps], np.float32)
+
+        def embed_aligned(self, crops):
+            v = np.ones((len(crops), 512), np.float32)
+            return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    pipe = Pipe()
+    ff = facefind.FaceFinder(pipeline=pipe, person=False, now=lambda: 0.0)
+    ff.want_embedding(1)
+    img = np.zeros((360, 640, 3), np.uint8)
+    embedded = 0
+    for d in (1.0, 2.0):
+        for view_up_deg in (0.0, 40.0):
+            h_px = fx * 0.20 * math.cos(math.radians(view_up_deg)) / d
+            w_px, ipd_px = fx * 0.16 / d, fx * 0.066 / d
+            cx, cy = 320.0, 180.0
+            kps = [(cx - ipd_px / 2, cy - 0.1 * h_px), (cx + ipd_px / 2, cy - 0.1 * h_px), (cx, cy),
+                   (cx - 0.3 * w_px, cy + 0.25 * h_px), (cx + 0.3 * w_px, cy + 0.25 * h_px)]
+            pipe.box = ((cx - w_px / 2, cy - h_px / 2, cx + w_px / 2, cy + h_px / 2), kps)
+            res = ff.analyse(img, 0.0)
+            assert abs(res["ipd"] * facefind.F_PX - ipd_px) < 0.05 and "_kps" not in res["faces"][0]
+            embedded += "embedding" in res
+            rng, cue = nl.face_range_m(res)
+            assert abs(rng - d) / d < 0.30, (d, view_up_deg, rng, cue)
+            box_only = nl.face_range_m(dict(size=res["size"]))[0]
+            if view_up_deg == 0.0:
+                assert abs(box_only - d) / d < 0.30
+    assert embedded == 1 and ff.embed_left == 0

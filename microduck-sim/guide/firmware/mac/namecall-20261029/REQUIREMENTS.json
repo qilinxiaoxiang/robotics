@@ -462,10 +462,17 @@
         "2026-11-28 (chat, edge-features session): 最开始喊他的时候，它会不会看主人了，预期是会的，此时它能不能记住这张脸和主人的相对位置？"
       ],
       "acceptance": "Proposed (not yet agreed): at the face lock of an idle-standing look (R18 case 1), the duck stores the caller's bearing in the world heading frame (IMU yaw + head yaw), the head pitch, a range estimate from the face size, the time, and a face embedding; the record survives the following fetch and is read by R20. Live: 3 calls from known spots (about 1 m and 2 m, three bearings), stored bearing within about 15 deg and range within about 30 % of the tape-measured spot.",
-      "tests": [],
-      "evidence": [],
-      "status": "gap",
-      "gap": "Nothing stores the caller yet: namecall_look.py turns the head to the face and drifts home without writing the face lock. pet/identity (face.py, InsightFace buffalo_sc embedding) exists on the Mac side but is not wired to the look."
+      "tests": [
+        "test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_yaw",
+        "test_r19_no_face_lock_writes_nothing_and_keeps_the_previous_caller",
+        "test_r19_range_from_face_size_within_30_percent_at_1_and_2_m"
+      ],
+      "evidence": [
+        "2026-11-28 code: namecall_look.py writes /tmp/duck_caller.json (tmp file + rename) at the look's first face lock: t (face frame), bearing = wrap(IMU yaw + head yaw) with the IMU yaw from the brain's newest tick quat (walk_brain.body_quat/yaw_of, as approach.parse_state) and head_yaw = gaze yaw at the frame minus the face offset, head_pitch, range_m from the face size, side/side_lag/lag/peak, and the 512-d ArcFace embedding when facefind produced one. A look without a face lock (or a busy quack-only call) writes nothing; the old record stays and read_caller(max_age_s) ages it out. facefind.FaceFinder now reports the eye distance and box width per face and embeds the largest face once after want_embedding(1) with the FacePipeline it already loads (no extra import).",
+        "Range assumption: adult IPD 0.063 m and SCRFD box height 0.18 m, nearer of the two estimates (each only shrinks when foreshortened), calibrated fx 534.2 px from u20cam_intrinsics.json (facefind angles use the datasheet 359.5 px and are converted back). Synthetic 66 mm / 200 mm face at 1 m and 2 m, straight on and 40 deg from below: 0.90, 0.955, 1.80, 1.91 m (all within 30 %). Off-robot tests only; not deployed."
+      ],
+      "status": "built",
+      "gap": "not deployed and no live readback (3 calls from tape-measured spots at about 1 m and 2 m, three bearings); the face sizes are population assumptions, not measured on Shawn; the IMU heading's drift over a fetch is not measured, so the stored bearing is trusted only for the fetch that follows; R20 does not read it yet."
     },
     {
       "id": "R20",

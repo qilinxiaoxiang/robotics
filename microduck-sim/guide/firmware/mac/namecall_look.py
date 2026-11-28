@@ -21,10 +21,17 @@ ears; a caller behind is looked for in front first, as namecall does.
 Head yaw is capped at --yaw-cap (default 0.6 rad): the S3 walking set has no robot record of head commands (2026-11-27
 note: S3 trained with head yaw to about +-0.6 rad), against namecall's 1.40 on walk61.
 
+Caller memory (R19): at the look's first face lock this program writes CALLER_FILE (/tmp/duck_caller.json, tmp file +
+rename) with where the caller stood: the world bearing (IMU yaw from the brain's newest tick + the head yaw that
+centres the face), the head pitch, a range from the face size, the side cue and, when the face finder could embed the
+face, its 512-d ArcFace embedding. A look without a face lock writes nothing, so the previous record stays, aged by its
+t. read_caller(max_age_s) is the reader for the return leg (R20).
+
 Prints one JSON line when it decides ({"look": true|false, "why": ...}) and one when it ends ({"end": ...}).
 """
 import argparse
 import json
+import math
 import os
 import signal
 import sys
@@ -35,6 +42,104 @@ sys.path.insert(0, HERE)
 
 LOOK_YAW_CAP = 0.6
 LOOK_MAX_S = 25.0
+
+CALLER_FILE = "/tmp/duck_caller.json"
+# Range from face size (R19). Assumed adult sizes, not measured on Shawn: eye centre to eye centre 0.063 m (the IPD
+# face-view-20261029 plans with) and the SCRFD box height 0.18 m (brow to chin, WIDER-style box). Each cue only shrinks
+# when the face is foreshortened (the IPD when the head turns away, the box height when the duck looks up at a standing
+# face from below), so the nearer of the two ranges is taken. Pixels: facefind turns px into angles with its datasheet
+# F_PX (359.5); they are turned back to px and divided into the calibrated focal length of u20cam_intrinsics.json
+# (fx 534.2 px, cam_calib 2026-10-30), with the pinhole small-angle form range = size_m * fx / size_px (good near
+# the image centre, where the look holds the face).
+FACE_IPD_M = 0.063
+FACE_BOX_H_M = 0.18
+INTRINSICS = os.path.join(HERE, "u20cam_intrinsics.json")
+
+
+def focal_px(path=INTRINSICS):
+    """The calibrated horizontal focal length in px of the 640 x 360 frame, else facefind's datasheet F_PX."""
+    try:
+        with open(path) as f:
+            d = json.load(f)
+        if d.get("width") == 640 and float(d["fx"]) > 0:
+            return float(d["fx"])
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    from facefind import F_PX
+    return F_PX
+
+
+def face_range_m(face, fx=None):
+    """(range m, cue) of a facefind sighting from its eye distance ("ipd") and box height ("size"), both angles in
+    facefind's F_PX units; the nearer estimate wins (see FACE_IPD_M). (None, None) without a usable size."""
+    from facefind import F_PX
+    fx = focal_px() if fx is None else float(fx)
+    est = []
+    if face.get("ipd"):
+        est.append((FACE_IPD_M * fx / (float(face["ipd"]) * F_PX), "ipd"))
+    if face.get("size"):
+        est.append((FACE_BOX_H_M * fx / (float(face["size"]) * F_PX), "box_h"))
+    if not est:
+        return None, None
+    r, cue = min(est)
+    return round(r, 3), cue
+
+
+def wrap(a):
+    return (a + math.pi) % (2 * math.pi) - math.pi
+
+
+def imu_yaw_of_row(row):
+    """IMU heading (rad, + left) of a brain tick row, the way approach.parse_state reads it; None without a quat."""
+    if not row or not row.get("quat"):
+        return None
+    try:
+        from walk_brain import body_quat, yaw_of
+        return float(yaw_of(body_quat(row["quat"])))
+    except Exception:          # noqa: BLE001 - no walk_brain or a bad row: no world heading
+        return None
+
+
+def write_json_atomic(path, rec):
+    tmp = f"{path}.tmp{os.getpid()}"
+    with open(tmp, "w") as f:
+        json.dump(rec, f, ensure_ascii=False)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def caller_record(t, face, gaze_yaw, gaze_pitch, imu_yaw, side=None, side_lag=None, lag=None, peak=None, fx=None):
+    """The R19 record. head_yaw is the yaw that centres the face (gaze at the frame minus the face's offset; + left),
+    bearing = wrap(imu_yaw + head_yaw) in the IMU heading frame (None without an IMU yaw), bearing_body = head_yaw."""
+    head_yaw = wrap(float(gaze_yaw) - float(face.get("yaw_err", 0.0)))
+    head_pitch = float(gaze_pitch) + float(face.get("pitch_err", 0.0))
+    rng, cue = face_range_m(face, fx)
+    rec = dict(t=round(float(t), 3), bearing=None if imu_yaw is None else round(wrap(imu_yaw + head_yaw), 4),
+               imu_yaw=None if imu_yaw is None else round(float(imu_yaw), 4), head_yaw=round(head_yaw, 4),
+               bearing_body=round(head_yaw, 4), head_pitch=round(head_pitch, 4),
+               gaze_yaw=round(float(gaze_yaw), 4), gaze_pitch=round(float(gaze_pitch), 4),
+               range_m=rng, range_cue=cue, face_size=face.get("size"), face_ipd=face.get("ipd"), score=face.get("score"),
+               side=side, side_lag=side_lag, lag=lag, peak=peak,
+               units="rad; yaw + left; head_pitch is namecall's gaze pitch up (express rad) plus the face offset")
+    if face.get("embedding") is not None:
+        rec["embedding"] = list(face["embedding"])
+    return rec
+
+
+def read_caller(max_age_s=None, path=CALLER_FILE, now=time.time):
+    """The newest caller record (dict, with age_s added), or None when there is none, it is unreadable, or it is older
+    than max_age_s (None = any age)."""
+    try:
+        with open(path) as f:
+            rec = json.load(f)
+        age = now() - float(rec["t"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if max_age_s is not None and age > max_age_s:
+        return None
+    rec["age_s"] = round(age, 2)
+    return rec
 
 
 def ear_pair_lag(stereo, noise_share=0.3, snr_db=3.0):
@@ -76,9 +181,39 @@ class Stop(Exception):
     pass
 
 
+def remember_caller(n, caller_path, lag=None, peak=None, side=None, side_lag=None):
+    """Wrap n._bearing_seen so the first face lock of this look writes the R19 caller record (and rewrites it once
+    when a later frame brings the embedding the first one lacked). Returns the state dict (record, writes)."""
+    import namecall as nc
+    mem = dict(record=None, writes=0)
+    orig = n._bearing_seen
+
+    def seen(now_, source, gaze_yaw, gaze_pitch, sight):
+        orig(now_, source, gaze_yaw, gaze_pitch, sight)
+        if source != "face":
+            return
+        if mem["record"] is not None and ("embedding" in mem["record"] or sight.get("embedding") is None):
+            return
+        row = nc.tail_json(n.gate.log) if n.gate is not None and n.gate.log else None
+        rec = caller_record(sight.get("t", now_), sight, gaze_yaw, gaze_pitch, imu_yaw_of_row(row), side=side,
+                            side_lag=side_lag, lag=lag, peak=peak)
+        try:
+            write_json_atomic(caller_path, rec)
+        except OSError as e:
+            n.log.write("warn", why=f"caller record not written: {e!r}")
+            return
+        mem["record"], mem["writes"] = rec, mem["writes"] + 1
+        n.log.write("caller", **{k: v for k, v in rec.items() if k != "embedding"}, embedding=("embedding" in rec))
+
+    n._bearing_seen = seen
+    return mem
+
+
 def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CAP, max_s=LOOK_MAX_S, face=True,
-             now=time.time, sleep=time.sleep, procs=None, log_path=None, tick_s=0.02):
-    """The look, once. Returns the end record. procs: a callable for the task-process scan (tests)."""
+             now=time.time, sleep=time.sleep, procs=None, log_path=None, tick_s=0.02, finder=None,
+             caller_path=CALLER_FILE):
+    """The look, once. Returns the end record. procs: a callable for the task-process scan (tests); finder: a face
+    finder object, or a callable taking the NameCall and returning one (tests), used instead of facefind's."""
     import namecall as nc
     argv = ["--follow-brain", "--no-sound", "--no-person", "--no-keepalive"]
     if cmd:
@@ -103,14 +238,20 @@ def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CA
     det = dict(t=now(), keyword="MOCHI", source="voice_actor", az_rad=0.0, az_deg=0.0)
     if lag is not None:
         det["pairs"] = {"left-right": dict(lag=float(lag), peak=float(1.0 if peak is None else peak))}
-    if face and not getattr(a, "no_face", False):
+    if finder is not None:
+        n.finder = finder(n) if callable(finder) else finder
+    elif face and not getattr(a, "no_face", False):
         try:
             from facefind import FaceFinder
             n.finder = FaceFinder(person=False, on_demand=True).start()
         except Exception as e:       # no camera daemon or models: the look holds the heard direction
             n.finder = None
             log.write("warn", why=f"face finder not started: {e!r}")
+    want = getattr(n.finder, "want_embedding", None)
+    if want is not None:
+        want(1)                      # R19: the caller's face, once per look
     rec = n.respond(det, now())
+    mem = remember_caller(n, caller_path, lag=lag, peak=peak, side=rec.get("side"), side_lag=rec.get("side_lag"))
     emit(look=True, side=rec.get("side"), side_lag=rec.get("side_lag"), target_yaw=rec.get("target_yaw"),
          yaw_cap=n.head.yaw_cap)
     t0 = now()
@@ -150,7 +291,8 @@ def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CA
             cur = nc.read_cmd_file(n.writer.path)
             if n.writer.mine is not None and nc.without_quack(cur) == nc.without_quack(n.writer.mine):
                 n.writer.write(None)   # the plain zero-command walk: the policy's own head pose comes back
-    out = dict(end=end, s=round(now() - t0, 2), writes=n.writer.writes if n.writer else 0)
+    out = dict(end=end, s=round(now() - t0, 2), writes=n.writer.writes if n.writer else 0,
+               caller=mem["record"] is not None, caller_writes=mem["writes"])
     emit(**out)
     return out
 
@@ -164,6 +306,7 @@ def main(argv=None):
     ap.add_argument("--yaw-cap", type=float, default=LOOK_YAW_CAP)
     ap.add_argument("--max-s", type=float, default=LOOK_MAX_S)
     ap.add_argument("--no-face", action="store_true")
+    ap.add_argument("--caller", default=CALLER_FILE, help="R19 caller record written at the first face lock")
     ap.add_argument("--log", default=os.path.expanduser(time.strftime("~/duck-logs/namecall_look_%m%d-%H%M%S.jsonl")))
     a = ap.parse_args(argv)
 
@@ -171,7 +314,7 @@ def main(argv=None):
         raise Stop()
     signal.signal(signal.SIGTERM, term)
     run_look(lag=a.lag, peak=a.peak, cmd=a.cmd, brain_logs=a.brain_logs, yaw_cap=a.yaw_cap, max_s=a.max_s,
-             face=not a.no_face, log_path=a.log)
+             face=not a.no_face, log_path=a.log, caller_path=a.caller)
 
 
 if __name__ == "__main__":
