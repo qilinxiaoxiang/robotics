@@ -22,6 +22,9 @@ different are equally likely) and memory.MemoryConfig.single_cos["face"] 0.40, f
 (pet/identity/README.md, 2026-10-26: own augmented copies >= 0.92, different people <= 0.22). It is not tuned on
 faces seen from the robot's low camera.
 
+Rounds (R21): pick_round_caller() tells which face in a frame is this round's caller (or 'unsure' when two fit),
+for R20's return-time look.
+
 Path: DEFAULT_PATH (~/duck-state/caller_faces.sqlite, the duck user's home, so it survives a reboot unlike /tmp),
 overridden by $NAMECALL_FACES_DB or the path argument.
 """
@@ -85,14 +88,23 @@ class CallerFaces:
         v = v / (np.linalg.norm(v) + 1e-12)
         return v, {pid: float(c @ v) for pid, c in self.mem.centroids("face").items()}
 
-    def observe(self, t, vector, quality=1.0):
+    def observe(self, t, vector, quality=1.0, store=True):
         """One look's face embedding -> dict(person, match 'same'|'new', score, second, owner_candidate, people).
-        score is the best cosine to a stored person (None for the first face ever)."""
+        score is the best cosine to a stored person (None for the first face ever). store=False (a look whose caller
+        is unsure, R21) only matches: nothing is added, and an unmatched face gives person None, match 'new'."""
         v, sc = self.scores(vector)
         ranked = sorted(sc.items(), key=lambda kv: -kv[1])
         best = ranked[0] if ranked else (None, None)
         second = ranked[1][1] if len(ranked) > 1 else None
         db = self.mem.db
+        if not store:
+            same = best[0] is not None and best[1] >= self.match_cos
+            pid = self.mem.resolve(best[0]) if same else None
+            return dict(person=pid, name=None if pid is None else f"p{pid}", match="same" if same else "new",
+                        score=None if best[1] is None else round(best[1], 4),
+                        second=None if second is None else round(second, 4), match_cos=self.match_cos,
+                        owner_candidate=pid is not None and pid == self.owner_candidate(),
+                        people=len(self.people()), store=self.path, stored=False)
         if best[0] is not None and best[1] >= self.match_cos:
             pid, match = self.mem.resolve(best[0]), "same"
         else:
@@ -111,10 +123,41 @@ class CallerFaces:
                     score=None if best[1] is None else round(best[1], 4),
                     second=None if second is None else round(second, 4),
                     match_cos=self.match_cos, owner_candidate=(pid == owner), people=len(self.people()),
-                    store=self.path)
+                    store=self.path, stored=True)
 
 
-def observe_once(vector, t=None, path=None, match_cos=MATCH_COS, quality=1.0):
+def observe_once(vector, t=None, path=None, match_cos=MATCH_COS, quality=1.0, store=True):
     """Open the store, observe one face, close (one look = one process on the A7Z)."""
     with CallerFaces(path, match_cos) as cf:
-        return cf.observe(time.time() if t is None else t, vector, quality)
+        return cf.observe(time.time() if t is None else t, vector, quality, store=store)
+
+
+def _unit(v):
+    v = np.asarray(v, np.float32).reshape(-1)
+    return v / (np.linalg.norm(v) + 1e-12)
+
+
+def pick_round_caller(faces, caller_embedding, match_cos=MATCH_COS):
+    """R21, for R20's return-time look: which of the faces in one frame is this round's caller.
+
+    faces: a list of face dicts (facefind's result["faces"]; each needs "embedding", faces without one are skipped);
+    caller_embedding: the round's caller embedding (/tmp/duck_caller.json "embedding" of the same round).
+    Returns dict(status, index, face, score, scores):
+      'caller' - exactly one face scores >= match_cos: index/face is the caller;
+      'unsure' - two or more faces score >= match_cos (index/face None: do not guess);
+      'none'   - no face fits (the caller is not in view, or no face was embedded, or no caller embedding).
+    scores lists the cosine of every face (None where it had no embedding), in the order given."""
+    out = dict(status="none", index=None, face=None, score=None, scores=[], match_cos=match_cos)
+    if caller_embedding is None or not faces:
+        out["scores"] = [None] * len(faces or [])
+        return out
+    c = _unit(caller_embedding)
+    scores = [None if f.get("embedding") is None else round(float(_unit(f["embedding"]) @ c), 4) for f in faces]
+    out["scores"] = scores
+    fit = [i for i, s in enumerate(scores) if s is not None and s >= match_cos]
+    if len(fit) == 1:
+        i = fit[0]
+        out.update(status="caller", index=i, face=faces[i], score=scores[i])
+    elif len(fit) > 1:
+        out.update(status="unsure", score=max(scores[i] for i in fit))
+    return out

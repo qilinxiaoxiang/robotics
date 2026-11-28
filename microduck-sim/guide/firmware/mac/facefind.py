@@ -31,6 +31,7 @@ for p in (HERE, ROOT):
         sys.path.insert(0, p)
 
 F_PX = 359.5          # equidistant fisheye focal length, 640 x 360 frame (manual: 102 deg horizontal field)
+EMBED_MAX_FACES = 3   # R21: with several faces in view the embedded frame embeds this many (largest first)
 RATE_HZ = 4.0         # detector runs on at most this many frames per second
 DET_SIZE = 640        # SCRFD input; 320 halves the time but loses faces under about 24 px (a standing adult past 1 m)
 STALE_S = 1.0         # a result older than this is not a sighting any more
@@ -167,7 +168,17 @@ class FaceFinder:
                 f["_kps"] = kps_all[i]
             faces.append(f)
         faces.sort(key=lambda f: -f["size"])
-        emb = self._embed(img, faces[0]) if faces and self.embed_left > 0 else None
+        emb = None
+        if faces and self.embed_left > 0:
+            # R21: every face (up to EMBED_MAX_FACES) of the embedded frame carries its own embedding, so the look can
+            # keep the face on the voice's side and R20 can find the round's caller among several people
+            for f in faces[:EMBED_MAX_FACES]:
+                e = self._embed(img, f)
+                if e is not None:
+                    f["embedding"] = e
+            emb = faces[0].get("embedding")
+            if emb is not None:
+                self.embed_left -= 1
         for f in faces:
             f.pop("_kps", None)
         res = dict(t=t, ms=round(ms, 1), n=len(faces), faces=faces)
@@ -188,8 +199,9 @@ class FaceFinder:
         return res
 
     def want_embedding(self, n=1):
-        """Embed the largest face of the next n frames whose eyes are far enough apart (R19: remember the caller's
-        face). The FacePipeline already holds the ArcFace session, so this costs one 112 px recogniser run per frame."""
+        """Embed the faces of the next n frames whose largest face has eyes far enough apart (R19: remember the
+        caller's face; R21: up to EMBED_MAX_FACES faces each, largest first). The FacePipeline already holds the
+        ArcFace session, so this costs one 112 px recogniser run per face."""
         self.embed_left = int(n)
 
     def _embed(self, img, face):
@@ -207,7 +219,6 @@ class FaceFinder:
         except Exception as ex:      # noqa: BLE001 - the face finder must keep running
             self.err = repr(ex)
             return None
-        self.embed_left -= 1
         return [round(float(v), 5) for v in e]
 
     def analyse_person(self, img, t):

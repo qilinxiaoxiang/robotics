@@ -1218,16 +1218,21 @@ def test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_ya
     assert not [p for p in os.listdir(tmp_path) if ".tmp" in p]                 # tmp file renamed, none left
 
 
-def test_r19_no_face_lock_writes_nothing_and_keeps_the_previous_caller(tmp_path, capsys):
+def test_r19_no_face_lock_round_has_no_caller_and_busy_writes_nothing(tmp_path, capsys):
+    """R21: a look without a face lock replaces the previous round's caller with its own round record (caller false),
+    so read_caller gives None however fresh; an old record without round still reads. Busy: no round, no record."""
+    import namecall_look as nl
     s = _Scene(tmp_path, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
-    old = dict(t=s.t - 300.0, bearing=1.0, head_yaw=1.0, range_m=1.5)
+    old = dict(t=s.t - 1.0, bearing=1.0, head_yaw=1.0, range_m=1.5)            # written before rounds existed
     with open(s.caller, "w") as f:
         json.dump(old, f)
+    assert nl.read_caller(60.0, path=s.caller, now=s.now)["bearing"] == 1.0    # backward compatible
     out = s.run(finder=lambda n: FakeFinder(n.head.gaze, world=None))      # nobody in view
-    assert out["caller"] is False and out["caller_writes"] == 0
-    assert json.load(open(s.caller)) == old
-    import namecall_look as nl
-    assert nl.read_caller(60.0, path=s.caller, now=s.now) is None             # the old record shows its age
+    assert out["caller"] is False and out["caller_writes"] == 0 and out["round"]
+    rec = json.load(open(s.caller))
+    assert rec["caller"] is False and rec["round"] == out["round"] and "bearing" not in rec
+    assert nl.read_caller(None, path=s.caller, now=s.now) is None              # no caller this round
+    assert nl.read_round(s.caller)["round"] == out["round"]
     d = tmp_path / "busy"
     d.mkdir()
     s2 = _Scene(d, dict(ZERO), procs=("approach.py",))
@@ -1401,3 +1406,144 @@ def test_r19b_a_broken_store_never_stops_the_look(tmp_path, capsys):
                 faces_path=str(bad / "faces.sqlite"))
     assert out["caller"] is True and "error" in out["who"]
     assert "embedding" in json.load(open(s.caller))
+
+
+class _CrowdFinder(FakeFinder):
+    """Several faces fixed in the world: [(yaw, pitch, size, embedding)], reported like facefind after
+    want_embedding(1): top level = the largest face (what the head attends to), faces = all, each with its embedding."""
+
+    def __init__(self, gaze, people, t_face=0.0):
+        big = max(people, key=lambda p: p[2])
+        super().__init__(gaze, world=(big[0], big[1]), t_face=t_face)
+        self.people, self.wanted = people, 0
+
+    def want_embedding(self, n=1):
+        self.wanted = n
+
+    def latest(self, now=None, stale_s=1.0):
+        r = super().latest(now, stale_s)
+        if r is None:
+            return None
+        gy, gp = self.gaze(now)
+        faces = sorted((dict(yaw_err=gy - y, pitch_err=p - gp, size=sz, score=0.9) for y, p, sz, _ in self.people),
+                       key=lambda f: -f["size"])
+        by_size = sorted(self.people, key=lambda q: -q[2])
+        if self.wanted:
+            for f, q in zip(faces, by_size):
+                f["embedding"] = list(q[3])
+            r["embedding"] = faces[0]["embedding"]
+        r.update(faces=faces, size=faces[0]["size"])
+        return r
+
+
+def _round(tmp_path, k, faces, finder, **kw):
+    d = tmp_path / f"round{k}"
+    d.mkdir()
+    s = _Scene(d, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
+    s.caller = str(tmp_path / "duck_caller.json")                              # one caller file across rounds
+    out = s.run(finder=lambda n, t=s.t + 0.5: finder(n, t), faces_path=faces, **kw)
+    return out, json.load(open(s.caller)), s
+
+
+def test_r21_two_people_alternating_rounds_each_round_names_its_own_caller(tmp_path, capsys):
+    """Shawn, then a guest, then Shawn, then the guest (one alone in view each round, from different spots): every
+    round has its own id, its caller is that round's person (p1, p2, p1, p2; new, new, same, same), the owner candidate
+    stays Shawn, and a fifth round with nobody in view has no caller instead of the guest."""
+    import namecall_look as nl
+    rng = np.random.default_rng(21)
+    shawn, guest = _unit(rng.standard_normal(512)), _unit(rng.standard_normal(512))
+    faces = str(tmp_path / "caller_faces.sqlite")
+    plan = [(shawn, 0.4), (guest, -0.3), (shawn, -0.2), (guest, 0.5)]
+    got = []
+    for k, (who, yaw) in enumerate(plan):
+        emb = _near(who, 0.65, rng) if k >= 2 else who
+        out, rec, s = _round(tmp_path, k, faces, lambda n, t, e=emb, y=yaw: _EmbFinder(n.head.gaze, world=(y, 0.9),
+                                                                                     t_face=t, emb=e))
+        assert rec["round"] == out["round"] and rec["caller"] is True and rec["caller_choice"] == "only"
+        assert nl.read_caller(None, path=s.caller, now=s.now, round_id=out["round"])["who"] == rec["who"]
+        got.append((out["round"], rec["who"]["person"], rec["who"]["match"], rec["who"]["owner_candidate"]))
+    assert len({g[0] for g in got}) == 4
+    p1, p2 = got[0][1], got[1][1]
+    assert p1 != p2 and [g[1] for g in got] == [p1, p2, p1, p2]
+    assert [g[2] for g in got] == ["new", "new", "same", "same"]
+    assert [g[3] for g in got] == [True, False, True, False]
+    out, rec, s = _round(tmp_path, 9, faces, lambda n, t: FakeFinder(n.head.gaze, world=None))
+    assert rec["caller"] is False and rec["round"] == out["round"] != got[-1][0]
+    assert nl.read_caller(None, path=s.caller, now=s.now) is None                 # not the guest of round 4
+    assert nl.read_caller(None, path=s.caller, now=s.now, round_id=got[-1][0]) is None
+
+
+def test_r21_two_faces_in_view_the_ears_side_picks_the_caller_not_the_largest(tmp_path, capsys):
+    """Shawn (small, 0.4 rad left) and a guest (large, 0.3 rad right) both in view. A call heard on the left (lag -8,
+    side_lag +1) records Shawn's bearing and face; heard on the right, the guest; with no ear side the round records
+    caller_unsure and the face is matched but not added to the store."""
+    import caller_faces as cf
+    rng = np.random.default_rng(5)
+    shawn, guest = _unit(rng.standard_normal(512)), _unit(rng.standard_normal(512))
+    faces = str(tmp_path / "caller_faces.sqlite")
+    crowd = [(0.4, 0.9, 0.06, shawn), (-0.3, 0.9, 0.12, guest)]
+    out, rec, _ = _round(tmp_path, 0, faces, lambda n, t: _CrowdFinder(n.head.gaze, crowd, t), lag=-8.0, peak=0.5)
+    assert rec["side_lag"] == 1 and rec["caller_choice"] == "side" and not rec["caller_unsure"]
+    assert abs(rec["head_yaw"] - 0.4) < 0.05 and rec["n_faces"] == 2
+    assert abs(float(np.dot(rec["embedding"], shawn)) - 1.0) < 1e-3 and rec["who"]["match"] == "new"
+    pid_shawn = rec["who"]["person"]
+    out, rec, _ = _round(tmp_path, 1, faces, lambda n, t: _CrowdFinder(n.head.gaze, crowd, t), lag=8.0, peak=0.5)
+    assert rec["side_lag"] == -1 and rec["caller_choice"] == "side" and abs(rec["head_yaw"] + 0.3) < 0.05
+    assert rec["who"]["person"] != pid_shawn and abs(float(np.dot(rec["embedding"], guest)) - 1.0) < 1e-3
+    with cf.CallerFaces(faces) as st:
+        n_before = st.mem.db.execute("SELECT COUNT(*) FROM samples").fetchone()[0]
+    out, rec, _ = _round(tmp_path, 2, faces, lambda n, t: _CrowdFinder(n.head.gaze, crowd, t))
+    assert rec["caller_unsure"] is True and rec["caller_choice"].startswith("unsure") and out["caller_unsure"] is True
+    assert rec["who"]["stored"] is False and rec["who"]["match"] == "same"        # the largest (guest) is known
+    with cf.CallerFaces(faces) as st:
+        assert st.mem.db.execute("SELECT COUNT(*) FROM samples").fetchone()[0] == n_before
+
+
+def test_r21_pick_round_caller_finds_this_rounds_caller_among_faces_or_says_unsure():
+    """R20's return-time look: faces of one frame against the round's caller embedding. Shawn's round -> Shawn's face
+    (index 1) even though the guest's is first and larger; the guest's round -> index 0; a look-alike pair that both
+    fit -> unsure; the caller not in view, or no embeddings -> none."""
+    import caller_faces as cf
+    rng = np.random.default_rng(20)
+    shawn, guest = _unit(rng.standard_normal(512)), _unit(rng.standard_normal(512))
+    frame = [dict(yaw_err=-0.2, size=0.12, embedding=list(_near(guest, 0.6, rng))),
+             dict(yaw_err=0.3, size=0.06, embedding=list(_near(shawn, 0.6, rng)))]
+    r = cf.pick_round_caller(frame, shawn)
+    assert r["status"] == "caller" and r["index"] == 1 and r["face"] is frame[1] and r["score"] >= 0.40
+    assert r["scores"][0] < 0.2
+    assert cf.pick_round_caller(frame, _near(guest, 0.7, rng))["index"] == 0
+    twins = [dict(embedding=list(_near(shawn, 0.6, rng))), dict(embedding=list(_near(shawn, 0.6, rng)))]
+    u = cf.pick_round_caller(twins, shawn)
+    assert u["status"] == "unsure" and u["index"] is None and u["face"] is None
+    assert cf.pick_round_caller(frame, _unit(rng.standard_normal(512)))["status"] == "none"
+    assert cf.pick_round_caller([dict(yaw_err=0.0)], shawn) == dict(status="none", index=None, face=None, score=None,
+                                                                     scores=[None], match_cos=0.40)
+    assert cf.pick_round_caller(frame, None)["status"] == "none"
+
+
+def test_r21_facefind_embeds_every_face_of_the_embedded_frame():
+    """Two faces in one frame after want_embedding(1): both carry an embedding (largest first), once."""
+    import facefind
+
+    class Pipe:
+        min_ipd_px = 0.0
+
+        def detect(self, img, max_num=0):
+            boxes = [[100, 100, 160, 180, 0.9], [400, 120, 500, 250, 0.9]]
+            kps = [[(x1 + 15, y1 + 30), (x2 - 15, y1 + 30), ((x1 + x2) / 2, (y1 + y2) / 2), (x1 + 20, y2 - 20),
+                    (x2 - 20, y2 - 20)] for x1, y1, x2, y2, _ in boxes]
+            return np.array(boxes, np.float32), np.array(kps, np.float32)
+
+        def embed_aligned(self, crops):
+            v = np.random.default_rng(len(crops)).standard_normal((len(crops), 512)).astype(np.float32)
+            return v / np.linalg.norm(v, axis=1, keepdims=True)
+
+    ff = facefind.FaceFinder(pipeline=Pipe(), person=False, now=lambda: 0.0)
+    ff.want_embedding(1)
+    img = np.zeros((360, 640, 3), np.uint8)
+    res = ff.analyse(img, 0.0)
+    assert res["n"] == 2 and all(len(f["embedding"]) == 512 for f in res["faces"])
+    assert res["faces"][0]["size"] >= res["faces"][1]["size"] and res["embedding"] == res["faces"][0]["embedding"]
+    assert ff.embed_left == 0
+    res2 = ff.analyse(img, 0.25)
+    assert "embedding" not in res2 and all("embedding" not in f for f in res2["faces"])

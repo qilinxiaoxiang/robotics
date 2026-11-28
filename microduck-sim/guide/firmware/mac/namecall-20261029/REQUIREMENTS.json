@@ -465,7 +465,7 @@
       "acceptance": "Two parts, both required. (a) Where: at the face lock of an idle-standing look (R18 case 1) the duck stores the caller's world bearing (IMU yaw + head yaw), head pitch, range from face size, time; the record survives the fetch and R20 reads it. Live: 3 calls from tape-measured spots (about 1 m and 2 m, three bearings), bearing within about 15 deg, range within about 30 %. (b) Who: '记住这张脸' means recognising that face later, not only storing it. The duck keeps the faces of people who call it (no enrolment chore for Shawn: the caller's face at each look is the sample), and at a later look says whether the face is the remembered caller or someone new, with the match score logged; this survives a brain restart and a reboot. Live: Shawn and one other person each call several times; the duck names Shawn's face as the same person every time and the other person's as different.",
       "tests": [
         "test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_yaw",
-        "test_r19_no_face_lock_writes_nothing_and_keeps_the_previous_caller",
+        "test_r19_no_face_lock_round_has_no_caller_and_busy_writes_nothing",
         "test_r19_range_from_face_size_within_30_percent_at_1_and_2_m",
         "test_r19b_same_face_is_the_same_caller_across_a_restart_and_a_new_face_is_new",
         "test_r19b_a_real_face_and_its_augmented_copies_are_one_caller_other_faces_are_new",
@@ -521,10 +521,18 @@
         "2026-11-28 (chat, edge-features session): 那每轮任务如果是不同人来操作 它能准确找到当前那轮是谁喊的它吗"
       ],
       "acceptance": "Proposed (not yet agreed): a round starts at the 'Mochi' that wakes an idle duck. The face the look locks on in that round is that round's caller; R20 returns to that person's bearing and, when faces are in view, looks at the face that matches that round's caller (R19 b), not the largest face and not the previous round's caller. With two or more people in view the face is the one on the voice's side; when the side is unclear or several faces fit, the round records 'caller unsure' instead of guessing. A round with no face lock has no caller (the previous round's record is not used). Live: two people take turns calling from different spots, at least 3 rounds each, standing together in view for at least 2 of them; the duck returns to and looks at the right person every round.",
-      "tests": [],
-      "evidence": [],
-      "status": "gap",
-      "gap": "Today the look keeps the largest face in view (facefind.py), not the speaker; the voice side cue is coarse (R3: one side in 7 wrong by 180 deg at home); /tmp/duck_caller.json has no round id, so a round without a face lock would leave the previous round's caller unless R20 checks the age; return-time re-identification of the round's caller among several faces is not built (needs R19 b). Voice identity (pet/identity voice.py) could tell who said the name but is not wired."
+      "tests": [
+        "test_r21_two_people_alternating_rounds_each_round_names_its_own_caller",
+        "test_r21_two_faces_in_view_the_ears_side_picks_the_caller_not_the_largest",
+        "test_r21_pick_round_caller_finds_this_rounds_caller_among_faces_or_says_unsure",
+        "test_r21_facefind_embeds_every_face_of_the_embedded_frame",
+        "test_r19_no_face_lock_round_has_no_caller_and_busy_writes_nothing"
+      ],
+      "evidence": [
+        "2026-11-28 code (offline): a round is one look; namecall_look.py writes /tmp/duck_caller.json at the look's start with a new round id (--round or r<ms>-<pid>) and caller false, and the face lock replaces it with the caller record carrying the same round id plus who (person, same/new, score). A round without a face lock therefore has no caller: read_caller() returns None for it and, given round_id, for any other round; records written before rounds still read; read_round() gives the current round. A busy duck (quack only) starts no round. facefind.py embeds every face of the embedded frame (up to 3, largest first; real t1.jpg at 640x360: 6 faces, 3 embedded, 49 ms on the Mac). With several faces at the lock the caller is the one face on the ears' side (side_lag), not the largest; no side, or zero or several faces on that side, records caller_unsure, keeps the largest face's place and matches its face without adding it to the store. caller_faces.pick_round_caller(faces, round caller embedding) is the R20 call: 'caller' with the index when exactly one face scores >= 0.40, 'unsure' when two or more do, 'none' when none does. Tests: Shawn and a guest alternate 4 rounds (p1, p2, p1, p2; new, new, same, same; owner candidate Shawn only), a fifth round with nobody in view has no caller; two faces in view: left call -> the smaller left face, right call -> the right face, no side -> unsure and nothing stored."
+      ],
+      "status": "partial",
+      "gap": "Built offline only, not deployed: round ids, no-caller rounds, side choice among several faces and pick_round_caller() exist with 5 offline tests. Open: R20 (fetch_home.py) does not yet call read_caller(round_id=...) or pick_round_caller(); the ears' side cue is coarse (R3: one side in 7 wrong by 180 deg at home) and a face near the nose counts for one side only by its sign, so two people side by side on one side give 'caller unsure'; facefind embeds 3 faces at most; the head still attends to the largest face during the look; the 0.40 match value is from the photo bench, not the duck's camera; voice identity (pet/identity voice.py) is not wired. Live acceptance (two people alternating, at least 3 rounds each, together in view for 2) not run."
     }
   ]
 }
