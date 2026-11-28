@@ -4479,10 +4479,34 @@
      "date": "2026-11-28",
      "source": "session 7837414e, 2026-11-28 about 16:15, after two end-to-end runs (e2ec) without a pick and one fall on a second step back",
      "quote": "3. 我要关了a7z出门了，你自己把所有在mac上能做的事情都做好，现状记录一下，该推的推到repo。该训模型训模型，好吧？我要出门一趟。你自己把所有事情定下来，该做就做，该训就训，不要再找我去审批什么权限了，好吧？"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "source": "session 7837414e, 2026-11-28 17:42 to 17:50, written from outside while the two N1 seeds trained",
+     "quote": "球必须停在脚尖前 0–5 cm 这个明显是不对的 你可以看看我们几次成功抓取和不成功抓取 明显不是0-5cm"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "source": "session 7837414e, 2026-11-28 17:42 to 17:50, written from outside while the two N1 seeds trained",
+     "quote": "你的判断不对的 0-5cm 和我们今天的实测对不上"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "source": "session 7837414e, 2026-11-28 17:42 to 17:50, written from outside while the two N1 seeds trained",
+     "quote": "另外就是我们现在approach停的比较远 导致后面做微调很困难 主要是刚起步那会儿移动速度很难控制 但是一旦走起来似乎好控制一点 是不是不如索性停近一点 顶多挪两次 然后框定视野里面的一块区域 从脚尖多远到多远 多左到多右 如果不在这个区域里面就挪动一下 如果已经在了就直接叼 这个区域最好能大一点"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "source": "session 7837414e, 2026-11-28 17:42 to 17:50, written from outside while the two N1 seeds trained",
+     "quote": "x 7.5–8.7 cm 没这么精确吧 我随手摆的 怎么可能只有1cm的偏差呢"
     }
    ],
    "acceptance_on_robot": "Proposed by the agent under Shawn's hand-over of 2026-11-28 (he has not set numbers): from approach.py's stop on the hard floor, 5 attempts with the ball 0.12 to 0.25 m ahead and up to 25 deg to either side. In at least 4 of 5 the duck ends standing with the ball inside the pick window (x 0.057 to 0.105 m, y within 0.03 m of +0.025 m) after at most 2 moves, the ball moved by the robot by no more than 2 cm before the pick (camera, before and after), and no fall. What Shawn sees: the duck walks up slowly, turns and shuffles once, stops over the ball and bites; it does not step back and forth and does not touch the ball with its feet.",
-   "acceptance_note": "IMU and position: Shawn asked for position and heading measured by the IMU. The robot's own record of 2026-11-28 (near-ball-20261128/robot-20261128/FINDINGS.md section 2) shows the heading is measurable (stand sd 0.002 deg) and the position is not (accelerometer integration 2.3 to 13.0 cm off on 5 moves of 3 to 12 cm); the line closes heading on the IMU and position on the camera. He is told this in the report of 2026-11-28. Leg kinematics did better than the accelerometer (errors 1.4 to 4.0 cm on the same 5 moves) but read 0.0 for the 3.4 cm step back and +7 to +9 cm on every stepping turn; it is the candidate for carrying the ball's position between camera frames once a policy steps without slipping, and is not relied on before that is shown. Backward steps (2026-11-28, after the N1 review): left out of the line; the moves from approach.py's stop (ball 0.12 to 0.25 m ahead) to the window (from 0.057 m) are forward, sideways and turns.",
+   "acceptance_note": "IMU and position: Shawn asked for position and heading measured by the IMU. The robot's own record of 2026-11-28 (near-ball-20261128/robot-20261128/FINDINGS.md section 2) shows the heading is measurable (stand sd 0.002 deg) and the position is not (accelerometer integration 2.3 to 13.0 cm off on 5 moves of 3 to 12 cm); the line closes heading on the IMU and position on the camera. He is told this in the report of 2026-11-28. Leg kinematics did better than the accelerometer (errors 1.4 to 4.0 cm on the same 5 moves) but read 0.0 for the 3.4 cm step back and +7 to +9 cm on every stepping turn; it is the candidate for carrying the ball's position between camera frames once a policy steps without slipping, and is not relied on before that is shown. Backward steps (2026-11-28, after the N1 review): left out of the line; the moves from approach.py's stop (ball 0.12 to 0.25 m ahead) to the window (from 0.057 m) are forward, sideways and turns. 2026-11-28 17:50, after his four messages above: (1) 'ahead of the toes' was computed with seepick's fixed TOE_X 0.055, which is the floor projection of the toe's upper edge on 2026-11-12; the toes stand at foot-frame x 0.02 to 0.03 (FINDINGS.md item 3 of 2026-11-28, CAMERA.md tile grid of 2026-10-30), so the 10 robot holds on record (x 0.080 to 0.117) lay about 5 to 9 cm ahead of the toes, not 0 to 5; the toe line is now computed from the joints (DuckKin.toe_front). (2) The size of the region in which a bite holds on the 918 g body is not measured: six of the seven holds of 2026-11-28 were started at the nominal (0.087, 0) with the ball put down by hand; the window numbers above are the old ones until guide/firmware/mac/pick_map.py has measured it with him at the robot (hand-placed ball, camera reading, bite, hold or miss). (3) His flow replaces the agent's: the walk stops nearer (seepick --stop-near), one standing measurement, inside the region a bite at once, outside one move, at most two moves (seepick --direct). The N1 policy stays the means for those one or two moves.",
    "not_in_scope": [
     "ball recognition (colour filter and YOLOE stay as they are)",
     "the far search and walk-up (approach.py) and the voice front end",
