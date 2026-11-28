@@ -1,0 +1,44 @@
+BAM friction-scale fit to the robot's joint tracking in the rise (2026-11-27). Fitted by tracking only, never by falls.
+Data: 10 official groundpick61 bends on the 650 mAh body (bend-compare-20261124/bend_metrics.json). Window b: open loop from
+the last bent frame, robot goals and kp replayed, feet-flat start, Q0 conditions (floor mu 1.0, 7.2 V, elliptic cone,
+impratio 10) with only the friction scale changed. Script fit_table.py, numbers fit_table.txt/.json, runs results_fitf13..18
+(1.25 = results/, 1.0 = results_fric10, 2.0 = results_fric20, context only). RMS = sim minus robot measured angle, both legs,
+0 to 1.2 s after the rise command (no value fell inside 1.2 s); medians over bends. Lead + = sim hip nearer its goal.
+
+scale  RMS ankle knee  hip  summed | hip lead 0.6-0.9 s | trunk pitch err 0.9 s (sim-robot, + nose-down) | falls/10
+x1.25       3.45  3.60  3.82 10.88 |  +4.3 |  -8.2 | 10   (Q0 value)
+x1.3        3.43  3.27  3.18  9.89 |  +2.8 |  -7.0 | 10
+x1.4        3.53  2.76  2.44  8.72 |  -0.5 |  -2.6 | 10   <- chosen (lowest summed RMS)
+x1.5        3.69  2.51  2.86  9.06 |  -3.9 |  +0.6 | 10
+x1.6        3.93  2.73  4.54 11.19 |  -6.7 |  +3.6 |  8
+x1.7        4.03  4.06  6.93 15.02 | -10.0 |  +8.1 |  3
+x1.8        4.25  6.12 10.13 20.51 | -13.5 | +13.6 |  0
+Flatness: within 10 % of the best (<= 9.59): x1.4 and x1.5 only. Hip minimum at 1.4, knee at 1.5; ankle RMS is 3.4-3.7 across
+1.25-1.5 and does not respond to friction, so a second parameter could only target the ankle; ankle error is the smallest of the
+three and was not fitted. No second parameter added.
+Falls at x1.4 are still 10/10 backward, all after 1.2 s: tracking matches to ~3 deg through the window, the sim still tips
+later. Fall counts were not used to choose.
+
+Cross-check (a), frozen bent-pose hold (window h, not used in the fit): |sim sag - robot sag| at 1-3 s, median, deg:
+x1.25 ankle 2.1 knee 2.9 hip 0.5; x1.4 ankle 2.1 knee 2.5 hip 0.4; kept the bent pose 10/10 at every scale. Still matches.
+
+Cross-check (b), the two 918 g bends that fell backward (robot-logs-20261123/s2-night/owner_slice_1124.jsonl, 2026-11-24
+00:26:32 and 00:26:47), open loop on the current 918 g model, Q0 conditions, flat-sole start. fall918.py, fall918.txt,
+results918/. s = from skill start, p = from the robot's peak-pitch frame; windows end at the last groundpick row.
+The sim still goes backward at x1.25, 1.4 and 1.5 in all four windows, but faster and further than the robot:
+robot minimum -44 to -54 deg, sim -91 to -109 deg; sim passes -45 deg 0.23-0.31 s before the robot (s windows) and 0.12-0.15 s
+before (p windows; in fall2 p the robot never passes -45 inside the window). Friction 1.25 -> 1.5 changes none of this.
+Direction agrees; the 918 g backward fall is over-predicted in speed, independent of the friction scale.
+
+What "BAM friction x1.25" is in Q0:
+- flag --bam-friction-scale 1.25, set as BAM_FRICTION = 1.25 in microduck_rl/cmu/simcheck/sim_suite.py:144, added to the
+  flags by base_flags at sim_suite.py:202 (robot-condition.json has no such fact); q0_pick_replay.flags_for calls base_flags.
+- applied in microduck_rl/cmu/mac/brain_sim_check.py:1130-1135: multiplies the BAM params friction_base, friction_stribeck,
+  load_friction_base, load_friction_stribeck, load_friction_motor, load_friction_external, load_friction_motor_stribeck,
+  load_friction_external_stribeck (viscous untouched). Fixed for the run, not drawn per episode; argparse default 1.0.
+- rise replay: same eight params scaled in action_replay.py Replayer.set_params (lines 236-237).
+- training (src/mjlab_microduck robot_conditions.py:18-20,40): joint_friction (1.0, 1.5), labelled fitted not measured,
+  drawn per episode via event randomize_joint_friction -> tasks/mdp.py:3354 randomize_bam_friction, which sets
+  FrictionDRBamActuator.friction_scale (actuator/friction_dr_bam.py): a multiplier on BAM's Coulomb + Stribeck + load friction
+  budget, viscous unscaled. Same quantity in effect; applied to the output budget in training and to the eight params in
+  the CPU sim (equal if the budget is linear in them; not checked numerically). x1.4 lies inside the training range 1.0-1.5.

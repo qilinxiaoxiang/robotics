@@ -4388,7 +4388,7 @@
     {
      "id": "Q0b",
      "kind": "yardstick",
-     "status": "approved",
+     "status": "running",
      "question": "With the sim servos' response under load fitted to the robot's own rises, does the pick replay repeat the robot's rankings for every pick or bend policy that has robot runs? Q0 failed on one of them: groundpick61 on the 650 mAh body rises 10 of 10 on the robot and fell backward 24 of 32 in the replay. An open-loop replay of those 10 logged rises (q0-20261127/rise-replay/summary.txt) found the cause in the servo model: from a matched bent pose, with the robot's own goals and no policy, the sim hips run 4.3 deg ahead of the robot's between 0.6 and 0.9 s and the sim falls backward 10 of 10; neither side saturates in current, floor friction, supply, delay and damping change nothing, and only the servo's speed under load (BAM friction scale, P gain) moves the outcome. Stage question chosen by the agent.",
      "changes_vs_previous": [
       "servo load response: the BAM friction scale (and a second servo parameter only if friction alone cannot match hips, knees and ankles together) set to the value fitted on the 10 logged rises by joint-angle tracking alone, never by fall counts (q0-20261127/rise-replay/fit.txt)",
@@ -4435,7 +4435,20 @@
       "robot runs",
       "fitting the servo value on fall counts or on the pick results"
      ],
-     "attempts": []
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-27",
+       "hypothesis": "The fitted BAM friction scale is 1.4 (q0-20261127/rise-replay/fit.txt: summed leg-pitch tracking error 8.72 deg against 10.88 at Q0's 1.25; hip lead -0.5 deg against +4.3; only 1.4 and 1.5 are within 10 % of the best). With the hips no longer ahead of the robot's, the closed loop may hold the groundpick61 rise on the 650 mAh body. Against it: the open-loop replay at 1.4 still falls backward 10 of 10, after 1.2 s, and on the 918 g body the sim goes backward faster and further than the robot at every friction value, so part of the gap is not the servo.",
+       "prediction": "(b) passes: groundpick61 on 918 g falls backward in at least 24 of 32. (c) passes: seepick61 on the 650 mAh body completes 18 to 24 near and 4 to 8 far. (a) is missed: groundpick61 on the 650 mAh body completes 5 to 15 of 32, under the line of 24, so the stage is predicted to fail on (a). It is run all the same because the read costs about 0.5 USD and returns, whichever way (a) falls, whether a closed loop recovers what the open loop cannot, and the frozen seepick61 numbers on 918 g under the fitted servo (no offset, ankle lean with and without the IMU offset) that tomorrow's robot reading is compared with.",
+       "command": "aws_bw.py launch --run bw-q0b-1 (on-demand g5.2xlarge, cap 0.7 USD): q1_pick_judge.py --sweep --episodes 32 --seeds dev --bam-friction-scale 1.4 --only groundpick61_b650_t0,groundpick61_w918_t0,seepick61_b650_t0,seepick61_b650_t0_far,seepick61_w918_t0,seepick61_w918_lean011,seepick61_w918_leanonly",
+       "launch_match": [
+        "aws_bw\\.py launch --run bw-q0b-",
+        "q1_pick_judge\\.py\\b"
+       ],
+       "verdict": "running"
+      }
+     ]
     }
    ]
   }

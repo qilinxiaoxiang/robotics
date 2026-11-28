@@ -14,6 +14,11 @@ Changes from Q0 (the rest is Q0's code and Q0's output lines, so results compare
   - cells: 918 g only; trims 0, 2, 6, 10, 14, lean011 (lean 0.11 rad with the matching 6.3 deg IMU offset), each at the
     trained spot (x 0.085, |y| <= 0.03) and in the far band (x U[0.11, 0.15], |y| <= 0.04), plus
     <NAME>_w918_leanonly: lean 0.11 rad with the IMU pitch offset left at its default (trim 0), trained spot.
+  - --bam-friction-scale X: the servo friction scale for every cell (default Q0's 1.25 from sim_suite.base_flags),
+    stored in each cell JSON (bam_friction_scale) and printed in the result header; a run folder never mixes scales.
+  - control cells, run only when named in --only, each with Q0's own policy file and Q0's body and conditions:
+    groundpick61_b650_t0, groundpick61_b650_t0_far, seepick61_b650_t0, seepick61_b650_t0_far (650 mAh body
+    battery-20261104-w-20261124, as q0_pick_replay.flags_for) and groundpick61_w918_t0.
   - --episodes (default 64), --seeds dev|heldout, --seed-base N. dev starts at 1000 (Q0's seeds 1000-1031 first);
     heldout starts at 500000, which no Q0 run used. dev is for choosing a save, heldout for the verdict.
 
@@ -95,7 +100,15 @@ PLACES = ("near", "far")  # near: x 0.085, |y| <= 0.03; far: approach.py's real 
 FAR_X, FAR_Y = (0.11, 0.15), 0.04  # 2026-11-27 live arrivals x 0.113-0.149, y -0.037..+0.028 (approach_stops_20261127.json)
 
 
-def cells(policies=(DEFAULT_POLICY,)):
+CONTROL_VARIANT = "battery-20261104-w-20261124"  # Q0's 650 mAh control body (q0_pick_replay.py)
+# Q0's old-body control cells and its 918 g groundpick61 control, each with Q0's own policy file (runtime overlay);
+# run only when named in --only
+CONTROL_CELLS = [dict(name=f"{pol}_b650_t0{sfx}", policy=pol, body="b650", trim=0.0, lean=0.0, place=place, control=True)
+                 for place, sfx in (("near", ""), ("far", "_far")) for pol in ("groundpick61", "seepick61")] + [
+    dict(name="groundpick61_w918_t0", policy="groundpick61", body="w918", trim=0.0, lean=0.0, place="near", control=True)]
+
+
+def cells(policies=(DEFAULT_POLICY,), controls=False):
     out = []
     for place in PLACES:
         sfx = "" if place == "near" else "_far"
@@ -107,7 +120,23 @@ def cells(policies=(DEFAULT_POLICY,)):
                             trim=round(math.degrees(LEAN), 3), lean=LEAN, place=place))
             if place == "near":  # the lean alone, IMU pitch offset at its default: separates lean011's two parts
                 out.append(dict(name=f"{pol}_w918_leanonly", policy=pol, body="w918", trim=0.0, lean=LEAN, place=place))
+    if controls:
+        names = {c["name"] for c in out}
+        out += [dict(c) for c in CONTROL_CELLS if c["name"] not in names]
     return out
+
+
+def add_control_policies(pols, todo):
+    """Control cells judge Q0's own files (runtime overlay <policy>.onnx); a --policy of the same name must be that file."""
+    for c in todo:
+        if not c.get("control"):
+            continue
+        src = (OVERLAY / f"{c['policy']}.onnx").resolve()
+        if c["policy"] in pols and pols[c["policy"]] != src:
+            raise SystemExit(f"control cell {c['name']} needs {c['policy']}={src} (Q0's file); --policy gave "
+                             f"{pols[c['policy']]}: run the controls in a separate call")
+        pols.setdefault(c["policy"], src)
+    return pols
 
 
 def parse_policies(specs):
@@ -336,13 +365,39 @@ def worker(job):
 
 
 # ------------------------------------------------------------------------------------------------------ driver side
-def flags_for(body, out):
+def q0_bam_friction_scale():
+    """The BAM friction scale Q0 ran with: what sim_suite.base_flags puts after --bam-friction-scale (1.25 today)."""
     sys.path.insert(0, str(CMU / "simcheck"))
     import sim_suite
     base = sim_suite.base_flags(str(CMU / "robot-condition.json"))
-    if body != "w918":  # Q1 judges on the current 918 g body only (Q0 also ran the 650 mAh control body)
-        raise SystemExit(f"body {body}: q1_pick_judge runs the current 918 g model only")
-    var = sim_suite.variant_flags("current")
+    return float(base[base.index("--bam-friction-scale") + 1])
+
+
+def flags_for(body, out, bam_friction_scale=None):
+    """brain_sim_check flags: Q0's (q0_pick_replay.flags_for) for the 918 g body and the 650 mAh control body; with
+    bam_friction_scale set, its value replaces sim_suite's --bam-friction-scale (every other flag unchanged)."""
+    sys.path.insert(0, str(CMU / "simcheck"))
+    import sim_suite
+    base = sim_suite.base_flags(str(CMU / "robot-condition.json"))
+    if bam_friction_scale is not None:
+        base[base.index("--bam-friction-scale") + 1] = str(float(bam_friction_scale))
+    if body == "w918":
+        var = sim_suite.variant_flags("current")
+    elif body == "b650":  # exactly as q0_pick_replay.flags_for
+        var = sim_suite.variant_flags(CONTROL_VARIANT)
+        # the KY rebuilt 650 mAh manifest carries no visual_variant; its pack is the 2026-11-04 650 mAh backpack, so a
+        # copy with visual_variant battery-20261104 (masses unchanged) goes to the run folder
+        i = var.index("--manifest")
+        man = json.loads(Path(var[i + 1]).read_text())
+        man["visual_variant"] = "battery-20261104"
+        cp = out / "manifests" / f"{CONTROL_VARIANT}.json"
+        cp.parent.mkdir(parents=True, exist_ok=True)
+        cp.write_text(json.dumps(man, indent=1))
+        var[i + 1] = str(cp)
+        i = var.index("--historical-model")
+        var[i + 1] = "Q0 control cell: the 650 mAh body the robot held its bend and pick on (2026-11-02..11-17)"
+    else:
+        raise SystemExit(f"body {body}: q1_pick_judge runs the current 918 g model and the 650 mAh control body only")
     return ["--model", "asbuilt"] + var + base + SP_FLAGS
 
 
@@ -393,6 +448,7 @@ def run_cells(a, todo, out, pols):
     seed_lo, seed_hi = seed_range(a)
     mdirs = {p: models_dir(out, p, pols[p]) for p in {c["policy"] for c in todo}}
     pinfo = {p: dict(path=str(pols[p]), sha256_8=sha8(pols[p])) for p in mdirs}
+    bfs = q0_bam_friction_scale() if a.bam_friction_scale is None else float(a.bam_friction_scale)
     heartbeat(out, "RUNNING", 0, len(todo), "started")
     t_all = time.time()
     for k, c in enumerate(todo):
@@ -404,8 +460,12 @@ def run_cells(a, todo, out, pols):
                 print(f"FAILED {c['name']}: {path} holds seeds {old.get('seeds')} / policy {old.get('policy')}, not "
                       f"{[seed_lo, seed_hi]} / {pinfo[c['policy']]}; use another --run or --redo", flush=True)
                 return 1
+            if float(old.get("bam_friction_scale", q0_bam_friction_scale())) != bfs:
+                print(f"FAILED {c['name']}: {path} was run at BAM friction scale {old.get('bam_friction_scale')}, not "
+                      f"{bfs}; use another --run or --redo", flush=True)
+                return 1
             continue
-        flags = flags_for(c["body"], out)
+        flags = flags_for(c["body"], out, bfs)
         jobs = [dict(c, seed=seed_lo + i, flags=flags, models=str(mdirs[c["policy"]])) for i in range(a.episodes)]
         t0 = time.time()
 
@@ -428,7 +488,9 @@ def run_cells(a, todo, out, pols):
             return 1
         rec = dict(cell=c, flags=flags, sp_at=SP_AT, sp_after=SP_AFTER, seeds=[seed_lo, seed_hi],
                    seed_set=a.seeds if a.seed_base is None else f"custom:{a.seed_base}", policy=pinfo[c["policy"]],
-                   jaw_soft_hard_n=JAW_SOFT_HARD_N, episodes=eps, summary=summarise(eps), wall_s=round(time.time() - t0, 1),
+                   jaw_soft_hard_n=JAW_SOFT_HARD_N, bam_friction_scale=bfs,
+                   bam_friction_scale_source="--bam-friction-scale" if a.bam_friction_scale is not None
+                   else "sim_suite.base_flags (Q0)", episodes=eps, summary=summarise(eps), wall_s=round(time.time() - t0, 1),
                    time=time.strftime("%Y-%m-%dT%H:%M:%S"))
         path.write_text(json.dumps(rec, indent=1))
         s = rec["summary"]
@@ -443,19 +505,23 @@ def run_cells(a, todo, out, pols):
 def combine(d, out_txt, out_json):
     recs = {json.loads(p.read_text())["cell"]["name"]: json.loads(p.read_text()) for p in sorted(Path(d).glob(
         "cells/*.json"))}
-    pols = list(dict.fromkeys(r["cell"]["policy"] for r in recs.values()))
+    pols = list(dict.fromkeys(r["cell"]["policy"] for r in recs.values() if not r["cell"].get("control")))
     seeds = sorted({(tuple(r["seeds"]), r.get("seed_set")) for r in recs.values()})
     pinfo = {r["cell"]["policy"]: r.get("policy") for r in recs.values()}
+    bfs = sorted({r.get("bam_friction_scale", q0_bam_friction_scale()) for r in recs.values()})
+    bodies = sorted({r["cell"].get("body", "w918") for r in recs.values()})
     lines = [f"Q1 pick judge ({time.strftime('%Y-%m-%d %H:%M')}), {d}: pick policies in the seepick61 slot {pinfo}, brain "
-             f"sim (noisy_check -> brain_sim_check seepick mode), robot conditions, S3 stand slot, 918 g body, ball near "
+             f"sim (noisy_check -> brain_sim_check seepick mode), robot conditions, BAM friction scale {bfs} (Q0: "
+             f"{q0_bam_friction_scale():g}), S3 stand slot, bodies {bodies} (w918 = current 918 g, b650 = {CONTROL_VARIANT}), ball near "
              f"x {BALL_X} |y| <= {Y_JITTER} / far x {FAR_X} |y| <= {FAR_Y}, {SP_AFTER} s under S3 after the hand-back; "
              f"seeds {seeds}; head rule: {JAW_SOFT_BODY} >= {JAW_SOFT_HARD_N:g} N, other head geoms > {HEAD_FORCE_N:g} N; "
              f"classes in order: {', '.join(CLASSES)}"]
     rows = []
-    for c in cells(pols):
+    for c in cells(pols, controls=True):
         r = recs.get(c["name"])
         if r is None:
-            lines.append(f"{c['name']:26s} MISSING")
+            if not c.get("control"):  # control cells are listed only when run
+                lines.append(f"{c['name']:26s} MISSING")
             continue
         s = r["summary"]
         rows.append(dict(name=c["name"], cell=c, summary=s))
@@ -509,6 +575,11 @@ def main():
     ap.add_argument("--workers", type=int, default=8)
     ap.add_argument("--run", default=None, help="run folder name (default bw-q1-<seeds>)")
     ap.add_argument("--redo", action="store_true")
+    ap.add_argument("--bam-friction-scale", type=float, default=None, metavar="X",
+                    help="BAM friction scale for every cell (brain_sim_check --bam-friction-scale: Coulomb, Stribeck and "
+                         "load friction of every servo times X); default = Q0's value from sim_suite.base_flags (1.25); "
+                         "recorded in each cell JSON and the result header. Rise replay fit: "
+                         "q0-20261127/rise-replay/fit.txt")
     ap.add_argument("--out-root", default=str(HERE / "out"), help="where out/<run> goes (AWS: $OUT)")
     a = ap.parse_args()
     if a.worker:
@@ -522,6 +593,7 @@ def main():
         pols = parse_policies(a.policy)
         for name, p in pols.items():
             check_onnx(name, p)
+        checked = list(pols)
     if a.smoke:
         out = Path(a.out_root) / f"{run}-smoke"
         a.episodes = 2
@@ -538,9 +610,13 @@ def main():
         return rc
     if a.sweep:
         out = Path(a.out_root) / run
-        todo = [c for c in cells(list(pols)) if not a.only or c["name"] in a.only.split(",")]
+        # control cells (Q0's old-body controls and its 918 g groundpick61 control) only when --only names them
+        todo = [c for c in cells(list(pols), controls=bool(a.only)) if not a.only or c["name"] in a.only.split(",")]
         if not todo:
-            ap.error(f"--only {a.only!r} names no cell of {[c['name'] for c in cells(list(pols))]}")
+            ap.error(f"--only {a.only!r} names no cell of {[c['name'] for c in cells(list(pols), controls=True)]}")
+        new = set(add_control_policies(pols, todo)) - set(checked)
+        for name in new:
+            check_onnx(name, pols[name])
         rc = run_cells(a, todo, out, pols)
         if rc == 0:
             combine(out, out / "q1_result.txt", out / "q1_result.json")
