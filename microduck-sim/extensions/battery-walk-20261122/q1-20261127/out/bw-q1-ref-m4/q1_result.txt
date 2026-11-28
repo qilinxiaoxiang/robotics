@@ -1,0 +1,29 @@
+Q1 pick judge (2026-11-28 02:18), /Users/shawnxiang/code/bw-gate-mirror/q0r/out/bw-q1-ref-m4: pick policies in the seepick61 slot {'qlean': {'path': '/Users/shawnxiang/code/bw-gate-mirror/microduck_rl/cmu/deploy/candidates/seepick61-leanonly-20261128/seepick61.onnx', 'sha256_8': '4623bc3d'}, 'qleanimu': {'path': '/Users/shawnxiang/code/bw-gate-mirror/microduck_rl/cmu/deploy/candidates/seepick61-lean-imu-20261128/seepick61.onnx', 'sha256_8': '3eb59064'}}, brain sim (noisy_check -> brain_sim_check seepick mode), robot conditions, sim IMU mounted at 4 deg pitch (brain trim 4.0), BAM friction scale [1.4] (Q0: 1.25), S3 stand slot, bodies ['w918'] (w918 = current 918 g, b650 = battery-20261104-w-20261124), ball near x 0.085 |y| <= 0.03 / far x (0.11, 0.15) |y| <= 0.04, 5.0 s under S3 after the hand-back; seeds [((1000, 1031), 'dev')]; head rule: jaw_soft >= 10 N, other head geoms > 1 N; classes in order: fell_before_skill, fell_back, fell_forward, fell_side, brain_stop, head_strike, no_handback, dropped, unsteady, completed; skill gyro noise (seepick mode, sp_phase descent < 0.34 <= hold < 0.40 <= rise): --skill-gyro-table /Users/shawnxiang/code/bw-gate-mirror/q0r/skill_gyro_table.json sha256 cf2230589cda65bba6e048d84db7d1e90c860cf90ffa77e1a67506f1ebf894d7
+qlean_w918_t0              trim +0.00 lean 0.00: completed  2/32, backward falls  4/32 (in skill 4), median 2.02 s range [1.12, 2.24]; held at hand-back 2, at end 2; head strikes 0 (completed without the head rule 2); fell_back=4 fell_side=20 dropped=6 completed=2 | Q0 head rule: completed 1, head contacts 4; jaw_soft peak max 3.32 N, episodes with soft contact only 4
+qlean_w918_t2              MISSING
+qlean_w918_t6              MISSING
+qlean_w918_t10             MISSING
+qlean_w918_t14             MISSING
+qlean_w918_lean011         MISSING
+qlean_w918_leanonly        MISSING
+qleanimu_w918_t0           trim +0.00 lean 0.00: completed 14/32, backward falls  3/32 (in skill 3), median 2.04 s range [1.96, 2.32]; held at hand-back 20, at end 14; head strikes 0 (completed without the head rule 14); fell_back=3 dropped=15 completed=14 | Q0 head rule: completed 3, head contacts 17; jaw_soft peak max 3.9 N, episodes with soft contact only 17
+qleanimu_w918_t2           MISSING
+qleanimu_w918_t6           MISSING
+qleanimu_w918_t10          MISSING
+qleanimu_w918_t14          MISSING
+qleanimu_w918_lean011      MISSING
+qleanimu_w918_leanonly     MISSING
+qlean_w918_t0_far          MISSING
+qlean_w918_t2_far          MISSING
+qlean_w918_t6_far          MISSING
+qlean_w918_t10_far         MISSING
+qlean_w918_t14_far         MISSING
+qlean_w918_lean011_far     MISSING
+qleanimu_w918_t0_far       MISSING
+qleanimu_w918_t2_far       MISSING
+qleanimu_w918_t6_far       MISSING
+qleanimu_w918_t10_far      MISSING
+qleanimu_w918_t14_far      MISSING
+qleanimu_w918_lean011_far  MISSING
+qlean: t0 completed 2/32 back 4 held at end 2; t0_far MISSING; lean011 MISSING; lean011_far MISSING; leanonly MISSING; best cell by completed then fewest backward falls: {'near': {'name': 'qlean_w918_t0', 'completed': 2, 'backward': 4}, 'far': None}
+qleanimu: t0 completed 14/32 back 3 held at end 14; t0_far MISSING; lean011 MISSING; lean011_far MISSING; leanonly MISSING; best cell by completed then fewest backward falls: {'near': {'name': 'qleanimu_w918_t0', 'completed': 14, 'backward': 3}, 'far': None}
