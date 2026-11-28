@@ -1,0 +1,195 @@
+{
+ "schema": "train-contract/1",
+ "effort": "vision-detector-20261128",
+ "overview_page": "OVERVIEW.html",
+ "requirements": "REQUIREMENTS.json",
+ "launch_roots": [],
+ "remote_roots": [
+  "code/vision-detector-20261128"
+ ],
+ "launch_patterns": [
+  "^vd_\\w+\\.(sh|py)\\b"
+ ],
+ "readonly_patterns": [
+  "^vd_status\\.sh\\b",
+  "^vd_score\\.py\\b"
+ ],
+ "lines": [
+  {
+   "id": "V",
+   "goal": "A ball detector for the MicroDuck head camera (U20CAM, 640x360) that finds the orange ball on real robot frames at least as often as David's YOLO-World M DR (dr.onnx), with no more false boxes, across the lighting of different days, and runs on the A7Z in <= 0.30 s a frame on 2 CPU threads (or <= 0.05 s on the NPU) with the walking brain running, so approach.py no longer walks blind 0.4-0.7 m between 2.8 s passes.",
+   "owner_words": [
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "quote": "让我们microdoc用YOLO world，不是很慢吗？有没有比YOLO world更小的模型？性能相当的，也能识别不同光照下面的；或者能不能把它蒸馏一下，把它搞小一点？",
+     "source": "session 3927d539, first message"
+    },
+    {
+     "by": "Shawn",
+     "date": "2026-11-28",
+     "quote": "同意，开始",
+     "source": "session 3927d539, answer to 要我写训练阶段并开始训小模型吗？ after the reply that proposed YOLO11s/n distilled from World-M, acceptance: not fewer balls found than World-M, not more false boxes, <= 0.3 s CPU or <= 50 ms NPU on the A7Z"
+    }
+   ],
+   "acceptance_on_robot": "On the A7Z with the brain running: the new model's median pass <= 0.30 s on 2 threads (World-M DR 2.77 s, a7z_timing.json) or <= 0.05 s on the NPU, brain >= 45 Hz during it; the 1 m live ball found in 20 of 20 frames as World-M did; then approach.py with the new model arrives at the ball in at least as many of 5 approaches from 0.5-1 m as World-M, with no box on the duck's own feet.",
+   "not_in_scope": [
+    "the pick-up policy (battery-walk line Q)",
+    "approach.py logic beyond loading the new model and its measured pass period",
+    "objects other than the orange ball: the deployed dr.onnx is already a single baked prompt (orange ball), so no open-vocabulary use is lost",
+    "NPU conversion is a deployment step after V1, not a training stage"
+   ],
+   "feasibility": {
+    "statement": "Compute: YOLO11n is 6.5 GFLOPs and YOLO11s 21.5 GFLOPs at 640x640 (Ultralytics model card); YOLOv8m-worldv2 is about 79 GFLOPs. YOLOE-11s at 384x640 measured 0.74 s on the A7Z with 2 threads (test_approach.py note, 2026-11-27), so YOLO11n at 384x640 is estimated 0.2-0.3 s and YOLO11s about 0.7 s (fails the CPU line, NPU only). A733 NPU: Radxa measured YOLO11s 640x640 uint8 at 31.9 ms inference. Size: far balls are 6-9 px; the 384x640 input keeps camera resolution (no downscale), and the stride-8 head is the smallest Ultralytics ships, so balls under about 8 px stay found_or_none as in labelled.json. Memory: dr.onnx peaks 273 MB RSS; YOLO11n ONNX is about 10 MB.",
+    "evidence": "microduck-sim/guide/firmware/mac/vision-yoloworld-20261127/a7z_timing.json; test_approach.py test_yoloworld_alone_at_a7z_like_rate_arrives; https://docs.radxa.com/en/cubie/a7z/app-dev/npu-dev/model-zoo/yolo11"
+   },
+   "mature_routes": [
+    {
+     "route": "Ultralytics YOLO11n/s trained on our labelled head-camera frames with the library's default augmentation (HSV, brightness, mosaic, scale) on",
+     "verdict": "used",
+     "evidence": "Ultralytics train API; David's World-M runs had augmentation off (david/README.md), which this route turns on for R3"
+    },
+    {
+     "route": "Auto-labelling distillation: an open-vocabulary teacher labels unlabelled frames, a small closed-set detector trains on the labels (Ultralytics auto_annotate, Roboflow autodistill recipe)",
+     "verdict": "used",
+     "evidence": "teachers: dr.onnx (World-M DR) and learned_target.onnx (YOLOE-11s), boxes kept where they agree or after a hand check; R4"
+    },
+    {
+     "route": "Pretrained COCO YOLO11n, class 32 sports ball, no training",
+     "verdict": "used",
+     "evidence": "scored once on the V0 test set as a zero-cost reference row; adopted only if it passes V1's line by itself"
+    },
+    {
+     "route": "Train on David's domain-randomised synthetic renders (300-image val set shown in david/README.md)",
+     "verdict": "deferred",
+     "evidence": "the renders sit only in David's Google Drive MyDrive/16831robotproject/microduck_world (not on Shawn's gdrive remote, not in either GitHub repo, checked 2026-11-28); added to V1 training data if he shares them"
+    }
+   ],
+   "stages": [
+    {
+     "id": "V0",
+     "kind": "yardstick",
+     "status": "running",
+     "question": "Does a held-out, blind hand-labelled set of real head-camera frames from at least two days with different lighting reproduce what the robot showed with each detector, and how small a recall difference does it resolve when resampled by burst?",
+     "changes_vs_previous": [],
+     "depends_on": [],
+     "reproduces": {
+      "what": "World-M DR (dr.onnx at YOLOWORLD_CONF 0.25) finds the 12x13 px ball at 1 m in 20 of 20 live frames (one static scene), scores the 42x32 near ball (look1112 look_d.png) 0, boxed the duck's own left foot at score 0.844 and missed the near ball in the lowest look on 2026-11-27 16:37; the colour filter boxes orange things that are not the ball",
+      "reference_number": "World-M DR: 20/20 at 1 m (scores 0.962-0.969); near 42x32 ball 0; own-foot box 0.844; colour filter: 24 boxes not on the ball (IoU < 0.1) on the 38-frame set, 13 of them on its 22 negative frames",
+      "evidence": "../../guide/firmware/mac/vision-yoloworld-20261127/a7z_timing.json (live_ball_1m); raw_labelled_mbp_t4.json recomputed 2026-11-28 by the contract reviewer; approach.py lines 177-182 (foot box, near miss)"
+     },
+     "pass": {
+      "metric": "test-set size, day coverage, agreement with the robot records, resolvable recall difference",
+      "threshold": ">= 60 ball frames and >= 50 frames without the ball per day, on >= 2 recording days with different lighting (>= 30 low looks showing the feet in all), test frames subsampled to 2 per second; labels drawn by eye with teacher boxes hidden (colour-filter hints only), provenance per frame in testset.json; processed images (overlays, undistorted copies) excluded; no training frame within 60 s of a test session; on it World-M DR at 0.25 scores the near 42x32 ball under 0.25 and the colour filter makes >= 1 false box per 10 negative frames; block-resampled (test frames of one session in the same 5 s window form one block) 95 % half-width of the World-M minus student recall difference <= 10 points",
+      "measured_by": "vd_score.py on data/testset.json, 2000 bootstrap resamples over 5 s blocks, seed 0",
+      "anchors": [],
+      "not_anchored": [
+       "frame counts and the 10-point resolution are design constants of the set, not robot numbers"
+      ]
+     },
+     "kill": {
+      "condition": "after the A7Z's saved frames and one capture, fewer than 60 ball frames on a second day, or 2 attempts used",
+      "then": "route review: test on one day only is not accepted for R3; take to Shawn"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 3,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-28",
+      "words": "同意，开始",
+      "question": "要我写训练阶段并开始训小模型吗？",
+      "source": "session 3927d539, next-step box answer"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-28 03:50",
+       "hypothesis": "Running the four reference detectors over all 6322 local frames gives the training labels for V1 and each detector's boxes on the test frames for scoring once the blind labels exist.",
+       "prediction": "World-M DR about 0.3-0.4 s a frame on the Mac mini (MacBook 0.32 s), job about 45 min; on train sessions the two teachers agree on a ball in 40-70 % of frames",
+       "command": "ssh mac-mini zsh ~/code/vision-detector-20261128/vd_teachers.sh",
+       "launch_match": [
+        "vd_teachers\\.(sh|py)\\b"
+       ],
+       "verdict": "running",
+       "notes": "frames.json now 6418 frames (10-30 runner frames added after the job started); the running job covers the 6102-frame list; the 316 added frames run as a resume of the same command when it finishes",
+       "result_interim": "2026-11-28 03:31 teacher pass DONE on 6418 frames (dr 104.9 ms, yoloe 22.1 ms, coco 18.6 ms a frame on the Mac mini). Test set 442 frames: 10-30 65 ball / 53 empty, 11-12 34 ball / 212 empty, 64 low looks, 50 five-second blocks with a ball. At their deployed thresholds: World-M DR (0.25) recall 0.41 [0.28, 0.54] (10-30 0.35, 11-12 0.47), 0.35 false boxes per 100 negatives; YOLOE-11s (0.10) recall 0.80 [0.70, 0.89] (10-30 0.71, 11-12 0.97), 1.05; COCO yolo11n 0.20, 0.0; colour filter 0.32, 36.0 (96 per 100 on the 10-30 wood floor). World-M by ball size (longer side): 10-13 px 11/23, 13-20 px 21/41, 20-35 px 4/19, 35+ px 7/22 at 0.25; YOLOE at 0.10: 18/23, 32/41, 13/19, 21/22. Paired World-M minus YOLOE 95 % interval [-0.52, -0.27], half-width 12.9 points (line: 10). Not yet passed: 11-12 has 34 of 60 ball frames, and the half-width is 12.9 > 10; both wait on the A7Z's saved frames (Tailscale last saw the robot about 9 h before 03:20 on 11-28).",
+       "evidence_interim": "out/v0_score.json (vd_score.py, seed 0), data/testset.json, out/mini/teachers.jsonl"
+      }
+     ],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     },
+     "yardstick": {
+      "repeat_spread": "",
+      "min_effect": "",
+      "robot_agreement": ""
+     },
+     "test_set_log": [
+      "2026-11-28: the 1 s burst rule is replaced by 5 s blocks before any detector was scored on the 10-30 frames: at 2 frames per second every seepick session is one unbroken chain under a 1 s gap, so one session would be one burst and the interval would rest on about 8 draws; 5 s windows keep near-identical frames together and leave tens of blocks",
+      "2026-11-28: seepick_1112i (94 s, 941 frames) moved from train to test because the 11-12 sessions f, h, j gave 27 ball frames against the 60 needed; it starts 435 s after g ends and ends 252 s before k starts, so the 60 s rule drops no further training frames; vd_train.py now takes the split from data/frames.json, not from the teacher rows",
+      "2026-11-28: mind1030 runner frames are saved about 1 per second; the sheets take them at least 1.5 s apart (2/s would keep every frame of a still scene twice-correlated); seepick at 0.5 s",
+      "2026-11-28: label refine: on the 10-30 orange wood floor the ball's hue matches the floor and only its saturation differs (ball about 115, floor about 60), so the loose-colour component merged with the floor and 52 labels fell back to a 12 px box; refine now tries a local test (saturation >= window median + 35) before falling back; a refined ball under 10 px on its longer side becomes found_or_none (counted on neither side)",
+      "2026-11-28: the first 120 labels (11-12 f, h, j, learned-target) and the 165 10-30 labels were drawn by this session from the blind sheets; the 169 seepick_1112i labels by two Opus helper agents from the same kind of sheets, spot-checked here"
+     ]
+    },
+    {
+     "id": "V1",
+     "kind": "baseline",
+     "status": "proposed",
+     "question": "Do YOLO11n and YOLO11s, trained with Ultralytics defaults (augmentation on, 384x640 rect input) on teacher labels of the training-session robot frames, find the ball on the V0 set as often as World-M DR with no more false boxes, and how fast does each run on the A7Z?",
+     "changes_vs_previous": [
+      "student detector (YOLO11n and YOLO11s, two arms of one recipe) replaces World-M DR; labels: dr >= 0.50 and yoloe >= 0.30 agreeing (IoU > 0.3), empty = no teacher box >= 0.10 and no colour blob, else dropped; label recall reported against 60 blind hand-labelled training frames"
+     ],
+     "depends_on": [
+      "V0"
+     ],
+     "reproduces": {
+      "what": "World-M DR's recall and false-box rate on the V0 set (the teacher's own result)",
+      "reference_number": "filled from V0's World-M DR row",
+      "evidence": "V0 result"
+     },
+     "pass": {
+      "metric": "recall, false boxes per 100 negatives, per-day recall, A7Z seconds per frame",
+      "threshold": "arm n (CPU route): at a threshold fixed on the validation session seepick_1112m, student recall point estimate >= World-M DR's (at 0.25) on the same test frames, lower 95 % bound of the 5 s block-resampled paired difference (student minus World-M) >= -5 points, false boxes per 100 negatives <= World-M DR's, both on every recording day; A7Z whole pass (frame read, inference, post-processing; nice 19, 2 threads, brain in stand) median <= 0.30 s against World-M's measured with the same script, and brain >= 45 Hz during it (2-thread World-M brain rate measured first as the reference). Arm s: judged on accuracy with the same lines; its speed needs the NPU and is a later deployment stage (Radxa: inference 31.9 ms plus post-processing 5 ms per frame; 18.3 ms network creation is once)",
+      "measured_by": "vd_score.py once on data/testset.json after the threshold is fixed; vd_a7z_time.py on the A7Z (whole pass) for World-M and students",
+      "anchors": [],
+      "not_anchored": [
+       "anchor values (World-M DR good, colour filter bad, same measure on the V0 set) are filled when V0 passes, before V1 is activated"
+      ]
+     },
+     "kill": {
+      "condition": "both arms' recall more than 10 points (or V0's resolvable difference, whichever is larger) under World-M DR, on 2 attempts",
+      "then": "route review: David's renders, a larger teacher-labelled set from the A7Z logs, or the NPU with World-M itself"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 4,
+      "max_attempts": 2
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-28",
+      "words": "同意，开始",
+      "question": "要我写训练阶段并开始训小模型吗？",
+      "source": "session 3927d539, next-step box answer"
+     },
+     "attempts": [],
+     "route_reviews": [],
+     "result": {
+      "number": "",
+      "evidence": "",
+      "date": ""
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+ "effort": "vision-detector-20261128",
+ "note": "Shawn's requirements for the MicroDuck ball detector. Each maps to a gate number in TRAIN-CONTRACT.json.",
+ "requirements": [
+  {
+   "id": "R1",
+   "words": "让我们microdoc用YOLO world，不是很慢吗？有没有比YOLO world更小的模型？",
+   "by": "Shawn",
+   "date": "2026-11-28",
+   "source": "session 3927d539, first message",
+   "meaning": "Faster on the A7Z than David's YOLO-World M DR (2.77 s per frame, 2 threads, brain running, a7z_timing.json).",
+   "gate": "V1 pass: A7Z median pass <= 0.30 s on 2 CPU threads with the brain running, or <= 0.05 s on the NPU; brain stays >= 45 Hz during the run"
+  },
+  {
+   "id": "R2",
+   "words": "性能相当的",
+   "by": "Shawn",
+   "date": "2026-11-28",
+   "source": "session 3927d539, first message",
+   "meaning": "Finds the ball on real head-camera frames at least as often as YOLO-World M DR, with no more false boxes.",
+   "gate": "V1 pass: recall on the V0 test set >= World-M DR's recall minus the V0 resolvable difference, and false boxes per 100 negative frames <= World-M DR's"
+  },
+  {
+   "id": "R3",
+   "words": "也能识别不同光照下面的",
+   "by": "Shawn",
+   "date": "2026-11-28",
+   "source": "session 3927d539, first message",
+   "meaning": "Works across the lighting the robot meets (different rooms, days, lamps).",
+   "gate": "V0 pass: test set spans >= 2 recording days; V1 pass: R2 holds on each day separately; the gamma/white-balance stress copies are reported, never decide"
+  },
+  {
+   "id": "R4",
+   "words": "或者能不能把它蒸馏一下，把它搞小一点？",
+   "by": "Shawn",
+   "date": "2026-11-28",
+   "source": "session 3927d539, first message",
+   "meaning": "Distillation is an accepted route: the big detector labels real frames, a small detector learns from them.",
+   "gate": "V1 training data: teacher labels (World-M DR and YOLOE-11s) on training-session frames, never on test-session frames"
+  }
+ ]
+}

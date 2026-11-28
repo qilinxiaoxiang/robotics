@@ -1,0 +1,94 @@
+{
+ "title": "认球小模型：一页总览",
+ "updated": "2026-11-28 03:45",
+ "goal": {
+  "words": "有没有比YOLO world更小的模型？性能相当的，也能识别不同光照下面的；或者能不能把它蒸馏一下，把它搞小一点？",
+  "source": "Shawn 2026-11-28 本会话第一条；之后答“同意，开始”",
+  "reached": false,
+  "verdict": "还没训练。真机测试集做了一半：10-30 那天够了，11-12 那天球帧不够，要等 A7Z 开机拿它存的帧。"
+ },
+ "gap": [
+  {
+   "need": "A7Z 上每帧 0.3 秒内",
+   "state": "no",
+   "kind": "robot",
+   "now": "David 的 YOLO-World M 每帧 2.77 秒（2 线程，脑子在跑）"
+  },
+  {
+   "need": "认球不比 YOLO-World 差",
+   "state": "unknown",
+   "kind": "robot",
+   "now": "105 张有球真机帧：YOLO-World（0.25）找到 41 %，YOLOE-11s 找到 80 %；空帧上误框都很少"
+  },
+  {
+   "need": "不同光照都能认",
+   "state": "unknown",
+   "kind": null,
+   "now": "10-30（白天、木地板）65 张有球；11-12（夜里、灰地板）34 张，差 26 张，要等 A7Z 的帧"
+  }
+ ],
+ "now": [
+  {
+   "what": "V0：真机测试集（每天球帧 60 张以上、空帧 50 张以上，两天以上）",
+   "gap": 2,
+   "why": "考卷要能分出 10 个百分点的差别；现在只分得出 13 个点",
+   "basis": [
+    {
+     "kind": "robot",
+     "text": "YOLO-World 在 35 像素以上的近处大球上只找到 22 张里的 7 张，YOLOE 找到 21 张",
+     "source": "out/v0_score.json"
+    },
+    {
+     "kind": "robot",
+     "text": "颜色滤波在 10-30 的木地板上每 100 张空帧框出 96 个假球",
+     "source": "out/v0_score.json"
+    }
+   ],
+   "pass_then": "填 V1 的参照数，开始训两个小模型",
+   "fail_then": "请你做一次只用摄像头的采集：两种灯光下挪球",
+   "status": "老师模型已跑完；60 张训练帧的标签正确率在核对；V1 在独立审查；等你把 A7Z 开机（拉其他日子的画面、测板上速度）"
+  }
+ ],
+ "asks": [],
+ "facts": [
+  {
+   "kind": "robot",
+   "items": [
+    {
+     "text": "A7Z 的 NPU 可用 YOLO11s：Radxa 实测 640x640 每帧 31.9 ms",
+     "source": "https://docs.radxa.com/en/cubie/a7z/app-dev/npu-dev/model-zoo/yolo11"
+    },
+    {
+     "text": "David 的模型训练时关了数据增强；他的合成图只在他自己的 Google Drive",
+     "source": "../../guide/firmware/mac/vision-yoloworld-20261127/david/README.md"
+    }
+   ]
+  }
+ ],
+ "decided": [
+  {
+   "group": "11-28 定的",
+   "items": [
+    {
+     "q": "训哪个",
+     "a": "YOLO11n 和 YOLO11s 两路，用大模型给真机帧打标签（蒸馏）"
+    },
+    {
+     "q": "在哪训",
+     "a": "Mac mini，不花钱"
+    }
+   ]
+  }
+ ],
+ "cost": "0 美元（Mac mini）。",
+ "links": [
+  [
+   "训练合同",
+   "TRAIN-CONTRACT.json"
+  ],
+  [
+   "要求清单",
+   "REQUIREMENTS.json"
+  ]
+ ]
+}
