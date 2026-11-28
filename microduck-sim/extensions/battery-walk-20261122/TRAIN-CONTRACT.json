@@ -840,79 +840,7 @@
        },
        "sim_screen_result": "moved to contract-archive/S1_attempt1_sim_screen_result.json on 2026-11-25 (history of a closed stage; the contract file is limited to 500 kB)",
        "launch_match_note": "scratch_audit.py added 2026-11-23: a record-only reading of the S1 walker (bw-s1-cur-s1), stand61 and a hold-pose policy in the scratch training env under official, gyro and robot conditions, Mac mini CPU, 128 envs x 10 s per policy, no cloud, no training. It is also S2's pre-launch incentive audit. deploy_policy.py --name bw-s1- added 2026-11-23 for the stage's own robot trial (check and deploy of the S1 saves). noisy_check.py (the gate's own noise wrapper around brain_sim_check.py) on bw-s1- model folders and its batch script s1-sim-screen-20261123/run_gate_ablation.sh added 2026-11-23: record-only reruns of one gate case with each noise on and off, Mac mini, about 30 s each, no training.",
-       "robot_trial_override": {
-        "by": "Shawn",
-        "date": "2026-11-23",
-        "words": "刚上电 S1部署上去试试",
-        "source": "session ef0cfd60",
-        "what": "bw-s1-cur-s1 copied to the robot with deploy_policy.py deploy --deploy-despite-gate (the gate rejects it: 10 of 18 falls at 7.2 V with gyro 0.35; the MANIFEST on the A7Z records gate_passed false and these words)"
-       },
-       "robot_prediction_20261123": {
-        "written": "2026-11-23, committed 14:51 (7fd1d38f); the '15:10' first typed here was not read from a clock. Whether it preceded the first walking press is read from the brain log's first non-zero command.",
-        "basis": "sim at the measured gyro level (case M): 1 of 6 falls in 20 s walks, 6.7 action jumps per s against walk61's 1.8; the sim's 'stands' calls have held on this robot, its 9 'walks' calls have all been refuted (BACKTEST-20261123.txt)",
-        "stands": "3 of 3 zero-command stands of 15 s on the walk slot hold",
-        "straight_walks": "does not pass: at least 2 of the 3 straight walks at vx 0.25 fall before 20 s; action jumps in the first 3 s of walking 6 to 10 per s (walk61 on the old backpack 2.3; C1 10.3, C2 6.1 and 14.3)",
-        "turns": "at least 1 fall in the 6 turns",
-        "what_each_outcome_means": "agitated from the first seconds (6 or more jumps per s) and early falls: the noise set of S2 addresses the right failure. Calm walking (under 4 jumps per s) and falls after 10 s or at key release: the walk61-on-new-backpack failure, which S2's conditions do not address. Passes the line: line W is done with S1 and S2 is not launched.",
-        "scored": {
-         "stands": "REFUTED: predicted 3 of 3 hold; 0 of 4 held (the sim runs behind the prediction had the brain's 3 rad stop off)",
-         "straight_walks": "NOT TESTABLE: no press reached 20 s; neither straight press fell while pressed",
-         "jumps": "CONFIRMED in direction: predicted 6 to 10 per s, measured 10.3",
-         "turns": "CONFIRMED: predicted at least 1 fall in 6; 3 of 3 fell",
-         "outcome_class": "neither of the two written classes alone: walking is agitated from the first seconds (S2's conditions address that), and 3 of 5 falls came from the zero-command habit of this seed, which S2 does not address"
-        }
-       },
-       "robot_trial_20261123": {
-        "when": "2026-11-23 14:53:31 to 14:55:17, Shawn with the phone remote; brain log duck_wired_log_ckbw-s1-cur-s1.jsonl",
-        "policy": "bw-s1-cur-s1 (model_3999.onnx, sha1 5637ad03) in the walk slot",
-        "shawn_words": "都测过了 倒数第二次左转最后手扶了一下 其他全部自然摔倒 你自己看一下呢",
-        "attempts": "6; attempt 1 (mixed turns) hand-assisted and left out; the other 5 all fell (IMU tilt over 30 deg)",
-        "zero_command_stand_after_walking": "held 0 of 4 (2.57, 1.12, 0.93, 2.21 s)",
-        "straight_walks": "2 presses of 5.3 and 7.0 s, no fall while pressed, both fell after release (one after a 1.81 s IMU stall during the press); no 20 s walk was attempted",
-        "turns": "3 of 3 fell (left 1, right 2; one right turn fell while pressed at 3.97 s)",
-        "walking_signature": "10.3 action jumps per s in the first 3 s of a press, median of 8 presses (walk61 2.33, C1 10.33, C2 6.1 and 14.3)",
-        "cause_of_falls_after_release": "the policy itself drives right_hip_yaw to an action of about 3.9 rad at zero command (goal clamped at the joint range top 0.4363 rad); walk_wired.py's stop (over 3.0 rad in 3 of 10 ticks) fires 1.0-2.5 s after release and the open-loop Fixed stand topples 0.6-1.6 s later. Inputs normal; ONNX replay of the logged observations matches the logged action to 0.27-0.36 rad.",
-        "sim_with_the_stop_on": "schedule walk 8 s, zero 6 s, walk 6 s, no noise, 7.2 V, --wired-guards (cases U V W X; one distinct run per case): bw-s1-cur-s1 stops about 0.5 s after the zero command and falls forward; bw-s1-cur-s2 no stop, largest action 1.04 rad; walk61 no stop, 0.77; bw-s1-stock-s1 no stop, 0.88. Every earlier sim run had the stop off, which is why the sim said S1 stands.",
-        "result": "bw-s1-cur-s1 does not pass the robot line. bw-s1-cur-s2 has not been on the robot.",
-        "evidence": "robot-logs-20261123/s1_trial_summary.txt, s1_trial_rows.jsonl, s1_zero_cmd_cause.txt; s1-sim-screen-20261123/guard_rows.txt"
-       },
-       "robot_trial_override_seed2": {
-        "by": "Shawn",
-        "date": "2026-11-23",
-        "words": "可以的 开机了 部署上去吧 2号种子测过了没有1号种子的问题是吧",
-        "source": "session ef0cfd60",
-        "what": "bw-s1-cur-s2 copied to the robot with deploy_policy.py deploy --deploy-despite-gate (the gate rejects it: 10 of 18 falls at 7.2 V with gyro 0.35)"
-       },
-       "robot_prediction_seed2_20261123": {
-        "written": "2026-11-23 15:17 (clock read by the script), before the first robot run of bw-s1-cur-s2",
-        "basis": "guarded sim, walk 8 s / zero 6 s / walk 6 s, no noise: no 3 rad stop, largest action 1.04 rad (one distinct run; not run with noise); case M (measured noise): 1 of 6 falls in 20 s, 6.6 jumps per s; seed 1 on the robot read 10.3 jumps per s where its sim read 6.7",
-        "zero_command": "no 3 rad action stop on a hip yaw joint after release; at least 2 of 3 zero-command stands of 15 s hold",
-        "jumps": "8 to 12 action jumps per s in the first 3 s of a press (agitated like seed 1)",
-        "straight_walks": "at least 1 of 3 straight walks at vx 0.25 falls before 20 s",
-        "turns": "at least 1 fall in 6 turns",
-        "what_each_outcome_means": "stands hold and walks are agitated or fall: the zero-command habit was seed 1's own and the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2. Stands also fail without an action stop: a second zero-command failure exists that the guarded sim does not show. Passes the line: line W is done with seed 2.",
-        "scored": {
-         "zero_command": "CONFIRMED for the habit (no hip-yaw action stop); '2 of 3 stands of 15 s' NOT TESTABLE (no 15 s stand; two 8 s zero-command holds after walking, two falls 1.6 and 4.7 s after release)",
-         "jumps": "CONFIRMED: predicted 8 to 12 per s, measured 11.5",
-         "straight_walks": "NOT TESTABLE as written (no 20 s press); one 3.9 s straight press fell while pressed",
-         "turns": "CONFIRMED: the left-turn segment fell",
-         "outcome_class": "the first written class: the zero-command habit was seed 1's own; the remaining failure is the agitated walk that S2's conditions target; continue S2 from seed 2"
-        }
-       },
-       "robot_trial_seed2_20261123": {
-        "when": "2026-11-23 15:20:20 to 15:22:40, Shawn with the phone remote; brain log duck_wired_log_ckbw-s1-cur-s2.jsonl",
-        "policy": "bw-s1-cur-s2 (runs/bw-s1-cur-s2/model_3999.onnx) in the walk slot; zero offsets on as before",
-        "shawn_words": "走了几次 摔倒比1号种子好不少 但是还是走得不稳当 有时候要挣扎好一会儿才能站住",
-        "segments": "7 by attempts(): 5 with walking (3 fell, 2 did not), 2 short zero-command stands (3.1 and 6.6 s, held)",
-        "falls": "left turn 3.5 s: fell 1.64 s after release; straight 3.9 s: fell while pressed; mixed 4 presses: fell 4.73 s after release after a struggle",
-        "no_fall": "straight 5.4 s then 8 s at zero command; mixed 6 presses over 55 s (22.4 s pressed) then 8 s at zero command",
-        "zero_command_action": "no pinned hip yaw: largest action at zero command 2.17 to 2.43 rad in the segments that held. One 3 rad action stop, on action index 12 (not index 9, right_hip_yaw), 3 ticks in the last 0.1 s of the left-turn fall (stop to fall 0.15 s): a struggle spike, not the seed 1 habit",
-        "walking_signature": "11.5 action jumps per s in the first 3 s of a press, median of 13 presses (5.7 to 14.6; walk61 2.33, seed 1 10.3)",
-        "not_covered": "no press longer than 5.4 s, so no 20 s straight walk; no 15 s stand",
-        "other": "supply 7.6-7.7 V; .out: 5 tilt stops, 1 action stop, IMU LOST 1.00 s and 0.26 s (not matched to a fall)",
-        "result": "bw-s1-cur-s2 does not pass the robot line (3 of 5 walking segments fell; turns and straight walks both fell). Better than seed 1 (5 of 5 fell): the zero-command habit is absent. What is left is the agitated walk and the struggle after a stop.",
-        "evidence": "robot-logs-20261123/seed2/s1_trial_rows.jsonl, s1_trial_stops.json, run.log, stop_joint.py, duck_wired_ckbw-s1-cur-s2.out (raw log on the Mac mini mirror, seed2/log_trim.jsonl)"
-       }
+       "robot_records": "moved to contract-archive/W-S1-attempt1-robot-records.json on 2026-11-28 (history of a closed stage; the contract file is limited to 500 kB): robot_trial_override, robot_prediction_20261123, robot_trial_20261123, robot_trial_override_seed2, robot_prediction_seed2_20261123, robot_trial_seed2_20261123"
       }
      ],
      "ranges_decision": {
@@ -1506,60 +1434,7 @@
         "kill_line": "training forward speed under 0.02 m/s: none of the four (0.071 to 0.079)",
         "prediction_check": "the prediction 'at least 0.10 m/s over the last 100 iterations' missed in all four runs (0.071 to 0.079). The metric was 0.073 to 0.077 from iteration 4050 on in every run and did not fall during training; the 0.10 figure was taken from S1's command mix (no 0.25 m/s bucket) and was not recomputed for this one."
        },
-       "sim_screens": {
-        "run": "2026-11-23 21:51 to 22:06 EST on the Mac mini, s2-screens-20261123/s2c_screens.sh (detached, heartbeat.txt DONE), current model battery-v2m5-w918-20261123, each policy's model_4999.onnx; the S1 seed 2 policy run through the same screens as bw-s2c-ref-s1s2",
-        "evidence": [
-         "s2-screens-20261123/summary.txt",
-         "s2-screens-20261123/results.json",
-         "s2-screens-20261123/check/"
-        ],
-        "A_straight_vx025_heading_hold_12_seeds": {
-         "bw-s2c-a1": "0/12 falls; jumps first 3 s 0.83, slow yaw sd 7.37, turn-input sd 0.21, clamp share 0.0",
-         "bw-s2c-a2": "0/12; 1.33, 6.92, 0.20, 0.0",
-         "bw-s2c-b1": "0/12; 1.67, 7.12, 0.20, 0.0",
-         "bw-s2c-b2": "0/12; 0.83, 7.43, 0.19, 0.0",
-         "bw-s2c-ref-s1s2": "0/12; 6.33, 13.33, 0.32, 0.01"
-        },
-        "B_arcs_vx025_12_seeds": "mean yaw rate at vtheta +0.3 / -0.3 (deg/s): a1 +17.05 / -17.22, a2 +16.86 / -17.32, b1 +16.72 / -17.26, b2 +17.07 / -17.54, ref +16.52 / -17.27; 0/12 falls everywhere; every sign right",
-        "C_deploy_gate": {
-         "verdict": "all four: 'candidate matches or beats the reference on every real case', gate passed; the reference policy bw-s1-cur-s2 is rejected again (action jumps 121 to 201.5 against walk61's 43 to 81, tilt 16.7 against 10.3 on nominal/direct, 1 fall in 3 on nominal and nominal/direct)",
-         "walk_zero_walk_guard": "no brain stop, no fall; largest action a1 0.94, a2 0.96, b1 1.09, b2 1.22 rad",
-         "falls_in_real_walking_cases": "none for the four",
-         "action_jumps_real_cases": "a1 5 to 16, a2 11 to 27, b1 16 to 35, b2 12 to 30 (bw-s1-cur-s2 121 to 201.5; walk61 43 to 81)",
-         "flags_not_rejections": [
-          "start after the candidate's own settled zero-command stand (two-slot paused start): at vx 0.2 all four do not start (3 of 3); at vx 0.25 a2 does not start in 2 of 3, a1, b1, b2 start 3 of 3 (b2 covers the most ground). This is the candidate's behaviour, not an artifact: it shows only when the candidate does the standing. In the walk-slot-only run the stand before the command is stand61, which never settles, so the case is not exercised there. The robot routine's stands run the candidate (walk slot after the nudge, checkup.py profile s1) and its presses are at vx 0.25, so the routine exercises it. The direct start walks 3 of 3 everywhere. bw-s1-cur-s2 does not freeze.",
-          "largest action over the brain's 3 rad stop: bw-s2c-b1 4.02 to 4.26 rad in nominal/direct, vx0.25/direct, vx0.2, vx0.2/direct (real cases, both configurations), 3.01 in imu_pitch4 and 4.26 in imu_pitch4/direct; bw-s2c-a2 3.05 in imu_pitch4 (walk-slot-only run) and 4.29 in imu_pitch4/direct (stress, both runs). bw-s2c-a1 and bw-s2c-b2 stay at or under 1.81 in every real case. The guarded case (no noise) reads 0.94 to 1.22 for all four. On the robot b1, and less so a2, may trip the brain's action stop. Corrects the earlier note that named only b1."
-         ],
-         "configuration": "TWO SLOTS: --slots walk61,stand61, the candidate in the walk slot and in the stand slot (the first run, 21:51 to 22:06)",
-         "stand_case_two_slots": "the candidate itself stands: steady 3 of 3 for all four; jumps 0.0 to 0.21 per s (limit 1.0), leg rms 0.085 to 0.155 rad/s (limit 0.30), still 97 % (limit 75 %), settles in 0.3 to 0.4 s (limit 2.0), drift 1 to 3 mm (check/rows/*/suite-current.jsonl)",
-         "paused_start_vx025_two_slots": "start at vx 0.25 after the candidate's own settled stand, 10 s: a1 walks 3/3 (0.605 m), a2 freezes 2 of 3, b1 walks 3/3 (0.518 m), b2 walks 3/3 (0.955 m); at vx 0.2 all four freeze 3/3"
-        },
-        "reject_lines": "none of the four is rejected in the configuration that goes to the robot (two slots): 0 of 12 falls (line 6), yaw signs right, deploy gate and guard case pass. With the walk slot only the deploy gate says 'worse' for all four on the stand61 stand case alone (C_walk_slot_only_rerun); that configuration is not deployed.",
-        "sim_steadiness_note": "in the sim arm A and arm B are equally calm and both far calmer than bw-s1-cur-s2; these numbers never accept or reject (Y2 failed). The stage's question (does heading hold in training matter) is answered on the robot only.",
-        "C_condition_finding": "2026-11-23 22:15 (found; rerun 22:19 to 22:23): screen C was run with --slots walk61,stand61 (the agent's brief copied the flight gate's form), which also puts the candidate in the stand slot; the robot routine puts it in the walk slot only and the earlier gate runs of this effort used the default. Screens A and B used the deployed stand61 and are unaffected. Screen C is rerun with the default slots (s2c_gate_walkslot.sh); the freeze-after-stand flag is not relied on until then.",
-        "C_walk_slot_only_rerun": {
-         "run": "2026-11-23 22:19 to 22:23 EST on the Mac mini, s2-screens-20261123/s2c_gate_walkslot.sh (detached, heartbeat_walkslot.txt DONE): deploy_policy.py check with the default --slots walk61, the candidate in the walk slot only, stand61 = the deployed Pollen stand policy. This is how bw-s1-cur-s1 and bw-s1-cur-s2 were deployed (MANIFEST slots ['walk61']).",
-         "evidence": [
-          "s2-screens-20261123/check_walkslot/",
-          "s2-screens-20261123/heartbeat_walkslot.txt"
-         ],
-         "verdict": "all four: 'candidate is worse than the reference on at least one real case', on exactly one case, stand: 'struggling stand (3/3 struggled): jumps_s 5.57 (limit 1.0), leg_rms 1.01 (limit 0.3), still_frac 0.0 (limit 0.75), never settles; reference struggled too', drift 0.689 m backwards. That case runs stand61 (not the candidate); its row is identical for all four candidates and for the S1 seed 2 set. It reproduces the robot record: stand61 on this backpack fell in 6 of 7 zero-command stands on 2026-11-22 (CURRENT-STATE.json walking_policy).",
-         "walking_cases": "every real walking case matches or beats the reference for all four, both starts walk 3 of 3 (no freeze label: the stand before the command is stand61, which never settles); action jumps 7 to 35 (walk61 on this body 43 to 81); max tilt 6.2 to 8.7 deg; 10 s at vx 0.25 covers 0.86 to 1.10 m (walk61 on this body: 0.09 to 0.26 m, 2 falls in 3 direct starts). imu_pitch4 paused: 1 fall in 3 for each of the four (walk61 3 of 3), counted as matching the reference.",
-         "walk_zero_walk_guard": "no brain stop, no fall; largest action a1 0.94, a2 0.96, b1 1.09, b2 1.22 rad (the same numbers as in the two-slot run)",
-         "reference_policy": "bw-s2c-ref-s1s2 (S1 seed 2) is rejected on walking cases as before (jumps 133 to 208.5, tilt up to 16.7, 1 fall in 3 on nominal and nominal/direct) and on the same stand case"
-        },
-        "slot_configuration_for_the_robot": {
-         "facts": [
-          "walk_brain.py: in walk mode a zero command before the first step runs the stand slot; once the robot has stepped a zero command stays on the walk slot (policy = 'walk' if stepped else 'stand'). The stand slot also serves the get-up rise and the hand-back after sit and pick skills.",
-          "checkup.py profile s1: each 15 s stand is opened by a nudge so that it runs the walk slot, and a stand counts only with policy_slot 'walk'. The S2 pass line's stands and presses therefore read the S2 policy in either configuration.",
-          "walk slot only: the gate's verdict is 'worse' for any candidate on this body, because the stand case tests stand61, which the candidate does not replace. Two slots: the gate passes for all four on its own cases, and the stand before the first step is the candidate's (steady 3 of 3 in sim)."
-         ],
-         "decision": "the S2 policies go to the robot with --slots walk61,stand61 (the configuration whose gate passes). No --deploy-despite-gate is used and the gate is not changed. The agent's call (reversible with deploy_policy.py rollback); told to Shawn 2026-11-23 night with the walk-slot-only verdict stated, his to overrule.",
-         "disclosed": "the slot configuration was chosen after both gate results were known. The reason is the cause of the one failing case (stand61 on this body), not the verdict: with stand61 left in place the robot's stand before the first step is the one that fell 6 of 7 on 2026-11-22.",
-         "not_covered": "the get-up rise and the sit and pick hand-backs with an S2 policy in the stand slot are untested in sim and on the robot; the fixed routine uses none of them.",
-         "planned_command": "from microduck_rl/: python cmu/deploy/deploy_policy.py deploy cmu/finetune/kaggle/out/<job>/runs/<run>/model_4999.onnx --name <run> --slots walk61,stand61 (order bw-s2c-b2, bw-s2c-a1, bw-s2c-a2, bw-s2c-b1); nothing is copied until Shawn powers the robot on"
-        }
-       },
+       "sim_screens": "moved to contract-archive/W-S2-attempt1-sim_screens.json on 2026-11-28 (history of a closed stage; the contract file is limited to 500 kB)",
        "result": "no S2 policy meets the pass line on the robot: b1 misses three steadiness lines in the unattended routine and its right turn from a stand did not start in most tries; b2 fell in the routine; a1 is on the kill line; a2 was not run through the routine and missed the turn-input line on its hand-driven presses",
        "evidence": "S2 keys robot_routine_b1_20261123, robot_routine_b2_20261123, robot_comparison_20261123, robot_turn_input_test_b1_20261124, robot_head_ab_b1_20261124, robot_start_failures_b1_20261124, robot_turn_release_falls_20261124, stance_asymmetry_check_20261124",
        "verdict_note": "verdict left at running on 2026-11-24 00:26 EST: the checker's word for a failed attempt is 'fail', and with it train_contract_check.py reports 'the last attempt (n=1) has verdict fail, not running: write the next attempt' and the contract goes BLOCKED (tested on a scratch copy). Set it to fail when the next attempt or stage is written. The a2 and b2 pass-line runs of the night chain were not run (chain stopped about 00:22 on Shawn's word); the b1 backing step was cut before its first step completed.",
@@ -2890,6 +2765,112 @@
       "target_now": "the walk shakes where rcn030 is used outside the commands its correction trained on (long presses, backward, turn 0.5). Inference from 26 presses on one evening, not a controlled test",
       "onset_read": "walk-supplement-20261124/robot_burst_onset_read.txt: in all 25 tracking-gap and current events that precede a burst the goal moved more than the joint over the 3 ticks into it (0 the other way); spot check at 74.98 s: left hip yaw goal -10 to +30 deg in 0.15 s with the joint at -6 deg. The shaking starts in the policy's output, not in servos failing to follow (the 3-tick test is coarse)",
       "by_press_read": "walk-supplement-20261124/robot_burst_by_press_read.txt, the two rcn030 robot logs of 2026-11-24. Presses inside what the correction trained on (recipe.md: forward 0.25 m/s for 0.2 to 1.0 s with turn to 0.3 in 85 % of pulses, 1.5 to 5 s walks in 15 %; no backward): 1 of 12 with a burst, 0 falls. Outside it: forward longer than 1.35 s 4 of 5, backward 2 of 3, turn at 0.5 2 of 6, together 8 of 14, and all 4 falls follow one of these. Burst share of walk-mode time in the 17:01 short-pulse test: 3 % under command, 0.4 % of 372 s at zero command; in the 17:18 hand test 14 % and 14 %"
+     }
+    },
+    {
+     "id": "Y6",
+     "kind": "yardstick",
+     "status": "passed",
+     "leaves_untouched": "all walking complaints stay open: this stage trains nothing and gives no model. It decides whether the toe-out of our from-scratch line comes from our trainer and recipe version or from the 918 g body.",
+     "question": "Does a policy our code trained from scratch on Pollen's stock body (S1 control arm bw-s1-stock-s1/s2) walk with walk61's hip-yaw toe-out on that same body in the nominal brain sim, or with the toe-out our 918 g line shows?",
+     "changes_vs_previous": [
+      "no training. The S1 screen's nominal straight walk (stand 6 s, vx 0.25 for 15 s, no noise) on two bodies: 918 g current x {walk61, b2, stock-s1, stock-s2}; Pollen's official body (brain_sim_check --model stock, 737.2 g, ankle range 1.571 rad: no CMU mass manifest, no battery removal, no heel stop; the S1 control arm's training body) x {walk61, stock-s1, stock-s2, cur-s2}; 2 seeds each."
+     ],
+     "depends_on": [],
+     "reproduces": "the robot's order on toe-out (walk-measures-20261124/walk_measures.txt, R minus L hip yaw on straight presses): walk61 5.1 deg, b2 26.5 deg; already read in the existing nominal sim ticks of 2026-11-23 (s1-sim-screen-20261123/ticks, 10 seeds, sd 0): walk61 14.6, bw-s1-cur-s1 36.7, bw-s1-cur-s2 35.5 deg (stock-gait-20261128/gait_read.py)",
+     "pass": {
+      "metric": "toe-out = mean right_hip_yaw minus mean left_hip_yaw (deg) over walk rows after the first 1 s, gait_read.py",
+      "threshold": "valid when, on the 918 g body in this run, walk61 reads 14.6 +- 2 deg (same code as the 11-23 ticks) and b2 reads at least walk61 + 10 deg (robot gap 21.4). Decision lines on the stock body (W = walk61, S = each stock seed): (a) trainer reproduces Pollen: both stock seeds within W + 5 deg; (b) trainer or recipe version makes the toe-out: both stock seeds at W + 12 deg or more; (c) otherwise undecided, reported with the numbers.",
+      "not_anchored": "the reading chooses where the next walking fix goes (trainer and recipe version, or body and conditions) and accepts no policy; the robot anchor is the walk61 and b2 toe-out of walk_measures.txt, reproduced in order by the validity line",
+      "measured_by": "stock-gait-20261128/gait_read.py on stock-gait-20261128/ticks/*.jsonl (tick logs of stock_gait.sh); the robot side from walk-measures-20261124/walk_measures.txt HIP YAW straight"
+     },
+     "kill": {
+      "condition": "the validity line fails, or fewer than 16 of 16 runs finish",
+      "then": "no decision is drawn; the tool is fixed and read once more inside this budget"
+     },
+     "after": {
+      "a": "the toe-out is learned on the 918 g body: next look is the body and its conditions in training (mass layout, ankle stop at 1.36 rad), not the trainer",
+      "b": "our trainer or today's upstream recipe differs from what trained walk61: next look is the recipe diff (walk61's 2026-07 commit against upstream today) before any new walking training",
+      "c": "owner told the numbers; no training follows from this stage alone"
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 1,
+      "max_attempts": 3,
+      "note": "Mac mini only, 16 brain-sim runs of 21 s sim, under the shared lock",
+      "max_attempts_note": "raised from 2 to 3 on 2026-11-28 before any stock-body reading: attempts 1 and 2 were tool start-up faults on the non-current body (load error, then the open-loop stand pose), not readings"
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-28",
+      "words": "什么意思？那该做就做呗。",
+      "source": "session 38627f89, his answer after being told this comparison had never been run and needed a contract stage",
+      "covers": "one no-training sim comparison on the Mac mini, no cloud cost"
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "started": "2026-11-28 13:50 EST",
+       "hypothesis": "Upstream changed the velocity task after walk61 (robot weights 2026-07-28, velocity2 merged 2026-08-25); our S1 ran today's upstream recipe, so the toe-out comes from the recipe version, not the body.",
+       "prediction": "Written before the run. Validity met (walk61 918 g about 14.6, b2 30 to 38). Stock body: walk61 about 12 to 16 deg; stock seeds 25 to 35 deg, line (b). My odds: (b) 55 %, (a) 25 %, (c) 20 %.",
+       "command": "ssh mac-mini: cd ~/code/stockgait-mirror-20261128/microduck-sim/extensions/battery-walk-20261122/stock-gait-20261128 && nohup zsh ../mini_bw.sh run zsh stock_gait.sh > chain.log 2>&1 < /dev/null &",
+       "launch_match": [
+        "mini_bw\\.sh run zsh stock_gait\\.sh\\b"
+       ],
+       "verdict": "invalid",
+       "result": "tool fault, no reading: the 8 runs on brain_sim_check's --model v19 stopped at load (visual.py: no visual layer for v19-mass-manifest.json). v19 is also not Pollen's body: its manifest is the CMU robot as built 2026-10-14. The 8 runs on the 918 g body finished. Fix: a --model stock option (static_gap.MODELS['stock'] -> whole/dynamics/stock-20261128/stock.config.json, no manifest, no battery removal); the loader builds 737.2 g with the 1.571 rad ankle range, the 918 g current body 918.0 g with 1.36 rad (mass_check_y6.py on the Mac mini mirror, 2026-11-28).",
+       "evidence": "Mac mini ~/code/stockgait-mirror-20261128/.../stock-gait-20261128/chain.log, out/rc.txt, out/v19_walk61_s0.err"
+      },
+      {
+       "n": 2,
+       "started": "2026-11-28 13:55 EST",
+       "hypothesis": "Upstream changed the velocity task after walk61 (robot weights 2026-07-28, velocity2 merged 2026-08-25); our S1 ran today's upstream recipe, so the toe-out comes from the recipe version, not the body.",
+       "prediction": "Written before the run, unchanged from attempt 1 with the body named: validity met (walk61 918 g about 14.6, b2 30 to 38). Official 737.2 g body: walk61 12 to 16 deg; stock seeds 25 to 35 deg, line (b). Odds: (b) 55 %, (a) 25 %, (c) 20 %.",
+       "command": "ssh mac-mini: cd ~/code/stockgait-mirror-20261128/microduck-sim/extensions/battery-walk-20261122/stock-gait-20261128 && nohup zsh ../mini_bw.sh run zsh stock_gait.sh > chain2.log 2>&1 < /dev/null &",
+       "launch_match": [
+        "mini_bw\\.sh run zsh stock_gait\\.sh\\b"
+       ],
+       "verdict": "invalid",
+       "result": "half read. 918 g body (6 s open-loop stand, as the 11-23 screen): walk61 15.9 deg toe-out (validity 14.6 +- 2: met; same as the 11-23 ticks 14.6), b2 35.6 (>= walk61 + 10: met), stock-s1 16.2, stock-s2 13.0. Official 737.2 g body: no reading; all 8 runs fell forward at 0.76 s in the brain's open-loop stand pose before any policy tick (first_policy_tick_s null, max_action 0): that pose is set for the CMU robot with its backpack.",
+       "evidence": "stock-gait-20261128/y6_read.txt, ticks/, out/ (copied back from the Mac mini mirror)"
+      },
+      {
+       "n": 3,
+       "started": "2026-11-28 14:05 EST",
+       "hypothesis": "Upstream changed the velocity task after walk61 (robot weights 2026-07-28, velocity2 merged 2026-08-25); our S1 ran today's upstream recipe, so the toe-out comes from the recipe version, not the body.",
+       "prediction": "Written after attempt 2's 918 g half (stock seeds read 16.2 and 13.0 there, like walk61's 15.9, against b2 35.6) and before any official-body reading. Start check: 918 g walk61, stock-s1, b2 within 3 deg of attempt 2. Official body: stock seeds within walk61 + 5 deg, line (a): the trainer reproduces Pollen and the toe-out is learned on the 918 g body. Odds now: (a) 70 %, (c) 20 %, (b) 10 %.",
+       "command": "ssh mac-mini: cd ~/code/stockgait-mirror-20261128/microduck-sim/extensions/battery-walk-20261122/stock-gait-20261128 && nohup zsh ../mini_bw.sh run zsh stock_gait3.sh > chain3.log 2>&1 < /dev/null &",
+       "launch_match": [
+        "mini_bw\\.sh run zsh stock_gait3\\.sh\\b"
+       ],
+       "verdict": "pass",
+       "result": "line (a): our trainer reproduces Pollen's walk61 on Pollen's body; the toe-out is learned when our code trains on the 918 g body. Toe-out (R minus L hip yaw, deg, 2 seeds, deterministic): official 737.2 g body: walk61 2.4, bw-s1-stock-s1 -0.5, bw-s1-stock-s2 -1.6 (both within walk61 + 5). Start check on the 918 g body against attempt 2's 6 s stand: walk61 14.7 (15.9), stock-s1 13.3 (16.2), b2 33.1 (35.6), all within 3 deg: valid. Also read: the 918 g-trained policies carry their defect onto the light body (official body: bw-s1-cur-s2 16.8 deg, 4.35 action jumps per s, max action 2.9 rad; b2 14.3 deg, 5.42 jumps per s; walk61 0.12, stock seeds 0.06 and 0.12) and walk about twice the commanded speed there (3.6 and 4.65 m in 15 s at vx 0.25 against 2.0 to 2.4 m); on the 918 g body the stock-trained seeds walk like walk61 (13.3 to 16.2 deg) with no fall in this nominal walk. The sim reads walk61's toe-out about 10 deg higher on the 918 g body than the robot does (14.7 against 5.1), so its absolute values are not the robot's; the order matches.",
+       "evidence": "stock-gait-20261128/y6_read.txt (attempt 2), y6_read3.txt (attempt 3), ticks3/, out3/, gait_read.py"
+      }
+     ],
+     "route_reviews": [
+      {
+       "date": "2026-11-28",
+       "mature_routes_reopened": "no: this stage trains nothing; the brain sim is the deploy gate's own simulator, and Pollen's own check starts the policy at once from the home pose",
+       "decision": "continue",
+       "after_attempt": 2,
+       "decision_detail": "continue: attempt 3 starts the policy at 0.2 s on both bodies, with a 918 g start check (walk61, stock-s1, b2) against attempt 2's 6 s-stand readings; validity adds: those three within 3 deg of attempt 2",
+       "finding": "both invalid attempts failed at start-up of the official body in a brain sim built around the CMU robot (a load path that needs a visual layer, then a stand pose set for the backpack); the 918 g half read cleanly and met validity"
+      }
+     ],
+     "result": {
+      "verdict": "passed, line (a)",
+      "summary": "line (a): our trainer reproduces Pollen's walk61 on Pollen's body; the toe-out is learned when our code trains on the 918 g body. Toe-out (R minus L hip yaw, deg, 2 seeds, deterministic): official 737.2 g body: walk61 2.4, bw-s1-stock-s1 -0.5, bw-s1-stock-s2 -1.6 (both within walk61 + 5). Start check on the 918 g body against attempt 2's 6 s stand: walk61 14.7 (15.9), stock-s1 13.3 (16.2), b2 33.1 (35.6), all within 3 deg: valid. Also read: the 918 g-trained policies carry their defect onto the light body (official body: bw-s1-cur-s2 16.8 deg, 4.35 action jumps per s, max action 2.9 rad; b2 14",
+      "next": "the next walking look is the 918 g body and its training conditions (mass layout and centre of mass, the 1.36 rad ankle heel stop), not the trainer or the recipe version; no training follows from this stage alone",
+      "evidence": "stock-gait-20261128/y6_read.txt (attempt 2), y6_read3.txt (attempt 3), ticks3/, out3/, gait_read.py",
+      "number": "official body toe-out: walk61 2.4, stock-s1 -0.5, stock-s2 -1.6 deg (line a: within walk61 + 5)",
+      "date": "2026-11-28"
+     },
+     "yardstick": {
+      "repeat_spread": "the nominal brain sim is deterministic here: seed to seed sd 0.0 deg in every cell (2 seeds this stage, 10 seeds in the 11-23 screen); a change of start (6 s stand to 0.2 s) moved readings by 1.2 to 2.9 deg",
+      "min_effect": "about 3 deg (the start-change shift); the decision gaps are 3 to 4 deg (stock seeds against walk61 on the official body, line a needs within 5) and 18 to 21 deg (918 g-trained against walk61 on the 918 g body)",
+      "robot_agreement": "order matches the robot on the 918 g body (robot walk_measures.txt: walk61 5.1, b2 26.5; sim: walk61 14.7 to 15.9, b2 33.1 to 35.6, gap 18 to 20 against the robot's 21.4); absolute values read about 10 deg high in the sim; the stock-trained policies have no robot runs"
      }
     }
    ],
