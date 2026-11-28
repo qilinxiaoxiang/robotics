@@ -499,10 +499,11 @@ class Approach:
         x, y = rotate(self.est[0], self.est[1], wrap(st["yaw"] - self.est_yaw))
         self.est, self.est_t, self.est_yaw = (x - step, y), st["t"], st["yaw"]
 
-    def detect_at(self, frame, sc, w, h, late_ok=True):
+    def detect_at(self, frame, sc, w, h, late_ok=True, accept=None):
         """Run the detector on a frame taken in state sc. A detector that works in the background (ball_detect) gets
-        the state with the frame and hands it back with a box it found later; a plain function gets the frame only."""
-        accept = below_horizon(self.kin, sc, w, h, foot_clear=self.yw)
+        the state with the frame and hands it back with a box it found later; a plain function gets the frame only.
+        accept: the caller's own box rule in place of below_horizon (seepick's aim at the feet)."""
+        accept = accept or below_horizon(self.kin, sc, w, h, foot_clear=self.yw)
         if hasattr(self.detect, "pending"):
             # the ctx carries the frame's capture time and the distance walked by then, so a late box is aged and moved
             return self.detect(frame, accept, ctx=dict(sc, t_cap=self._t_cap, walked=self.walked), late_ok=late_ok)

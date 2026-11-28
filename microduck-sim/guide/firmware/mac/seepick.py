@@ -64,6 +64,12 @@ BACK_MAX_S = 1.2           # s: the step back ends here at the latest
 FEET_R = 0.13              # m: last seen nearer than this and not in the aim's picture: it is under the picture at the toes
 #                            (the lowest look starts at x 0.073, the toe front edge is at 0.055): step back, no new search
 LOST_BACKS = 2             # step-backs for a ball lost at the feet before the normal search takes over
+BALL_W_M = (0.010, 0.024)  # m: floor width of a box that can be the ball (measured 13 to 17 mm on the robot 2026-11-28)
+TOE_X = 0.055              # m: the toe's front edge on the floor (approach.py's own-foot record of 2026-11-12)
+FAR_LOOK_X = 0.13          # m: after a step back from a measured ball, an empty lowest look means the ball left the top of that
+#                            picture, not that it is at the toes: the aim looks here before anything else. Robot 2026-11-28
+#                            (back_t1): one 1.2 s step back took the ball from x 0.044 out of the top of the lowest look; the
+#                            blind second step back stumbled forward to x 0.044 again (Shawn: the first distance was good)
 BACK_BURSTS = 2            # step-back bursts a try may use for an object nearer than the pick window (Shawn 2026-11-28, lean a5:
 #                            "往后微调一点位置，后退两步"); still too close after them: the try ends without a bite
 PENDING_WAIT_S = 2.0       # s: a --pick-here aim that saw nothing waits this much longer while the detector holds an unconfirmed
@@ -125,9 +131,37 @@ SIZE_RANGE = (0.008, 0.03)
 # (orange_target.py --hist on a snapshot).
 # orange: robot 2026-11-12 (seepick_1112b, office light) the 12 mm ball read H 1-5, S 67-115 (median 90) at about 0.4 m, so S >= 120
 # dropped the whole ball and the scan never saw it; S 70 / H 0 found only the ball (118 px) in the same frame, floor and cabinets clear.
-COLORS = {"orange": ((0, 70, 120), (22, 255, 255)), "yellow": ((22, 100, 120), (35, 255, 255)),
+# orange: the hue wraps through red (orange_target.detect takes lo hue > hi hue as a wrapped range). Robot 2026-11-28
+# (back_t2): with the head lifted to look further out the camera showed the same ball at hue 174-177, saturation 69;
+# (0, 70, 120)..(22, 255, 255) kept 5 % of it and the aim saw nothing while the ball sat in the picture
+COLORS = {"orange": ((168, 60, 120), (22, 255, 255)), "yellow": ((22, 100, 120), (35, 255, 255)),
           "green": ((40, 80, 60), (85, 255, 255)), "blue": ((95, 100, 60), (130, 255, 255)),
           "red": ((170, 120, 90), (180, 255, 255)), "pink": ((145, 60, 120), (170, 255, 255))}
+
+
+def near_accept(kin, st, w, h):
+    """approach.below_horizon for the aim at the feet, with one exception to its own-foot zone (x under OWN_FOOT_X,
+    |y| in OWN_FOOT_Y): a box that is round, whole in the picture, as wide as the ball on the floor and ahead of the
+    toe's front edge is kept. The zone covers the near side of the pick window: robot 2026-11-28 (back_t2, back_t3) the
+    ball lay in the picture at x 0.081 y +0.022, colour filter and learned detector both had it (score 0.8), and the
+    zone dropped it as a foot, so the aim saw nothing twice. A foot is a 140 to 170 px blob or a long thin fragment."""
+    base = ap.below_horizon(kin, st, w, h)
+    if base is None:
+        return None
+
+    def accept(x, y, bw, bh):
+        if base(x, y, bw, bh):
+            return True
+        p = kin.pixel_to_ground(x + bw / 2.0, y + bh, st["q"], st["gb"], w, h)
+        if p is None or not (TOE_X <= p[0] < ap.OWN_FOOT_X and ap.OWN_FOOT_Y[0] < abs(p[1]) < ap.OWN_FOOT_Y[1]):
+            return False   # not the own-foot zone ahead of the toes: base's verdict stands
+        a = kin.pixel_to_ground(x, y + bh, st["q"], st["gb"], w, h)
+        b = kin.pixel_to_ground(x + bw, y + bh, st["q"], st["gb"], w, h)
+        if a is None or b is None or not BALL_W_M[0] <= math.dist(a, b) <= BALL_W_M[1]:
+            return False
+        whole = x > 2 and y > 2 and x + bw < w - 2 and y + bh < h - 2
+        return whole and 0.75 <= bw / float(bh) <= 1.33
+    return accept
 
 
 class SeePick:
@@ -163,6 +197,10 @@ class SeePick:
         self.sight = None         # (x, y) of the last sighting (measure, or the approach's arrival) since the last search
         self.lost_backs = 0       # step-backs made for a ball lost at the feet since it was last seen
         self.backs = 0            # step-back bursts made in this try (BACK_BURSTS)
+        self.far_head = None      # the head pose of that further look (far_head_for)
+        self.back_yaw = None      # IMU heading at the start of the step back in progress
+        self.far_done = False     # this aim has already looked further out
+        self.far_look = False     # aim after a step back saw nothing in the lowest look: looking further out (FAR_LOOK_X)
         self.here_blind = False   # --pick-here: the given estimate may still be bitten unseen (no move has been made since)
         self.pick_late = False    # the pick ran past PICK_MAX_S and has not handed back yet
         self.rock_t, self.step_t = -1e9, None   # last time |trunk gyro| > ap.STILL_GYRO; the previous step's time
@@ -200,7 +238,8 @@ class SeePick:
         sc = self.state_at(t_cap) or st
         h, w = frame.shape[:2]
         # while the robot moves or bites, only a box from this very frame counts: a background box is about a second old
-        det = self.helper.detect_at(frame, sc, w, h, late_ok=self.phase == "aim")
+        det = self.helper.detect_at(frame, sc, w, h, late_ok=self.phase == "aim",
+                                    accept=near_accept(self.kin, sc, w, h) if self.phase == "aim" else None)
         if det is None:
             return None
         if det.get("ctx") is not None and det["ctx"] is not sc:
@@ -302,6 +341,7 @@ class SeePick:
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.align_n, self.meas, self.backs = 0, [], 0
+        self.far_look, self.far_done = False, False
         self.enter("aim", f"try {self.try_n}: {why}")
 
     def next_try(self, why):
@@ -311,7 +351,7 @@ class SeePick:
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.align_n, self.backs, self.here_blind = 0, 0, False
-        self.sight, self.lost_backs = None, 0
+        self.sight, self.lost_backs, self.far_look, self.far_done = None, 0, False, False
         self.app = self.make_approach()
         self.enter("approach", f"try {self.try_n}: {why}")
 
@@ -372,6 +412,8 @@ class SeePick:
         head = self.helper.aim_head(st, *est)
         if math.hypot(*est) < NEAR_LOOK_R or self.lost_backs:   # after a step back from a ball lost at the feet: lowest look
             head = dict(ap.NEAR_HEAD)
+        if self.far_look:
+            head = dict(self.far_head)
         self.head = head
         self.stand(head)
         self.aim_out = True
@@ -384,7 +426,7 @@ class SeePick:
             med = {k: float(np.median([q[k] for q in self.meas])) for k in ("x", "y", "size")}
             self.obj = dict(med, t=max(q["t"] for q in self.meas), cut=any(q["cut"] for q in self.meas))
             self.last_y, self.blind_ok, self.aim_gate = med["y"], False, None
-            self.lost_backs = 0
+            self.lost_backs, self.far_look, self.far_done = 0, False, False
             self.log(f"  object x {med['x']:.3f} y {med['y']:.3f} width {med['size'] * 1000:.0f} mm "
                      f"from {len(self.meas)} frames (spot {SPOT[0]:.3f} {SPOT[1]:.3f})")
             self.enter("align")
@@ -402,6 +444,13 @@ class SeePick:
                 self.blind_pick = True
                 self.enter("align")
                 return
+            if not self.t2 and not self.far_done and self.head.get("head_pitch") == ap.NEAR_HEAD["head_pitch"]:
+                # an empty lowest look is no finding yet: its picture ends about 5 cm past the toes on this body, and a
+                # ball one step back is above its top edge. Look further out before a blind pick or another step back
+                self.far_look, self.far_done, self.meas, self.far_head = True, True, [], self.far_head_for(st)
+                self.enter("aim", f"not seen in the lowest look: look at x {FAR_LOOK_X}")
+                return
+            self.far_look = False
             if self.pick_here is not None and self.app is None and self.here_blind:
                 if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + AIM_S + PENDING_WAIT_S:
                     return   # a colour candidate the learned pass has not ruled on yet: keep measuring, no blind bite
@@ -425,6 +474,11 @@ class SeePick:
             # Shawn "为什么还在瞎试 这个时候视野里根本不可能有球").
             # Last seen nearer than FEET_R (or already stepping back for a ball lost at the feet): it is under the
             # picture at the toes, so the robot steps back and aims again; a new search from here would not show it.
+            if self.backs and not self.lost_backs:
+                # the step back came from a measured ball: it is further out now, never a second step back unseen
+                self.obj = None
+                self.next_try("not seen after the step back, lowest look and further out")
+                return
             last = (self.obj["x"], self.obj["y"]) if self.obj else self.sight
             if not self.no_back and self.lost_backs < LOST_BACKS and self.backs < BACK_BURSTS and (
                     self.lost_backs or (last is not None and math.hypot(*last) < FEET_R)):
@@ -432,6 +486,19 @@ class SeePick:
                 return
             self.obj = None
             self.next_try("not seen at the pick spot")
+
+    def far_head_for(self, st):
+        """The lowest look's neck with the head lifted until FAR_LOOK_X sits at mid height of the picture. Worked out
+        once per look: recomputed every tick it would follow the trunk's sway and bob."""
+        q, best = dict(st["q"], head_yaw=0.0, neck_pitch=ap.NEAR_HEAD["neck_pitch"]), None
+        for hp in np.arange(0.9, ap.NEAR_HEAD["head_pitch"] + 1e-6, 0.05):
+            q.update(head_pitch=float(hp))
+            uv = self.kin.ground_to_pixel(FAR_LOOK_X, 0.0, q, st["gb"], PIX_W, PIX_H, z=0.0)
+            if uv is not None and (best is None or abs(uv[1] - 0.5 * PIX_H) < best[0]):
+                best = (abs(uv[1] - 0.5 * PIX_H), float(hp))
+        hp = round(best[1], 3) if best else 1.2
+        self.log(f"  far look: head_pitch {hp} (lowest look {ap.NEAR_HEAD['head_pitch']})")
+        return dict(ap.NEAR_HEAD, head_pitch=hp)
 
     def in_window(self, x, y):
         """The same window on every align move: it does not widen after MAX_ALIGN."""
@@ -498,6 +565,8 @@ class SeePick:
         """Step back from an object that is nearer than the pick window, the head in the lowest look so the camera
         keeps it; stop when it is measured at the pick spot or at BACK_MAX_S, then aim and measure again. A ball lost at
         the feet has no position to gate on: the first sighting is taken as it comes."""
+        if self.back_yaw is None or now - self.t_phase < 0.05:
+            self.back_yaw = st["yaw"]   # heading when the step back starts (the IMU's; the legs' own count is 3-4 cm off)
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]), gate_m=BACK_GATE_M) if self.obj else self.measure(st)
         if m is not None:
             self.obj = m
@@ -505,8 +574,14 @@ class SeePick:
         if (m is not None and m["x"] >= SPOT[0]) or now - self.t_phase >= BACK_MAX_S:
             why = f"object at x {m['x']:.3f}" if m is not None and m["x"] >= SPOT[0] else f"{BACK_MAX_S} s"
             self.stand(self.head)
-            self.obj, self.meas = None, []
-            self.enter("aim", f"step back done: {why}")
+            self.obj, self.meas, self.far_look, self.far_done = None, [], False, False
+            turned = math.degrees(ap.wrap(st["yaw"] - self.back_yaw)) if self.back_yaw is not None else 0.0
+            if not self.lost_backs:
+                # a step back from a measured ball moves it about 4 cm out (robot 2026-11-28, back_t2: x 0.045 to 0.088,
+                # heading +2.9 deg), past the top of the lowest look: aim with the further look at once. Its picture
+                # holds the floor from about 0.035 to 0.13 m, so a step that moved nothing still shows the ball
+                self.far_look, self.far_done, self.far_head = True, True, self.far_head_for(st)
+            self.enter("aim", f"step back done: {why}, heading {turned:+.1f} deg")
             return
         self.send_fn({"mode": "walk", "vx": BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": ap.CMD_FOR_S,
                       "head": {k: v for k, v in self.head.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}})

@@ -11,7 +11,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approach as apc  # noqa: E402
 import seepick as sp  # noqa: E402
-from test_approach import KIN, FakeDuck  # noqa: E402
+import numpy as np  # noqa: E402
+from test_approach import KIN, STAND, W, H, FakeDuck  # noqa: E402
 
 PICK_S = 3.6
 
@@ -443,9 +444,13 @@ def test_a_ball_knocked_away_by_the_bite_is_looked_for_not_bitten_blind():
     ctl = run(duck, tries=5)
     whys = [r.get("why", "") for r in ctl.trace]
     assert not any("blind zone" in w for w in whys)
-    # the look at the old spot finds nothing and bites nothing; the search finds the ball and the second bite holds
+    # the lowest look at the old spot finds nothing and bites nothing; the further look (2026-11-28) finds the ball
+    # 0.20 m out, the robot turns and creeps to it, and the second bite holds there
     assert ctl.result["ok"] and len(duck.picks) == 2, ctl.result
-    assert any("not seen at the pick spot" in w for w in whys), whys
+    i_far = next(i for i, w in enumerate(whys) if "not seen in the lowest look" in w)
+    i_pick2 = [i for i, r in enumerate(ctl.trace) if r.get("phase") == "pick"][-1]
+    assert any("object at" in w for w in whys[i_far:i_pick2]), whys   # measured before the second bite
+    assert ctl.result["attempts"][1]["holding"], ctl.result
 
 
 def test_an_object_too_close_is_stepped_back_from():
@@ -728,4 +733,85 @@ def test_a_ball_at_the_spot_unseen_still_picks_on_the_given_estimate():
     run_here(ctl, duck)
     assert len(duck.picks) == 1 and duck.picks[0]["x"] == 0.087 and duck.picks[0]["y"] == 0.0, duck.picks
     assert not back_cmds(duck) and ctl.result["ok"], ctl.result
-    assert duck.picks[0]["sent_t"] < sp.SETTLE_S + sp.AIM_S + 0.5   # no pending wait without a candidate
+    # the empty lowest look is followed by one further look (2026-11-28), then the blind pick; no pending wait without
+    # a candidate in either look
+    assert any("not seen in the lowest look" in r.get("why", "") for r in ctl.trace)
+    assert duck.picks[0]["sent_t"] < 2 * (sp.SETTLE_S + sp.AIM_S) + 0.5, duck.picks[0]["sent_t"]
+
+
+# --- robot 2026-11-28 back_t1..t4: the step back took the ball out of the top of the lowest look --------------------------
+
+def back_then_blind(duck):
+    """A --pick-here run whose ball is seen too close (x 0.039) until the step back ends, and never after."""
+    seen = {"on": True}
+
+    def sees(d, ph):
+        if ph == "aim" and any(r.get("phase") == "back" and "meas" not in r for r in ctl.trace):
+            seen["on"] = False
+        return seen["on"]
+    ctl = here_ctl(duck, sees)
+    return ctl
+
+
+def test_an_unseen_ball_after_a_step_back_is_never_stepped_back_from_again():
+    """back_t1: the robot stepped back from a measured ball at x 0.044, the aim saw nothing, and a second blind step
+    back stumbled it forward (+46 deg heading). Now an empty aim after a step back from a measured ball ends the try:
+    one backward burst only, no bite."""
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    ctl = back_then_blind(duck)
+    run_here(ctl, duck)
+    backs = [r for r in ctl.trace if r.get("phase") == "back" and "meas" not in r]
+    assert len(backs) == 1, [r.get("why") for r in ctl.trace]
+    t_back_end = next(r["t"] for r in ctl.trace if "step back done" in r.get("why", ""))
+    assert not [t for t, c in duck.cmds if c.get("mode") == "walk" and c.get("vx", 0) < 0 and t > t_back_end + 0.06]
+    assert not duck.picks and ctl.phase == "failed", (ctl.phase, ctl.result)
+    assert any("not seen after the step back" in r.get("why", "") for r in ctl.trace), [r.get("why") for r in ctl.trace]
+
+
+def test_the_aim_after_a_step_back_uses_the_further_look():
+    """back_t2: a step back moves the ball about 4 cm out, past the top of the lowest look. The first aim after it
+    sends the further look's head pitch (lower than NEAR_HEAD's), not the lowest look."""
+    duck = PickDuck((0.039, 0.0), ["hold"])
+    ctl = back_then_blind(duck)
+    run_here(ctl, duck)
+    t_back_end = next(r["t"] for r in ctl.trace if "step back done" in r.get("why", ""))
+    # commands after the tick that ended the step back (that tick still holds the step's own head)
+    after = [c["head"]["head_pitch"] for t, c in duck.cmds if t > round(t_back_end, 2) and "head" in c and not c.get("vx")]
+    assert after, duck.cmds[-5:]
+    assert after[0] < apc.NEAR_HEAD["head_pitch"] and after[0] == ctl.far_head["head_pitch"], (after[:3], ctl.far_head)
+
+
+def test_near_accept_keeps_the_ball_in_the_own_foot_zone_and_still_drops_feet():
+    """back_t2/t3 frame 1795898189.566: the ball's floor point (0.081, 0.022) lay in approach's own-foot zone and was
+    dropped as a foot. In the aim near_accept keeps a round ball-wide box ahead of the toes there; a foot-sized blob
+    (165 x 118 px) and a long thin fragment (18 x 61 px) in the same zone stay rejected."""
+    st = dict(t=0.0, mode="walk", torque=True, gb=(0.0, 0.0, -1.0), yaw=0.0, ok=True,
+              q=dict(STAND, head_pitch=0.9, neck_pitch=apc.NEAR_HEAD["neck_pitch"], head_yaw=0.0))
+    u, v = KIN.ground_to_pixel(0.081, 0.022, st["q"], st["gb"], W, H)
+    a = KIN.ground_to_pixel(0.081, 0.029, st["q"], st["gb"], W, H)
+    b = KIN.ground_to_pixel(0.081, 0.015, st["q"], st["gb"], W, H)
+    bw = int(round(abs(a[0] - b[0])))   # 14 mm on the floor
+    ball = (int(round(u - bw / 2)), int(round(v - bw)), bw, bw)
+    p = KIN.pixel_to_ground(ball[0] + bw / 2, ball[1] + bw, st["q"], st["gb"], W, H)
+    assert abs(p[0] - 0.081) < 0.002 and abs(p[1] - 0.022) < 0.002, p
+    assert p[0] < apc.OWN_FOOT_X and apc.OWN_FOOT_Y[0] < abs(p[1]) < apc.OWN_FOOT_Y[1]   # inside the own-foot zone
+    base, near = apc.below_horizon(KIN, st, W, H), sp.near_accept(KIN, st, W, H)
+    assert not base(*ball) and near(*ball)
+    foot = (int(u - 82), int(v - 118), 165, 118)
+    frag = (int(u - 9), int(v - 61), 18, 61)
+    assert not near(*foot) and not near(*frag)
+
+
+def test_orange_range_wraps_to_the_ball_of_the_further_look():
+    """back_t2: in the further look the ball read hue 174-177, saturation 69; the old range (0, 70, 120)..(22, 255,
+    255) kept 5 % of it. COLORS["orange"] wraps through red and passes such a pixel through orange_target's mask."""
+    import cv2
+    import orange_target
+    hsv = np.zeros((40, 40, 3), np.uint8)
+    hsv[10:30, 10:30] = (175, 69, 175)
+    bgr = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
+    assert tuple(cv2.cvtColor(bgr[20:21, 20:21], cv2.COLOR_BGR2HSV)[0, 0])[0] in (174, 175, 176)
+    lo, hi = sp.COLORS["orange"]
+    hit = orange_target.detect(bgr, lo, hi, apc.MIN_AREA)
+    assert hit is not None and hit["area"] >= 300, hit
+    assert orange_target.detect(bgr, (0, 70, 120), (22, 255, 255), apc.MIN_AREA) is None   # the old range missed it
