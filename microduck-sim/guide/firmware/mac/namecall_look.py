@@ -239,6 +239,51 @@ def choose_caller_face(sight, gaze_yaw, side_cue):
     return largest, f"unsure: {len(on)} of {len(faces)} faces on the ears' side", True
 
 
+SIGHT_KEYS = ("yaw_err", "pitch_err", "size", "score", "width", "ipd", "embedding")
+
+
+class CallerFollow:
+    """R21: the face finder as namecall's attention sees it, with latest() reporting the round's caller face instead
+    of the largest one, so the head turns to and follows the face the ears chose.
+
+    At the first frame with several faces the caller is choose_caller_face's pick (the one face on the ears' side; when
+    unsure, the largest, as before). From then on each frame's face nearest the caller's body yaw (gaze yaw at the
+    frame - yaw_err, + left) is the caller, so the head stays on that person as it turns. A frame with one face passes
+    as it is. Everything else (wake, want_embedding, latest_person, stop, ...) is the wrapped finder's."""
+
+    def __init__(self, finder, n, side_cue):
+        self._f, self._n = finder, n
+        self.side_cue = side_cue if side_cue in (1, -1) else None
+        self.target_yaw = None
+        self.choice = None
+
+    def __getattr__(self, name):
+        return getattr(self._f, name)
+
+    def _gaze_yaw(self, t, now):
+        gy, gp = self._n.head.gaze(now)
+        return self._n._gaze_at(t, gy, gp)[0]
+
+    def latest(self, now=None, *args, **kw):
+        s = self._f.latest(now, *args, **kw)
+        if s is None:
+            return None
+        faces = [f for f in (s.get("faces") or []) if "yaw_err" in f]
+        if len(faces) < 2:
+            return s
+        now = time.time() if now is None else now
+        fy = self._gaze_yaw(s["t"], now)
+        if self.target_yaw is None:
+            face, self.choice, _ = choose_caller_face(s, fy, self.side_cue)
+        else:
+            face = min(faces, key=lambda f: abs(wrap(fy - float(f["yaw_err"]) - self.target_yaw)))
+        self.target_yaw = wrap(fy - float(face["yaw_err"]))
+        out = {k: v for k, v in s.items() if k not in SIGHT_KEYS}
+        out.update({k: face[k] for k in SIGHT_KEYS if k in face})
+        out["caller_choice"] = self.choice
+        return out
+
+
 def who_called(rec, faces_path, log=None, store=True):
     """R19 b: rec's embedding against the remembered callers (caller_faces); sets rec["who"] and returns it.
     store=False (caller unsure, R21) matches without adding the face."""
@@ -334,6 +379,8 @@ def run_look(lag=None, peak=None, cmd=None, brain_logs=None, yaw_cap=LOOK_YAW_CA
     if want is not None:
         want(1)                      # R19: the caller's face, once per look
     rec = n.respond(det, now())
+    if n.finder is not None:   # R21: the head follows the face the ears chose, not the largest face
+        n.finder = CallerFollow(n.finder, n, rec.get("side_lag"))
     round_t = now()
     round_id = round_id or new_round_id(round_t)
     try:

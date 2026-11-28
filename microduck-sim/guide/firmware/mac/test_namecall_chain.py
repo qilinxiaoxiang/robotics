@@ -1547,3 +1547,27 @@ def test_r21_facefind_embeds_every_face_of_the_embedded_frame():
     assert ff.embed_left == 0
     res2 = ff.analyse(img, 0.25)
     assert "embedding" not in res2 and all("embedding" not in f for f in res2["faces"])
+
+
+def test_r21_the_head_turns_to_the_ears_side_face_not_the_largest(tmp_path, capsys):
+    """Shawn (small, 0.4 rad left) and a larger guest (0.3 rad right) in view, call heard on the left: the head centres
+    on Shawn's face through the eye contact and never swings to the larger guest (namecall alone follows the largest);
+    with no ear side the look keeps following the largest face, as before."""
+    rng = np.random.default_rng(7)
+    shawn, guest = _unit(rng.standard_normal(512)), _unit(rng.standard_normal(512))
+    crowd = [(0.4, 0.9, 0.06, shawn), (-0.3, 0.9, 0.12, guest)]
+
+    def heads(k, **kw):
+        d = tmp_path / f"h{k}"
+        d.mkdir()
+        s = _Scene(d, dict(ZERO), quat=_raw_quat_for_body_yaw(0.0))
+        seen = []
+        s.events = [(0.5 + 0.25 * i, lambda: seen.append(s.read().get("head"))) for i in range(30)]
+        out = s.run(finder=lambda n, t=s.t + 0.5: _CrowdFinder(n.head.gaze, crowd, t), **kw)
+        return out, [h["head_yaw"] for h in seen if h]
+
+    out, yaws = heads(0, lag=-8.0, peak=0.5)
+    assert out["caller"] is True and yaws
+    assert min(yaws[4:]) > 0.1 and any(abs(y - 0.4) < 0.08 for y in yaws), yaws
+    out, yaws = heads(1)
+    assert out["caller_unsure"] is True and any(abs(y + 0.3) < 0.08 for y in yaws), yaws

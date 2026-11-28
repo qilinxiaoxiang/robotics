@@ -287,3 +287,117 @@ def test_mark_start_saves_round_and_where_replays(tmp_path):
             f.write(json.dumps(dict(row, t=50.0 + i * DT, cmd=WALK)) + "\n")
     odom, fol = fh.open_follower(st, str(log), 0.15)
     assert fol.rows == 100 and odom.dist() > 0.1
+
+
+# --- R20 face hold at the end (R7 gaze, R21 this round's caller) -------------------------------------------------
+def _unit(v):
+    import numpy as np
+    v = np.asarray(v, float)
+    return v / np.linalg.norm(v)
+
+
+def _people():
+    import numpy as np
+    rng = np.random.default_rng(20)
+    shawn, guest = _unit(rng.standard_normal(512)), _unit(rng.standard_normal(512))
+    near = _unit(0.7 * shawn + 0.7 * _unit(rng.standard_normal(512)))   # Shawn's face seen again, cosine about 0.7
+    return shawn, guest, near
+
+
+class FaceWorld:
+    """Faces standing in the world, seen by the duck's camera at 4 Hz: each person [(x, y, up rad, size, embedding)];
+    yaw_err + right of the gaze (duck yaw + commanded head yaw), pitch_err + above (namecall pitch up = default -
+    head_pitch command)."""
+
+    def __init__(self, duck, people):
+        self.duck, self.people = duck, people
+
+    def __call__(self, now):
+        d = self.duck
+        head = (d.file or {}).get("head") or fh.DEFAULT_HEAD
+        gaze_yaw = d.yaw + head["head_yaw"]
+        gaze_up = fh.apc.DEFAULT_HEAD["head_pitch"] - head["head_pitch"]
+        faces = []
+        for x, y, up, size, emb in self.people:
+            b = math.atan2(y - d.y, x - d.x)
+            faces.append(dict(yaw_err=fh.wrap(gaze_yaw - b), pitch_err=up - gaze_up, size=size, score=0.9,
+                              embedding=list(emb)))
+        faces.sort(key=lambda f: -f["size"])
+        return dict(t=math.floor(now / 0.25) * 0.25, faces=faces)
+
+
+def _face_hold(people, caller_emb, seed=1):
+    import random
+    duck, o = fake_after_fetch(0.8, 0.3, 0.4)
+    caller = {"t": -5.0, "bearing": 0.52, "pitch": 0.8, "range_m": 1.2,
+              "embedding": None if caller_emb is None else list(caller_emb)}
+    ctl = fh.GoHome(o, {"t": 0.0, "yaw0": 0.0}, caller, duck.state, duck.send, read_cmd=lambda: duck.file,
+                    now=lambda: duck.t, log=lambda s: None, max_s=120.0, faces=FaceWorld(duck, people),
+                    rng=random.Random(seed))
+    phases = []
+    while ctl.phase not in ("done", "failed") and duck.t < 400:
+        for _ in range(2):
+            duck.tick()
+            o.update(duck.t, duck.yaw, duck.file)
+        ctl.step()
+        if not phases or phases[-1][0] != ctl.phase:
+            phases.append((ctl.phase, duck.t, dict((duck.file or {}).get("head") or {})))
+    return duck, ctl, phases
+
+
+def test_r20_face_hold_centres_on_this_rounds_caller_not_the_larger_guest_then_drifts_home():
+    """Home, facing the stored bearing: Shawn (this round's caller, small) and a larger guest 0.35 rad to his right
+    are both in view. The head turns to Shawn's face (not the guest's), holds the gaze 5-10 s (R7), then goes home."""
+    shawn, guest, near = _people()
+    cx, cy = 1.2 * math.cos(0.52), 1.2 * math.sin(0.52)
+    gx, gy = 1.2 * math.cos(0.17), 1.2 * math.sin(0.17)
+    duck, ctl, phases = _face_hold([(cx, cy, 0.9, 0.05, near), (gx, gy, 0.9, 0.10, guest)], shawn)
+    names = [p[0] for p in phases]
+    assert ctl.result["ok"] and "seek" in names and "gaze" in names, (ctl.result, names)
+    fc = ctl.result["face_check"]
+    assert fc["status"] == "caller" and 5.0 <= fc["gaze_s"] <= 10.0 and fc["score"] >= 0.40
+    t_gaze = [p[1] for p in phases if p[0] == "gaze"][0]
+    t_done = [p[1] for p in phases if p[0] == "done"][0]
+    assert abs((t_done - t_gaze) - fc["gaze_s"]) < 0.1
+    # during the gaze the head was centred on Shawn: the last head before home leaves his face near the frame centre
+    gaze_heads = [c["head"] for t, c in duck.sent if t_gaze <= t < t_done]
+    h = gaze_heads[-1]
+    b_shawn = math.atan2(cy - duck.y, cx - duck.x)
+    b_guest = math.atan2(gy - duck.y, gx - duck.x)
+    assert abs(fh.wrap(duck.yaw + h["head_yaw"] - b_shawn)) < math.radians(5)
+    assert abs(fh.wrap(duck.yaw + h["head_yaw"] - b_guest)) > math.radians(15)
+    assert abs(h["head_yaw"]) <= fh.HEAD_YAW_CAP
+    assert duck.sent[-1][1]["head"] == fh.DEFAULT_HEAD and duck.sent[-1][1]["vx"] == 0   # drifted home, standing
+    assert all("jaw" not in c for _, c in duck.sent)
+
+
+def test_r20_face_hold_unsure_or_none_keeps_facing_the_bearing():
+    """Two faces that both fit the caller -> 'unsure'; only the guest in view -> 'none'; a caller without an
+    embedding -> 'skipped'. Each ends facing the bearing with the look-up head, head yaw 0, no gaze phase."""
+    shawn, guest, near = _people()
+    cx, cy = 1.2 * math.cos(0.52), 1.2 * math.sin(0.52)
+    gx, gy = 1.2 * math.cos(0.17), 1.2 * math.sin(0.17)
+    for people, emb, want in (([(cx, cy, 0.9, 0.05, near), (gx, gy, 0.9, 0.10, near)], shawn, "unsure"),
+                              ([(gx, gy, 0.9, 0.10, guest)], shawn, "none"),
+                              ([(cx, cy, 0.9, 0.05, near)], None, "skipped")):
+        duck, ctl, phases = _face_hold(people, emb)
+        assert ctl.result["ok"] and ctl.result["face_check"]["status"] == want, (want, ctl.result)
+        assert "gaze" not in [p[0] for p in phases]
+        last = duck.sent[-1][1]["head"]
+        assert last["head_yaw"] == 0.0 and abs(last["head_pitch"] - (0.3497 - 0.8)) < 1e-3
+
+
+def test_r21_mark_start_takes_the_round_from_a_round_without_a_face_lock_yet(tmp_path):
+    """At the mark the round record still says caller false (the look has not locked a face): read_round keeps its
+    round id; the later caller record of the same round is used, another round's is not."""
+    import json
+    log, sf, cf = tmp_path / "log.jsonl", tmp_path / "start.json", tmp_path / "caller.json"
+    row = dict(t=50.0, mode="walk", torque=True, gb=[0, 0, -1], q=[0.0] * 14, quat=[1.0, 0.0, 0.0, 0.0], cmd=ZERO)
+    log.write_text(json.dumps(row) + "\n")
+    cf.write_text(json.dumps({"round": "r77-1", "round_t": 100.0, "t": 100.0, "caller": False}))
+    fh.main(["--mark-start", "--log", str(log), "--start-file", str(sf), "--caller-file", str(cf)])
+    st = json.loads(sf.read_text())
+    assert st["round"] == "r77-1"
+    c = {"t": st["t"] + 2.0, "bearing": 0.3, "round": "r77-1", "caller": True}
+    assert fh.caller_ok(c, st, st["t"] + 10)
+    assert not fh.caller_ok(dict(c, round="r78-1"), st, st["t"] + 10)

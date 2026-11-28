@@ -27,6 +27,11 @@ range_m the duck
 faces the caller's spot from where it stopped, else the stored bearing. Without a fresh caller it faces the start
 heading. Then the head looks up toward the stored pitch (namecall units: rad up from the policy default, so head_pitch
 = DEFAULT - pitch, within namecall's FACE_PITCH cap), or namecall.LOOK_PITCH without a caller.
+Face hold (R20 with R7, R21): when this round's caller record carries a face embedding, the face finder (facefind,
+started at --go-home, on demand) looks for SEEK_S; caller_faces.pick_round_caller finds the face of this round's caller
+among the faces in view; 'caller': the head centres on that face and holds the gaze 5-10 s (R7), then drifts home;
+'unsure' or 'none': the duck keeps facing the bearing with the look-up head. --mark-start takes the round id from
+namecall_look.read_round (the round record, caller false until the face lock), not read_caller.
 
 It writes only walk commands at zero or VX with vtheta and a head pose (the jaw is never in a command, so a held ball
 stays held: walk_wired keeps the jaw goal until a jaw key). It yields without writing again, as approach.py does, when
@@ -80,6 +85,17 @@ LINE_RATE, WRONG_WAY_S, WRONG_WAY_RATE = apc.LINE_RATE, apc.WRONG_WAY_S, apc.WRO
 REST_S = 1.2            # standing after a stop before re-measuring
 REST_MAX_S = 3.0        # ... at most, waiting for |gyro| under STILL_GYRO
 LOOK_S = 1.5            # holding the look up before reporting done
+# Face hold at the end (R20 with R7 and R21): after the look up, the face finder looks for this round's caller
+# (caller_faces.pick_round_caller against the round's caller embedding) for SEEK_S; found: the head centres on that
+# face and holds the gaze EYE_CONTACT_S (namecall's 5-10 s, R7), then drifts home (default head); 'unsure' or 'none'
+# keeps facing the bearing with the look-up head. The head is steered from the commanded pose (fetch_home has no head
+# history), so a frame counts only HEAD_SETTLE_S after the last head change.
+SEEK_S = 3.0
+EYE_CONTACT_S = (5.0, 10.0)    # namecall.EYE_CONTACT_S
+FACE_GAIN = 0.6                # namecall.FACE_GAIN
+FACE_DEADBAND = math.radians(2.0)   # namecall.FACE_DEADBAND
+HEAD_SETTLE_S = 0.4
+HEAD_YAW_CAP = 0.6             # namecall_look.LOOK_YAW_CAP: the S3 set trained head yaw to about +-0.6 rad
 MAX_LEGS = 16
 CALLER_MAX_AGE_S = 900.0
 LOOK_PITCH = 1.1        # namecall.LOOK_PITCH (rad up); namecall FACE_PITCH caps it at 1.1
@@ -226,7 +242,14 @@ class GoHome:
     control file's command or None. The caller keeps odom updated with every brain row."""
 
     def __init__(self, odom, start, caller, state, send, read_cmd=lambda: None, now=time.time, log=print, max_s=90.0,
-                 spring=FACE_SPRING):
+                 spring=FACE_SPRING, faces=None, rng=None):
+        # faces(now) -> the face finder's newest result dict(t, faces=[...]) or None (robot: facefind.FaceFinder)
+        self.faces_fn = faces
+        import random
+        self.rng = rng or random.Random()
+        self.face_used_t, self.head_t = -1e9, -1e9
+        self.face_check = None
+        self.gaze_until = None
         self.odom, self.start, self.caller = odom, start, caller
         self.state_fn, self.send_fn, self.read_cmd, self.now, self.log = state, send, read_cmd, now, log
         self.max_s, self.spring = max_s, spring   # spring: how far an in-place turn carries on after its stop
@@ -466,9 +489,69 @@ class GoHome:
     def p_look(self, st, now):
         self.stand(self.look_head)
         if now - self.t_phase >= LOOK_S:
-            err = wrap(self.turn_target - st["yaw"])
-            self.finish(True, f"home, facing the {self.face_src}", stop=False,
-                        face_err_deg=round(math.degrees(err), 1), head_pitch=self.look_pitch)
+            self.face_err = wrap(self.turn_target - st["yaw"])
+            emb = (self.caller or {}).get("embedding")
+            if self.faces_fn is None or emb is None:
+                self.face_check = dict(status="skipped", why="no face finder" if self.faces_fn is None else
+                                       ("no caller for this round" if self.caller is None else "no caller embedding"))
+                self.end_facing()
+                return
+            self.face_check = dict(status="none", score=None, scores=[])
+            self.enter("seek", f"look for this round's caller face for {SEEK_S} s")
+
+    def end_facing(self):
+        self.finish(True, f"home, facing the {self.face_src}", stop=False, face_err_deg=round(math.degrees(self.face_err), 1),
+                    head_pitch=self.look_pitch, face_check=self.face_check)
+
+    def new_face_frame(self, now):
+        """The finder's newest frame when it is new and was captured after the head settled, else None."""
+        fr = self.faces_fn(now)
+        if not fr or fr.get("t") is None or fr["t"] <= self.face_used_t or fr["t"] < self.head_t + HEAD_SETTLE_S:
+            return None
+        self.face_used_t = fr["t"]
+        return fr
+
+    def aim_face(self, face, now):
+        """Centre the head on a face (yaw_err + right, pitch_err + up; head_yaw + left, head_pitch command - = up)."""
+        h = self.look_head
+        yaw = h["head_yaw"] - FACE_GAIN * float(face["yaw_err"])
+        pitch = h["head_pitch"] - FACE_GAIN * float(face["pitch_err"])
+        if abs(yaw - h["head_yaw"]) < FACE_DEADBAND and abs(pitch - h["head_pitch"]) < FACE_DEADBAND:
+            return
+        yaw = max(-HEAD_YAW_CAP, min(HEAD_YAW_CAP, yaw))
+        lo = apc.DEFAULT_HEAD["head_pitch"] - PITCH_UP_MAX
+        pitch = max(lo, min(apc.DEFAULT_HEAD["head_pitch"], pitch))
+        self.look_head = {"head_pitch": round(pitch, 3), "head_yaw": round(yaw, 3)}
+        self.head_t = now
+
+    def p_seek(self, st, now):
+        self.stand(self.look_head)
+        fr = self.new_face_frame(now)
+        if fr is not None:
+            pk = pick_round_caller(fr.get("faces") or [], self.caller["embedding"])
+            self.face_check = dict(status=pk["status"], score=pk["score"], scores=pk["scores"])
+            if pk["status"] == "caller":
+                self.aim_face(pk["face"], now)
+                self.gaze_s = round(float(self.rng.uniform(*EYE_CONTACT_S)), 2)
+                self.gaze_until = now + self.gaze_s
+                self.face_check["gaze_s"] = self.gaze_s
+                self.enter("gaze", f"this round's caller in view (score {pk['score']}): hold the gaze {self.gaze_s} s")
+                return
+        if now - self.t_phase >= SEEK_S:
+            self.end_facing()
+
+    def p_gaze(self, st, now):
+        self.stand(self.look_head)
+        fr = self.new_face_frame(now)
+        if fr is not None:
+            pk = pick_round_caller(fr.get("faces") or [], self.caller["embedding"])
+            if pk["status"] == "caller":   # follow the caller; another face, unsure or nobody: the head stays
+                self.aim_face(pk["face"], now)
+        if now >= self.gaze_until:
+            self.look_head = dict(DEFAULT_HEAD)   # eye contact over: the head drifts home (stand(look_head) in finish)
+            self.finish(True, f"home, looked at this round's caller {self.gaze_s} s, head home", stop=True,
+                        face_err_deg=round(math.degrees(self.face_err), 1), head_pitch=self.look_pitch,
+                        face_check=self.face_check)
 
 
 # --- robot side --------------------------------------------------------------------------------------------------
@@ -528,6 +611,20 @@ def read_caller(path=CALLER_FILE):
         return read_json(path)
 
 
+def read_round(path=CALLER_FILE):
+    """namecall_look.read_round (R21: the current round's record, caller or not), else the file as written."""
+    try:
+        from namecall_look import read_round as rr
+        return rr(path=path)
+    except (ImportError, AttributeError):
+        return read_json(path)
+
+
+def pick_round_caller(faces, caller_embedding):
+    from caller_faces import pick_round_caller as prc
+    return prc(faces, caller_embedding)
+
+
 def write_json(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
@@ -572,7 +669,8 @@ def main(argv=None):
     ap.add_argument("--start-file", default=START_FILE)
     ap.add_argument("--caller-file", default=CALLER_FILE)
     ap.add_argument("--v-real", type=float, default=None, help="m/s at vx 0.25 (default approach.V_REAL)")
-    ap.add_argument("--max-s", type=float, default=90.0)
+    ap.add_argument("--max-s", type=float, default=90.0, help="walking time limit (the end face hold adds its own)")
+    ap.add_argument("--no-face", action="store_true", help="no face finder at the end: face the bearing only")
     a = ap.parse_args(argv)
     log_path = a.log or apc.find_log()
     if not log_path:
@@ -583,8 +681,10 @@ def main(argv=None):
             sys.exit("no brain row to mark from")
         # t: the round's start on the A7Z clock (the caller record's t is time.time() there too); round: the caller
         # file's round id when it has one (another session adds it), so a go-home uses only this round's caller
+        # read_round, not read_caller: at the mark the round's record usually still says caller false (no face
+        # lock yet), and read_caller returns None for it, which would lose the round id
         rec = dict(t=time.time(), row_t=st["t"], yaw0=st["yaw"], log=os.path.realpath(log_path), offset=size,
-                   round=caller_round(read_caller(a.caller_file)))
+                   round=caller_round(read_round(a.caller_file)))
         write_json(a.start_file, rec)
         print(json.dumps(rec))
         return
@@ -598,8 +698,22 @@ def main(argv=None):
     caller = read_caller(a.caller_file)
     caller = caller if caller_ok(caller, start, time.time()) else None
     print(f"caller: {'this round (' + str(caller_round(caller) or 't ' + str(caller['t'])) + ')' if caller else 'none for this round: facing the start heading'}", flush=True)
+    finder, faces_fn = None, None
+    if caller is not None and caller.get("embedding") is not None and not a.no_face:
+        try:   # loaded now (on demand: idle until woken) so it is ready at the end without a load pause there
+            from facefind import FaceFinder
+            finder = FaceFinder(person=False, on_demand=True).start()
+
+            def faces_fn(now):
+                finder.wake(2.0)
+                if finder.embed_left <= 0:
+                    finder.want_embedding(1000)   # every frame of the seek and gaze embeds its faces
+                return finder.latest(now)
+        except Exception as e:   # noqa: BLE001 - no camera or models: the return still faces the bearing
+            finder, faces_fn = None, None
+            print(f"face finder not started: {e!r}", flush=True)
     ctl = GoHome(odom, start, caller, fol.latest, apc.send_file(a.cmd), read_cmd=lambda: read_json(a.cmd),
-                 log=lambda s: print(s, flush=True), max_s=a.max_s)
+                 log=lambda s: print(s, flush=True), max_s=a.max_s + SEEK_S + EYE_CONTACT_S[1], faces=faces_fn)
     try:
         while ctl.phase not in ("done", "failed"):
             ctl.step()
@@ -608,6 +722,12 @@ def main(argv=None):
         apc.send_file(a.cmd)({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
         print("interrupted: walk at zero command written")
         return
+    finally:
+        if finder is not None:
+            try:
+                finder.stop()
+            except Exception:   # noqa: BLE001
+                pass
     print(json.dumps(ctl.result))
 
 

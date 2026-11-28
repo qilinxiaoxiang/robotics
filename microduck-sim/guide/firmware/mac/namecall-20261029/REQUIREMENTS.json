@@ -506,7 +506,10 @@
         "test_stale_state_while_walking_stops",
         "test_already_home_only_turns",
         "test_log_follower_replays_from_the_offset",
-        "test_mark_start_saves_round_and_where_replays"
+        "test_mark_start_saves_round_and_where_replays",
+        "test_r20_face_hold_centres_on_this_rounds_caller_not_the_larger_guest_then_drifts_home",
+        "test_r20_face_hold_unsure_or_none_keeps_facing_the_bearing",
+        "test_r21_mark_start_takes_the_round_from_a_round_without_a_face_lock_yet"
       ],
       "evidence": [
         "2026-11-28 test_fetch_home.py: 17 passed (odometry with onset, coast and the in-place turn's forward circle; yield to the app's Stop, a guard's mode change and torque off with no further write; zero command on --max-s and on stale state while walking; round-scoped caller record per R21; replay of the brain log from the --mark-start offset)",
@@ -527,7 +530,10 @@
         "test_r21_two_faces_in_view_the_ears_side_picks_the_caller_not_the_largest",
         "test_r21_pick_round_caller_finds_this_rounds_caller_among_faces_or_says_unsure",
         "test_r21_facefind_embeds_every_face_of_the_embedded_frame",
-        "test_r19_no_face_lock_round_has_no_caller_and_busy_writes_nothing"
+        "test_r19_no_face_lock_round_has_no_caller_and_busy_writes_nothing",
+        "test_r21_the_head_turns_to_the_ears_side_face_not_the_largest",
+        "test_r20_face_hold_centres_on_this_rounds_caller_not_the_larger_guest_then_drifts_home",
+        "test_r21_mark_start_takes_the_round_from_a_round_without_a_face_lock_yet"
       ],
       "evidence": [
         "2026-11-28 code (offline): a round is one look; namecall_look.py writes /tmp/duck_caller.json at the look's start with a new round id (--round or r<ms>-<pid>) and caller false, and the face lock replaces it with the caller record carrying the same round id plus who (person, same/new, score). A round without a face lock therefore has no caller: read_caller() returns None for it and, given round_id, for any other round; records written before rounds still read; read_round() gives the current round. A busy duck (quack only) starts no round. facefind.py embeds every face of the embedded frame (up to 3, largest first; real t1.jpg at 640x360: 6 faces, 3 embedded, 49 ms on the Mac). With several faces at the lock the caller is the one face on the ears' side (side_lag), not the largest; no side, or zero or several faces on that side, records caller_unsure, keeps the largest face's place and matches its face without adding it to the store. caller_faces.pick_round_caller(faces, round caller embedding) is the R20 call: 'caller' with the index when exactly one face scores >= 0.40, 'unsure' when two or more do, 'none' when none does. Tests: Shawn and a guest alternate 4 rounds (p1, p2, p1, p2; new, new, same, same; owner candidate Shawn only), a fifth round with nobody in view has no caller; two faces in view: left call -> the smaller left face, right call -> the right face, no side -> unsure and nothing stored."
