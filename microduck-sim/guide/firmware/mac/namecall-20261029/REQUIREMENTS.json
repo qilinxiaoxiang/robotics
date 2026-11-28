@@ -459,9 +459,10 @@
       "id": "R19",
       "title": "At the first call, remember the caller's face and where the caller stands relative to the duck",
       "shawn": [
-        "2026-11-28 (chat, edge-features session): 最开始喊他的时候，它会不会看主人了，预期是会的，此时它能不能记住这张脸和主人的相对位置？"
+        "2026-11-28 (chat, edge-features session): 最开始喊他的时候，它会不会看主人了，预期是会的，此时它能不能记住这张脸和主人的相对位置？",
+        "2026-11-28 (chat, edge-features session): 人脸识别和记忆也做了吗 ... 为什么遗漏需求"
       ],
-      "acceptance": "Proposed (not yet agreed): at the face lock of an idle-standing look (R18 case 1), the duck stores the caller's bearing in the world heading frame (IMU yaw + head yaw), the head pitch, a range estimate from the face size, the time, and a face embedding; the record survives the following fetch and is read by R20. Live: 3 calls from known spots (about 1 m and 2 m, three bearings), stored bearing within about 15 deg and range within about 30 % of the tape-measured spot.",
+      "acceptance": "Two parts, both required. (a) Where: at the face lock of an idle-standing look (R18 case 1) the duck stores the caller's world bearing (IMU yaw + head yaw), head pitch, range from face size, time; the record survives the fetch and R20 reads it. Live: 3 calls from tape-measured spots (about 1 m and 2 m, three bearings), bearing within about 15 deg, range within about 30 %. (b) Who: '记住这张脸' means recognising that face later, not only storing it. The duck keeps the faces of people who call it (no enrolment chore for Shawn: the caller's face at each look is the sample), and at a later look says whether the face is the remembered caller or someone new, with the match score logged; this survives a brain restart and a reboot. Live: Shawn and one other person each call several times; the duck names Shawn's face as the same person every time and the other person's as different.",
       "tests": [
         "test_r19_face_lock_writes_the_caller_with_world_bearing_imu_yaw_plus_head_yaw",
         "test_r19_no_face_lock_writes_nothing_and_keeps_the_previous_caller",
@@ -471,8 +472,8 @@
         "2026-11-28 code: namecall_look.py writes /tmp/duck_caller.json (tmp file + rename) at the look's first face lock: t (face frame), bearing = wrap(IMU yaw + head yaw) with the IMU yaw from the brain's newest tick quat (walk_brain.body_quat/yaw_of, as approach.parse_state) and head_yaw = gaze yaw at the frame minus the face offset, head_pitch, range_m from the face size, side/side_lag/lag/peak, and the 512-d ArcFace embedding when facefind produced one. A look without a face lock (or a busy quack-only call) writes nothing; the old record stays and read_caller(max_age_s) ages it out. facefind.FaceFinder now reports the eye distance and box width per face and embeds the largest face once after want_embedding(1) with the FacePipeline it already loads (no extra import).",
         "Range assumption: adult IPD 0.063 m and SCRFD box height 0.18 m, nearer of the two estimates (each only shrinks when foreshortened), calibrated fx 534.2 px from u20cam_intrinsics.json (facefind angles use the datasheet 359.5 px and are converted back). Synthetic 66 mm / 200 mm face at 1 m and 2 m, straight on and 40 deg from below: 0.90, 0.955, 1.80, 1.91 m (all within 30 %). Off-robot tests only; not deployed."
       ],
-      "status": "built",
-      "gap": "not deployed and no live readback (3 calls from tape-measured spots at about 1 m and 2 m, three bearings); the face sizes are population assumptions, not measured on Shawn; the IMU heading's drift over a fetch is not measured, so the stored bearing is trusted only for the fetch that follows; R20 does not read it yet."
+      "status": "partial",
+      "gap": "(a) built (11ea8935): bearing, pitch, range and one face embedding written to /tmp/duck_caller.json, 3 offline tests; no live readback. (b) not built: the embedding is stored once per look and overwritten; nothing keeps faces across calls or reboots, nothing compares a new face to a remembered one. pet/identity (memory.py, whois.py) holds that logic but is not wired in and no face is stored in it."
     },
     {
       "id": "R20",
