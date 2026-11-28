@@ -194,6 +194,13 @@ class SlowMoves:
         return bool(self.head and self.head_sent and any(abs(float(self.head[k]) - self.head_sent[k]) > 1e-3
                                                          for k in HEAD_KEYS))
 
+    def head_home(self, max_s=4.0):
+        """Stand at zero command until the ramped head command has reached self.head (at most max_s). Shawn 2026-11-28:
+        "叼完可以把头抬起来 不需要一直低着头 对保持平衡不利" (the run ended with the ramp frozen part way down)."""
+        t0 = self.now()
+        while self.head_ramping() and self.now() - t0 < max_s:
+            self.tick(self.zero_cmd())
+
     def zero_cmd(self):
         return {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": dict(self.head)}
 

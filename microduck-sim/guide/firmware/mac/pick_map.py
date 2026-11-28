@@ -274,6 +274,7 @@ class PickMap(rsm.SlowMoves):
                 samples.append((self.now(), st.get("jaw_deg")))
             if self.now() - t_back >= sp.VERIFY_S and jaw_reading(samples, t0) is not None:
                 break
+        self.head_home()   # raise the head to HOME_HEAD before the next ask or the end, ramped
         return True, "", samples, t0, t_back
 
     def run_try(self, n, after_hold):
@@ -379,6 +380,7 @@ class PickMap(rsm.SlowMoves):
                 n += 1
             if after_hold:
                 self.say("最后一次叼住了：请把球从嘴里取出来")
+            self.head_home()
             self.stop()
         except Abort as e:
             self.stop(e.write)

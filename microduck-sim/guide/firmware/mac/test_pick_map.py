@@ -278,3 +278,17 @@ def test_head_commands_ramp_at_most_head_rate_between_walk_writes():
         if prev is not None:
             assert all(abs(h[k] - prev[k]) <= step for k in pm.HEAD_KEYS), (prev, h)
         prev = h
+
+
+def test_the_head_is_raised_home_after_the_pick_and_at_the_end():
+    """Shawn 2026-11-28: after the bite the head goes back up, not left looking down."""
+    duck = JawDuck(["hold", "miss"])
+    ctl = make(duck, [(0.11, 0.01), (0.12, -0.03)], tries=2)
+    res = ctl.run()
+    assert res["aborted"] is None, (res, ctl.lines)
+    walk = [c for _, c in duck.sent if c.get("mode") == "walk"]
+    assert all(abs(walk[-1]["head"][k] - pm.HOME_HEAD[k]) < 1e-3 for k in pm.HEAD_KEYS), walk[-1]
+    # before the second ask the head was already home
+    t_ask2 = res["records"][1]["times"]["ask"]
+    before = [c for t, c in duck.sent if t < t_ask2 - 1e-6 and c.get("mode") == "walk"]
+    assert all(abs(before[-1]["head"][k] - pm.HOME_HEAD[k]) < 1e-3 for k in pm.HEAD_KEYS), before[-1]
