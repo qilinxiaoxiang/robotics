@@ -149,6 +149,14 @@ SETTLE_S = 1.2       # after a stop, before measuring
 # was still rocking (median 0.97, peak 3.07), the head went down at once (the "already at" path skipped the settle)
 # and the duck fell forward (seepick-fall-20261106/).
 STILL_GYRO, STILL_S = 0.5, 0.5
+# Once the look-down pose has gone out on a calm body, the head's own swing shakes the trunk: robot 2026-11-28
+# (seepick_q0r_dry_1128) lowering head pitch 0.5 -> 1.4 read 0.55-0.84 rad/s, one tick 1.01, over all 6933 ticks of the
+# run nothing above 1.01. Counted against STILL_GYRO, that lifted the head again, the swing up rocked the trunk, and the
+# head bobbed 20 times in 58 s. While the low pose is out, rocking counts only above HEAD_SWING_GYRO: above that 1.01
+# swing, below the 1.4 rad/s first reading of the growing post-turn oscillation that rolled the duck over on 2026-11-11
+# (FAULTS.json yaw-oscillation-after-yaw-disturbance; 2026-11-06 falls rocked 0.97-1.5, but those are refused at
+# STILL_GYRO before the low pose is first sent).
+HEAD_SWING_GYRO = 1.2
 HEAD_SETTLE_RAD = 0.1
 HEAD_STILL_RAD, HEAD_STILL_S = 0.02, 0.3   # a head that has stopped short of its goal (load, limits) still measures
 MEASURE_N, MEASURE_S = 5, 3.0
@@ -328,6 +336,8 @@ class Approach:
         self.face_yaw0 = None      # IMU yaw when a turn in place began
         self.rest_until = 0.0      # p_ready stands until then
         self.rock_t = -1e9         # last time the trunk gyro was over STILL_GYRO
+        self.rock_hard_t = -1e9    # last time the trunk gyro was over HEAD_SWING_GYRO
+        self.low_out = False       # stand() has sent a look-down pose on a calm body and it is still wanted
         self.faces = 0             # in-place turns started in this approach (FACE_REFACE, FACE_MAX_N)
         self.yaws = collections.deque(maxlen=200)   # (t, unwrapped yaw) while walking
         self.face_dir, self.face_bs = None, collections.deque()   # the turn in place: its direction, recent bearings
@@ -398,6 +408,7 @@ class Approach:
         """Hold-to-walk (vx VX or 0 = in place); head default for HEAD_FREE_S, then pitching to follow the object
         (the last aim is kept while it is not seen)."""
         now = self.now()
+        self.low_out = False   # the stop after a walk is checked at STILL_GYRO again
         if self.walk_t0 is None:
             self.walk_t0 = now
             self.yaws.clear()
@@ -425,10 +436,15 @@ class Approach:
         self.walk_t0, self.turn, self.turn_t0 = None, 0, None
         self.head = dict(head)
         sent = dict(self.head)
-        if self.rocking():   # no look-down on a rocking body (STILL_GYRO); the wanted pose goes out once it is calm
-            for k in ("head_pitch", "neck_pitch"):
-                if k in sent:
-                    sent[k] = min(sent[k], DEFAULT_HEAD[k]) if k == "head_pitch" else DEFAULT_HEAD[k]
+        up = dict(sent)
+        for k in ("head_pitch", "neck_pitch"):
+            if k in up:
+                up[k] = min(up[k], DEFAULT_HEAD[k]) if k == "head_pitch" else DEFAULT_HEAD[k]
+        low = up != sent
+        if self.rocking():   # no look-down on a rocking body; the wanted pose goes out once it is calm (rocking())
+            sent, self.low_out = up, False
+        else:
+            self.low_out = low
         self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=stop)
 
     def face_limit(self, base):
@@ -439,7 +455,8 @@ class Approach:
         return base if self.faces == 0 else max(base, FACE_REFACE)
 
     def rocking(self):
-        return self.now() - self.rock_t < STILL_S
+        """Over STILL_GYRO within STILL_S; over HEAD_SWING_GYRO once the look-down pose is out on a calm body."""
+        return self.now() - (self.rock_hard_t if self.low_out else self.rock_t) < STILL_S
 
     def head_arrived(self, st, head):
         # neck_pitch is not waited for: the walking policy ignores neck commands (the neck stays 0.2-0.4 on the robot)
@@ -656,8 +673,11 @@ class Approach:
             return
         if self.phase in ("done", "failed"):
             return
-        if st.get("gyro") is not None and math.sqrt(sum(g * g for g in st["gyro"])) > STILL_GYRO:
+        w = math.sqrt(sum(g * g for g in st["gyro"])) if st.get("gyro") is not None else 0.0
+        if w > STILL_GYRO:
             self.rock_t = now
+        if w > HEAD_SWING_GYRO:
+            self.rock_hard_t = now
         if self.phase != "start" and st["mode"] != "walk":
             self.finish(False, f"walk_wired is in {st['mode']} mode (a guard, a head grip or a manual command)",
                         stop=False)
@@ -929,6 +949,9 @@ class Approach:
             self.enter("measure")
 
     def p_measure(self, st, now, m):
+        # the measuring pose is re-sent every tick: settle may have left the head held up (rocking), and nothing else
+        # sends it here (robot 2026-11-28 seepick_q0r_dry_1128: a measurement ran with the head at the default pose)
+        self.stand(self.head)
         still = self.head_still(st)
         if self.slow() and m is not None and not self.standing_frame(m.get("t_cap")):
             m = None   # a late box from a frame taken while moving: the arrival is measured standing only

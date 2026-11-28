@@ -741,3 +741,82 @@ def test_every_learned_alone_detector_gets_the_learned_stop_and_foot_clear():
     assert '"yoloe"' in src.split('ap.add_argument("--detector", choices=')[1].split("\n")[0]
     assert 'args.detector == "yoloworld"' not in src and "args.detector == 'yoloworld'" not in src
     assert set(apc.LEARNED_ALONE) == {"yoloworld", "yoloe"}
+
+
+def low_look_run(gyro_at):
+    """The lowest look alone in the scan, nothing detected; gyro_at(t, t_low) gives |trunk gyro| (t_low: when the low
+    pose first went out, None before). Returns (t_low, the commands sent after it)."""
+    duck = FakeDuck((0.5, 0.0))
+    duck.detect = lambda frame, accept=None: None
+    seen = {"t_low": None}
+    base = duck.state
+
+    def state():
+        return dict(base(), gyro=(0.0, gyro_at(duck.t, seen["t_low"]), 0.0))
+    duck.state = state
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                       now=lambda: duck.t, log=lambda s: None)
+    ctl.scan = (dict(apc.NEAR_HEAD),)
+    while ctl.phase in ("start", "search") and duck.t < 20:
+        duck.advance()
+        ctl.step()
+        if seen["t_low"] is None and duck.cmd.get("head", {}).get("head_pitch") == apc.NEAR_HEAD["head_pitch"]:
+            seen["t_low"] = duck.t
+    after = [c for t, c in duck.sent if seen["t_low"] is not None and t >= seen["t_low"]]
+    return seen["t_low"], after
+
+
+def test_the_head_swing_after_the_low_look_does_not_lift_the_head():
+    """Robot 2026-11-28 (seepick_q0r_dry_1128): lowering the head shook the trunk to 0.6-0.8 rad/s (one tick 1.01),
+    over STILL_GYRO; the head went back up and bobbed 20 times in 58 s. Once the low pose is out on a calm body only
+    rocking over HEAD_SWING_GYRO lifts it."""
+    t_low, after = low_look_run(lambda t, t_low: 0.6 if t_low is not None and t < t_low + 0.4 else 0.05)
+    assert t_low is not None
+    assert all(c["head"]["head_pitch"] == apc.NEAR_HEAD["head_pitch"] for c in after), [c["head"] for c in after][:5]
+
+
+def test_real_rocking_after_the_low_look_still_lifts_the_head():
+    t_low, after = low_look_run(lambda t, t_low: 1.5 if t_low is not None and t < t_low + 0.4 else 0.05)
+    assert t_low is not None
+    assert any(c["head"]["head_pitch"] <= apc.DEFAULT_HEAD["head_pitch"] + 1e-6 for c in after)
+    assert after[-1]["head"]["head_pitch"] == apc.NEAR_HEAD["head_pitch"]   # down again once calm
+
+
+def test_a_body_rocking_before_the_low_look_still_delays_it():
+    """The 2026-11-06 post-turn rocking (median 0.97 rad/s) is refused at STILL_GYRO before the low pose first goes
+    out; 0.7 rad/s, under HEAD_SWING_GYRO, must still hold it back."""
+    calm_t = 2.0
+    t_low, _ = low_look_run(lambda t, t_low: 0.7 if t < calm_t else 0.05)
+    assert t_low is not None and t_low >= calm_t + apc.STILL_S - 0.06, t_low
+
+
+def test_measure_resends_the_head_held_up_on_a_rocking_tick():
+    """Robot 2026-11-28: a measurement ran with the head at the default pose; p_measure never sent the head again."""
+    duck = FakeDuck((0.19, 0.0))
+    ev = {"blind": False, "jolt": False}
+    base, base_detect = duck.state, duck.detect
+    duck.detect = lambda frame, accept=None: None if ev["blind"] else base_detect(frame, accept)
+
+    def state():
+        s = dict(base(), gyro=(0.0, 1.5 if ev["jolt"] else 0.05, 0.0))
+        if ev["jolt"]:
+            s["ok"] = False   # a stale tick: step() stands the robot with stand(), which holds the head up
+        return s
+    duck.state = state
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                       now=lambda: duck.t, log=lambda s: None)
+    while ctl.phase != "measure" and duck.t < 20:
+        duck.advance()
+        ctl.step()
+    assert ctl.phase == "measure", ctl.phase
+    ev["blind"], ev["jolt"] = True, True
+    duck.advance()
+    ctl.step()
+    assert duck.cmd["head"]["head_pitch"] <= apc.DEFAULT_HEAD["head_pitch"] + 1e-6, duck.cmd   # held up while rocking
+    ev["jolt"] = False
+    t0 = duck.t
+    while ctl.phase == "measure" and duck.t < t0 + 1.0:
+        duck.advance()
+        ctl.step()
+    assert ctl.phase == "measure", ctl.phase
+    assert duck.cmd["head"]["head_pitch"] == ctl.head["head_pitch"] > apc.DEFAULT_HEAD["head_pitch"], (duck.cmd, ctl.head)

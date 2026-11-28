@@ -158,12 +158,15 @@ class SeePick:
         self.lost_backs = 0       # step-backs made for a ball lost at the feet since it was last seen
         self.pick_late = False    # the pick ran past PICK_MAX_S and has not handed back yet
         self.rock_t, self.step_t = -1e9, None   # last time |trunk gyro| > ap.STILL_GYRO; the previous step's time
+        self.rock_hard_t = -1e9   # last time |trunk gyro| > ap.HEAD_SWING_GYRO
+        self.aim_out = False      # this aim phase has sent its head pose on a calm body (rocking counts above HEAD_SWING_GYRO)
 
     # --- helpers -----------------------------------------------------------------------------------------------
     def enter(self, phase, why=""):
         self.log(f"[{self.now():.1f}] {self.phase} -> {phase}{': ' + why if why else ''}")
         self.trace.append(dict(t=self.now(), phase=phase, why=why))
         self.phase, self.t_phase = phase, self.now()
+        self.aim_out = False
 
     def finish(self, ok, why, stop=True):
         self.result = dict(ok=ok, why=why, tries=self.try_n, attempts=self.attempts)
@@ -254,11 +257,18 @@ class SeePick:
             self.finish(False, f"walk_wired is in {st['mode']} mode (a guard trip or a manual command)", stop=False)
             return
         dt, self.step_t = (now - self.step_t if self.step_t is not None else 0.0), now
-        if st.get("gyro") is not None and math.sqrt(sum(g * g for g in st["gyro"])) > ap.STILL_GYRO:
+        w = math.sqrt(sum(g * g for g in st["gyro"])) if st.get("gyro") is not None else 0.0
+        if w > ap.STILL_GYRO:
             self.rock_t = now
-        if self.phase in ("aim", "align") and now - self.rock_t < ap.STILL_S:
+        if w > ap.HEAD_SWING_GYRO:
+            self.rock_hard_t = now
+        # once the aim pose is out on a calm body, its own swing (up to 1.01 rad/s, approach.HEAD_SWING_GYRO) is not
+        # rocking: counted at STILL_GYRO it lifted the head and the aim bobbed (robot 2026-11-28, 9 bobs in aim)
+        rock_t = self.rock_hard_t if (self.phase == "aim" and self.aim_out) else self.rock_t
+        if self.phase in ("aim", "align") and now - rock_t < ap.STILL_S:
             # no look-down head pose and no pick start on a rocking body (2026-11-06: the aim lowered the head to 1.4
             # right after a turn in place, trunk gyro 1-1.5 rad/s, and the duck fell); the phase clock pauses
+            self.aim_out = False
             self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
             self.t_phase += dt
             return
@@ -353,6 +363,7 @@ class SeePick:
             head = dict(ap.NEAR_HEAD)
         self.head = head
         self.stand(head)
+        self.aim_out = True
         if now - self.t_phase < SETTLE_S:
             return
         m = self.measure(st, gate=self.aim_gate, gate_m=AIM_GATE_M) if self.aim_gate else self.measure(st)

@@ -353,6 +353,57 @@ def test_no_look_down_or_pick_while_the_body_rocks():
     assert ctl.result["ok"], ctl.result
 
 
+def aim_run(gyro_at):
+    """Up to the aim, then gyro_at(t, t_aim_out) for |trunk gyro| (t_aim_out: the first aim head command, None before;
+    calm until the aim). Returns (t_aim_out, the commands sent in the aim from then on, the result)."""
+    duck = PickDuck((0.6, 0.05), ["hold"])
+    seen = {"aim": False, "t_out": None}
+    base = duck.state
+    duck.state = lambda: dict(base(), gyro=(0.0, gyro_at(duck.t, seen["t_out"]) if seen["aim"] else 0.02, 0.0))
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=lambda: apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(),
+                                                        duck.send, duck.detect, now=lambda: duck.t, log=lambda s: None),
+                     now=lambda: duck.t, log=lambda s: None)
+    in_aim = []
+    while ctl.phase not in ("done", "failed") and duck.t < 120:
+        n = len(duck.sent)
+        ctl.step()
+        duck.advance()
+        if ctl.phase == "aim":
+            seen["aim"] = True
+        if seen["aim"] and seen["t_out"] is None and ctl.aim_out:
+            seen["t_out"] = duck.t
+        if seen["t_out"] is not None and ctl.phase in ("aim", "align"):
+            in_aim += [c for _, c in duck.sent[n:] if c.get("mode") == "walk"]
+    return seen["t_out"], in_aim, ctl.result
+
+
+def test_the_aim_head_swing_does_not_lift_the_head():
+    """Robot 2026-11-28 (seepick_q0r_dry_1128): 9 head bobs in the aim, each a 0.6-0.8 rad/s shake from lowering the
+    head counted as rocking. Once the aim pose is out on a calm body only rocking over HEAD_SWING_GYRO pauses it."""
+    t_out, cmds, res = aim_run(lambda t, t_out: 0.6 if t_out is not None and t < t_out + 0.4 else 0.02)
+    assert t_out is not None and res["ok"], res
+    assert all("head" in c for c in cmds), [c for c in cmds if "head" not in c][:2]
+
+
+def test_real_rocking_in_the_aim_still_drops_the_head_command():
+    t_out, cmds, res = aim_run(lambda t, t_out: 1.5 if t_out is not None and t < t_out + 0.4 else 0.02)
+    assert t_out is not None and res["ok"], res
+    assert any("head" not in c for c in cmds)
+
+
+def test_a_body_rocking_before_the_aim_pose_still_delays_it():
+    """0.7 rad/s (under HEAD_SWING_GYRO) when the aim begins: the aim pose waits for STILL_S of calm."""
+    t_aim = {}
+
+    def gyro(t, t_out):
+        t_aim.setdefault("t", t)
+        return 0.7 if t < t_aim["t"] + 1.0 else 0.02
+    t_out, _, res = aim_run(gyro)
+    assert t_out is not None and t_out >= t_aim["t"] + 1.0 + apc.STILL_S - 0.06, (t_out, t_aim)
+    assert res["ok"], res
+
+
 def test_a_ball_not_seen_at_the_pick_spot_is_never_bitten():
     """Robot 2026-11-12: the lowest look shows the floor from 0.07 m, so the pick window is in the picture; a ball not
     seen there is not there. The old rule bit the last known position (seepick_1112a try 2, 1112c both tries).
