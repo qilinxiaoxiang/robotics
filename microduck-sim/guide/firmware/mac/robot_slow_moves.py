@@ -64,8 +64,10 @@ ZONE_X, ZONE_Y = 0.04, 0.06     # m: before a repeat the ball must lie within th
 #                                 middle (y); further (the anchors walk it away) the person puts it back first
 LOOK_AHEAD = {"back20": 0.045}  # m: the move's head pose looks this much beyond the ball, so a ball the move carries
 #                                 away (the simulator retreats 9.4 cm at -0.20) stays in the picture: start and end then
-#                                 sit about equally either side of its middle (a look-down picture holds about 9 cm)
-LOOK_TRIES_X = (0.0, -0.05, 0.05)   # m: the looks tried, relative to the expected place, when the ball is looked for
+#                                 sit about equally either side of its middle (a look-down picture holds about 10 cm,
+#                                 fact camera_floor_view_standing in CURRENT-STATE.json)
+# Looking for the ball: first at the expected place, then seepick's standing look sweep from there outward
+# (seepick.sweep_looks: looks covering the floor from behind the toes to seepick.SWEEP_FAR_X), see find()
 DT = 0.05                       # s: one tick; commands are rewritten every tick, seepick's main-loop rate
 CMD_SAFE_S = 2.0                # s: the brain's last commands this long must all be the zero walk command (stand61)
 MEASURE_N = sp.AIM_N            # standing sightings per ball measurement (median)
@@ -267,9 +269,10 @@ class SlowMoves:
                     yaw=yaw, n=len(meas))
 
     def find(self, x):
-        """Look for the ball around foot-frame x (LOOK_TRIES_X) and measure it; None when no look shows it."""
-        for dx in LOOK_TRIES_X:
-            self.aim(x + dx)
+        """Look for the ball at foot-frame x, then through seepick's look sweep from x outward, and measure it; None when
+        no look shows it."""
+        for lx in [x] + sp.sweep_looks(x, skip_x=x):
+            self.aim(lx)
             b = self.measure()
             if b is not None:
                 return b

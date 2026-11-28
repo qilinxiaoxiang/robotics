@@ -55,7 +55,10 @@ and movement:
    (x 0.040, y -0.032) and one cut by the bottom edge at x 0.06. In this stance the toes project to x 0.02 to 0.03.
 4. The creep moved the body 7 to 8 cm in 1.4 s with the ball in every frame; one frame was gated out at 4.1 cm against
    a 4 cm gate, then the tracker lost the box in the sway and late YOLOE boxes are not used outside the aim.
-5. The lowest look now shows the floor only to x 0.07 (the comments say 0.07 to 0.19).
+5. The lowest look now shows the floor from behind the toes (x -0.04) out to x 0.07 and no further (the comments say
+   0.07 to 0.19, the 2026-11-12 figure with the neck up). The robot sees its own toes and a ball at them (item 3); what
+   the lowest look does not show is a ball at the pick spot x 0.087 or beyond. Measured coverage of every look:
+   fact `camera_floor_view_standing` in `microduck-sim/CURRENT-STATE.json`.
 6. One aim used a frame 8.8 s old, from before the turn.
 7. The step-back headings printed in the traces (+24.5, +11.3, -41.3 deg) are a logging fault (`back_yaw` was never
    reset); the real change during a step back is +6 to +9 deg.

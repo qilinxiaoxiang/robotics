@@ -73,9 +73,12 @@ VTH_SPIN = 0.3       # rad/s turning in place (walk_brain: no straight-walk trim
 FACE_REFACE = math.radians(35)
 FACE_MAX_N = 3
 NOT_IN_VIEW = "no orange object in front"   # the head scan found nothing: seepick turns the body and scans again
-LOST_AT_FEET = "lost at the feet"   # estimate within NEAR_BLIND_R and not in the lowest look at the stop: it is under the
-#                                     picture at the toes (the lowest look starts at x 0.073). seepick steps back; a scan or
-#                                     a body turn from here cannot show it
+LOST_AT_FEET = "lost at the feet"   # the default walk only: estimate within NEAR_BLIND_R and not in the lowest look at
+#                                     the stop. The name is historical: standing, the camera sees the floor from behind the
+#                                     toes (fact camera_floor_view_standing, CURRENT-STATE.json), and one look covers about
+#                                     10 cm, so the ball lies outside that look's stretch. seepick answers it with its look
+#                                     sweep, never a step back; with stop_near the walk hands over instead (NEAR_UNSEEN)
+NEAR_UNSEEN = "stopped near, not seen at the stop"   # stop_near: arrived (ok) with no measurement; seepick aims and sweeps
 FACE_START = math.radians(20)   # bearing beyond which a walk starts with a turn in place
 FACE_NEAR, FACE_NEAR_R = math.radians(15), 0.35   # closer than FACE_NEAR_R and further off than FACE_NEAR: stop, turn
 FACE_DONE = math.radians(6)
@@ -89,7 +92,8 @@ MAX_WALK_BEARING = math.radians(60)  # object further to the side while walking:
 STOP_R = 0.145       # m from the foot-frame origin: stop here; the stride coasts 4-5 cm further (object ~0.10 ahead)
 # What decides where the default walk stops: the walking look. While walking the head pitch is capped at HEAD_PITCH_WALK
 # (1.1) and the policy holds the neck at 0.2-0.4 whatever it is told, so the picture's bottom edge lies on the floor at
-# x 0.127-0.14 (duck_kin, U20CAM): the ball goes under the picture at about 0.13-0.15 m, and STOP_R sits there. The
+# x 0.127-0.14 (duck_kin, U20CAM): the ball leaves the walking picture's bottom edge at about 0.13-0.15 m, and STOP_R
+# sits there. The
 # 2026-11-27 stops left it at x 0.113-0.149 (mean about 0.13, so this policy coasts about 1.5 cm, not walk61's 4-5).
 # stop_near (seepick --stop-near; Shawn 2026-11-28 "是不是不如索性停近一点 顶多挪两次", the full quote in seepick.py):
 # within NEAR_WALK_R the walking look may go down to NEAR_HEAD_PITCH_WALK (the lowest look's command, which the servo
@@ -99,10 +103,11 @@ STOP_R = 0.145       # m from the foot-frame origin: stop here; the stride coast
 # NEAR_COAST_M is the record's estimate-at-stop minus rest (STOP_R 0.145 against rests 0.113-0.149, mean 0.131): it
 # holds the stride's coast, the frame lag and the walk's 2 cm obj_radius (the ball's is 0.6-0.85 cm) together, so it
 # only holds with the default obj_radius; its spread on that record is about +-1.8 cm.
-# The nearest stop this supports: the stop sent with the ball at about x 0.10, resting near 0.087. Two limits: a stop
-# decided nearer than about 0.10 is decided on dead reckoning under the walking picture, and the standing lowest look
-# shows the floor only from x 0.07 (FINDINGS item 5), so a ball resting under about x 0.077 (its near edge under 0.07)
-# cannot be measured standing and the run ends "lost at the feet".
+# The nearest stop this supports: the stop sent with the ball at about x 0.10, resting near 0.087. One limit: a stop
+# decided nearer than about 0.10 is decided on dead reckoning below the walking picture's bottom edge. Standing there is
+# no such limit: the camera sees the floor from behind the toes (x -0.04) out to 0.25 m by head pitch, about 10 cm per
+# look (fact camera_floor_view_standing in CURRENT-STATE.json). So with stop_near a ball the stop's look does not show
+# is not "lost": the walk ends arrived without a measurement (NEAR_UNSEEN) and seepick's aim looks and sweeps.
 # In the standing measure the target (x 0.087, y 0.025) lies in the own-foot zone (OWN_FOOT_X, OWN_FOOT_Y): the caller
 # passes stand_accept (seepick.near_accept, the exception ahead of the live toe line) or the ball is dropped as a foot.
 NEAR_COAST_M = 0.015
@@ -111,9 +116,9 @@ NEAR_WALK_R = 0.30
 EDGE = 0.05          # a blob within this fraction of the picture edge touches it
 BLIND_MAX_M = 0.25   # after the object left the bottom of the picture: at most this far straight on dead reckoning
 SIDE_TURN_MAX = math.radians(60)  # after it left a side of the picture: arc that way at most this far, then look
-DONE_R = (0.05, 0.20)            # measured range accepted as arrived: the lowest look (NEAR_HEAD) sees the floor from
-#                                  ~0.11 to ~0.25 m, and seepick's creep closes the last centimetres under the camera
-#                                  (was 0.17: a second walk from 0.174 m overshot into the blind zone, 2026-10-30)
+DONE_R = (0.05, 0.20)            # measured range accepted as arrived; seepick's aim measures again standing and its
+#                                  moves close the last centimetres (was 0.17: a second walk from 0.174 m overshot the
+#                                  ball, 2026-10-30)
 DONE_BEARING = math.radians(25)  # measured bearing accepted as arrived
 MAX_APPROACHES = 4
 PATH_SLACK = 0.30    # m walked (dead reckoning) beyond the first distance to the object: stop
@@ -125,15 +130,14 @@ HEAD_YAW_WALK = 0.0  # rad: no head yaw while walking or before a walk. Sim with
 HEAD_PITCH_WALK = (0.5, 1.1)  # head pitch range while walking (0.5 sees from 0.32 m, 1.1 from 0.13 m)
 AIM_PERIOD_S = 0.25  # head aim recomputed at most this often (A7Z CPU)
 NEAR_HEAD = {"neck_pitch": -0.75, "head_pitch": 1.45, "head_yaw": 0.0}  # the lowest look the brain accepts (both at the
-# walk_brain HEAD_RANGE clip, default 0.35 -+ 1.10). Robot 2026-11-12, standing in walk mode: this command reads back
-# head 1.27 / neck 0.04 and the 12 mm ball Shawn had put about 3 cm in front of the toes (toes 0.037 m ahead of the
-# foot-frame origin) sits on the picture's bottom edge; the old (-0.4, 1.4) read 1.26 / 0.15 and did not show it, and
-# its "picture starts at 0.10-0.12 m" (ruler, 2026-10-30) was that pose's edge, not a limit of the robot. The policy
-# follows neck_pitch only weakly (command -0.75 moves it 0.2 rad), and the head is not at a physical stop here.
+# walk_brain HEAD_RANGE clip, default 0.35 -+ 1.10). What it shows standing is the fact camera_floor_view_standing in
+# CURRENT-STATE.json (robot 2026-11-28: the floor from behind the toes to short of the bite centre, the feet in the
+# picture; readings and stretches there). The 2026-11-12 figure (reads head 1.27 / neck 0.04, picture from about 0.07)
+# was taken with the neck up and does not describe the present robot; the policy follows neck_pitch only loosely.
 NEAR_KEEP_R = 0.17   # m: an object found this near stays in the lowest look until it is measured (no head lift, no turn)
 AIM_V = 0.55       # standing: aim the object at this fraction of the image height
-# standing scan, head straight, nearest first so a ball at the feet is seen before anything else: the lowest look
-# (floor x 0.073 to 0.16-0.18 m), pitch 0.9 (from 0.17 m), pitch 0.5 (from 0.32 m). Each shows about +-35 deg of floor
+# standing scan, head straight: pitch 0.5, pitch 0.9 and the lowest look (which shows the floor from behind the toes,
+# camera_floor_view_standing; the further poses' near edges depend on the neck as read). Each shows about +-35 deg of floor
 # (duck_kin projection), and seepick turns the body about 50 deg between scans, so neighbouring directions overlap
 # 20 deg without head yaw. The head-yaw poses (+-0.6, four of seven) only looked again at the direction just scanned
 # or ahead at the next one; without them a scan takes 3 x (SETTLE_S + SCAN_DWELL_S) = 6.6 s per direction (was 15.4 s).
@@ -592,7 +596,7 @@ class Approach:
         x -= max(0.0, self.walked - sc.get("walked", self.walked))   # walked since that frame (dead reckoning)
         t_seen = sc.get("t_cap", t_cap)
         if p[2] and self.est is not None:
-            # the blob reaches the picture's bottom: its base is under the picture, so the projection is only an upper
+            # the blob reaches the picture's bottom: its base is below the bottom edge, so the projection is only an upper
             # bound on the range (robot 2026-10-24: cut blobs read 0.16-0.18 m while the robot walked onto the
             # object); the bearing is still good. Range = min(estimate, projection), bearing from this frame.
             r = min(math.hypot(*self.est), math.hypot(x, y))
@@ -934,9 +938,9 @@ class Approach:
                 self.log(f"  left the picture at the {self.exit} (estimate r {r:.2f} b {math.degrees(b):+.0f} deg)")
         if unseen <= gap and (self.seen_t or 0) > self.exit_t:
             self.exit = None
-        if self.exit == "bottom":    # under the picture: the last bit straight on dead reckoning
+        if self.exit == "bottom":    # below the walking picture: the last bit straight on dead reckoning
             if self.walked - self.blind_from > BLIND_MAX_M:
-                self.enter("settle", f"walked {BLIND_MAX_M} m under the picture: stop and look")
+                self.enter("settle", f"walked {BLIND_MAX_M} m below the walking picture: stop and look")
                 self.stand(self.head)
                 return
             self.walk(VX, 0.0, st)
@@ -1012,6 +1016,12 @@ class Approach:
                 self.finish(True, "arrived", x=round(x, 3), y=round(y, 3), r=round(r, 3),
                             bearing_deg=round(math.degrees(b), 1), approaches=self.approaches + 1, **extra)
                 return
+            if r < self.done_r[0] and self.stop_near is not None:
+                # the near stop's whole point is a ball at the feet: seepick decides (its direct flow ends the try for a
+                # ball nearer than the bite region, without a step back)
+                self.finish(True, "arrived", x=round(x, 3), y=round(y, 3), r=round(r, 3),
+                            bearing_deg=round(math.degrees(b), 1), approaches=self.approaches + 1)
+                return
             if r < self.done_r[0]:
                 self.finish(False, "too close (walk61 does not step back)", x=round(x, 3), y=round(y, 3))
                 return
@@ -1022,6 +1032,12 @@ class Approach:
             self.enter("ready", "again")
             return
         if now - self.t_phase > measure_s:
+            if self.stop_near is not None and self.est is not None and math.hypot(*self.est) < NEAR_BLIND_R:
+                # the near stop and its look shows nothing: one look covers about 10 cm of floor and the ball lies
+                # nearer or further (camera_floor_view_standing). Hand over to seepick's aim and its look sweep at the
+                # walk's estimate; no "lost at the feet", no scan or turn from here
+                self.finish(True, NEAR_UNSEEN, x=None, y=None, est_x=round(self.est[0], 3), est_y=round(self.est[1], 3))
+                return
             if not self.yw and self.head.get("neck_pitch") != NEAR_HEAD["neck_pitch"] and self.est is not None and math.hypot(*self.est) < 0.3:
                 self.head = dict(NEAR_HEAD)
                 self.enter("settle", "not seen at the stop: near pose")
@@ -1037,8 +1053,8 @@ class Approach:
                     self.enter("settle", f"not seen at the stop: look with head yaw {self.look_yaw:+.1f}")
                     return
             if self.est is not None and math.hypot(*self.est) < NEAR_BLIND_R:
-                # near and not in the lowest look: no blind arrival and no scan from here (the scan's nearest pose is this
-                # one); the caller steps back. The head stays down.
+                # near and not in the lowest look (default walk): no blind arrival and no scan from here (the scan's
+                # nearest pose is this one); seepick answers with its look sweep. The head stays down.
                 self.finish(False, LOST_AT_FEET, x=round(self.est[0], 3), y=round(self.est[1], 3))
                 return
             self.est = None

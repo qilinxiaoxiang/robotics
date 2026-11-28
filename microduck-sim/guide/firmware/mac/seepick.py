@@ -3,7 +3,9 @@ object slips out of the beak (final-goal steps 1-4, D-019; cmu/grasp/PLAN-seeing
 
 Runs on the A7Z beside walk_wired.py, like approach.py, whose controller it reuses for finding and walking. Phases:
   approach  approach.Approach with this colour's detector: scan, walk, stop with the object about 10 cm ahead
-  aim       standing, head aimed at it, MEASURE_N detections -> object centre (foot frame) and width
+  aim       standing, head aimed at it, MEASURE_N detections -> object centre (foot frame) and width; an empty look
+            starts the look sweep (sweep_looks: looks covering the floor from behind the toes to SWEEP_FAR_X, from the
+            estimate outward); not found after the whole sweep: the try ends (never a step back on a ball not seen)
   align     inside the pick window around the trained spot (SPOT, +-PICK_WIN): pick; to the side: turn in place toward
             it; too far: a short walk burst; too close: step back (BACK_VX, at most BACK_BURSTS bursts a try, a new
             measurement after each), still too close after them: the try ends without a bite
@@ -62,12 +64,50 @@ NUDGE_S = 1.2              # s  a walk until the ball left the picture at 0.124.
 AIM_MIN_FRAMES = 3         # T1 and T2: fewer frames than this is no sighting (x 0.037 width 8 mm from 2 frames ended run 8's good try)
 AIM_GATE_M = 0.06          # m: T2's aim after a creep only takes detections this near the last sighting. Readings on the move are 1.5 cm off and the ball can
 #                            shift 3 cm in y: a 4 cm gate threw out the real ball at the end of run 12's first creep, and it picked blind at dx +3.5
-NEAR_LOOK_R = 0.17         # m: an object estimated nearer than this is aimed at with the lowest look (approach.NEAR_HEAD), whose
-#                            picture covers x 0.07-0.19 m at the centre line (robot 2026-11-12), and the creep keeps that look
+NEAR_LOOK_R = 0.17         # m: an object estimated nearer than this is aimed at with look_at (neck down, the head pitch
+#                            that puts it mid picture); further out approach's aim_head
 BACK_MAX_S = 1.2           # s: the step back ends here at the latest
-FEET_R = 0.13              # m: last seen nearer than this and not in the aim's picture: it is under the picture at the toes
-#                            (the lowest look starts at x 0.07, the toes at toe_line(), 0.02-0.055 by stance): step back, no new search
-LOST_BACKS = 2             # step-backs for a ball lost at the feet before the normal search takes over
+# The standing look sweep. What the standing camera shows is the fact camera_floor_view_standing in
+# microduck-sim/CURRENT-STATE.json (robot 2026-11-28, 1250 frames with the joints read at capture): there is no blind zone
+# at the feet. The lowest look (approach.NEAR_HEAD) shows the floor along the picture's centre line from behind the toes
+# (the toes stand at toe_line()) to short of the bite centre; a higher head pitch shows a stretch further out; one look
+# is about 10 to 11 cm deep. A ball not seen in one look lies outside that look's stretch, nearer or further, so the aim
+# never concludes "lost at the feet" from one empty look: it looks at the neighbouring stretches (sweep_looks), and only
+# an empty sweep means the ball is not ahead.
+LOWEST_LOOK_X = (-0.042, 0.023, 0.068)   # m: bottom edge, middle, top edge of the lowest look on the floor (the fact)
+LOOK_DEPTH_M = 0.105       # m: one look's stretch along x (the fact: 10 to 11 cm)
+SWEEP_OVERLAP_M = 0.01     # m: neighbouring looks share this much floor (the ball is 12 to 17 mm wide)
+SWEEP_FAR_X = 0.25         # m: the sweep covers the floor out to here (the fact's furthest look ends at 0.247)
+SWEEP_SAME_M = SWEEP_OVERLAP_M   # m: a sweep look whose middle is this near the look already taken is not taken again.
+#                            No wider than the overlap, or the skipped look leaves a strip uncovered: with 0.03, a first
+#                            look at the bite centre 0.087 (stretch 0.035-0.140) skipped the look at 0.111 and left
+#                            x 0.140-0.153 unseen, where the ball of e2eb_a1 lay (0.153)
+
+
+def sweep_mids():
+    """Middles (foot-frame x) of the looks that together cover the floor from the lowest look's bottom edge to
+    SWEEP_FAR_X: the lowest look, then each next look centred so that its stretch starts SWEEP_OVERLAP_M inside the
+    previous one's far end. With the fact's figures: 0.023, 0.111, 0.206 (stretches -0.042..0.068, 0.058..0.163,
+    0.153..0.258)."""
+    mids, far = [LOWEST_LOOK_X[1]], LOWEST_LOOK_X[2]
+    while far < SWEEP_FAR_X:
+        m = far - SWEEP_OVERLAP_M + LOOK_DEPTH_M / 2
+        mids.append(round(m, 4))
+        far = m + LOOK_DEPTH_M / 2
+    return tuple(mids)
+
+
+SWEEP_XS = sweep_mids()
+
+
+def sweep_looks(est_x, skip_x=None):
+    """The sweep's look middles ordered from the estimate outward: the look nearest the estimate first, then the others
+    by distance from it (the nearer one first on a tie). A middle within SWEEP_SAME_M of skip_x (a look already taken)
+    is left out."""
+    looks = sorted(SWEEP_XS, key=lambda m: (abs(m - est_x), m))
+    return [m for m in looks if skip_x is None or abs(m - skip_x) > SWEEP_SAME_M]
+
+
 TURN_CLEAR_X = 0.12        # m: no turn in place with the ball nearer than this: the turn shuffles the feet a few cm. Robot
 #                            2026-11-28 (e2e_a1): ball measured at x 0.068 y -0.037, a 29 deg turn ended with the right toe
 #                            against the ball and the step back after it kicked the ball away. Step back first, then turn
@@ -95,12 +135,10 @@ AIM_YAW_FROM_Y = 0.05      # m: an estimate further to the side than this turns 
 AIM_FIX_FRAC = 0.25        # the estimate further than this share of the picture from its middle, by the joints as they read
 #                            after the settle: the head command is corrected once (the policy tracks head commands loosely)
 AIM_FIX_SETTLE_S = 0.7     # s: settle after that correction
-LOOK_SHIFT_M = 0.07        # m: an empty first look is followed by a second one this much nearer (further out only for an
-#                            estimate already at the toes)
-LOOK_SWAP_X = 0.05         # m: estimates beyond this take their second look nearer. The stop after a move carries the body
-#                            toward the ball (creep coast 3 to 6 cm, robot 2026-11-28), so an empty look means "nearer":
-#                            e2ec try 2 looked at x 0.05-0.15 with the ball cut at the bottom edge (x 0.06), then looked
-#                            further out, away from it. It was 0.10
+# An empty first look is followed by the sweep (sweep_looks). The one second look it replaces (7 cm along) covered only
+# one neighbouring stretch: e2ec try 2 looked at x 0.05-0.15 with the ball cut at the bottom edge (x 0.06), then looked
+# further out, away from it; e2eb_a1 arrived with the ball at x 0.153, looked with the lowest look (to 0.068), and
+# stepped back twice from a ball it had called lost at the feet (Shawn: "球被踢走了好几次").
 HEAD_STILL_DT, HEAD_STILL_RAD = 0.1, 0.05   # s, rad: a frame counts only when no head joint moved more than this over the
 #                            0.1 s before it (0.5 rad/s). Robot 2026-11-28 e2ec: a frame taken while the neck dropped
 #                            0.35 rad in 0.3 s read a ball at 0.090 m as 0.187 m, and two step backs stopped after 0.34 s
@@ -168,7 +206,6 @@ def bite_inside(x, y):
 def bite_centre():
     return sum(BITE_X) / 2.0, sum(BITE_Y_RANGE) / 2.0
 
-LOST_EST = (0.06, 0.0)     # m: where a ball lost at the toes is looked for after the step back, when nothing better is known
 BACK_STEP_M = 0.041        # m: one full step back (BACK_MAX_S) moves the body this far (robot 2026-11-28 back_t2, one sample)
 BACK_BURSTS = 2            # step-back bursts a try may use for an object nearer than the pick window (Shawn 2026-11-28, lean a5:
 #                            "往后微调一点位置，后退两步"); still too close after them: the try ends without a bite
@@ -184,11 +221,10 @@ SIGHT_LOST_S = 0.4         # s: a creep or step back with no sighting of the obj
 #                            1.5 s unseen and the left foot came down on the ball; the duck fell.
 TRACK_GAIN = 0.2           # rad of head pitch per picture height of error, per sighting: the head follows the object while walking
 BACK_GATE_M = 0.12         # m: detections this near the last sighting are the object while it moves away in the picture
-BLIND_R = 0.15         # m: nearer than this the object can be under the standing picture (bottom edge 0.10-0.125 m at
-#                            the lowest look, ruler 2026-10-30); not seen there means pick at the last known position.
-#                            Was 0.12: robot 2026-11-06 the duck turned 16 deg toward a ball at 0.12 m, lost it under
-#                            the picture, its estimate read 0.121 and the run gave up without a pick. A wrong blind
-#                            pick costs one empty bite; a search from there cannot see the ball either.
+BLIND_R = 0.15         # m: a missed ball last known nearer than this is looked for again where it was (aim and sweep,
+#                            retry_here) before a new walk; further out the next try walks to it. The old reason (a
+#                            standing picture that starts at 0.10-0.125 m, ruler 2026-10-30) no longer holds: standing,
+#                            the robot sees the floor from behind its toes (camera_floor_view_standing).
 PICK_FAR_X = 0.105         # m: the far edge of the pick window. Every robot hold sat at x 0.098-0.100 (10-30 03:22, 11-01 run 7);
 #                            the bites of 2026-11-12 at x 0.110, 0.110, 0.112 and 0.125 closed on nothing (jaw to -1.1 deg at
 #                            -18 mA; a held ball stops it at 10.1 deg, -117 mA), and the sim held 0 of 60 from dx +2 cm.
@@ -307,8 +343,8 @@ class SeePick:
         self.tries, self.dry, self.now, self.log = tries, dry, now, log
         self.track_gate = track_gate  # m, overrides TRACK_GATE / TRACK_GATE_HERE when given
         self.pick_here = pick_here   # (x, y) foot frame: the object is already at the feet; the first try skips the
-        #                              approach, aims there and picks on this estimate even if the camera cannot see
-        #                              it (the beak's blind zone); frames seen during the bend still correct it
+        #                              approach, aims there, sweeps when that look is empty, and picks on this estimate
+        #                              when the whole sweep shows nothing (a person's word that it is there)
         self.helper = ap.Approach(kin, latest_frame, state, state_at, send, detect, now=now, log=lambda s: None,
                                   obj_radius=DEFAULT_SIZE / 2)   # its projection and head aiming, never stepped
         self.phase, self.t_phase, self.result = "start", now(), None
@@ -323,11 +359,13 @@ class SeePick:
         self.aim_gate = None      # T2: the last sighting of the creep, which the next aim is gated on
         self.look_n = 0           # body turns made while looking for the object
         self.sight = None         # (x, y) of the last sighting (measure, or the approach's arrival) since the last search
-        self.lost_backs = 0       # step-backs made for a ball lost at the feet since it was last seen
         self.backs = 0            # step-back bursts made in this try (BACK_BURSTS)
         self.back_yaw = None      # IMU heading at the start of the step back in progress
-        self.far_done = False     # this aim has already taken its second look
-        self.far_look = False     # the aim's first look showed nothing: the second look, LOOK_SHIFT_M along
+        self.sweep = None         # the sweep looks still to take (foot-frame x of their middles) once the aim's first
+        #                           look showed nothing; None: no sweep under way
+        self.sweep_x = None       # the middle of the sweep look in progress (None: the aim's own look at the estimate)
+        self.sweep_y = 0.0        # the side the sweep looks at (the estimate's y)
+        self.sweep_n = 0          # looks in the sweep under way
         self.here_blind = False   # --pick-here: the given estimate may still be bitten unseen (no move has been made since)
         self.pick_late = False    # the pick ran past PICK_MAX_S and has not handed back yet
         self.rock_t, self.step_t = -1e9, None   # last time |trunk gyro| > ap.STILL_GYRO; the previous step's time
@@ -489,15 +527,15 @@ class SeePick:
         self.next_try("start")
 
     def retry_here(self, why):
-        """Another try at the object's last known position without a search: a standing robot cannot see the pick
-        spot (BLIND_R), so after a miss or a slip it aims there again and, unseen, picks blind. Counts as a try."""
+        """Another try at the object's last known position without a walk (BLIND_R): after a miss or a slip it aims
+        there again, and an empty look starts the sweep; not found there, the next try walks. Counts as a try."""
         if self.try_n >= self.tries:
             self.finish(False, f"{self.tries} tries used ({why})")
             return
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.align_n, self.meas, self.backs = 0, [], 0
-        self.far_look, self.far_done = False, False
+        self.sweep_reset()
         self.enter("aim", f"try {self.try_n}: {why}")
 
     def next_try(self, why):
@@ -507,7 +545,8 @@ class SeePick:
         self.try_n += 1
         self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
         self.align_n, self.backs, self.here_blind = 0, 0, False
-        self.sight, self.lost_backs, self.far_look, self.far_done = None, 0, False, False
+        self.sight = None
+        self.sweep_reset()
         self.carry = None
         self.app = self.make_approach()
         self.enter("approach", f"try {self.try_n}: {why}")
@@ -520,16 +559,9 @@ class SeePick:
         self.finish(False, why)
         return True
 
-    def back_lost(self, why):
-        """Step back from a ball that is under the picture at the toes, the head in the lowest look, then aim again.
-        Not a try and no body turn: a search from here cannot show it, and a turn puts a foot on it."""
-        self.lost_backs += 1
-        self.backs += 1
-        self.here_blind = False
-        self.obj, self.meas = None, []
-        self.blind_ok, self.blind_pick, self.aim_gate = False, False, None
-        self.head = dict(ap.NEAR_HEAD)
-        self.enter("back", f"{why}: step back {self.lost_backs} of {LOST_BACKS}")
+    def sweep_reset(self):
+        """No sweep under way: the next aim starts with its own look at the estimate."""
+        self.sweep, self.sweep_x, self.sweep_n = None, None, 0
 
     def p_approach(self, st, now):
         self.app.step()
@@ -546,10 +578,16 @@ class SeePick:
             if "stand mode" in why:   # a guard stood it down, usually a fall: no try can run (run 10 burned three in 0.8 s)
                 self.finish(False, why, stop=False)
                 return
-            if why == ap.LOST_AT_FEET and self.lost_backs < LOST_BACKS and not self.no_back:
-                if getattr(self.app, "est", None) is not None:   # the walk's last estimate: where the aim looks after the step back
+            if why == ap.LOST_AT_FEET:
+                # the walk stopped near the ball and its look at the stop did not show it. That look covers one stretch
+                # of about 10 cm (camera_floor_view_standing): the ball is nearer or further, never "under the picture".
+                # The aim looks at the walk's last estimate and sweeps from there; no step back on a ball not seen
+                # (e2eb_a1, 2026-11-28: two step backs from a ball at x 0.153 the lowest look did not reach)
+                if getattr(self.app, "est", None) is not None:
                     self.carry = (self.app.est[0], self.app.est[1], getattr(self.app, "est_yaw", st.get("yaw", 0.0)))
-                self.back_lost("approach: lost at the feet")
+                self.obj, self.meas = None, []
+                self.sweep_reset()
+                self.enter("aim", "approach stopped near the ball without a sighting: aim and sweep")
                 return
             if why == ap.NOT_IN_VIEW and self.look_n < len(LOOK_TURNS):   # looking around does not use up a pick try
                 self.enter("look", f"nothing in view: body turn {self.look_n + 1} of {len(LOOK_TURNS)}")
@@ -578,11 +616,11 @@ class SeePick:
             self.aim_key, self.aim_fixed, self.aim_from = self.t_phase, False, SETTLE_S
             est = (self.obj["x"], self.obj["y"]) if self.obj else self.est_now(st)
             if est is None:
-                est = LOST_EST if self.lost_backs else ((self.app.est if self.app else None) or self.pick_here or SPOT)
-            if self.far_look:   # the first look showed nothing: the next stretch of floor
-                est = (est[0] + LOOK_SHIFT_M, est[1]) if est[0] < LOOK_SWAP_X else (max(0.03, est[0] - LOOK_SHIFT_M), est[1])
+                est = (self.app.est if self.app else None) or self.pick_here or SPOT
+            if self.sweep_x is not None:   # a sweep look: the middle of its stretch, at the estimate's side
+                est = (self.sweep_x, self.sweep_y)
             self.aim_est = (float(est[0]), float(est[1]))
-            if math.hypot(*est) < NEAR_LOOK_R or self.lost_backs or self.far_look:
+            if math.hypot(*est) < NEAR_LOOK_R or self.sweep_x is not None:
                 self.head = self.look_at(st, *self.aim_est)
             else:
                 self.head = self.helper.aim_head(st, *est)
@@ -605,7 +643,9 @@ class SeePick:
             self.obj = dict(med, t=max(q["t"] for q in self.meas), cut=any(q["cut"] for q in self.meas))
             self.keep(med["x"], med["y"], st)
             self.last_y, self.blind_ok, self.aim_gate = med["y"], False, None
-            self.lost_backs, self.far_look, self.far_done = 0, False, False
+            if self.sweep_x is not None:
+                self.log(f"  sweep look at x {self.sweep_x:.3f} found the ball")
+            self.sweep_reset()
             toe = toe_line(self.kin, st)
             self.log(f"  球：{toe_text(med['x'], med['y'], toe)}，宽 {med['size'] * 1000:.0f} mm，{len(self.meas)} 帧"
                      f"（x {med['x']:.3f} y {med['y']:.3f}，脚尖线 x {toe:.3f}）")
@@ -624,13 +664,23 @@ class SeePick:
                 self.blind_pick = True
                 self.enter("align")
                 return
-            if not self.t2 and not self.far_done:
-                # one empty look is no finding yet: a picture holds about 9 cm of floor front to back, and the estimate
-                # can be off by a step. Look at the next stretch before a blind pick or another step back
-                self.far_look, self.far_done, self.meas = True, True, []
-                self.enter("aim", "not seen in the first look: the next stretch of floor")
-                return
-            self.far_look = False
+            if not self.t2 and (self.sweep is None or self.sweep):
+                # one empty look is no finding: it shows one stretch of about 10 cm (camera_floor_view_standing) and
+                # the ball is nearer or further. The sweep looks at the other stretches, from the estimate outward,
+                # each with the aim's settle, head-still and measure rules; "not found" only after all of them
+                if self.sweep is None:
+                    self.sweep_y = self.aim_est[1]
+                    self.sweep = sweep_looks(self.aim_est[0], skip_x=self.aim_est[0])
+                    self.sweep_n = len(self.sweep)
+                if self.sweep:
+                    first = self.sweep_x is None
+                    self.sweep_x, self.meas = self.sweep.pop(0), []
+                    k = self.sweep_n - len(self.sweep)
+                    self.enter("aim", f"not seen in the {'first look' if first else 'last sweep look'}: sweep look "
+                                      f"{k} of {self.sweep_n} at x {self.sweep_x:.3f}")
+                    return
+            swept = self.sweep is not None
+            self.sweep_reset()
             if self.pick_here is not None and self.app is None and self.here_blind:
                 if getattr(self.detect, "pending", False) and now - self.t_phase < self.aim_from + AIM_S + PENDING_WAIT_S:
                     return   # a colour candidate the learned pass has not ruled on yet: keep measuring, no blind bite
@@ -645,27 +695,21 @@ class SeePick:
                         self.enter("align", f"seen outside the pick window at x {few['x']:.3f} y {few['y']:.3f}")
                         return
                 self.obj = dict(x=float(self.pick_here[0]), y=float(self.pick_here[1]), size=DEFAULT_SIZE, t=now)
-                self.log("  not seen (blind zone): picking on the given estimate")
+                self.log("  not seen in the whole sweep: picking on the given estimate (--pick-here)")
                 self.enter("align")
                 return
-            # No pick on an object the camera does not show. The lowest look (approach.NEAR_HEAD) shows the floor from
-            # 0.07 to 0.19 m ahead (robot 2026-11-12), which holds the whole pick window; "not seen" there means the
-            # ball is not there. The old branch bit the last known position (seepick_1112a try 2, 1112c both tries:
-            # Shawn "为什么还在瞎试 这个时候视野里根本不可能有球").
-            # Last seen nearer than FEET_R (or already stepping back for a ball lost at the feet): it is under the
-            # picture at the toes, so the robot steps back and aims again; a new search from here would not show it.
-            if self.backs and not self.lost_backs:
-                # the step back came from a measured ball: it is further out now, never a second step back unseen
-                self.obj = None
-                self.next_try("not seen after the step back, lowest look and further out")
-                return
-            last = (self.obj["x"], self.obj["y"]) if self.obj else self.sight
-            if not self.no_back and self.lost_backs < LOST_BACKS and self.backs < BACK_BURSTS and (
-                    self.lost_backs or (last is not None and math.hypot(*last) < FEET_R)):
-                self.back_lost("not seen at the pick spot, last seen at the feet")
-                return
+            # No pick on an object the camera does not show, and no step back from it either: the sweep has shown the
+            # floor from behind the toes to SWEEP_FAR_X (camera_floor_view_standing), so a ball it did not find is not
+            # ahead. The old branches bit the last known position (seepick_1112a try 2, 1112c both tries: Shawn
+            # "为什么还在瞎试 这个时候视野里根本不可能有球") and stepped back from a ball taken to be "at the toes"
+            # (e2eb_a1 and e2ec 2026-11-28: the ball was kicked away several times). A step back is made only for a ball
+            # the camera measured nearer than the pick window (p_align).
             self.obj = None
-            self.next_try("not seen at the pick spot")
+            where = (f"x {LOWEST_LOOK_X[0]:.2f} to {SWEEP_FAR_X:.2f}" if swept else "the look")
+            if self.backs:
+                self.next_try(f"not seen after the step back, not found in the sweep ({where})")
+                return
+            self.next_try(f"not found in the sweep ({where})")
 
     def keep(self, x, y, st):
         """Remember where the ball is on the floor, with the IMU heading it was seen at."""
@@ -967,7 +1011,8 @@ class SeePick:
                     return
             g["i"] += 1
             if g["i"] >= len(g["segs"]):
-                self.obj, self.meas, self.far_look, self.far_done = None, [], False, False
+                self.obj, self.meas = None, []
+                self.sweep_reset()
                 ends = "; ".join(g["done"])
                 self.enter("aim", f"moves done ({ends}): ball about x {bx:.3f} y {by:.3f} from {g['seen']} frames")
                 return
@@ -1038,7 +1083,8 @@ class SeePick:
         if (m is not None and m["x"] >= SPOT[0]) or now - self.t_phase >= BACK_MAX_S:
             why = f"object at x {m['x']:.3f}" if m is not None and m["x"] >= SPOT[0] else f"{BACK_MAX_S} s"
             self.stand(self.head)
-            self.obj, self.meas, self.far_look, self.far_done = None, [], False, False
+            self.obj, self.meas = None, []
+            self.sweep_reset()
             turned = math.degrees(ap.wrap(st["yaw"] - self.back_yaw)) if self.back_yaw is not None else 0.0
             # the ball is further out by the part of the step made since it was last seen (a full step is about 4 cm:
             # robot 2026-11-28, back_t2: x 0.045 to 0.088) and turned by the heading change; the aim looks there
@@ -1097,8 +1143,8 @@ class SeePick:
             self.send_fn(cmd)
             return
         self.stand(self.head)
-        # a ball that left the bottom of the picture keeps its last sighting: the aim's blind zone picks there. Without it
-        # the aim fell back on the walk's stale estimate and started a new try (robot 2026-11-01, try 1 of both runs)
+        # a ball that left the bottom of the walking picture keeps its last sighting: the aim looks there standing (and
+        # sweeps when that look is empty; T2 picks there, below). Without it the aim fell back on the walk's stale estimate and started a new try (robot 2026-11-01, try 1 of both runs)
         if self.t2:    # the aim gates on this sighting; a detection anywhere else is not the ball
             # picking unseen only makes sense when the ball went under the picture or the timed creep ran: a creep stopped at its mark still sees it
             self.obj, self.blind_ok = dict(self.burst_m or self.obj), nudge or why == "object under the picture"
@@ -1173,7 +1219,7 @@ class SeePick:
             self.lost_since = self.lost_since or now
             if now - self.lost_since >= SLIP_S:
                 self.attempts[-1]["slipped_after_s"] = round(now - self.holding_since, 2)
-                # it drops in front of the beak, about at the trained spot, under the standing picture
+                # it drops in front of the beak, about at the trained spot; the aim looks there and sweeps
                 self.obj = dict(x=SPOT[0], y=SPOT[1], size=self.obj["size"] if self.obj else DEFAULT_SIZE, t=now)
                 self.retry_here("slipped out of the beak")
                 return
@@ -1217,7 +1263,8 @@ def main():
                         "policy trained on them, battery-walk line N; not bw-s3-wh-2)")
     p.add_argument("--stop-near", action="store_true",
                    help="the walk to the ball goes on until the ball should rest, after the stop's coast, at NEAR_STOP "
-                        "(x SPOT 0.087, y BITE_Y), steering it to BITE_Y on the way (approach.Approach stop_near)")
+                        "(x SPOT 0.087, y BITE_Y), steering it to BITE_Y on the way (approach.Approach stop_near); "
+                        "a ball the stop's look does not show is handed to the aim and its look sweep")
     p.add_argument("--direct", action="store_true",
                    help="bite at once when the ball measured on arrival is inside the bite region (BITE_X, BITE_Y_RANGE), "
                         "else at most two planned moves toward it, never backward (implies --goto and --no-back; meant "

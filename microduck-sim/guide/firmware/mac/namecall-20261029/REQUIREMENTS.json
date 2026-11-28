@@ -492,6 +492,18 @@
       "evidence": [],
       "status": "gap",
       "gap": "No return leg exists yet: dead reckoning lives inside approach.py/seepick.py per run and the start pose is not kept across the fetch. Depends only on the pick itself succeeding (rise holding the ball). Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
+    },
+    {
+      "id": "R21",
+      "title": "Each round's caller is the person who called in that round, even when a different person operates each round",
+      "shawn": [
+        "2026-11-28 (chat, edge-features session): 那每轮任务如果是不同人来操作 它能准确找到当前那轮是谁喊的它吗"
+      ],
+      "acceptance": "Proposed (not yet agreed): a round starts at the 'Mochi' that wakes an idle duck. The face the look locks on in that round is that round's caller; R20 returns to that person's bearing and, when faces are in view, looks at the face that matches that round's caller (R19 b), not the largest face and not the previous round's caller. With two or more people in view the face is the one on the voice's side; when the side is unclear or several faces fit, the round records 'caller unsure' instead of guessing. A round with no face lock has no caller (the previous round's record is not used). Live: two people take turns calling from different spots, at least 3 rounds each, standing together in view for at least 2 of them; the duck returns to and looks at the right person every round.",
+      "tests": [],
+      "evidence": [],
+      "status": "gap",
+      "gap": "Today the look keeps the largest face in view (facefind.py), not the speaker; the voice side cue is coarse (R3: one side in 7 wrong by 180 deg at home); /tmp/duck_caller.json has no round id, so a round without a face lock would leave the previous round's caller unless R20 checks the age; return-time re-identification of the round's caller among several faces is not built (needs R19 b). Voice identity (pet/identity voice.py) could tell who said the name but is not wired."
     }
   ]
 }

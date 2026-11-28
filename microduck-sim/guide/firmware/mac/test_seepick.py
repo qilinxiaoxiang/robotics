@@ -457,12 +457,12 @@ def test_a_body_rocking_before_the_aim_pose_still_delays_it():
 
 
 def test_a_ball_not_seen_at_the_pick_spot_is_never_bitten():
-    """Robot 2026-11-12: the lowest look shows the floor from 0.07 m, so the pick window is in the picture; a ball not
-    seen there is not there. The old rule bit the last known position (seepick_1112a try 2, 1112c both tries).
-    Last seen at the feet (0.121 m) it may be under the picture at the toes: two step-backs with a new aim each, no
-    body turn, and when it is still unseen the try ends without a bite."""
+    """A ball not seen is not bitten (the old rule bit the last known position: seepick_1112a try 2, 1112c both tries),
+    and not stepped back from either: standing, the camera sees the floor from behind the toes
+    (camera_floor_view_standing). Last seen at 0.121 m: the aim looks there, then sweeps every other stretch; not found,
+    the try ends without a bite, a step back or a body turn."""
     duck = PickDuck((0.6, 0.0), ["hold"])
-    duck.detect = lambda frame, accept=None: None      # the ball is under the picture
+    duck.detect = lambda frame, accept=None: None      # the ball is nowhere in view
     ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                      make_approach=lambda: None, tries=1, now=lambda: duck.t, log=lambda s: None)
     ctl.try_n, ctl.align_n, ctl.meas = 1, 0, []
@@ -472,7 +472,11 @@ def test_a_ball_not_seen_at_the_pick_spot_is_never_bitten():
         ctl.step()
         duck.advance()
     assert ctl.phase == "failed" and ctl.result["attempts"] == [] and not duck.picks, (ctl.phase, ctl.result)
-    assert [r["phase"] for r in ctl.trace].count("back") == sp.LOST_BACKS
+    assert "back" not in [r["phase"] for r in ctl.trace]
+    assert not back_cmds(duck)
+    n = len(sp.sweep_looks(0.117, skip_x=0.117))
+    assert sum("sweep look" in r.get("why", "") for r in ctl.trace) == n, [r.get("why") for r in ctl.trace]
+    assert "not found in the sweep" in ctl.result["why"], ctl.result
     assert not any(c.get("vtheta") for _, c in duck.sent)
 
 
@@ -579,33 +583,21 @@ def back_cmds(duck):
     return [c for _, c in duck.sent if c.get("mode") == "walk" and c.get("vx", 0) < 0]
 
 
-def test_a_ball_lost_at_the_feet_after_the_walk_is_stepped_back_from():
-    """The walk runs on and the ball ends under the picture at the toes (approach.LOST_AT_FEET). No try is used and
-    the body does not turn: the robot steps back with the lowest look, sees the ball again and picks it."""
+def test_a_walk_ending_lost_at_the_feet_starts_the_sweep_never_a_step_back():
+    """The default walk ends approach.LOST_AT_FEET (its look at the stop showed nothing). seepick does not step back
+    from a ball it has not seen (e2eb_a1, 2026-11-28: two step backs from a ball at x 0.153 the lowest look did not
+    reach, the ball was kicked away): the aim looks at the walk's estimate and sweeps, the lowest look among them. This
+    fake camera has the 2026-11-12 neck (a real gap under the picture), so nothing is found and the try ends."""
     duck = PickDuck((0.6, 0.0), ["hold"])
     duck.coast_m = 0.09
-    ctl = run(duck)
-    assert any("lost at the feet" in r.get("why", "") for r in ctl.trace), [r.get("why") for r in ctl.trace]
-    assert ctl.result["ok"] and ctl.try_n == 1 and ctl.look_n == 0 and len(duck.picks) == 1, ctl.result
-    backs = back_cmds(duck)
-    assert backs and all(c["vx"] == sp.BACK_VX and c["head"]["head_pitch"] == apc.NEAR_HEAD["head_pitch"] for c in backs)
+    ctl = run(duck, tries=1)
+    whys = [r.get("why", "") for r in ctl.trace]
+    assert any("approach stopped near the ball without a sighting" in w for w in whys), whys
+    assert any("sweep look" in w for w in whys), whys
+    assert not back_cmds(duck) and not duck.picks, ctl.result
+    assert any(c.get("head", {}).get("head_pitch") == apc.NEAR_HEAD["head_pitch"] for _, c in duck.sent
+               if not c.get("vx")), "the sweep never took the lowest look"
     assert not any(c.get("vtheta") for _, c in duck.sent if not c.get("vx"))   # no turn in place
-
-
-def test_not_seen_in_the_aim_after_a_sighting_at_the_toes_steps_back():
-    """Last seen at 0.10 m and the aim shows nothing: the ball is under the picture at the toes. The robot steps back
-    and aims again in the same try; it does not start a new search."""
-    duck = PickDuck((0.055, 0.0), ["hold"])
-    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
-                     make_approach=real_approach(duck), now=lambda: duck.t, log=lambda s: None)
-    ctl.try_n, ctl.align_n, ctl.meas = 1, 0, []
-    ctl.obj = dict(x=0.10, y=0.0, size=0.013, t=0.0)
-    ctl.enter("aim")
-    while ctl.phase not in ("done", "failed") and duck.t < 60:
-        ctl.step()
-        duck.advance()
-    assert back_cmds(duck) and ctl.try_n == 1 and ctl.look_n == 0, (ctl.try_n, ctl.look_n, ctl.result)
-    assert ctl.result["ok"] and len(duck.picks) == 1, ctl.result
 
 
 def test_the_pick_window_does_not_widen_after_the_align_moves():
@@ -788,10 +780,11 @@ def test_a_ball_at_the_spot_unseen_still_picks_on_the_given_estimate():
     run_here(ctl, duck)
     assert len(duck.picks) == 1 and duck.picks[0]["x"] == 0.087 and duck.picks[0]["y"] == 0.0, duck.picks
     assert not back_cmds(duck) and ctl.result["ok"], ctl.result
-    # the empty first look is followed by one second look LOOK_SHIFT_M along (2026-11-28), then the blind pick; no
-    # pending wait without a candidate in either look (each look may spend AIM_FIX_SETTLE_S on its one head correction)
+    # the empty first look is followed by the sweep, then the blind pick on the given estimate; no pending wait without
+    # a candidate in any look (each look may spend AIM_FIX_SETTLE_S on its one head correction)
     assert any("not seen in the first look" in r.get("why", "") for r in ctl.trace)
-    assert duck.picks[0]["sent_t"] < 2 * (sp.SETTLE_S + sp.AIM_FIX_SETTLE_S + sp.AIM_S) + 0.5, duck.picks[0]["sent_t"]
+    looks = 1 + len(sp.sweep_looks(0.087, skip_x=0.087))
+    assert duck.picks[0]["sent_t"] < looks * (sp.SETTLE_S + sp.AIM_FIX_SETTLE_S + sp.AIM_S) + 0.5, duck.picks[0]["sent_t"]
 
 
 # --- robot 2026-11-28 back_t1..t4: the step back took the ball out of the top of the lowest look --------------------------
@@ -1268,13 +1261,16 @@ def test_stop_near_walk_stops_at_the_bite_centre_and_steers_to_bite_y():
     assert ctl.result["x"] < 0.105, ctl.result
 
 
-def test_stop_near_without_the_toe_line_exception_loses_the_ball_as_a_foot():
+def test_stop_near_without_a_sighting_at_the_stop_hands_over_unmeasured():
     """The bite centre (0.087, 0.025) lies in approach's own-foot zone: without stand_accept the standing measure drops
-    the ball there and the walk ends "lost at the feet"."""
+    the ball there. With stop_near that is never "lost at the feet": the walk ends arrived with no measurement
+    (NEAR_UNSEEN) and its estimate, for seepick's aim and sweep."""
     duck = SmallBallDuck((0.6, -0.05), [])
     duck.coast_m = apc.NEAR_COAST_M
     ctl = near_drive(duck, obj_radius=SmallBallDuck.R, stop_near=sp.NEAR_STOP)
-    assert not ctl.result["ok"] and ctl.result["why"] == apc.LOST_AT_FEET, ctl.result
+    assert ctl.result["ok"] and ctl.result["why"] == apc.NEAR_UNSEEN and ctl.result["x"] is None, ctl.result
+    assert ctl.est is not None and math.hypot(*ctl.est) < apc.NEAR_BLIND_R
+    assert not any(c.get("vx", 0) < 0 for _, c in duck.sent)
 
 
 def test_without_stop_near_the_walk_stops_where_it_did():
@@ -1285,3 +1281,160 @@ def test_without_stop_near_the_walk_stops_where_it_did():
     x, _ = duck.obj_robot()
     assert x > sp.NEAR_STOP[0] + 0.02, x
     assert all(c.get("head", {}).get("head_pitch", 0) <= apc.HEAD_PITCH_WALK[1] + 1e-9 for _, c in duck.sent if c.get("vx"))
+
+
+# --- 2026-11-28 standing view (CURRENT-STATE camera_floor_view_standing): no blind zone at the feet, one look ~10 cm ------
+
+class NowViewDuck(SmallBallDuck):
+    """The fake camera with the robot's standing view of 2026-11-28: with the neck commanded down the neck reads -0.49
+    and the head reads AIM_HEAD_READ_OFF above its command, up to AIM_HEAD_READ_MAX (the measured readings). Through
+    duck_kin the lowest look then shows the floor from behind the toes to about x 0.07, and each look about 10 cm,
+    like the measured stretches."""
+
+    def advance(self, dt=0.05):
+        super().advance(dt)
+        c = self.cmd
+        head = (c.get("head") or {}) if c.get("mode") == "walk" else {}
+        if float(head.get("neck_pitch", STAND_NECK)) <= -0.5:
+            self.q["neck_pitch"] = -0.49
+            self.q["head_pitch"] = min(float(head.get("head_pitch", STAND_NECK)) + sp.AIM_HEAD_READ_OFF,
+                                       sp.AIM_HEAD_READ_MAX)
+
+
+STAND_NECK = 0.3497
+
+
+def look_floor(duck):
+    """The floor stretch (near, far) along the picture's centre line for the fake's joints now."""
+    q, gb = duck.q, (0.0, 0.0, -1.0)
+    near, far = (KIN.pixel_to_ground(W / 2, v, q, gb, W, H) for v in (H - 1, 0))
+    return near[0], far[0]
+
+
+def now_view_aim(ball, est, outcomes=("hold",), **kw):
+    """SeePick standing after an arrival with no sighting: the ball at `ball`, the remembered estimate `est`."""
+    duck = NowViewDuck(ball, list(outcomes))
+    stub = lambda: type("A", (), {"phase": "search", "step": lambda s: None})()   # noqa: E731
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=stub, tries=1, now=lambda: duck.t, log=lambda s: None, **kw)
+    ctl.try_n = 1
+    ctl.keep(est[0], est[1], duck.state())
+    ctl.enter("aim", "test: arrived without a sighting")
+    return duck, ctl
+
+
+def run_aim(duck, ctl, until=60.0, stop=("done", "failed")):
+    while ctl.phase not in stop and duck.t < until:
+        ctl.step()
+        duck.advance()
+
+
+def sweep_found(ctl):
+    """The first measurement taken in a sweep look, or None."""
+    in_sweep = False
+    for r in ctl.trace:
+        if "sweep look" in r.get("why", ""):
+            in_sweep = True
+        if in_sweep and "meas" in r and r["phase"] == "aim":
+            return r["meas"]
+        if r.get("phase") == "align" and "meas" not in r:
+            in_sweep = False
+    return None
+
+
+def test_the_sweep_covers_the_floor_from_behind_the_toes_to_the_far_end():
+    """The look list comes from the fact's stretches: lowest look -0.042..0.068, then ~10.5 cm looks overlapping 1 cm."""
+    xs = sp.SWEEP_XS
+    assert xs[0] == sp.LOWEST_LOOK_X[1] and len(xs) == 3, xs
+    edges = [(sp.LOWEST_LOOK_X[0], sp.LOWEST_LOOK_X[2])] + [(m - sp.LOOK_DEPTH_M / 2, m + sp.LOOK_DEPTH_M / 2) for m in xs[1:]]
+    assert edges[0][0] < 0.0 and edges[-1][1] >= sp.SWEEP_FAR_X, edges
+    assert all(b[0] < a[1] for a, b in zip(edges, edges[1:])), edges   # no gap between neighbours
+    # from the estimate outward: the look holding the estimate first, then nearer and further by distance
+    assert sp.sweep_looks(0.153) == [xs[1], xs[2], xs[0]]
+    assert sp.sweep_looks(0.03) == [xs[0], xs[1], xs[2]]
+    assert sp.sweep_looks(0.03, skip_x=0.03) == [xs[1], xs[2]]
+
+
+def test_now_view_fake_matches_the_measured_lowest_look():
+    """The fake used below: the lowest look starts behind the toes and ends short of the bite centre."""
+    duck = NowViewDuck((0.5, 0.0), [])
+    duck.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": dict(apc.NEAR_HEAD)})
+    duck.advance()
+    near, far = look_floor(duck)
+    assert near < 0.0 and 0.05 < far < sp.SPOT[0], (near, far)
+
+
+def test_a_ball_at_0045_missed_by_the_first_look_is_found_by_the_sweep_with_no_step_back():
+    """e2eb_a1 the other way round: the estimate says 0.153, the ball lies at x 0.045. The first look misses it; the
+    sweep finds it in the lowest look. --direct: nearer than the bite region ends the try with the Chinese line; no
+    backward command at any time, no "lost at the feet"."""
+    for kw in (dict(direct=True), dict(no_back=True)):
+        duck, ctl = now_view_aim((0.045, 0.0), (0.153, 0.0), **kw)
+        logs = []
+        ctl.log = logs.append
+        run_aim(duck, ctl)
+        m = sweep_found(ctl)
+        assert m is not None and abs(m["x"] - 0.045) < 0.015, (kw, m, [r.get("why") for r in ctl.trace])
+        assert not back_cmds(duck), (kw, back_cmds(duck)[:2])
+        assert "back" not in [r.get("phase") for r in ctl.trace if "meas" not in r], kw
+        assert not any("lost at the feet" in r.get("why", "") for r in ctl.trace), kw
+        assert not duck.picks and ctl.phase == "failed", (kw, ctl.result)
+        if kw.get("direct"):
+            assert any("不后退就挪不进咬合区" in s for s in logs), logs[-5:]
+
+
+def test_a_ball_at_015_after_a_lowest_first_look_is_found_by_the_sweep():
+    """The estimate is at the toes, so the first look is the lowest one (to about x 0.07); the ball lies at x 0.15.
+    The sweep's next look finds it. In --direct no backward command follows (it moves forward toward the region)."""
+    for kw in (dict(), dict(direct=True)):
+        duck, ctl = now_view_aim((0.15, 0.0), (0.03, 0.0), **kw)
+        ctl.step()
+        duck.advance()
+        assert ctl.head["head_pitch"] == apc.NEAR_HEAD["head_pitch"], ctl.head   # the first look is the lowest
+        run_aim(duck, ctl)
+        m = sweep_found(ctl)
+        assert m is not None and abs(m["x"] - 0.15) < 0.02, (kw, m, [r.get("why") for r in ctl.trace])
+        if kw.get("direct"):
+            assert not back_cmds(duck), back_cmds(duck)[:2]
+
+
+def test_direct_never_sends_a_backward_command_in_these_cases():
+    for ball, est in (((0.045, 0.0), (0.153, 0.0)), ((0.15, 0.0), (0.03, 0.0)), ((0.09, 0.02), (0.21, 0.02)),
+                      ((0.03, 0.0), (0.12, 0.0))):
+        duck, ctl = now_view_aim(ball, est, direct=True)
+        run_aim(duck, ctl)
+        assert not [c for _, c in duck.sent if c.get("vx", 0) < 0], (ball, est)
+
+
+def test_without_flags_a_ball_the_sweep_finds_inside_the_window_is_picked_with_no_step_back():
+    duck, ctl = now_view_aim((0.09, 0.02), (0.21, 0.02))
+    run_aim(duck, ctl, stop=("done", "failed", "verify", "hold"))
+    m = sweep_found(ctl)
+    assert m is not None and ctl.in_window(m["x"], m["y"]), (m, [r.get("why") for r in ctl.trace])
+    assert len(duck.picks) == 1 and abs(duck.picks[0]["x"] - 0.09) < 0.015, duck.picks
+    assert not back_cmds(duck), back_cmds(duck)[:2]
+
+
+def test_without_flags_a_step_back_only_follows_a_measurement_nearer_than_the_window():
+    """The old reason to retreat stays: a ball the camera measured nearer than the pick window. Missed by the first
+    look (estimate 0.10, ball 0.04), found by the sweep, then one step back and a pick."""
+    duck, ctl = now_view_aim((0.04, 0.0), (0.10, 0.0))
+    run_aim(duck, ctl, stop=("done", "failed", "verify", "hold"))
+    m = sweep_found(ctl)
+    assert m is not None and m["x"] < sp.SPOT[0] - sp.PICK_WIN, m
+    t_meas = next(r["t"] for r in ctl.trace if r.get("meas") is m)
+    backs = [t for t, c in duck.sent if c.get("vx", 0) < 0]
+    assert backs and min(backs) >= round(t_meas, 2) - 1e-9, (backs[:2], t_meas)
+    assert len(duck.picks) == 1, (ctl.result, [r.get("why") for r in ctl.trace])
+
+
+def test_a_walk_lost_at_the_feet_with_the_measured_view_finds_the_ball_without_a_step_back():
+    """The default walk coasts the ball to x ~0.05 and its stop look does not show it (LOST_AT_FEET), or the near pose
+    does; either way seepick finds it standing and never steps back unseen."""
+    duck = NowViewDuck((0.6, 0.0), ["hold"])
+    duck.coast_m = 0.09
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=real_approach(duck), tries=1, now=lambda: duck.t, log=lambda s: None, no_back=True)
+    run_aim(duck, ctl)
+    assert not back_cmds(duck)
+    assert any("meas" in r and r["phase"] == "aim" for r in ctl.trace), [r.get("why") for r in ctl.trace]

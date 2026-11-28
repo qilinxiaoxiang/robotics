@@ -44,8 +44,10 @@ import seepick as sp  # noqa: E402
 from robot_slow_moves import Abort  # noqa: E402,F401  (re-exported: the run's stop exception)
 
 TRIES = 15
-LOOK_XS = (0.09, 0.13, 0.17, 0.21)   # m, foot frame: the looks tried in turn until one sees the ball (a look-down
-#                                      picture holds about 9 cm along x and 20 cm across, robot_slow_moves.LOOK_AHEAD)
+LOOK_XS = tuple(sp.sweep_looks(sp.SPOT[0]))   # m, foot frame: the looks tried in turn until one sees the ball:
+#                                      seepick's standing look sweep from the bite centre outward (sp.SWEEP_XS, which
+#                                      covers the floor from behind the toes to sp.SWEEP_FAR_X; one look is about 10 cm
+#                                      deep and 20 cm across, fact camera_floor_view_standing in CURRENT-STATE.json)
 NEAR_MARGIN_M = 0.03      # m: a ball nearer than the toe line plus this is not bitten. Robot 2026-11-28 (Q0r lean a5): a
 #                           pick moved to x 0.0395, 1 to 1.5 cm ahead of the toes, ended in a backward fall; the nearest
 #                           bites without a fall were at x 0.063 (2026-11-01) and 0.070 (2026-11-28), 3.5 cm and more ahead
