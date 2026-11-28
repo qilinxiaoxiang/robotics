@@ -4542,6 +4542,52 @@
        "next": "Q0c is killed as written. No further replay stage on 2026-11-27 (time box). No Q1 launch: a change stage needs a passed yardstick, and Shawn's word of 2026-11-27 night ('如果能训，今天就训。如果实在训不了，我们再考虑明天') leaves the case of no pass to the next day. Open, from files only: the per-tick traces of this run against the 10 robot bends (which of goals, joint tracking or trunk pitch departs first; the bottom pose and its 14 s hold on the robot against 0.24 s in the replay; a static check of the model's trunk pitch and centre of mass for the robot's own logged joint angles at the quiet hold), written to q1-20261127/trace-read/. Robot record, 2026-11-28 with Shawn at the robot and on his word there: frozen seepick61 on the 918 g body, 5 attempts per variant with the ball at the trained spot, first the ankle lean alone (replay: 18 of 32 held and standing, no fall, 13 dropped) and then the lean with the IMU offset (15 of 32, 9 falls, 3 hard head strikes) only if the first shows the ball is not lifted. That record is the missing robot rank on this body; the next yardstick stage is written from it and from the trace read, with its pass line stated before any run."
       }
      ]
+    },
+    {
+     "id": "Q0r",
+     "kind": "yardstick",
+     "status": "proposed",
+     "question": "On the robot with the 918 g battery-backpack body, does frozen seepick61 with a fixed ankle lean of 0.11 rad pick the ball from the trained spot as the replay says it does? It is the first pick on this body and the robot record the replay has lacked in Q0, Q0b and Q0c. No training. Stage question chosen by the agent.",
+     "changes_vs_previous": [
+      "evidence from the robot instead of another replay correction: two frozen files, the lean alone (cmu/deploy/candidates/seepick61-leanonly-20261128, sha256 4623bc3d...) and the lean with the 6.3 deg IMU offset (cmu/deploy/candidates/seepick61-lean-imu-20261128, sha256 3eb59064...), each the old seepick61 with the offset inside its graph (checked on 1000 inputs: 0.0 and 3.8e-6 from the judge's own lean steps)"
+     ],
+     "depends_on": [],
+     "reproduces": {
+      "what": "nothing yet on this body: this stage makes the record. Old-body records stay as in Q0c (seepick61 holds at x 0.098-0.100, empty bites at 0.110-0.125)",
+      "reference_number": "replay bw-q0c-1 on the 918 g body, 32 episodes: lean alone 18 held and standing, 1 sideways fall, no backward or forward fall, no hard head strike, 13 dropped; lean with IMU offset 15 held and standing, 9 falls (6 backward, 2 forward, 1 sideways), 3 hard head strikes, 5 dropped; no offset 1 of 32",
+      "evidence": "q1-20261127/out/bw-q0c-1/q1_result.txt"
+     },
+     "pass": {
+      "metric": "5 attempts with the lean-alone file, ball placed by hand at the trained spot (4.5 cm in front of the toes), robot standing under S3, Shawn's hand ready: attempts where the ball is in the beak and the robot stands unaided 5 s after the rise (IMU and jaw current from the brain log decide, not the eye); falls by direction",
+      "threshold": "the robot agrees with the replay when the lean-alone file holds and stands in at least 1 of 5 and falls backward or forward in at most 1 of 5. The replay's 18 of 32 gives 5 attempts a 98 % chance of at least 1 hold, and its 0 falls in 32 (at most 9 % at 95 % confidence) a 94 % chance of at most 1 fall in 5. Five attempts show a gross disagreement only; they cannot tell 18 of 32 from 10 of 32.",
+      "what_the_result_decides": "whether the replay's reading of the frozen policy on this body may anchor a Q1 stage (with the old-body bend miss of Q0c stated as an open limit and put to the Q1 reviewer), and whether the lean-alone file is itself usable for the fetch routine until a trained one exists (3 of 5 held and standing is line Q's acceptance)",
+      "measured_by": "brain log of each attempt (ducklog; jaw_deg and jaw_cur_ma at the end of the bite, posture from duck_posture.py), camera frames kept by cam_record.py"
+     },
+     "kill": {
+      "condition": "the lean-alone file holds and stands in 0 of 5, or falls backward or forward in 2 or more of 5",
+      "then": "the replay is wrong about this body for the frozen policy as well; no Q1 on it. The falls' direction and time from the logs go into the model question (battery-body mass model, servo model) before any further replay. After a first fall the remaining attempts need Shawn's word there."
+     },
+     "yardstick": {
+      "repeat_spread": "5 robot attempts: at a true rate of 0.56 the count of holds is 1 to 5 in 98 % of cases",
+      "min_effect": "a rate under about 0.1 or a fall rate over about 0.4 is what 5 attempts can show",
+      "robot_agreement": "this stage is the robot side. The lean with IMU offset is tried only if the lean alone lifts no ball in 5 and Shawn says so there; the replay expects it to fall in about 9 of 32, so it is run with his hand at the robot."
+     },
+     "budget": {
+      "usd": 0,
+      "gpu_hours": 0,
+      "wall_hours": 1.5,
+      "max_attempts": 1,
+      "note": "No cloud. The deploy tool's pick gate (48 replay episodes, about half an hour) runs on the Mac mini before the robot is switched on; robot time about 20 minutes."
+     },
+     "launcher": "deploy_policy.py",
+     "preflight": "Before the robot: deploy_policy.py check --name bw-q-leanonly on the Mac mini mirror (the pick gate: the candidate against the file it replaces on 8 seeds x 3 conditions, on the as-built model; a relative gate, not a safety pass), then deploy with --reuse-check. The brain's tilt stops stay as in bw-s3-wh2-skills. Live feedback for Shawn: the robot's own motion and the phone remote. seepick.py --dry --no-back runs first (where the align ends on S3), needing no new model.",
+     "not_in_this_stage": [
+      "any training",
+      "approach.py or walking changes",
+      "widening any brain stop",
+      "a robot attempt without Shawn at the robot and his word there"
+     ],
+     "attempts": []
     }
    ]
   }
