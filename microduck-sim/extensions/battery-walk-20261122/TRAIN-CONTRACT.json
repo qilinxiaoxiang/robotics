@@ -4529,7 +4529,11 @@
        "verdict": "running",
        "training_differs_from_replay": "Not in changes_vs_previous because the exported file differs from the untrained one only by the correction, but the training environment is not the replay: the ball window restarts at +-1 cm and widens to +-5 cm on success (seepick61 itself ended at +-4 cm), episodes are 4 s with no hand-back to S3 and no 5 s stand, the objects are a mix of ball, cube and cylinder with 10 % pushed, the critic is warm-started from the old-body checkpoint, and each environment draws an IMU mount error of up to 6 deg about a random axis (mounts 0 and 4 are both inside). The lean-alone start's main failure at mount 4 is sideways falls (20 of 32), which a pitch-joint correction is not built to fix.",
        "preflight_result": "2026-11-28 02:17 to 02:38, AWS run bw-q1-pre (g5.xlarge on demand, 21 min, about 0.36 USD), read 02:40. The chain runs: the frozen base equals model_2500.pt's actor (max diff 0.0e+00), caps 0.30 on the six leg pitch joints only, 60 iterations then one ONNX exported (run a, leanimu); run b (lean) was killed by the forced rule at iteration 65 (exit 7), so the stop path works. Iteration time 4.66 s at 2048 environments, 2.5 times the walking task's 1.9 s; fixed time per run: setup 130 s, 4.3 min before the first iteration, 2.9 min for the export. The base's own numbers in the training environment at the +-1 cm ball window, correction frozen: with the offset a fall share of 0.299 and success_ema 0.29; the lean alone 0.412 and 0.35. Reference cells on the Mac mini, same command as the trained files will get, the two untrained graph files (32 episodes each): lean alone 13 at mount 0 (1 sideways fall, 18 dropped) and 2 at mount 4 (4 backward and 20 sideways falls): 15 of 64. With the offset 15 at mount 0 (5 backward, 1 forward, 1 sideways fall, 5 head strikes) and 14 at mount 4 (3 backward falls, 15 dropped): 29 of 64, 9 backward or forward falls. The lean alone at mount 0 reads 13 here against the 18 from AWS under the older judge copy that was quoted to Shawn. LAUNCH DECISION (the agent's, inside the money he was told): at 4.66 s per iteration 0.62 USD buys about 200 iterations per arm, 150 after the warm-up, before the stop rules even apply: two such runs could return no lesson. Spot was read at 0.79 USD per hour, no cheaper. So tonight one arm, the offset start, at --dollars 1.24 (68 min, 640 iterations), which with the preflight keeps the stage at 1.69 USD. The lean-alone arm is not started: its reference failure at mount 4 is sideways falls, which a pitch-joint correction is not built to fix, and it has the higher fall share in training. It has not run, so starting it later is not a second round, but it needs Shawn's word for the extra money (about 1.2 USD for the same 640 iterations).",
-       "evidence": "q1-20261127/out/bw-q1-pre/ (heartbeats, baselines, job.log of the preflight), q1-20261127/out/bw-q1-ref-m0/ and bw-q1-ref-m4/ (q1_result.txt, cell files)"
+       "evidence": "q1-20261127/out/bw-q1-pre/ (heartbeats, baselines, job.log of the preflight), q1-20261127/out/bw-q1-ref-m0/ and bw-q1-ref-m4/ (q1_result.txt, cell files), q1-20261127/out/bw-q1-leanimu-s1/ (heartbeat, baseline, job.log), bw-q1-leanimu-m0/ and bw-q1-leanimu-m4/",
+       "arm_results": {
+        "leanimu": "2026-11-28 03:40 DONE, 640 iterations, export of model_639.pt (sha256 0be836d7, equal to latest.pt; ONNX ca276af3), instance up 62 min, about 1.05 USD. Training end: fall share 0.303 against the base's 0.301, success_ema 0.33 against 0.28 to 0.29, ball window still +-1 cm, no stop rule fired. Replay on the Mac mini 03:44 to 03:46 (runs bw-q1-leanimu-m0, bw-q1-leanimu-m4, the reference's command): mount 0 15 of 32 (3 backward, 1 forward fall, 5 head strikes, 8 dropped); mount 4 14 of 32 (1 sideways fall, 3 head strikes, 14 dropped): 29 of 64, the untrained file's 29 of 64; backward or forward falls 4 against 9; head strikes 8 against 5. Inside the prediction (26 to 38); the fall share ended 0.003 above the predicted range. Under the line (44, 16 per cell, no hard head strike). The file is kept with its numbers; they keep or drop nothing."
+       },
+       "note_external_review": "2026-11-28 03:34, another agent (ChatGPT, on Shawn's request) edited the pick918 working tree after both launches (q1_hb.py, q1_train.sh, tasks/__init__.py, a test; uncommitted): the save lookup no longer falls back to another run's folder, the warm-up frees the actor at update 50 instead of 51, the stop rules need the whole 50-block window at the baseline's ball window. All three runs of this stage shipped source digest 73c8bbc0e0340453, the code before these edits; each arm ran alone on its instance, so no other run's save could be picked."
       }
      ],
      "route_reviews": [],
@@ -4548,6 +4552,58 @@
        "the 0.0 difference at iteration 0 between the task's export and the two candidate files is taken from the candidates' READMEs, not re-measured tonight"
       ]
      }
+    },
+    {
+     "id": "Q-retained",
+     "kind": "change",
+     "status": "proposed",
+     "question": "Does additional post-rise held-object reward improve physical ball retention over leanimu with unchanged guard, jaw, inputs and robot?",
+     "does": [
+      "Independent seed-1 run with its own artifact: frozen leanimu plus six pitch-joint corrections; same 640 iterations and 2048 envs as Q1."
+     ],
+     "does_not": [
+      "No change to either existing Q1 run, robot calibration, guard or walking policy."
+     ],
+     "changes_vs_previous": [
+      "One reward change relative to leanimu: another copy of grasp_held only from phase 0.66 (end of scheduled rise); requires both beak halves touching, no floor contact and lift >1 cm."
+     ],
+     "depends_on": [],
+     "pass": {
+      "metric": "completed picks in the replay (q1_pick_judge.py, 918 g body, dev seeds 1000 to 1031, 32 episodes per cell, cell <arm>_w918_t0: the lean and the offset are inside the trained graph) of an arm's last save, summed over the cells with the sim IMU mounted at 0 deg and at 4 deg",
+      "threshold": "at least 44 of the 64 episodes completed, at least 16 of 32 in each cell, at most 4 backward or forward falls in the 64 and no hard head strike",
+      "measured_by": "on the Mac mini, one command per mount and per file, all with the same flags: q1_pick_judge.py --run <run> --sweep --policy <name>=<onnx> --only <name>_w918_t0 --episodes 32 --seeds dev --bam-friction-scale 1.4 --skill-gyro-table skill_gyro_table.json --imu-pitch=<0|4> --workers 4. Reference, same command and host, run before the trained files are read: the two untrained graph files (candidates seepick61-leanonly-20261128 and seepick61-lean-imu-20261128) as runs bw-q1-ref-m0 and bw-q1-ref-m4. The counts quoted to Shawn before his answer (18 and 2 of 32 for the lean alone, 15 and 14 with the offset) came from the base file with the judge's own lean step, the mount 0 pair on AWS under an older copy of the judge; they are not the reference for this stage. Read 2026-11-28 02:40: lean alone 13 + 2 = 15 of 64; with the offset 15 + 14 = 29 of 64 (9 backward or forward falls, 5 head strikes at mount 0).",
+      "meaning": "Same predeclared simulation screen as Q1, never proof of robot pickup. For the next-day paired robot comparison, count visible ball held through the rise, stable return and five-second hold, with failure phase recorded."
+     },
+     "kill": {
+      "condition": "Stop on training or export failure, existing Q1 regression stops, missing resources or credit, or the instance time/cost limit.",
+      "then": "Keep artifacts; no extra paid retry."
+     },
+     "budget": {
+      "usd": 1.95,
+      "gpu_hours": 1.75,
+      "wall_hours": 2,
+      "max_attempts": 1
+     },
+     "approval": {
+      "by": "Shawn",
+      "date": "2026-11-28",
+      "words": "如果你能做，并且有资源，就直接开始用你的方式做一路pickup的模型",
+      "source": "Current Codex conversation; conditional on AWS capacity and credits."
+     },
+     "attempts": [
+      {
+       "n": 1,
+       "hypothesis": "The existing leanimu baseline loses the object in 15/32 at IMU mount 4. Extra reward for continuing to hold through the return can improve final retention. A failure to make initial contact is outside this change.",
+       "prediction": "More completed than 29/64 on the same two reference cells; retain last export regardless of the count.",
+       "incentive_audit": "Empty pose, ball on floor, one-sided contact or lift <=1 cm earns zero additional reward. Late bonus alone can reward a crouched hold; existing upright terms and independent stand/handback judge remain necessary.",
+       "command": "aws_bw.py launch --run bw-qret-pre followed on verified smoke pass by aws_bw.py launch --run bw-qret-s1. Both use q1_train.sh retained 1, g5.xlarge on demand; smoke 60 iterations, 64 envs; full 640 iterations, 2048 envs. Separate instances and output folders.",
+       "launch_match": [
+        "aws_bw\\.py launch --run bw-qret-(?:pre|s1)\\b"
+       ],
+       "verdict": "planned"
+      }
+     ],
+     "route_reviews": []
     }
    ]
   }
