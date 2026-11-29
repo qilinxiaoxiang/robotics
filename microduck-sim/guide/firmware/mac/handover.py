@@ -7,7 +7,7 @@ holding until the person takes the ball, then opens the jaw, waits, and closes i
 
 Trigger (proposed by agent, Shawn to confirm): a tug on the ball, read from the jaw servo ID15 in the brain log rows
 (walk_wired writes jaw_deg, jaw_tick, jaw_cur_ma, jaw_goal, jaw_holding every 20 ms tick). While the grip holds the
-ball the jaw sits still: in the six held stretches on the Mac (2026-11-01, 11-06, 11-28 robot logs, 5 to 97 s each)
+ball the jaw sits still: in the seven held stretches on the Mac (2026-11-01, 11-06, 11-28 robot logs, 2 to 97 s each)
 jaw_deg stayed within 1.0 deg of its median (8.7 to 11.0 deg, by ball seat) and 99 % of tick-to-tick steps were at most
 0.1 deg. Every hold in those logs that ended under a grip command ended with the ball pulled out by hand between runs:
 the jaw left its seat by more than 1.5 deg within one or two ticks and reached the closed stop (-1.3 deg) in about
@@ -250,6 +250,8 @@ def main(argv=None):
         sys.exit("no walk_wired log found: start the brain from the app first")
     ctl = HandOver(Rows(log_path), send_file(a.cmd), lambda: read_json(a.cmd), log=lambda s: print(s, flush=True),
                    max_s=a.max_s, open_s=a.open_s, tug_deg=a.tug_deg)
+    import signal   # a parent's kill (voice_actor's stop) ends it like Ctrl-C: an open jaw is closed first
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
     try:
         while ctl.phase != "done":
             ctl.step()
