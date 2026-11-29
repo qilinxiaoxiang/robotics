@@ -62,3 +62,6 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   including 191740 at y +0.027, the straight bite's own beak centre. Too near (x 0.073, 0.074): 2 misses. Reading:
   with the current pick the reliable bite band is x about 0.08 to 0.10 (toe line +5 to +7 cm in this stance);
   FAR_X_M 0.135 is beyond it. Not yet changed in pick_map (Shawn's call on the probe range).
+- pickrun 1128-191919: x 0.114, told y -0.018: FELL FORWARD during the bite (hand-back already 35 deg nose down).
+  Far x 0.111 to 0.115 now 0 holds in 5, 2 falls. pick_map FAR_X_M 0.135 -> 0.10 (balls past it are skipped without a
+  bite); `pickrun.py --far` (pick_map --far-x 0.135) still probes the far band. Deployed.

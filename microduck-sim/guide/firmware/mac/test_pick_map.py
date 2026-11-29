@@ -85,7 +85,8 @@ class NoToeKin:
         return getattr(KIN, name)
 
 
-def make(duck, places, tries=2, cmds=ZERO, kin=None):
+def make(duck, places, tries=2, cmds=ZERO, kin=None, far_x=0.135):
+    """far_x 0.135: the --far envelope these placements were written for; the default FAR_X_M is tested on its own."""
     """places: foot-frame (x, y) the person puts the ball at, one per ask."""
     pk = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                     make_approach=None, now=lambda: duck.t, log=lambda s: None)
@@ -99,6 +100,7 @@ def make(duck, places, tries=2, cmds=ZERO, kin=None):
     ctl = pm.PickMap(pk, duck.state, duck.send, lambda: cmds, lambda: duck.t, duck.advance, ask, lines.append,
                      toe_line=pm.toe_line_fn(kin if kin is not None else ToeKin(), lines.append), tries=tries)
     ctl.lines, ctl.asks = lines, asks
+    ctl.far_x = far_x
     return ctl
 
 
@@ -156,7 +158,7 @@ def test_a_ball_beyond_the_tried_envelope_is_skipped_without_a_bite():
     res = ctl.run()
     assert res["aborted"] is None, (res, ctl.lines)
     first, second = res["records"]
-    assert first["skipped"] and first["held"] is None and first["x"] > pm.FAR_X_M
+    assert first["skipped"] and first["held"] is None and first["x"] > ctl.far_x
     assert any("跳过：球太远或太偏" in ln for ln in ctl.lines)
     assert len(duck.picks) == 1 and second["held"] is False and second["try"] == 1
 
@@ -306,3 +308,13 @@ def test_raising_the_head_is_not_ramped_only_lowering_is():
     step = rsm.HEAD_RATE * rsm.DT
     assert abs(out["neck_pitch"] - (pm.HOME_HEAD["neck_pitch"] - step)) < 1e-3
     assert abs(out["head_pitch"] - (pm.HOME_HEAD["head_pitch"] + step)) < 1e-3
+
+
+def test_the_default_far_edge_skips_a_ball_at_x_0_11():
+    """2026-11-28: x 0.111 to 0.115 gave 0 holds in 5 and 2 forward falls; the default edge is FAR_X_M 0.10."""
+    assert pm.FAR_X_M == 0.10
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.125, 0.0), (0.11, 0.0)], tries=1, far_x=pm.FAR_X_M)   # the fake camera reads 0.125 past 0.10
+    res = ctl.run()
+    first, second = res["records"]
+    assert first["skipped"] and len(duck.picks) == 1 and second["held"] is True, (res, ctl.lines)

@@ -193,6 +193,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description="one near-ball bite trial")
     p.add_argument("--note", default="", help="free text saved with the trial (e.g. where you put the ball)")
     p.add_argument("--list", action="store_true", help="print every trial so far and exit")
+    p.add_argument("--far", action="store_true", help="also bite far balls (up to foot-frame x 0.135); they fell 2 of 5")
     a = p.parse_args(argv)
     if a.list:
         show_all()
@@ -210,7 +211,8 @@ def main(argv=None):
         t0 = time.time()
         print("开始：找球、量位置、叼一次 ...")
         subprocess.run(["ssh", "-o", "LogLevel=ERROR", "-t", "a7z",
-                        f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --out {remote}"], timeout=200)
+                        f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --out {remote}"
+                        + (" --far-x 0.135" if a.far else "")], timeout=200)
         dur = time.time() - t0
         for suf in ("", "l"):
             subprocess.run(["scp", "-q", "-o", "LogLevel=ERROR", f"a7z:{remote}{suf}", str(d / f"pick_map.json{suf}")])
