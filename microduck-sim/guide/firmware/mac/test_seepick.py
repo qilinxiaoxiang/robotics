@@ -1737,3 +1737,15 @@ def test_the_size_cap_removes_the_oldest_run_folders(tmp_path):
     fl.close()
     total = sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
     assert fl.bytes <= 500 and total <= 2600, (fl.bytes, total)
+
+
+def test_the_learned_detector_alone_decides_a_standing_box_and_the_colour_filter_does_not():
+    """Shawn 2026-11-28: near the ball the learned detector decides, no position rule on top of it."""
+    alone = lambda f, accept=None, ctx=None, late_ok=True: None   # noqa: E731
+    alone.late_always, alone.pending = True, False
+    both = lambda f, accept=None, ctx=None, late_ok=True: None    # noqa: E731
+    both.pending = False
+    assert sp.learned_decides(alone, "aim")
+    assert not sp.learned_decides(alone, "pick")     # the body moves in the bite: a blurred frame may box a foot
+    assert not sp.learned_decides(both, "aim")       # colour boxes keep the rule behind the toe line
+    assert not sp.learned_decides(lambda f, accept=None: None, "aim")

@@ -309,7 +309,21 @@
    "countermeasure_zh": "approach 停在球前 13 到 22 cm（脚碰不到球、站着能看见球），然后最多两次“量一下、按一下”挪进咬合区（见 F08）；停点和按的时长用真机 N0R 的数来定",
    "status": "coded_not_on_robot",
    "next": "agent: done in code 2026-11-28 (seepick --press: the walk stops at 0.20 m, at most two presses, each followed by a standing measurement; commit 6f222674). Robot trials after the press table is measured (ROBOT-SESSION-NEXT.md)",
-   "known_limit": "With the simulator's table a ball measured 0.098 to 0.103 m ahead gets no press (the shortest press, 0.4 s, is too long) and is not bitten: the try ends. How wide this strip is on the robot follows from the robot's press table; a step back could close it only if the N0R back rows show a repeatable retreat (F17)."
+   "known_limit": "With the simulator's table a ball measured 0.098 to 0.103 m ahead gets no press (the shortest press, 0.4 s, is too long) and is not bitten: the try ends. How wide this strip is on the robot follows from the robot's press table; a step back could close it only if the N0R back rows show a repeatable retreat (F17).",
+   "robot_20261128": {
+    "session": "takeover, 2026-11-28 about 21:14 to 21:16 (robot clock), robot on the floor, nobody moving the ball; robot_slow_moves N0R with --self-place",
+    "source": "near-ball-20261128/robot-20261128/selftest-2118/n0r_1128-2118.json, .jsonl, .out",
+    "slow_repeats": {
+     "units": "dx, dy in cm (body, foot frame), turn in deg; command 2.0 s each",
+     "slow_fwd (vx +0.10)": ["+0.21, -0.03, -1.69", "+0.02, +0.01, -0.10", "-0.01, -0.03, -0.00"],
+     "slow_side (vy +0.10)": ["+0.03, +0.01, -0.04", "-0.03, +0.03, -0.01", "+0.03, +0.00, -0.04"],
+     "slow_turn (vtheta +0.15)": ["-0.98, -0.07, +7.76", "-0.00, +0.14, +1.94", "+0.11, -0.04, +2.35"],
+     "verdict": "9/9 standing still under the routine's limits (under 1.5 cm and under 10 deg; pass needs 7/9), 0 moves of 3 cm or more"
+    },
+    "placing_forward_press": "placing[0], kind forward, 0.5 s: ball in the foot frame before x 0.250 y +0.008, after x 0.189 y -0.029 (expected x 0.201 y -0.040). Read as a pure shift the body moved 6.2 cm forward and 3.8 cm left; taking the IMU heading change into account (about +16 deg, trace -82 to -66 deg) it is about 6.1 cm forward and 1.6 cm right.",
+    "placing_right_turn": "placing[1], kind face, -18.9 deg asked: ball before x 0.186 y -0.064 (expected after x 0.196 y -0.021); the N0R file records after = null and the run stopped ('自己摆位（face）后看不到球'). The ball was found between the toes (x 0.022, y 0.013, F16 robot_20261128), so the right turn in place and the stepping that followed walked the duck about 16 cm forward onto the ball. IMU heading -56.6 to -83.2 deg (26.6 deg for 18.9 asked).",
+    "n0r_verdict": "INCOMPLETE: side20, fwd25, back10 and back20 did not run (aborted at the side20 placing)"
+   }
   },
   {
    "id": "F16",
@@ -331,7 +345,8 @@
    "status": "coded_not_on_robot",
    "coded": "Commit fb4b009e (2026-11-28, approach.py, test_approach.py; 275 tests pass): the scan has five looks, two new ones with the neck down (head pitch 0.4 and 0.9) that cover the floor from x 0.05 to 0.25, so the strip x 0.07 to 0.16 is seen; a confirmed box beside the feet (behind the toe line, |y| at least the feet's width) is kept when it is whole, round and 10 to 24 mm wide on the floor, and the 20 recorded foot-edge boxes of the e2ec recording are all still dropped; the search keeps the look that found the ball. Evidence: near-ball-20261128/robot-20261128/analysis-1128/search_cover_check.json, search_cover_robot.json.",
    "known_limit": "Not run on the robot. The two e2eb searches Shawn complained about cannot be replayed here (their traces hold phase events only; the frames are on the A7Z), so the check is the floor coverage computed from the e2ec recording plus the e2ec box replay. A search now takes 11 s per direction instead of 6.6 s. A ball beside the feet that the picture edge cuts is still dropped.",
-   "next": "robot: goes onto the A7Z with the other files in ROBOT-SESSION-NEXT.md step 0; step 3's five walk-and-pick trials exercise it"
+   "next": "robot: goes onto the A7Z with the other files in ROBOT-SESSION-NEXT.md step 0; step 3's five walk-and-pick trials exercise it",
+   "robot_20261128": "Session takeover, robot on the floor, nobody moving the ball. At 21:17 the ball lay between the toes (foot frame x 0.022, y 0.013); the learned detector (YOLOE) boxed it in every frame (55 to 60 px round box, 13 to 14 mm wide on the floor) and the rule 'everything behind x 0.03 is the duck's own body' discarded it, in seepick.py and approach.py. Shawn: \"它刚才好好地看着球 就在脚下 你自己在那瞎找\". Commit 9a06ea76 keeps a ball-shaped box behind the toe line; checked on the robot at 21:45 (the ball at the toes was measured, three repeats). Open: whether the position rules near the feet can be deleted outright when the learned detector decides (Shawn 21:35: \"为什么近处不能用yoloE一定要用颜色呢 你这规则都非常傻逼\"); a check on recorded frames is running. Check done (near-ball-20261128/robot-20261128/analysis-1128/yoloe-feet, 19 recorded frames with a foot in view): the learned detector alone boxed the ball on 14, a foot on 2 (both motion-blurred, taken from reduced contact-sheet tiles), nothing on the 3 with no ball; on the sharp frames its foot boxes scored 0.074 or less against the 0.10 cut. The colour filter alone boxed a foot on 14 of the 19. Limits: only 3 sharp raw frames show feet, and no frame has feet and no ball. Coded from it: seepick.py --detector yoloe (the learned detector alone; in the standing aim its box is taken wherever it projects, learned_decides), sha256 8310a7ab84b2 on the A7Z since 21:35 robot clock, not yet run on the robot."
   },
   {
    "id": "F17",
@@ -350,8 +365,9 @@
    "cause_unknown_test": "What the walker does on a backward command on the robot is known from single samples only (0 to 3.4 cm of retreat with 11 to 41 deg of turn; the simulator says 9.4 cm at -0.20, so the simulator cannot be used for it). The N0R routine carries the rows back10 and back20, three repeats each, read but not deciding.",
    "countermeasure": "Avoid it by where the walk stops (F15): the ball is never brought nearer than the band. A step back is used only if the N0R rows show a repeatable retreat without a turn.",
    "countermeasure_zh": "靠停点避免（F15）：不把球带到比咬合区更近的地方。只有真机 N0R 的后退数据显示后退可重复且不带转向，才启用后退",
-   "status": "open",
-   "next": "agent: read the back rows of N0R when it has run"
+   "status": "cause_found",
+   "next": "agent: frame-to-frame ball tracking through a move (ball_track.py, being written) so the backed distance at -0.30 can be measured with the ball as landmark; then three repeats",
+   "robot_20261128": "Session takeover, robot on the floor, nobody moving the ball. Backward command vx -0.20 for 2 s, three repeats with the ball at the toes as landmark: -1.2, -0.1, 0.0 cm (robot_slow_moves.py --only back20 --from-here, 21:45; result file on the robot ~/duck-logs/back20_1128-2145.json, copied to near-ball-20261128/robot-20261128/back-1128/). The walker does not step back at -0.20. One press at vx -0.30 for 1.5 s (21:29:26 robot clock, brain log): the legs stepped (leg current 322 mA standing, 838 mA in the press; hip and knee angles moved 0.08 to 0.16 rad sd), the heading swung 12 deg right and ended 6 deg left of the start, the duck stayed up. A foot knocked the ball, which rolled out of the picture; the script measures only standing, had nothing from the move and stopped at 'not seen', so the distance backed is not measured. Shawn: \"球就在你眼前滚走的 结果找不到球 所以你写的视觉都只有单帧 完全不理解动画 ... 也不能预测\". True of the code: every ball position is a median of standing frames and the ball is taken as still."
   },
   {
    "id": "F18",
@@ -443,6 +459,20 @@
    "owner": "agent",
    "status": "done",
    "next": "done 2026-11-28 by the takeover session: near-ball-20261128/robot-20261128/bite_grid.py reads pick_map.py and seepick.py at build time; bite_grid.pdf (second issue) shows the range pick_map bites in (3 to 6.3 cm past the toe line, 6 cm either side) and inside it the region where bites held (5.0 to 6.1 cm past the toe line, 0 to 5.2 cm to the duck's left). The paper Shawn printed at 18:13 is the old one; he reprints only if hand-placed pick tests resume."
+  },
+  {
+   "item": "approach.py standalone at a stop radius of 0.27 m (21:15) did not see the ball at its stop, then measured x 0.049 y -0.012 from 2 sightings in the lowest look and ended 'arrived', while the ball was 0.25 m ahead (robot_slow_moves measured it 20 s later). Trace: selftest-2118/self_approach_1128-2115.jsonl. Not analysed.",
+   "said": "takeover session, 2026-11-28",
+   "owner": "agent",
+   "status": "open",
+   "next": "analyse the trace"
+  },
+  {
+   "item": "Phone remote, 21:32:55 robot clock: a right turn in place at vtheta -0.5 for 3 s; the duck tilted past 50 deg within a second of the command ending and went down (brain log duck_wired_log_app1128-193319.jsonl; leg current peak 3.6 A). -0.5 is outside the robot-tested turn of 0.3. It was stood up, stood at about 20 deg tilt in stand mode for 80 s, and from 21:34:30 lies face down (duck_posture: lying face down, tilt 72.5 deg). Not analysed.",
+   "said": "takeover session, 2026-11-28, from the brain log",
+   "owner": "agent",
+   "status": "open",
+   "next": "read the turn from a log slice; check which turn speed the remote's buttons send"
   }
  ]
 }

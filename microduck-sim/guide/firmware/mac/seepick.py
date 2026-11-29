@@ -454,6 +454,15 @@ def near_stop_kw(on):
     return dict(stop_near=NEAR_STOP, stand_accept=near_accept) if on else {}
 
 
+def learned_decides(detect, phase):
+    """True when the learned detector alone made this box on a standing frame (--detector yoloe, the aim): then where
+    the box projects is not second-guessed. Shawn 2026-11-28: "为什么近处不能用yoloE一定要用颜色呢". Recorded frames with
+    the feet in view (analysis-1128/yoloe-feet, 19 frames): on every sharp frame the model boxed the ball and its foot
+    boxes scored 0.074 or less against the 0.10 cut; it boxed a foot only on 2 motion-blurred frames, and the aim
+    takes no frame while the head moves. The colour filter boxed a foot on 14 of the 19, so its boxes keep the rule."""
+    return phase == "aim" and bool(getattr(detect, "late_always", False))
+
+
 def press_stop(app, on):
     """--press: the approach stops at PRESS_STOP_R (a learned detector alone already stops further, YW_STOP_R)."""
     if on and not getattr(app, "yw", False):
@@ -693,8 +702,9 @@ class SeePick:
             rec.update(x=float(p[0]), y=float(p[1]), size=size)
         if p is None:
             return None
-        if p[0] < ap.UNDER_BODY_X and (p[0] < ap.BESIDE_X_MIN or not ap.ball_box(
-                det["bbox"], None if a is None or b is None else math.dist(a, b), w, h)):
+        if not learned_decides(self.helper.detect, self.phase) and p[0] < ap.UNDER_BODY_X and (
+                p[0] < ap.BESIDE_X_MIN or not ap.ball_box(
+                    det["bbox"], None if a is None or b is None else math.dist(a, b), w, h)):
             return None   # the duck's own coloured parts project behind the toe line; a ball-shaped box there is the
             #               ball (approach.Approach.look, robot 2026-11-28 21:17: the ball between the toes was dropped)
         gate_given = gate_m
@@ -1805,6 +1815,10 @@ def main():
     p.add_argument("--hsv-lo", default=None, help="override the colour table, e.g. 40,80,60")
     p.add_argument("--hsv-hi", default=None)
     p.add_argument("--colour-only", action="store_true", help="orange: the colour filter alone, no learned detector")
+    p.add_argument("--detector", choices=("colour+yoloe", "yoloe"), default=os.environ.get("SEEPICK_DETECTOR", "colour+yoloe"),
+                   help="orange: colour+yoloe, the colour filter proposes and the learned detector decides (default); "
+                        "yoloe, the learned detector alone (about 0.74 s a frame on the A7Z), also for the standing "
+                        "measurement at the feet, where its box is then taken wherever it projects")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     p.add_argument("--tries", type=int, default=3)
@@ -1863,7 +1877,10 @@ def main():
     lo = tuple(int(v) for v in a.hsv_lo.split(",")) if a.hsv_lo else lo
     hi = tuple(int(v) for v in a.hsv_hi.split(",")) if a.hsv_hi else hi
     detect = lambda f, accept=None: orange_target.detect(f, lo, hi, ap.MIN_AREA, accept=accept)  # noqa: E731
-    if a.color == "orange" and not a.colour_only:   # the ball: the colour filter proposes, the learned detector decides
+    if a.color == "orange" and a.detector == "yoloe":   # the learned detector alone, as the walk to the ball uses it
+        detect = ap.make_detector("yoloe", lo, hi, threads=2, period0=ap.YOLOE_PERIOD0)
+        print(f"detector: the learned detector alone ({detect.learned.model}, conf {detect.learned.conf})")
+    elif a.color == "orange" and not a.colour_only:   # the ball: the colour filter proposes, the learned detector decides
         import ball_detect
         import functools
         detect = ball_detect.BallDetect(lo, hi, ap.MIN_AREA,
