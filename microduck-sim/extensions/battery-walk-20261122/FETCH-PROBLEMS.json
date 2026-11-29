@@ -328,8 +328,10 @@
    "cause": "From the previous session's frame-by-frame read of the two searches (2026-11-28 15:55, not repeated here): the ball was detected, and the result was dropped. It is geometry, not frame rate: the search's lowest look leaves the floor 7 to 16 cm ahead of the feet uncovered, and a confirmed box that projects beside or under the body is discarded (approach.py line 719, `p[0] < 0.03`, still there today). A higher frame rate would not have found either ball; the board cannot go above about 2 detector passes a second anyway. The fix promised at 15:52 was never made.",
    "countermeasure": "In approach.py's search: a lowest look that covers the floor from the toes out, and a confirmed box beside the body turns the body toward it. Checked by replaying the two recorded searches.",
    "countermeasure_zh": "改 approach 的找球：最低头的那一眼要盖住脚前这段地面；身体旁边确认是球的框不再丢掉，而是转过去。用那两次录下的找球过程回放验证",
-   "status": "cause_found",
-   "next": "agent: after the position-rule change is reviewed and committed (same file)"
+   "status": "coded_not_on_robot",
+   "coded": "Commit fb4b009e (2026-11-28, approach.py, test_approach.py; 275 tests pass): the scan has five looks, two new ones with the neck down (head pitch 0.4 and 0.9) that cover the floor from x 0.05 to 0.25, so the strip x 0.07 to 0.16 is seen; a confirmed box beside the feet (behind the toe line, |y| at least the feet's width) is kept when it is whole, round and 10 to 24 mm wide on the floor, and the 20 recorded foot-edge boxes of the e2ec recording are all still dropped; the search keeps the look that found the ball. Evidence: near-ball-20261128/robot-20261128/analysis-1128/search_cover_check.json, search_cover_robot.json.",
+   "known_limit": "Not run on the robot. The two e2eb searches Shawn complained about cannot be replayed here (their traces hold phase events only; the frames are on the A7Z), so the check is the floor coverage computed from the e2ec recording plus the e2ec box replay. A search now takes 11 s per direction instead of 6.6 s. A ball beside the feet that the picture edge cuts is still dropped.",
+   "next": "robot: goes onto the A7Z with the other files in ROBOT-SESSION-NEXT.md step 0; step 3's five walk-and-pick trials exercise it"
   },
   {
    "id": "F17",
