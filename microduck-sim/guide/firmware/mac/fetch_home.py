@@ -1,24 +1,41 @@
 #!/usr/bin/env python3
-"""R20 return leg of a fetch: walk back to the duck's start spot on dead reckoning and turn to face the caller.
+"""R20 return leg of a fetch: walk back to the duck's start spot, or to this round's caller when the caller is in
+view, and face the caller. Position from a filter (no single source alone): walk command x speed and IMU heading
+predict, the camera measures.
 
-  python3 fetch_home.py --mark-start            # A7Z, brain running: save the start pose before the fetch walks
-  python3 fetch_home.py --where                 # print the dead-reckoned pose since the mark (no motion)
-  python3 fetch_home.py --go-home [--max-s 60]  # after the pick: turn to the start, walk back, face the caller, look up
+  python3 fetch_home.py --mark-start            # A7Z, brain running: save the start pose when the round starts
+  python3 fetch_home.py --track [--max-s 600]   # beside the fetch (background): start views + camera-fused pose
+  python3 fetch_home.py --where                 # print the pose estimate since the mark (no motion)
+  python3 fetch_home.py --go-home [--max-s 60]  # after the pick: to the caller or the start spot, face the caller
 
 Start (--mark-start): the brain's newest row gives the IMU yaw; the start file (/tmp/duck_fetch_start.json) keeps it
-with the walk_wired log path and its byte size at that moment. The start spot is the odometry origin.
+with the walk_wired log path and its byte size at that moment. The start spot is the origin.
 
-Odometry: from the mark on, every brain log row is integrated: the command in force (the row's "cmd", what the brain
-delivers, so approach.py's, seepick.py's or the app's walking all count) times approach.V_REAL (ground speed at vx
-0.25, CURRENT-STATE walk_speed_vx025), half speed during the first V_ONSET_S of a walk as approach.predict assumes, plus
-a coast of COAST_M after each stop, along the IMU heading. --go-home first replays the rows written since the mark
-(streamed line by line from the saved offset; the log is never loaded whole on the A7Z), then follows the log live.
-A different or shorter log than the one at the mark (brain restarted) refuses: the pose is lost.
+Pose (home_vision.HomeFusion): the start spot is tracked as a target in the foot frame by ball_fusion.BallFusion,
+the approach's EKF. Predict, every brain row: the command in force (the row's "cmd", so approach.py's, seepick.py's
+or the app's walking all count) through ball_fusion.speed_prior (speeds and their spread fitted on the robot's
+2026-11-28 truth moves, move-scatter/moves_final.json: about 0.12 m/s at vx 0.25, sd 0.06; turning in place carries
+the body about 0.025 m/s forward) with the IMU heading. Measure: floor visual odometry (home_vision.FloorOdometry:
+consecutive head-camera frames warped onto the floor with the joints of their capture time, rigid-registered in metres)
+as a speed reading, and start-view fixes (home_vision.StartViews: the floor top views stored at the start spot,
+matched against the current view) as a position reading. Shawn 2026-11-28: command x speed alone is not usable for a
+walking robot, the camera alone is not enough either; each source goes in with its measured noise.
+--track (started right after --mark-start, in the background, it only reads) keeps up to six start views from the
+frames seen before the first walk command (seepick's scan looks at the start spot) and runs the fusion with the
+camera through the fetch; it writes /tmp/duck_fetch_track.json (filter state) and /tmp/duck_fetch_start_views.npz.
+--go-home takes the tracker's state when it is fresh, else replays the rows since the mark with command and IMU only
+(the camera fixes on the way back still apply; the result says which). The class Odometry below is the earlier
+command-only integration, kept for fetch_home_sim.py and its tests; the robot path never uses it alone.
 
-Return: turn in place toward the start (approach.py's in-place turn: VTH_SPIN, the head held still, stop FACE_SPRING
-early, stand and re-measure), walk bursts of at most BURST_M_MAX at VX steering on the IMU toward the start (arc gain
-approach.K_TURN within approach.VTH_ARC), stand after each burst and re-close the heading in place when it is off by
-more than TURN_TOL. Done when the estimate is within DONE_R of the start (R20 acceptance: about 0.25 m).
+Return: caller first (R20 "look at them when they are in view"): turn to this round's caller bearing, look; when the
+person finder sees that person (the face, when visible, must be this round's caller by caller_faces.pick_round_caller),
+walk toward the person's foot point on the floor (range from the box bottom through DuckKin, tracked by its own
+BallFusion), stop at CALLER_STOP_M and centre on the face (the face hold below). Else home: turn in place toward the
+start (approach.py's in-place turn), walk bursts of at most BURST_M_MAX at VX steering on the IMU, stand after each
+burst, try a start-view fix, re-close the heading when off by more than TURN_TOL. Within DONE_R of the start on the
+estimate, the duck turns to the start heading (the direction the start views look, so the stored floor patch is in
+view) and takes a fix: within DONE_R it is home, else it walks the rest (VERIFY_MAX times at most); no fix there is
+reported (home on command, IMU and VO only).
 Face: the caller from /tmp/duck_caller.json (R19, namecall_look.read_caller: t, bearing world rad = IMU yaw + head yaw, head_pitch rad up, range_m)
 only when it is this round's (R21: each round may have a different caller): its round id equals the one --mark-start
 saved from the caller file, or, when either has no round id, its t is at or after the mark and no older than
@@ -46,6 +63,7 @@ import os
 import sys
 import time
 
+import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approach as apc  # noqa: E402  (read only: constants, wrap, parse_state, send_file, find_log)
@@ -97,6 +115,17 @@ FACE_DEADBAND = math.radians(2.0)   # namecall.FACE_DEADBAND
 HEAD_SETTLE_S = 0.4
 HEAD_YAW_CAP = 0.6             # namecall_look.LOOK_YAW_CAP: the S3 set trained head yaw to about +-0.6 rad
 MAX_LEGS = 16
+# Camera (home_vision): fixes and the caller in view
+VERIFY_MAX = 3                 # turn-to-the-start-heading checks before accepting the estimate
+VERIFY_HEADS = ({"head_pitch": 0.6, "head_yaw": 0.0}, {"head_pitch": 0.9, "head_yaw": 0.0}, dict(DEFAULT_HEAD))
+VERIFY_HEAD_S = 1.5            # per head pose
+FIX_HEAD_SETTLE_S = 0.5        # a frame counts this long after the head command changed
+CALLER_STOP_M = 0.40           # stop this far from the caller's feet (configurable: --caller-stop)
+CALLER_MATCH = math.radians(40)    # a person this close to the expected caller bearing is taken for the caller
+CALLER_LOOK_S = 3.0            # standing look for the caller before walking home
+CALLER_LOST_S = 2.0            # no sighting this long while walking to the caller: stand and look again
+CALLER_LOST_MAX = 2
+CALLER_WALK_MAX_S = 40.0
 CALLER_MAX_AGE_S = 900.0
 LOOK_PITCH = 1.1        # namecall.LOOK_PITCH (rad up); namecall FACE_PITCH caps it at 1.1
 PITCH_UP_MAX = 1.1
@@ -242,9 +271,20 @@ class GoHome:
     control file's command or None. The caller keeps odom updated with every brain row."""
 
     def __init__(self, odom, start, caller, state, send, read_cmd=lambda: None, now=time.time, log=print, max_s=90.0,
-                 spring=FACE_SPRING, faces=None, rng=None):
+                 spring=FACE_SPRING, faces=None, rng=None, fix=None, people=None, caller_stop=CALLER_STOP_M):
         # faces(now) -> the face finder's newest result dict(t, faces=[...]) or None (robot: facefind.FaceFinder)
         self.faces_fn = faces
+        # fix(now, since_t) -> a start-view fix attempt on the newest view captured at or after since_t: None (no new
+        # view), or dict(accepted, x, y, ...) after the glue put it into odom (robot: home_vision.StartViews +
+        # HomeFusion.fix). people(now, since_t) -> sightings of people since since_t: list of dict(t, xy_foot (foot
+        # frame at capture), yaw (IMU at capture), cut, face) with face 'caller' / 'other' / None (pick_round_caller).
+        self.fix_fn, self.people_fn, self.caller_stop = fix, people, caller_stop
+        self.head_change_t = -1e9
+        self.verified, self.verify_n, self.home_fix = False, 0, None
+        self.fix_log = []
+        self.caller_track = None
+        self.caller_lost_n = 0
+        self.went_to_caller = False
         import random
         self.rng = rng or random.Random()
         self.face_used_t, self.head_t = -1e9, -1e9
@@ -277,6 +317,8 @@ class GoHome:
         changed = cmd != self.cmd and (now - self.cmd_t >= 0.1 or self.cmd is None or
                                        any(self.cmd.get(k) != cmd.get(k) for k in ("mode", "vx")))
         if force or changed or now - self.cmd_t >= CMD_PERIOD_S:
+            if (self.cmd or {}).get("head") != cmd.get("head"):
+                self.head_change_t = now
             self.send_fn(cmd)
             self.cmd, self.cmd_t = cmd, now
 
@@ -300,6 +342,10 @@ class GoHome:
     def finish(self, ok, why, stop=True, **kw):
         self.result = dict(ok=ok, why=why, dist_m=round(self.odom.dist(), 3), legs=self.legs,
                            s=round(self.now() - self.t0, 1), face=self.face_src, **self.odom.to_dict(), **kw)
+        if self.fix_fn is not None or self.people_fn is not None:
+            self.result.update(home_fix=self.home_fix, fix_tries=len(self.fix_log),
+                               fix_accepted=sum(1 for f in self.fix_log if f.get("accepted")),
+                               went_to_caller=self.went_to_caller)
         if stop:
             self.walking = True   # forces the zero command out at once
             self.stand(self.look_head)
@@ -370,7 +416,7 @@ class GoHome:
     def p_start(self, st, now):
         self.stand()
         self.enter("rest", f"start {self.odom.to_dict()}, {self.odom.dist():.2f} m from the start spot")
-        self.rest_next = "plan"
+        self.rest_next = "caller_turn" if (self.people_fn is not None and self.caller is not None) else "plan"
 
     def p_rest(self, st, now):
         self.stand(self.look_head)
@@ -378,9 +424,173 @@ class GoHome:
         el = now - self.t_phase
         if el >= REST_S and (w < STILL_GYRO or el >= REST_MAX_S):
             nxt = self.rest_next
+            if nxt == "plan":
+                self.try_fix(now, self.t_phase + FIX_HEAD_SETTLE_S)
             self.enter(nxt)
-            if nxt == "turn_check":
-                self.p_turn_check(st, now)
+            if nxt in ("turn_check", "caller_turn"):
+                getattr(self, "p_" + nxt)(st, now)
+
+    # --- camera: start-view fixes ----------------------------------------------------------------------------
+    def try_fix(self, now, since_t):
+        """One fix attempt on the newest view taken standing (since_t: after the stop and the head settled)."""
+        if self.fix_fn is None:
+            return None
+        f = self.fix_fn(now, max(since_t, self.head_change_t + FIX_HEAD_SETTLE_S))
+        if f is not None:
+            self.fix_log.append(f)
+            if f.get("accepted"):
+                self.log(f"[{now - self.t0:6.1f}] start-view fix ({f.get('x'):+.3f}, {f.get('y'):+.3f}) m, "
+                         f"{f.get('inliers')} inliers {f.get('why') or ''}")
+        return f
+
+    # --- the caller in view ----------------------------------------------------------------------------------
+    def caller_expected(self):
+        """World (start-spot frame) spot of this round's caller, or None; with range unknown, a point 1.5 m out on the
+        stored bearing (only its direction is used then)."""
+        b = float(self.caller["bearing"])
+        r = float(self.caller.get("range_m") or 1.5)
+        return r * math.cos(b), r * math.sin(b)
+
+    def p_caller_turn(self, st, now):
+        cx, cy = self.caller_expected()
+        b = math.atan2(cy - self.odom.y, cx - self.odom.x)
+        self.begin_turn(b, TURN_TOL, "caller_look", f"turn to this round's caller ({math.degrees(b):+.0f} deg world)")
+
+    def caller_sightings(self, now, since_t, st):
+        """This round's caller among the people seen since since_t: (world xy, sighting) list. A face that is another
+        person ('other') rules a sighting out; 'caller' rules it in whatever its bearing; else the bearing must be
+        within CALLER_MATCH of the expected one (or of the track once there is one)."""
+        out = []
+        for s in self.people_fn(now, since_t) or []:
+            if s.get("face") == "other":
+                continue
+            c, si = math.cos(s["yaw"]), math.sin(s["yaw"])
+            x, y = s["xy_foot"]
+            # the trunk at capture: the current estimate is close enough for the gate (a person stands 0.4-3 m away)
+            wx, wy = self.odom.x + c * x - si * y, self.odom.y + si * x + c * y
+            ref = self.caller_track_xy() or self.caller_expected()
+            db = wrap(math.atan2(wy - self.odom.y, wx - self.odom.x) - math.atan2(ref[1] - self.odom.y, ref[0] - self.odom.x))
+            if s.get("face") == "caller" or abs(db) <= CALLER_MATCH:
+                out.append(((wx, wy), s))
+        return out
+
+    def caller_track_xy(self):
+        if self.caller_track is None:
+            return None
+        e = self.caller_track.estimate()
+        if e is None:
+            return None
+        c, s = math.cos(self.odom.yaw or 0.0), math.sin(self.odom.yaw or 0.0)
+        return self.odom.x + c * e[0] - s * e[1], self.odom.y + s * e[0] + c * e[1]
+
+    def caller_feed(self, st, now, since_t):
+        """Predict the caller track with this tick's IMU yaw and command, update it with new sightings; the newest
+        sighting time or None."""
+        import ball_fusion
+        import home_vision
+        if self.caller_track is None:   # a standing person: ball_fusion without the ball's drift and kick terms
+            self.caller_track = home_vision.static_target(ball_fusion)()
+        tr = self.caller_track
+        tr.predict(st["t"], st["yaw"], cmd=self.cmd if self.walking else None)
+        newest = None
+        for _, s in self.caller_sightings(now, since_t, st):
+            tr.update(s["t"], s["xy_foot"], dict(cut=bool(s.get("cut")), walking=self.walking))
+            newest = max(newest or -1e18, s["t"])
+        return newest
+
+    def p_caller_look(self, st, now):
+        self.stand()
+        seen = self.caller_feed(st, now, max(self.t_phase, self.head_change_t) + FIX_HEAD_SETTLE_S)
+        if seen is not None and self.caller_track.estimate() is not None:
+            self.caller_seen_t = seen
+            self.went_to_caller = True
+            self.enter("caller_walk", f"this round's caller in view at {self.caller_range():.2f} m: walk to them")
+            return
+        if now - self.t_phase >= CALLER_LOOK_S:
+            self.caller_track = None
+            self.enter("rest", "this round's caller not in view: walk to the start spot")
+            self.rest_next = "plan"
+
+    def caller_range(self):
+        e = self.caller_track.estimate()
+        return math.hypot(e[0], e[1])
+
+    def p_caller_walk(self, st, now):
+        if self.walking:
+            why = self.turn_check(st, 0)
+            if why:
+                self.finish(False, why)
+                return
+        seen = self.caller_feed(st, now, self.caller_seen_t + 1e-6)
+        if seen is not None:
+            self.caller_seen_t = seen
+        e = self.caller_track.estimate()
+        r, b = math.hypot(e[0], e[1]), math.atan2(e[1], e[0])
+        why = None
+        if r <= self.caller_stop + COAST_M:
+            why = f"{r:.2f} m from the caller: stop"
+        elif now - self.caller_seen_t > CALLER_LOST_S:
+            why = "caller lost"
+        elif abs(b) > math.radians(60):
+            why = f"caller {math.degrees(b):+.0f} deg off: stop and turn"
+        elif now - self.t_phase > CALLER_WALK_MAX_S:
+            why = "caller walk time limit"
+        if why is None:
+            vth = max(-VTH_ARC, min(VTH_ARC, K_TURN * b))
+            self.walk(VX, 0.0 if abs(b) < apc.BEARING_DEAD else vth)
+            return
+        self.stand()
+        if why.endswith("stop"):
+            self.caller_done(st, now, r)
+            return
+        if why == "caller lost":
+            self.caller_lost_n += 1
+            if self.caller_lost_n > CALLER_LOST_MAX:
+                self.caller_track = None
+                self.enter("rest", f"caller lost {self.caller_lost_n} times: walk to the start spot")
+                self.rest_next = "plan"
+                return
+        self.enter("rest", why)
+        self.rest_next = "caller_turn_track"
+
+    def p_caller_turn_track(self, st, now):
+        xy = self.caller_track_xy()
+        if xy is None:
+            self.enter("caller_look", "look for the caller again")
+            return
+        self.begin_turn(math.atan2(xy[1] - self.odom.y, xy[0] - self.odom.x), TURN_TOL, "caller_look", "face the caller track")
+
+    def caller_done(self, st, now, r):
+        """At the caller: face their feet and look up (the face hold centres on the face)."""
+        xy = self.caller_track_xy()
+        self.caller_face_xy = xy
+        up = PITCH_UP_MAX   # a standing person at 0.4 m is far above the namecall pitch cap: look as high as allowed
+        self.face_src, self.look_pitch = "caller in view", round(apc.DEFAULT_HEAD["head_pitch"] - up, 3)
+        self.begin_turn(math.atan2(xy[1] - self.odom.y, xy[0] - self.odom.x), FACE_TOL, "look",
+                        f"{r:.2f} m from this round's caller: face them and look up")
+
+    def face_goal(self):
+        xy = getattr(self, "caller_face_xy", None)
+        if xy is not None:
+            return math.atan2(xy[1] - self.odom.y, xy[0] - self.odom.x)
+        return face_target(self.odom, self.start, self.caller)[0]
+
+    def p_verify(self, st, now):
+        """Facing the start heading near the start spot: a fix from one of VERIFY_HEADS decides."""
+        k = int((now - self.t_phase) // VERIFY_HEAD_S)
+        if k >= len(VERIFY_HEADS):
+            self.verified = True
+            self.home_fix = None
+            self.enter("plan", "no start-view fix facing the start heading: home on command, IMU and VO only")
+            return
+        head = VERIFY_HEADS[k]
+        self.stand(head)
+        f = self.try_fix(now, self.t_phase)
+        if f is not None and f.get("accepted"):
+            d = math.hypot(f["x"], f["y"])
+            self.home_fix = dict(x=f["x"], y=f["y"], dist_m=round(d, 3), inliers=f.get("inliers"))
+            self.verified = d <= DONE_R + 0.03 or self.verify_n >= VERIFY_MAX
+            self.enter("plan", f"start-view fix {d:.2f} m from the start" + ("" if self.verified else ": walk the rest"))
 
     def goal(self):
         """The spot to walk to: the start spot less the shift of the final turn to the caller (an in-place turn walks
@@ -403,6 +613,13 @@ class GoHome:
     def p_plan(self, st, now):
         self.goal_xy = self.goal()
         d, gb = self.to_goal()
+        if self.verified and self.home_fix is not None and self.odom.dist() <= DONE_R + 0.03:
+            d = 0.0   # a start-view fix just put the trunk on the start spot: no allowance for the final turn now
+        if d <= DONE_R and self.fix_fn is not None and not self.verified and self.verify_n < VERIFY_MAX:
+            self.verify_n += 1
+            self.begin_turn(float(self.start["yaw0"]), TURN_TOL, "verify",
+                            f"{d:.2f} m from the start on the estimate: face the start heading for a start-view fix")
+            return
         if d <= DONE_R:
             b, hp, src = face_target(self.odom, self.start, self.caller)
             self.face_src, self.look_pitch = src, hp
@@ -430,7 +647,7 @@ class GoHome:
     def p_turn_check(self, st, now):
         st = st or self.state_fn()
         if self.turn_next == "look":   # the turn itself moves the duck: the caller's spot is re-aimed from where it is
-            self.turn_target = face_target(self.odom, self.start, self.caller)[0]
+            self.turn_target = self.face_goal()
         err = wrap(self.turn_target - st["yaw"])
         if abs(err) <= self.turn_tol or self.turn_n >= TURN_MAX_N:
             self.enter(self.turn_next, f"heading error {math.degrees(err):+.0f} deg after {self.turn_n} turns")
@@ -558,6 +775,7 @@ class GoHome:
 def row_state(row):
     st = apc.parse_state(row)
     st["cmd"] = row.get("cmd")
+    st["acc"], st["quat_raw"] = row.get("acc"), row.get("quat")   # raw BNO085 accel + quaternion (ball_fusion acc)
     return st
 
 
@@ -568,11 +786,27 @@ class LogFollower:
         self.f = open(path, "rb")
         self.f.seek(offset)
         self.odom, self.buf, self.last, self.rows = odom, b"", None, 0
+        self.hist = collections.deque(maxlen=150)   # 3 s of rows for the frame-time lookup
+        self.walked = False                         # a walk command (vx or vtheta) seen since the offset
 
     def feed(self, st):
-        self.odom.update(st["t"], st["yaw"], st.get("cmd"), walking=st["mode"] == "walk" and bool(st.get("torque", True)))
+        walking = st["mode"] == "walk" and bool(st.get("torque", True))
+        if getattr(self.odom, "source", None) == "fusion":   # the IMU acceleration and the legs go in too
+            self.odom.update(st["t"], st["yaw"], st.get("cmd"), walking=walking, st=st)
+        else:
+            self.odom.update(st["t"], st["yaw"], st.get("cmd"), walking=walking)
+        c = st.get("cmd")
+        if isinstance(c, dict) and (abs(float(c.get("vx") or 0)) > 1e-3 or abs(float(c.get("vtheta") or 0)) > 1e-3):
+            self.walked = True
         self.last = st
+        self.hist.append(st)
         self.rows += 1
+
+    def at(self, t):
+        return min(self.hist, key=lambda r: abs(r["t"] - t)) if self.hist else None
+
+    def offset(self):
+        return self.f.tell() - len(self.buf)
 
     def poll(self):
         while True:
@@ -646,16 +880,152 @@ def last_row(path):
     return None, size
 
 
-def open_follower(start, log_path, v_real):
+def open_follower(start, log_path, v_real=None, odom=None, offset=None):
+    """LogFollower from the mark (or a later offset) feeding odom: by default the fusion seeded at the mark with the
+    start spot under the trunk (command x speed and IMU only until the camera adds to it)."""
     if os.path.realpath(log_path) != os.path.realpath(start["log"]):
         sys.exit(f"brain log changed since --mark-start ({start['log']} -> {log_path}): the pose is lost")
     if os.path.getsize(log_path) < start["offset"]:
         sys.exit("brain log shorter than at --mark-start: the pose is lost")
-    odom = Odometry(v_real=v_real)
-    odom.t, odom.yaw = start.get("row_t", start["t"]), start["yaw0"]
-    fol = LogFollower(log_path, start["offset"], odom)
+    if odom is None:
+        import home_vision
+        odom = home_vision.HomeFusion()
+        odom.seed(start.get("row_t", start["t"]), start["yaw0"])
+    fol = LogFollower(log_path, start["offset"] if offset is None else offset, odom)
     fol.poll()
     return odom, fol
+
+
+TRACK_FILE = "/tmp/duck_fetch_track.json"
+TRACK_STOP = "/tmp/duck_fetch_track.stop"
+VIEWS_FILE = "/tmp/duck_fetch_start_views.npz"
+VIEW_PERIOD_S = 0.2       # floor views at most 5 per second (A7Z cost: home_vision notes)
+FIX_PERIOD_S = 0.5        # start-view fix attempts at most 2 per second
+TRACK_FRESH_S = 3.0
+
+
+class Vision:
+    """Robot side of the camera: newest frames (a7z_cam via approach.ShmCamera.latest -> (img, t, idx)), the brain
+    state at each frame (state_at), floor views -> VO steps into the fusion, start views, fixes, people.
+
+    frames() -> (img, t, idx) or None; state_at(t) -> brain state dict nearest t; finder: facefind.FaceFinder with
+    person=True or None; caller_emb: this round's caller embedding or None."""
+
+    def __init__(self, kin, fusion, starts, frames, state_at, finder=None, caller_emb=None, keep_starts=None,
+                 period_s=VIEW_PERIOD_S):
+        import home_vision as hv
+        self.hv, self.kin, self.fusion, self.starts = hv, kin, fusion, starts
+        self.frames, self.state_at, self.finder, self.caller_emb = frames, state_at, finder, caller_emb
+        self.keep_starts = keep_starts or (lambda: False)
+        self.tv = None
+        self.fo = hv.FloorOdometry()
+        self.last_idx, self.last_view_t, self.view = None, -1e9, None
+        self.fix_t, self.fix_view_t = -1e9, -1e9
+        self.ms = collections.deque(maxlen=200)
+        self.vo_steps = 0
+
+    def poll(self, now):
+        fr = self.frames()
+        if fr is None or fr[2] == self.last_idx or fr[1] - self.last_view_t < VIEW_PERIOD_S - 0.02:
+            return None
+        img, t, idx = fr
+        st = self.state_at(t + self.hv.STAMP_TO_STATE_S)
+        if st is None:
+            return None
+        if self.tv is None:
+            self.tv = self.hv.TopView(self.kin, img.shape[1], img.shape[0])
+        t0 = time.perf_counter()
+        keep = self.keep_starts()
+        v = self.hv.FloorView(self.tv, img, dict(st, t=t), t=t, keep_top=keep)
+        prev = self.fo.key is not None and (self.fo.x, self.fo.y)
+        pt = self.view.t if self.view is not None else None
+        r = self.fo.add(v)
+        if r is not None and prev and pt is not None:
+            dp = np.array([self.fo.x - prev[0], self.fo.y - prev[1]])
+            self.fusion.vo(v.t - pt, self.hv.rot(-v.yaw) @ dp)
+            self.vo_steps += 1
+        if keep and self.starts.add(v):
+            self.starts_changed = True
+        self.ms.append((time.perf_counter() - t0) * 1000.0)
+        self.last_idx, self.last_view_t, self.view = idx, t, v
+        return v
+
+    def fix(self, now, since_t):
+        v = self.view
+        if v is None or v.t < since_t or v.t <= self.fix_view_t or now - self.fix_t < FIX_PERIOD_S or not self.starts.views:
+            return None
+        self.fix_t, self.fix_view_t = now, v.t
+        f = self.starts.fix(v)
+        if f is None:
+            return dict(accepted=False, why="start views not matched", t=v.t)
+        res = self.fusion.fix(v.t, (f["x"], f["y"]), v.yaw, inliers=f["inliers"], which=f["which"])
+        return dict(res, x=round(f["x"], 3), y=round(f["y"], 3), inliers=f["inliers"], t=v.t)
+
+    def people(self, now, since_t):
+        """Person boxes (feet on the floor) and, with this round's caller embedding, the caller's face (range from its
+        size) seen since since_t."""
+        out = []
+        if self.finder is None:
+            return out
+        self.finder.wake(2.0)
+        pr = self.finder.latest_person(now)
+        if pr and pr.get("t", -1e9) >= since_t:
+            st = self.state_at(pr["t"] + self.hv.STAMP_TO_STATE_S)
+            for p in (pr.get("people") or [])[:3]:
+                g = st and self.hv.person_floor(self.kin, p, st)
+                if g:
+                    out.append(dict(t=pr["t"], xy_foot=(g["x"], g["y"]), yaw=st["yaw"], cut=g["feet_cut"], face=None))
+        fr = self.finder.latest(now)
+        if fr and fr.get("t", -1e9) >= since_t and self.caller_emb is not None:
+            pk = pick_round_caller(fr.get("faces") or [], self.caller_emb)
+            st = self.state_at(fr["t"] + self.hv.STAMP_TO_STATE_S)
+            if pk["status"] == "caller" and st:
+                from namecall_look import face_range_m
+                rng, _ = face_range_m(pk["face"])
+                if rng:
+                    b = float(st["q"].get("head_yaw", 0.0)) - float(pk["face"]["yaw_err"])
+                    out.append(dict(t=fr["t"], xy_foot=(rng * math.cos(b), rng * math.sin(b)), yaw=st["yaw"], cut=False,
+                                    face="caller"))
+            elif pk["status"] == "none" and any(s is not None for s in pk["scores"]):
+                for o in out:   # faces in view, none is this round's caller: the people seen are others
+                    if o["face"] is None and abs(o["t"] - fr["t"]) < 0.6:
+                        o["face"] = "other"
+        return out
+
+    def cost(self):
+        return None if not self.ms else dict(view_ms_p50=round(float(np.median(self.ms)), 1),
+                                             view_ms_p90=round(float(np.percentile(self.ms, 90)), 1), n=len(self.ms))
+
+
+def track(start, log_path, a):
+    """--track: start views before the first walk command, the fusion with the camera through the fetch."""
+    import home_vision
+    from duck_kin import DuckKin
+    try:
+        os.remove(TRACK_STOP)
+    except FileNotFoundError:
+        pass
+    odom, fol = open_follower(start, log_path)
+    cam = apc.ShmCamera()
+    starts = home_vision.StartViews()
+    vis = Vision(DuckKin(), odom, starts, cam.latest, fol.at, keep_starts=lambda: not fol.walked)
+    t_end, t_write, n_saved = time.time() + a.max_s, 0.0, 0
+    try:
+        while time.time() < t_end and not os.path.exists(TRACK_STOP):
+            fol.poll()
+            vis.poll(time.time())
+            if len(starts.views) != n_saved:
+                starts.save(a.views_file)
+                n_saved = len(starts.views)
+            if time.time() - t_write >= 0.5:
+                write_json(a.track_file, dict(start_t=start["t"], wall_t=time.time(), offset=fol.offset(),
+                                              fusion=odom.state(), pose=odom.to_dict(), start_views=n_saved,
+                                              views_file=a.views_file, walked=fol.walked, cost=vis.cost()))
+                t_write = time.time()
+            time.sleep(0.03)
+    finally:
+        cam.close()
+    print(json.dumps(dict(pose=odom.to_dict(), start_views=n_saved, cost=vis.cost())))
 
 
 def main(argv=None):
@@ -664,6 +1034,12 @@ def main(argv=None):
     g.add_argument("--mark-start", action="store_true")
     g.add_argument("--where", action="store_true")
     g.add_argument("--go-home", action="store_true")
+    g.add_argument("--track", action="store_true")
+    ap.add_argument("--track-file", default=TRACK_FILE)
+    ap.add_argument("--views-file", default=VIEWS_FILE)
+    ap.add_argument("--caller-stop", type=float, default=CALLER_STOP_M, help="m from the caller's feet to stop at")
+    ap.add_argument("--no-camera", action="store_true",
+                    help="no camera on the return (command, IMU and the tracker's state only): a test mode")
     ap.add_argument("--cmd", default=CMD_FILE)
     ap.add_argument("--log", default=None, help="walk_wired log (default: the running walk_wired's)")
     ap.add_argument("--start-file", default=START_FILE)
@@ -691,33 +1067,71 @@ def main(argv=None):
     start = read_json(a.start_file)
     if not start:
         sys.exit(f"no start pose in {a.start_file}: run --mark-start before the fetch")
-    odom, fol = open_follower(start, log_path, a.v_real)
-    if a.where:
-        print(json.dumps(dict(odom.to_dict(), dist_m=round(odom.dist(), 3), rows=fol.rows)))
+    if a.track:
+        track(start, log_path, a)
         return
+    import home_vision
+    tr = read_json(a.track_file)
+    if tr and tr.get("start_t") == start["t"] and tr.get("fusion") and time.time() - float(tr.get("wall_t", 0)) < TRACK_FRESH_S:
+        fz = tr["fusion"]
+        odom = home_vision.HomeFusion()
+        odom.seed(fz["t"], fz["yaw"], fz["start_xy_foot"], np.array(fz["cov"]))
+        odom.path = float(fz.get("path") or 0.0)
+        if not a.where:
+            write_json(TRACK_STOP, dict(t=time.time()))   # the return takes over the camera work
+        odom, fol = open_follower(start, log_path, odom=odom, offset=int(tr["offset"]))
+        pose_src = f"tracker (camera on the way out, {fz.get('n_vo')} VO steps)"
+    else:
+        odom, fol = open_follower(start, log_path)
+        pose_src = "mark replay: command x speed and IMU only on the way out (no fresh --track state)"
+    if a.where:
+        print(json.dumps(dict(odom.to_dict(), dist_m=round(odom.dist(), 3), rows=fol.rows, source=pose_src)))
+        return
+    print(f"pose: {pose_src}: {odom.to_dict()}", flush=True)
     caller = read_caller(a.caller_file)
     caller = caller if caller_ok(caller, start, time.time()) else None
     print(f"caller: {'this round (' + str(caller_round(caller) or 't ' + str(caller['t'])) + ')' if caller else 'none for this round: facing the start heading'}", flush=True)
     finder, faces_fn = None, None
-    if caller is not None and caller.get("embedding") is not None and not a.no_face:
-        try:   # loaded now (on demand: idle until woken) so it is ready at the end without a load pause there
+    if caller is not None and not (a.no_face and a.no_camera):
+        try:   # loaded now (on demand: idle until woken) so it is ready without a load pause later
             from facefind import FaceFinder
-            finder = FaceFinder(person=False, on_demand=True).start()
+            finder = FaceFinder(person=not a.no_camera, on_demand=True).start()
 
-            def faces_fn(now):
-                finder.wake(2.0)
-                if finder.embed_left <= 0:
-                    finder.want_embedding(1000)   # every frame of the seek and gaze embeds its faces
-                return finder.latest(now)
+            if caller.get("embedding") is not None and not a.no_face:
+                def faces_fn(now):
+                    finder.wake(2.0)
+                    if finder.embed_left <= 0:
+                        finder.want_embedding(1000)   # every frame of the seek and gaze embeds its faces
+                    return finder.latest(now)
         except Exception as e:   # noqa: BLE001 - no camera or models: the return still faces the bearing
             finder, faces_fn = None, None
             print(f"face finder not started: {e!r}", flush=True)
+    vis, cam = None, None
+    if not a.no_camera:
+        from duck_kin import DuckKin
+        cam = apc.ShmCamera()
+        starts = home_vision.StartViews()
+        if os.path.exists(a.views_file) and os.path.getmtime(a.views_file) >= start["t"] - 1.0:
+            kin = DuckKin()
+            starts = home_vision.StartViews.load(a.views_file, home_vision.TopView(kin, cam.w, cam.h))
+        print(f"start views: {len(starts.views)}", flush=True)
+        if finder is not None and caller.get("embedding") is not None:
+            finder.want_embedding(1000)
+        vis = Vision(DuckKin(), odom, starts, cam.latest, fol.at, finder=finder,
+                     caller_emb=(caller or {}).get("embedding"))
     ctl = GoHome(odom, start, caller, fol.latest, apc.send_file(a.cmd), read_cmd=lambda: read_json(a.cmd),
-                 log=lambda s: print(s, flush=True), max_s=a.max_s + SEEK_S + EYE_CONTACT_S[1], faces=faces_fn)
+                 log=lambda s: print(s, flush=True), max_s=a.max_s + SEEK_S + EYE_CONTACT_S[1], faces=faces_fn,
+                 fix=vis.fix if vis is not None and vis.starts.views else None,
+                 people=vis.people if vis is not None and finder is not None else None, caller_stop=a.caller_stop)
     try:
         while ctl.phase not in ("done", "failed"):
+            if vis is not None:
+                fol.poll()
+                vis.poll(time.time())
             ctl.step()
             time.sleep(0.05)
+        if vis is not None and ctl.result is not None:
+            ctl.result.update(pose_source=pose_src, vision_cost=vis.cost(), vo_steps=vis.vo_steps)
     except KeyboardInterrupt:
         apc.send_file(a.cmd)({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
         print("interrupted: walk at zero command written")
@@ -728,6 +1142,8 @@ def main(argv=None):
                 finder.stop()
             except Exception:   # noqa: BLE001
                 pass
+        if cam is not None:
+            cam.close()
     print(json.dumps(ctl.result))
 
 

@@ -285,8 +285,28 @@ def test_mark_start_saves_round_and_where_replays(tmp_path):
     with open(log, "a") as f:
         for i in range(1, 101):
             f.write(json.dumps(dict(row, t=50.0 + i * DT, cmd=WALK)) + "\n")
-    odom, fol = fh.open_follower(st, str(log), 0.15)
-    assert fol.rows == 100 and odom.dist() > 0.1
+    import home_vision
+    o = home_vision.HomeFusion(legs=False)   # the fake rows hold the joints still: the legs would say 'not moving'
+    o.seed(st["row_t"], st["yaw0"])
+    odom, fol = fh.open_follower(st, str(log), odom=o)
+    # the fusion's command path (ball_fusion.speed_prior, about 0.16 m/s at vx 0.25) gives the motion model's
+    # distance with a sigma that grows with it; no camera here
+    assert fol.rows == 100 and 0.15 < odom.dist() < 0.40 and odom.sigma() > 0.05
+
+
+def test_where_defaults_to_the_fusion_with_legs_and_a_still_log_moves_less(tmp_path):
+    """The default replay is the fusion with every motion source: rows whose joints never move tell it the body did
+    not step, so 2 s of walk command moves the estimate much less than the command alone would."""
+    import json
+    log = tmp_path / "log.jsonl"
+    row = dict(t=50.0, mode="walk", torque=True, gb=[0, 0, -1], q=[0.0] * 14, quat=[1.0, 0.0, 0.0, 0.0], cmd=ZERO)
+    log.write_text(json.dumps(row) + "\n")
+    st = dict(t=50.0, row_t=50.0, yaw0=0.0, log=str(log), offset=os.path.getsize(log), round=None)
+    with open(log, "a") as f:
+        for i in range(1, 101):
+            f.write(json.dumps(dict(row, t=50.0 + i * DT, cmd=WALK)) + "\n")
+    odom, fol = fh.open_follower(st, str(log))
+    assert odom.source == "fusion" and odom.dist() < 0.15
 
 
 # --- R20 face hold at the end (R7 gaze, R21 this round's caller) -------------------------------------------------

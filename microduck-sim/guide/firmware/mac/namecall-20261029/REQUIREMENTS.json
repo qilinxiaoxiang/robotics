@@ -486,9 +486,10 @@
       "shawn": [
         "2026-11-28 (chat, edge-features session): 捡起球以后，回到它自己的初始位置，并对着主人，像宠物把球捡回来一样。虽然不一定能看到主人。因为主人如果站着，可能会超出它的视野，但如果视野范围能能看到主人，就看着主人。",
         "2026-11-28 (chat, edge-features session): 叼着球走路不存在不稳的问题 球的重量忽略不计 只要夹紧也不可能掉下来 就正常走就行 根本不存在不稳的问题",
-        "2026-11-28 (chat, edge-features session): 走路指令和步速是完全不行的 甚至不如IMU估计 因为它不是轮子 是走路 完全不准的 不能用这么计算距离 考虑用摄像头或者其他方式"
+        "2026-11-28 (chat, edge-features session): 走路指令和步速是完全不行的 甚至不如IMU估计 因为它不是轮子 是走路 完全不准的 不能用这么计算距离 考虑用摄像头或者其他方式",
+        "2026-11-28 (chat, edge-features session): 只靠摄像头估算肯定不行的 步速虽然不准肯定也能用 IMU的加速度应该也能用 不可能传感器越多越不准把"
       ],
-      "acceptance": "Proposed (not yet agreed): in one fetch, after a held pick the duck walks back with its distance measured by the camera (never from walk command x step speed; IMU heading may be used for turning) to within about 25 cm of its start spot, turns to the R19 caller bearing, and looks up toward the stored pitch; if the face finder sees a face it holds the gaze (R7), otherwise it stays facing that bearing. Ball still held at the end. Refines R15 (handover) and R14 step 'walk back to the caller'.",
+      "acceptance": "Proposed (not yet agreed): in one fetch, after a held pick the duck walks back with its position from a filter fusing camera fixes, IMU heading and acceleration, walk command x step speed and leg kinematics, each with its measured noise (no single source alone) to within about 25 cm of its start spot, turns to the R19 caller bearing, and looks up toward the stored pitch; if the face finder sees a face it holds the gaze (R7), otherwise it stays facing that bearing. Ball still held at the end. Refines R15 (handover) and R14 step 'walk back to the caller'.",
       "tests": [
         "test_odometry_straight_onset_and_coast",
         "test_odometry_follows_imu_heading",
@@ -509,14 +510,29 @@
         "test_mark_start_saves_round_and_where_replays",
         "test_r20_face_hold_centres_on_this_rounds_caller_not_the_larger_guest_then_drifts_home",
         "test_r20_face_hold_unsure_or_none_keeps_facing_the_bearing",
-        "test_r21_mark_start_takes_the_round_from_a_round_without_a_face_lock_yet"
+        "test_r21_mark_start_takes_the_round_from_a_round_without_a_face_lock_yet",
+        "test_where_defaults_to_the_fusion_with_legs_and_a_still_log_moves_less",
+        "test_vectorised_projection_matches_duck_kin",
+        "test_register_recovers_known_moves_in_metres",
+        "test_register_refuses_a_rotation_the_imu_contradicts",
+        "test_start_views_fix_facing_home_and_facing_the_start_heading",
+        "test_start_views_survive_save_and_load",
+        "test_floor_odometry_follows_a_walk_and_reports_holes",
+        "test_person_floor_range_from_the_foot_point",
+        "test_fusion_command_alone_grows_sigma_and_a_fix_pulls_it_back",
+        "test_fusion_gates_one_wild_fix_and_reseeds_on_two_that_agree",
+        "test_fusion_vo_corrects_a_wrong_speed_prior",
+        "test_closed_return_home_with_slipping_feet",
+        "test_closed_return_to_the_caller_in_view",
+        "test_caller_not_in_view_goes_home_and_faces_the_caller_bearing"
       ],
       "evidence": [
         "2026-11-28 test_fetch_home.py: 17 passed (odometry with onset, coast and the in-place turn's forward circle; yield to the app's Stop, a guard's mode change and torque off with no further write; zero command on --max-s and on stale state while walking; round-scoped caller record per R21; replay of the brain log from the --mark-start offset)",
-        "2026-11-28 fetch_home_sim.py --suite on the Mac mini (as-built MuJoCo, S3 walking set, drift 0; --v-scale 1.0, 0.85, 1.15) (scripted outbound turn + walk to 0.145 m from the ball, 3 s stand for the pick, then fetch_home.GoHome with only its own odometry; caller 1.2 m away 30 deg left of the start heading): 7 of 7 pass at the true sim speed. End error to the start spot (true trunk position) and heading error to the caller's true spot: 0.5 m at 0/+60/-60 deg 0.073 m -11.6 deg, 0.023 m +3.0 deg, 0.105 m -2.0 deg; 1.0 m at 0/+60/-60 deg 0.079 m -6.1 deg, 0.043 m +3.0 deg, 0.091 m -4.8 deg; 1.0 m +60 deg without a caller record (faces the start heading) 0.050 m +2.0 deg. Return leg 26-36 s, 3 legs, no fall, no guard trip. Odometry speed 15 % low / high: 7 of 7 each, end errors 0.028-0.117 m and 0.020-0.099 m, heading errors within 12.6 deg (guide/firmware/mac/fetch-home-20261128/suite_s3_vscale_*.json)"
+        "2026-11-28 fetch_home_sim.py --suite on the Mac mini (as-built MuJoCo, S3 walking set, drift 0; --v-scale 1.0, 0.85, 1.15) (scripted outbound turn + walk to 0.145 m from the ball, 3 s stand for the pick, then fetch_home.GoHome with only its own odometry; caller 1.2 m away 30 deg left of the start heading): 7 of 7 pass at the true sim speed. End error to the start spot (true trunk position) and heading error to the caller's true spot: 0.5 m at 0/+60/-60 deg 0.073 m -11.6 deg, 0.023 m +3.0 deg, 0.105 m -2.0 deg; 1.0 m at 0/+60/-60 deg 0.079 m -6.1 deg, 0.043 m +3.0 deg, 0.091 m -4.8 deg; 1.0 m +60 deg without a caller record (faces the start heading) 0.050 m +2.0 deg. Return leg 26-36 s, 3 legs, no fall, no guard trip. Odometry speed 15 % low / high: 7 of 7 each, end errors 0.028-0.117 m and 0.020-0.099 m, heading errors within 12.6 deg (guide/firmware/mac/fetch-home-20261128/suite_s3_vscale_*.json)",
+        "2026-11-28 offline, home_vision.py + fetch_home.py (fusion route, guide/firmware/mac/fetch-home-camera-20261128/ROUTES.md): the start spot is a static target in ball_fusion's BallFusion filter, predicted with walk command x step speed (speed_prior, 0.157 +- 0.082 m/s at vx 0.25), IMU heading and horizontal acceleration and leg kinematics, corrected by floor visual odometry (top-view ORB + RANSAC) and metric fixes against start-view images saved at --mark-start. test_fetch_home_cam.py 15 passed and test_fetch_home.py 21 passed. Synthetic closed returns (rendered floor with real frames1112 patches, feet slipping to 0.6/1.0/1.3 x the commanded speed, 3 ball spots): 9 of 9 home, true end error 0.037-0.106 m, filter estimate within 1-2 cm of truth, sigma 0.021 m, return 34-46 s (closed_returns_synthetic.json). Ablation without the start-view fix: no camera 0.045/0.046 m, VO only 0.102/0.065 m (closed_returns_ablation.json); the synthetic slip is too uniform to show the camera's value, so this does not yet prove the camera helps. Real floor frames (frames1112, 6269 consecutive pairs at the nominal head pose): 80.6 % register, median 312 inliers; 11 of 410 far-apart pairs register, all loop-consistent (median 2.3 mm). Caller in view: walks to the caller's foot point and stops at 0.40 m in the synthetic test. A7Z cost estimate from Mac timings x 4.6 (YOLOX-Tiny 52 ms Mac vs 239 ms A7Z): floor view + VO about 37 ms per frame at 5 Hz (about 18 % of one core), a start-view fix about 125 ms at most 2 Hz while standing, legs about 1.7 ms per 50 Hz row (about 8 % of a core)"
       ],
       "status": "gap",
-      "gap": "fetch_home.py (22a4b3ef) measures distance as walk command x step speed, which Shawn rejected on 2026-11-28: a walking robot's step length varies and slips, so that distance is not usable. Its sim pass (7/7) does not count, because the sim's feet do what the command says. Needed: a return whose distance comes from the camera (walk toward this round's caller seen by the person/face finder, or home on images taken at the start), IMU heading only for turns. Walking with the ball held is ordinary walking, not a gap."
+      "gap": "The fusion return (camera fixes and floor odometry, IMU heading and acceleration, walk command x step speed and leg kinematics in ball_fusion's filter) is built and passes offline and synthetic tests only; it has never run on the robot. Open: (1) a robot readback of a full fetch with home error and the filter's sigma logged; (2) matching start-view images on the real floor and lighting when the duck faces back toward the start (only the synthetic floor and same-direction real pairs are tested); (3) the 0.40 m stop in front of the real caller and centring on the face; (4) the live --track hand-over from the outbound walk to go-home; (5) the A7Z cost is an estimate from Mac timings, not measured on the A7Z; (6) the acceleration and leg noise values are ball_fusion's own robot fit, not refit for this return; (7) ball_fusion.py (another agent's, uncommitted) needs a native static-target option, which fetch_home now gets by patching its ball-walk and kick noise during predict. Walking with the ball held is ordinary walking, not a gap."
     },
     {
       "id": "R21",
