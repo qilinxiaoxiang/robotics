@@ -270,6 +270,14 @@ YW_FOOT_ROW_Y = (-0.10, 0.0, 0.10)
 
 MAX_SEE_R = 1.0      # m
 
+# --fusion (Approach fusion=True; Shawn 2026-11-28: "approach 那段也改成摄像头测距，IMU估算等等，用卡尔曼滤波什么的，整合
+# 不同传感器", "走路指令和步速是完全不行的 ... 不能用这么计算距离"): the estimate between frames comes from ball_fusion.BallFusion
+# (ball-fusion-20261128/DESIGN.md: IMU heading, fitted command speed, accelerometer still / stepping, leg kinematics,
+# camera sightings stamped at capture with a Mahalanobis gate) in place of predict()'s V_REAL carry and look()'s
+# JUMP_M / ALPHA blend; self.walked is the filter's own body path; a blind stretch below the walking picture also ends
+# when the filter says stop and look. Off (the default) leaves every line of the dead-reckoning behaviour as it was.
+FUSION_EXT_SD = 0.01   # m: sd given to a position the state machine sets itself (the standing measure's median)
+
 
 def foot_row(kin, st, w, h):
     """Picture row of the floor line x = YW_FOOT_CLEAR_X (its highest point across YW_FOOT_ROW_Y): below it are the
@@ -336,8 +344,15 @@ class Approach:
     missing = ok)."""
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02,
-                 near_colour=None, stop_near=None, stand_accept=None):
-        self.stop_near = stop_near       # (x, y) foot frame: the near stop (NEAR_COAST_M, NEAR_HEAD_PITCH_WALK); None: STOP_R
+                 near_colour=None, stop_near=None, stand_accept=None, fusion=False):
+        # fusion: the between-frame estimate from ball_fusion (FUSION_EXT_SD block); False keeps the V_REAL carry
+        self.bf = self.legs = self._fus_est = None
+        if fusion:
+            import ball_fusion
+            self.bf = ball_fusion.BallFusion()
+            if hasattr(kin, "place") and getattr(kin, "feet", None):   # the real DuckKin; fakes have no leg model
+                self.legs = ball_fusion.LegOdometry(kin=kin)
+        self.stop_near = stop_near      # (x, y) foot frame: the near stop (NEAR_COAST_M, NEAR_HEAD_PITCH_WALK); None: STOP_R
         self.stand_accept = stand_accept  # (kin, st, w, h) -> accept: the box rule for frames taken standing (None: below_horizon)
         self.near_colour = near_colour   # YOLO-World runs: colour detect(frame, accept) for the standing measure (YW_NEAR_COLOUR)
         self.last_yw_c = None            # picture centre of the last YOLO-World box
@@ -517,6 +532,9 @@ class Approach:
 
     def predict(self, st):
         """Carry the estimate to now: turned by the IMU heading change, moved back by the distance walked."""
+        if self.bf is not None:
+            self.fusion_predict(st)
+            return
         dt = 0.0 if self.est_t is None else max(0.0, st["t"] - self.est_t)
         step = 0.0
         if self.walk_t0 is not None and self.cmd and self.cmd.get("vx"):   # turning in place moves it no closer
@@ -527,6 +545,101 @@ class Approach:
             return
         x, y = rotate(self.est[0], self.est[1], wrap(st["yaw"] - self.est_yaw))
         self.est, self.est_t, self.est_yaw = (x - step, y), st["t"], st["yaw"]
+
+    # --- fusion (--fusion) ---------------------------------------------------------------------------------------
+    def fusion_sync(self):
+        """The state machine sets self.est itself (the standing measure's median, None to search again): hand that to
+        the filter before it moves on. None drops the track (the next sighting seeds a new one)."""
+        if self.est == self._fus_est:
+            return
+        if self.est is None:
+            # BallFusion has no clear(); an empty state is what a new filter starts with (m None: the first sighting seeds)
+            self.bf.m = self.bf.P = self.bf.last_update_t = None
+            self.bf.rejected.clear()
+        else:
+            self.bf.reset(self.est, FUSION_EXT_SD)
+        self._fus_est = self.est
+
+    def fusion_read(self, st):
+        e = self.bf.estimate(st["t"]) if self.bf.m is not None else None
+        if e is not None:
+            self.est = (e[0], e[1])
+        self.est_t, self.est_yaw = st["t"], st["yaw"]
+        self._fus_est = self.est
+
+    def fusion_predict(self, st):
+        """One control tick into the filter with what the state row carries: IMU yaw, gyro, the command in force, the
+        accelerometer and quaternion (only when the row has them: parse_state's acc, quat_raw) and the legs (only
+        with the real kinematics). self.walked grows by the filter's own forward travel (its dead-reckoned body pose,
+        the step projected on the heading, backward and sideways not counted, as the old carry counted only forward
+        walking), never command time x V_REAL."""
+        import ball_fusion
+        self.fusion_sync()
+        acc_h = None
+        if st.get("acc") is not None and st.get("quat_raw") is not None:
+            acc_h = ball_fusion.linear_accel_heading(st["acc"], st["quat_raw"], st["yaw"])
+        odo = None
+        if self.legs is not None:
+            try:
+                odo = self.legs.step(st["q"], st["gb"], st["yaw"])
+            except (KeyError, TypeError, ValueError, IndexError):
+                odo = None   # a row without the full joint set: no leg reading this tick
+        p0 = self.bf.pose[:2].copy()
+        self.bf.predict(st["t"], st["yaw"], gyro=st.get("gyro"), cmd=self.cmd, acc_h=acc_h, odo_dxy=odo)
+        d = self.bf.pose[:2] - p0
+        psi = float(self.bf.pose[2])
+        self.walked += max(0.0, float(d[0] * math.cos(psi) + d[1] * math.sin(psi)))
+        self.fusion_read(st)
+
+    def head_rate(self, sc, t_seen):
+        """|rad/s| of the head joints around a frame's capture (the camera's head-motion noise term)."""
+        prev = self.state_at(t_seen - 0.1) if t_seen is not None else None
+        if not prev or not sc or "q" not in prev or "q" not in sc:
+            return 0.0
+        dt = float(sc["t"]) - float(prev["t"])
+        if dt < 0.02:
+            return 0.0
+        return max(abs(sc["q"].get(k, 0.0) - prev["q"].get(k, 0.0)) for k in ("head_pitch", "head_yaw")) / dt
+
+    def fusion_look(self, det, p, sc, st, idx, w, h, t_cap):
+        """A projected sighting into the filter, stamped at its frame's capture time; a gated one is traced with the
+        filter's reason and moves nothing. Returns look()'s measurement dict or None."""
+        t_seen = sc.get("t_cap", t_cap)
+        g = sc.get("gyro")
+        qual = dict(cut=bool(p[2]), walking=self.walk_t0 is not None, head_rate=self.head_rate(sc, t_seen),
+                    gyro=None if g is None else float(np.linalg.norm(g)))
+        had_track = self.est is not None
+        r = self.bf.update(t_seen, (p[0], p[1]), qual)
+        z, _ = self.bf.to_now(t_seen, (p[0], p[1]))
+        if z is None:
+            x, y = rotate(p[0], p[1], wrap(st["yaw"] - sc["yaw"]))
+        else:
+            x, y = float(z[0]), float(z[1])
+        if not r["accepted"]:
+            self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, rejected=[x, y], cut=bool(p[2]),
+                                   d2=r["d2"], why=r["why"], est=list(self.est) if self.est else None))
+            return None
+        self.fusion_read(st)
+        self.pending = None
+        self.seen_t = self.now()
+        self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
+        self.seen_walked = self.walked
+        fus = dict(d2=None if r["d2"] is None else round(r["d2"], 2), why=r["why"])
+        if p[2] and had_track:
+            # cut at the picture's bottom: the filter weighs it with the cut range sd (SIGMA_CUT_R); walking it is not a
+            # measurement, standing the fused position is (as the dead-reckoning branch)
+            self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, cut=[x, y], est=list(self.est), fusion=fus))
+            if self.walk_t0 is not None:
+                return None
+            return dict(x=self.est[0], y=self.est[1], cut=True, area=int(det["area"]), cx=det["cx"], cy=det["cy"],
+                        frame=idx, lag=round(self.now() - t_cap, 3), t_cap=t_seen)
+        self.last_box = tuple(det["bbox"]) + (w, h)
+        m = dict(x=x, y=y, cut=bool(p[2]), area=int(det["area"]), cx=det["cx"], cy=det["cy"], frame=idx,
+                 lag=round(self.now() - t_cap, 3), t_cap=t_seen)
+        if det.get("source"):
+            m["source"] = det["source"]
+        self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, est=list(self.est), fusion=fus))
+        return m
 
     def detect_at(self, frame, sc, w, h, late_ok=True, accept=None):
         """Run the detector on a frame taken in state sc. A detector that works in the background (ball_detect) gets
@@ -592,6 +705,8 @@ class Approach:
             return None
         if self.yw and p[0] < YW_FOOT_CLEAR_X:   # the feet (a background pass may return a box accept never saw)
             return None
+        if self.bf is not None:
+            return self.fusion_look(det, p, sc, st, idx, w, h, t_cap)
         x, y = rotate(p[0], p[1], wrap(st["yaw"] - sc["yaw"]))  # capture frame -> current heading
         x -= max(0.0, self.walked - sc.get("walked", self.walked))   # walked since that frame (dead reckoning)
         t_seen = sc.get("t_cap", t_cap)
@@ -943,6 +1058,12 @@ class Approach:
                 self.enter("settle", f"walked {BLIND_MAX_M} m below the walking picture: stop and look")
                 self.stand(self.head)
                 return
+            if self.bf is not None and self.bf.status(st["t"])["stop_and_look"]:
+                s = self.bf.status(st["t"])
+                self.enter("settle", f"fused estimate sd {s['sigma'] * 100:.1f} cm, {s['age']:.1f} s since a sighting, "
+                                     f"below the walking picture: stop and look")
+                self.stand(self.head)
+                return
             self.walk(VX, 0.0, st)
             return
         if self.exit in ("left", "right"):   # out of a side: arc that way, head that way, until it is back
@@ -1147,9 +1268,12 @@ def parse_state(row):
     # ok: the IMU sample valid and most servos read this tick (a single dropped read, ~4 % of ticks, is normal; the
     # first robot run had all 14 missing for 5.5 s after the walk switch, gyro frozen at 0)
     ok = bool(row.get("imu_valid", True)) and len(row.get("missing") or []) < len(NAMES) // 2
-    return dict(t=row["t"], mode=row["mode"], torque=row.get("torque"), gb=row["gb"], q=dict(zip(NAMES, row["q"])),
-                gyro=row.get("gyro_body"),
-                yaw=yaw_of(body_quat(row["quat"])) if row.get("quat") else 0.0, ok=ok)
+    s = dict(t=row["t"], mode=row["mode"], torque=row.get("torque"), gb=row["gb"], q=dict(zip(NAMES, row["q"])),
+             gyro=row.get("gyro_body"),
+             yaw=yaw_of(body_quat(row["quat"])) if row.get("quat") else 0.0, ok=ok)
+    if row.get("acc") is not None and row.get("quat"):   # raw BNO085 accel and quaternion, for --fusion's still/stepping
+        s.update(acc=row["acc"], quat_raw=row["quat"])
+    return s
 
 
 def find_log():
@@ -1240,6 +1364,12 @@ def make_detector(kind, lo, hi, model=None, conf=None, threads=2, period0=1.0, t
     raise ValueError(kind)
 
 
+def estimate_line(fusion):
+    """The start line that says which between-frame estimate the run uses."""
+    return ("estimate: ball_fusion EKF (--fusion: IMU heading, command speed, accelerometer, legs, gated camera)"
+            if fusion else f"estimate: dead reckoning (V_REAL {V_REAL} m/s carry, JUMP_M gate)")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--cmd", default="/tmp/duck_cmd.json")
@@ -1262,6 +1392,9 @@ def main():
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     ap.add_argument("--max-s", type=float, default=90.0)
+    ap.add_argument("--fusion", action="store_true",
+                    help="estimate between frames from ball_fusion (IMU, command, accelerometer, legs, gated camera) "
+                         "instead of the V_REAL dead reckoning (default off)")
     ap.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/approach_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     args = ap.parse_args()
     import orange_target
@@ -1321,8 +1454,9 @@ def main():
         if learned_alone:
             import orange_target
             near_colour = lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
+        print(estimate_line(args.fusion), flush=True)
         ctl = Approach(kin, cam.latest, tail.latest, tail.at, send_file(args.cmd), detect, obj_radius=args.obj_radius,
-                       near_colour=near_colour,
+                       near_colour=near_colour, fusion=args.fusion,
                        log=lambda s: print(s, flush=True))
         end = time.time() + args.max_s
         while ctl.phase not in ("done", "failed"):

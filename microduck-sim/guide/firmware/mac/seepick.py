@@ -1285,6 +1285,9 @@ def main():
                         "else at most two planned moves toward it, never backward (implies --goto and --no-back; meant "
                         "with --stop-near)")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
+    p.add_argument("--fusion", action="store_true",
+                   help="the walk to the ball (approach.Approach) carries its estimate between frames with ball_fusion "
+                        "instead of the V_REAL dead reckoning (default off)")
     p.add_argument("--max-s", type=float, default=180.0)
     p.add_argument("--pick-here", nargs=2, type=float, metavar=("X", "Y"),
                    help="m, foot frame: the object is already at the feet; skip the approach and pick there")
@@ -1318,8 +1321,9 @@ def main():
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
                                                     log=lambda s: print("  approach " + s, flush=True),
-                                                    **near_stop_kw(a.stop_near)),
+                                                    fusion=a.fusion, **near_stop_kw(a.stop_near)),
                   log=lambda s: print(s, flush=True))
+    print("approach " + ap.estimate_line(a.fusion), flush=True)
     print(f"log {log_path}, colour {a.color} HSV {lo}..{hi}, tries {a.tries}{', dry run' if a.dry else ''}", flush=True)
     try:
         if a.observe is not None:
