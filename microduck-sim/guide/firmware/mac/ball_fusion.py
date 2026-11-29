@@ -220,7 +220,10 @@ class BallFusion:
     sighting stamped at frame capture; estimate(t) -> (x, y, cov); reset(xy, cov); status(t); sigma_after(s, cmd).
     sources: which motion sources to use besides the IMU heading (ablation): any of "cmd", "acc", "legs"."""
 
-    def __init__(self, imu_delay_s=IMU_DELAY_S, gate_d2=GATE_D2, sources=ALL_SOURCES):
+    def __init__(self, imu_delay_s=IMU_DELAY_S, gate_d2=GATE_D2, sources=ALL_SOURCES, static=False):
+        """static=True: the target cannot move (a start spot, a standing person): no drift (BALL_WALK_SD) and no
+        kick inflation; only the robot's own motion grows its covariance."""
+        self.static = static
         self.imu_delay = imu_delay_s
         self.gate = gate_d2
         self.sources = set(sources)
@@ -326,8 +329,8 @@ class BallFusion:
             G = dR @ pb
             yaw_sd = (YAW_RATE_SD_STEP if stepping else YAW_RATE_SD_STAND) * dt + YAW_SCALE_SD * abs(dpsi)
             Q = np.zeros((4, 4))
-            Q[:2, :2] = np.outer(G, G) * yaw_sd ** 2 + np.eye(2) * BALL_WALK_SD ** 2 * dt
-            if ((cmd or {}).get("vx", 0) > 0 or su == COAST_SD) and self.motion != "still" and -0.02 < bx < KICK_X and abs(by) < KICK_Y \
+            Q[:2, :2] = np.outer(G, G) * yaw_sd ** 2 + np.eye(2) * (0.0 if self.static else BALL_WALK_SD ** 2 * dt)
+            if not self.static and ((cmd or {}).get("vx", 0) > 0 or su == COAST_SD) and self.motion != "still" and -0.02 < bx < KICK_X and abs(by) < KICK_Y \
                     and self.P[0, 0] < BALL_SD_MAX ** 2:
                 Q[:2, :2] += np.eye(2) * (KICK_SD_RATE * dt) ** 2 * (2 * math.sqrt(self.P[0, 0]) / (KICK_SD_RATE * dt) + 1)
             Q[2, 2] = (1 - bb * bb) * su * su

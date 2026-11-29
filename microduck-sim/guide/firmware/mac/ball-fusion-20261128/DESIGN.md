@@ -72,6 +72,7 @@ x, y, cov = bf.estimate(t)
 s = bf.status(t)          # sigma, age, blind, uncertain, stop_and_look, motion
 bf.sigma_after(walk_s, cmd)   # predicted sd after walking blind; stop and look when too large
 bf.reset(xy, cov)
+BallFusion(static=True)   # a target that cannot move (start spot, standing person): no drift, no kick term
 ```
 
-Tests are in `test_ball_fusion.py` (7 pass). Run them from `guide/firmware/mac` with `~/.venvs/microduck-dyn/bin/python -m pytest -q ball-fusion-20261128/test_ball_fusion.py`. The replay input `data/ticks.npz` is cut by `extract_ticks.py`.
+Tests are in `test_ball_fusion.py` (8 pass). Run them from `guide/firmware/mac` with `~/.venvs/microduck-dyn/bin/python -m pytest -q ball-fusion-20261128/test_ball_fusion.py`. The replay input `data/ticks.npz` is cut by `extract_ticks.py`.

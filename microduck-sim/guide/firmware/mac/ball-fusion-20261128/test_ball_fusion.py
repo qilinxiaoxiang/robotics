@@ -135,3 +135,27 @@ def test_range_noise_grows_with_range():
     assert far[0, 0] > 4 * near[0, 0]
     moving = bf.measurement_cov((0.12, 0.0), {"head_rate": 2.0})
     assert moving[0, 0] > near[0, 0]
+
+
+def test_static_target_has_no_drift_or_kick():
+    """static=True: a target at the toes under a forward walk grows only by the robot's motion, less than a ball."""
+
+    sig = {}
+    for static in (False, True):
+        f = bf.BallFusion(static=static)
+        f.predict(0.0, 0.0)
+        f.reset((0.04, 0.0), 0.01)
+        for i in range(1, 51):
+            f.predict(i * 0.02, 0.0, cmd={"mode": "walk", "vx": 0.25, "vy": 0.0, "vtheta": 0.0})
+        sig[static] = math.sqrt(f.estimate()[2][0, 0])
+    assert sig[True] < sig[False]
+    stand = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
+    held = {}
+    for static in (False, True):     # standing 5 s: the ball drifts, the static target does not
+        f = bf.BallFusion(static=static)
+        f.predict(0.0, 0.0)
+        f.reset((0.5, 0.0), 0.01)
+        for i in range(1, 251):
+            f.predict(i * 0.02, 0.0, cmd=stand)
+        held[static] = math.sqrt(f.estimate()[2][0, 0])
+    assert held[True] < held[False]
