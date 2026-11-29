@@ -1445,3 +1445,129 @@ def test_a_walk_lost_at_the_feet_with_the_measured_view_finds_the_ball_without_a
     run_aim(duck, ctl)
     assert not back_cmds(duck)
     assert any("meas" in r and r["phase"] == "aim" for r in ctl.trace), [r.get("why") for r in ctl.trace]
+
+
+# --- --press: the direct flow's moves are the walker's own presses ----------------------------------------------------
+class PressDuck(GotoDuck):
+    """bw-s3-wh-2 as N0 read it: no step under 0.2 m/s or 0.25 rad/s; at vx 0.25 it walks 0.35 of the command
+    (a 1.0 s press ends 8.75 cm ahead), turns in place at the commanded rate."""
+
+    def advance(self, dt=0.05):
+        c = self.cmd
+        if c.get("mode") == "walk" and (abs(float(c.get("vx", 0) or 0)) < 0.2 and abs(float(c.get("vy", 0) or 0)) < 0.2
+                                        and abs(float(c.get("vtheta", 0) or 0)) < 0.25):
+            self.cmd = dict(c, vx=0.0, vy=0.0, vtheta=0.0)
+        self.gain = 0.35
+        super().advance(dt)
+        if self.cmd is not c and self.cmd.get("mode") == c.get("mode") == "walk":
+            self.cmd = c
+
+
+PRESS_TABLE = dict(source="test duck", fwd=[[0.6, 0.0525], [1.0, 0.0875], [1.5, 0.13125]])
+
+
+def press_ctl(duck, x, y, **kw):
+    return direct_ctl(duck, x, y, press=True, press_table=PRESS_TABLE, **kw)
+
+
+def press_rows(ctl):
+    return [r for r in ctl.trace if r.get("phase") == "press" and "kind" in r]
+
+
+def test_press_table_arithmetic():
+    t = sp.PRESS_TABLE_SIM
+    assert sp.press_seconds(0.088, t) == 1.0 and sp.press_seconds(0.0446, t) == 0.6
+    assert sp.press_seconds(0.02, t) == sp.PRESS_S[0]            # the shortest press lands within PRESS_LAND_TOL
+    assert sp.press_seconds(0.012, t) is None                    # a gap under the shortest press: no press
+    assert sp.press_seconds(0.30, t) == sp.PRESS_S[1]            # further than the longest press: the longest, then measure
+    assert abs(sp.press_distance(1.25, t) - (0.088 + 0.1327) / 2) < 1e-9
+
+
+def test_press_table_is_read_from_a_robot_slow_moves_result(tmp_path):
+    f = tmp_path / "r.json"
+    f.write_text(json.dumps(dict(press=dict(table=[[1.0, 0.11], [0.6, 0.06]]))))
+    t = sp.load_press_table(str(f))
+    assert t["fwd"] == [[0.6, 0.06], [1.0, 0.11]] and "robot_slow_moves" in t["source"]
+    f.write_text(json.dumps(dict(source="x", fwd=[[0.6, 0.06]])))
+    try:
+        sp.load_press_table(str(f))
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("a one-row table was accepted")
+
+
+def test_the_slow_goto_moves_do_nothing_on_a_walker_that_does_not_step_slowly():
+    """The defect --press answers: --direct's moves command 0.08 m/s, and this walker stands still under 0.2."""
+    duck = PressDuck((0.175, 0.025), ["hold"])
+    ctl = run_goto(direct_ctl(duck, 0.16, 0.025), duck)
+    assert not duck.picks and ctl.phase == "failed"
+    assert moves_sent(duck) and all(abs(c.get("vx") or 0) < 0.2 for c in moves_sent(duck))
+
+
+def test_press_one_forward_press_brings_the_ball_in_and_bites():
+    duck = PressDuck((0.205, 0.025), ["hold"])
+    ctl = run_goto(press_ctl(duck, 0.19, 0.025), duck)
+    rows = press_rows(ctl)
+    assert [r["kind"] for r in rows] == ["fwd"], (ctl.phase, direct_rows(ctl))
+    assert len(duck.picks) == 1 and sp.bite_inside(*picked_at(ctl)), ctl.attempts
+    mv = moves_sent(duck)
+    assert mv and all(c["vx"] == sp.PRESS_VX and not c.get("vy") and not c.get("vtheta") for c in mv)
+    # walked with the head at the walk default, and every moving command is bounded by for_s
+    assert all(c["head"] == sp.HB_HEAD and 0 < c["for_s"] <= sp.ap.CMD_FOR_S for c in mv)
+
+
+def test_press_a_ball_off_to_the_side_is_turned_to_then_pressed_to():
+    duck = PressDuck((0.20, -0.07), ["hold"])
+    ctl = run_goto(press_ctl(duck, 0.185, -0.07), duck)
+    rows = press_rows(ctl)
+    assert [r["kind"] for r in rows] == ["turn", "fwd"], (ctl.phase, direct_rows(ctl), rows)
+    assert rows[0]["turned_deg"] < -15
+    assert len(duck.picks) == 1 and sp.bite_inside(*picked_at(ctl)), ctl.attempts
+    assert all(abs(c.get("vtheta") or 0) in (0.0, sp.PRESS_VTH) and (c.get("vx") or 0) in (0.0, sp.PRESS_VX)
+               for c in moves_sent(duck))
+
+
+def test_press_a_gap_under_the_shortest_press_ends_the_try_without_a_move_or_a_bite():
+    duck = PressDuck((0.122, 0.025), ["hold"])
+    lines = []
+    ctl = run_goto(press_ctl(duck, 0.107, 0.025, log=lines.append), duck)
+    assert not duck.picks and not moves_sent(duck) and ctl.phase == "failed"
+    assert direct_rows(ctl)[-1]["decision"] == "end" and any("没有这么短的一步" in s for s in lines)
+
+
+def test_press_never_sends_a_backward_or_a_slow_command():
+    for ball in ((0.205, 0.025), (0.20, -0.07), (0.07, 0.02), (0.24, 0.06)):
+        duck = PressDuck(ball, ["hold"])
+        run_goto(press_ctl(duck, ball[0] - 0.015, ball[1]), duck)
+        for c in moves_sent(duck):
+            assert (c.get("vx") or 0) in (0.0, sp.PRESS_VX) and not c.get("vy"), c
+            assert abs(c.get("vtheta") or 0) in (0.0, sp.PRESS_VTH), c
+
+
+def test_the_look_down_is_ramped_and_raising_is_not():
+    duck = PressDuck((0.205, 0.025), ["hold"])
+    ctl = run_goto(press_ctl(duck, 0.19, 0.025), duck)
+    heads = [(t, c["head"]) for t, c in duck.sent if c.get("mode") == "walk" and "neck_pitch" in (c.get("head") or {})]
+    down = [(b["neck_pitch"] - a["neck_pitch"], tb - ta) for (ta, a), (tb, b) in zip(heads, heads[1:])
+            if b["neck_pitch"] < a["neck_pitch"]]
+    assert down and all(-d <= sp.HEAD_LOWER_RATE * max(dt, 0.05) + 1e-6 for d, dt in down)
+    assert min(h["neck_pitch"] for _, h in heads) <= sp.ap.NEAR_HEAD["neck_pitch"] + 1e-6   # the look-down is reached
+    low, home = dict(neck_pitch=-0.75, head_pitch=1.45, head_yaw=0.0), dict(sp.HB_HEAD)
+    assert sp.ramp_lower(low, home, 0.05) == home                # raising goes out in one write
+    assert sp.ramp_lower(dict(neck_pitch=0.35, head_pitch=0.35), dict(neck_pitch=-0.75, head_pitch=1.45, head_yaw=0.3),
+                         0.05) == dict(neck_pitch=0.295, head_pitch=0.405, head_yaw=0.3)
+
+
+def test_after_a_pick_the_next_look_down_is_ramped_from_the_joints_as_they_read():
+    duck = PressDuck((0.103, 0.025), ["miss", "hold"])
+    ctl = press_ctl(duck, 0.088, 0.025, tries=2)
+    while ctl.phase not in ("done", "failed") and duck.t < 60.0 and len(duck.picks) < 2:
+        ctl.step()
+        duck.advance()
+    assert len(duck.picks) == 2, (ctl.phase, ctl.result)
+    t_pick = duck.picks[0][0] if isinstance(duck.picks[0], (tuple, list)) else None
+    walk = [(t, c["head"]["neck_pitch"]) for t, c in duck.sent
+            if c.get("mode") == "walk" and "neck_pitch" in (c.get("head") or {})]
+    steps = [abs(b - a) for (ta, a), (tb, b) in zip(walk, walk[1:]) if b < a]
+    assert steps and max(steps) <= sp.HEAD_LOWER_RATE * 0.1 + 1e-6, max(steps)   # no one-write drop, before or after the pick

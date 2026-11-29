@@ -182,11 +182,92 @@ GOTO_SIGHT_LOST_S = 0.6    # s: a step with no sighting of the ball for this lon
 # --direct: one standing measurement on arrival; inside the bite region (BITE_X, BITE_Y_RANGE) it bites at once (no align,
 # no creep, no step back); outside it makes one planned move (one command component, --goto's closed loop) toward the
 # region's centre and measures again, at most DIRECT_MAX_MOVES in a try, never a backward command.
-BITE_X = (0.057, 0.105)        # m, foot frame (near, far): where the bite takes the ball. The present pick window; the
+BITE_X = (0.078, 0.098)        # m, foot frame (near, far): where the bite takes the ball. From the 19 bites of 2026-11-28
+#                                (analysis-1128/region.json): the holds lay at x 0.080 to 0.096, 2 of 2 at 0.073-0.074
+#                                missed, 0 of 5 at 0.111-0.115 held and 2 of those fell forward. Was (0.057, 0.105), the
+#                                old pick window, until the takeover of 2026-11-28 (FETCH-PROBLEMS.json F18); the
 BITE_Y_RANGE = (-0.002, 0.052)  # m (right, left): BITE_Y -+ BEAK_HALF_M, the span the straight bite covers (the 5 holds of
 #                                 2026-11-28 evening lay at y -0.001 to +0.051; was (-0.005, 0.055) until then)
 DIRECT_MAX_MOVES = 2
 NEAR_STOP = (SPOT[0], BITE_Y)  # m, foot frame: where --stop-near means the ball to rest after the stop's coast
+# --press (with --direct): the moves of the direct flow are the deployed walker's own presses (FETCH-PROBLEMS.json F08,
+# F15; the N1 route review in battery-walk-20261122/TRAIN-CONTRACT.json). --goto's moves command 0.08 m/s forward and
+# 0.07 m/s sideways (GOTO_VX, GOTO_VY) and turn as slowly as 0.15 rad/s; bw-s3-wh-2 lifts no foot under about 0.12 m/s
+# (N0, simulator, 10 of 10 seeds), so on the robot those moves do nothing. It does step at vx 0.25 and vtheta 0.3. A press:
+# the head goes to the walk default (approach.HEAD_FREE_S: a head-down start does not step reliably), the body stands
+# quiet, then one command component: a turn at PRESS_VTH until the IMU heading has turned by the planned angle less the
+# coast, or vx PRESS_VX for a time read from the press table for the gap to the bite region's centre. No distance is
+# counted from the command while it walks (Shawn 2026-11-28: "走路指令和步速是完全不行的 ... 不能用这么计算距离"): the table
+# is the robot's own measured press (robot_slow_moves.py --press writes it), and after every press the ball is measured
+# again standing before anything else is decided. The walk to the ball stops further out (PRESS_STOP_R) so that the gap
+# is one mid-table press, never a ball at the toes.
+PRESS_VX, PRESS_VTH = 0.25, 0.3    # m/s, rad/s: the commands the walker steps at (robot-tested: CURRENT-STATE walking facts)
+PRESS_TABLE_SIM = dict(source="simulator (near-ball-20261128/moves_read.json, 10 seeds, head at the walk default); NOT "
+                              "the robot: it read three logged robot presses low",
+                       fwd=[[0.6, 0.0446], [1.0, 0.0880], [1.5, 0.1327]])   # [seconds at PRESS_VX, m walked], rising
+PRESS_S = (0.4, 1.5)               # s: the shortest and longest forward press
+PRESS_LAND_TOL = 0.008             # m: a press whose table distance misses the gap by more than this is not made
+PRESS_HOME_S = 0.6                 # s standing with the head at the walk default before the move (robot_slow_moves.HOME_SETTLE_S)
+PRESS_QUIET_MAX_S = 3.0            # s more at most waiting for a quiet trunk before the move
+PRESS_POST_S = 2.0                 # s standing after the move before the aim looks down (robot_slow_moves.POST_S)
+PRESS_TURN_LEAD = math.radians(4)  # the turn's command ends this much before its angle (the simulator's coast is 3.5 to 5.4 deg)
+PRESS_STOP_R = 0.20                # m: with --press the walk stops with the estimate this far (approach.STOP_R is 0.145 and
+#                                    left the ball at x 0.113-0.149; the stride coasts on, so it rests about 0.17-0.20: a gap
+#                                    of 8 to 11 cm to the region's centre, the middle of the table)
+HEAD_LOWER_RATE = 1.1              # rad/s per head joint: a head command that lowers the head (neck down, head pitch down)
+#                                    is ramped at most this fast; raising and head yaw go out at once. Shawn 2026-11-28:
+#                                    "往前低头太猛 导致一低头就失去平衡往前走几步找平衡", then "低头变成1s ... 除了低头速度
+#                                    其他都不要限制" (robot_slow_moves.HEAD_RATE, where pick_map got it that evening; this
+#                                    coordinator and its approach still jumped the neck 0.35 -> -0.75 in one tick)
+HEAD_LOWER_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}
+HEAD_RAMP_DT_MAX = 0.1             # s: the longest gap between two writes the ramp counts
+
+
+def load_press_table(path):
+    """The press table from a file: robot_slow_moves.py's result (its "press" block) or {"source", "fwd"}. fwd is
+    [[seconds, m], ...] with at least two rows, rising in both columns."""
+    with open(path) as f:
+        d = json.load(f)
+    if "press" in d and "table" in d["press"]:
+        d = dict(source=f"robot_slow_moves --press, {os.path.basename(path)}", fwd=d["press"]["table"])
+    fwd = sorted([float(t), float(m)] for t, m in d["fwd"])
+    if len(fwd) < 2 or any(b[0] <= a[0] or b[1] <= a[1] for a, b in zip(fwd, fwd[1:])):
+        raise ValueError(f"press table {path}: needs two or more rows rising in seconds and metres, got {fwd}")
+    return dict(source=str(d.get("source", path)), fwd=fwd)
+
+
+def press_distance(seconds, table):
+    """m walked by a forward press of this length: the table's rows joined by straight lines, the end lines continued."""
+    fwd = table["fwd"]
+    i = max(0, min(len(fwd) - 2, sum(seconds > t for t, _ in fwd) - 1))
+    (t0, m0), (t1, m1) = fwd[i], fwd[i + 1]
+    return m0 + (m1 - m0) * (seconds - t0) / (t1 - t0)
+
+
+def press_seconds(gap, table):
+    """The press length (s, within PRESS_S) whose table distance is nearest the gap, or None when even that press
+    would leave the ball more than PRESS_LAND_TOL from where it is wanted (a gap under the shortest press)."""
+    fwd = table["fwd"]
+    i = max(0, min(len(fwd) - 2, sum(gap > m for _, m in fwd) - 1))
+    (t0, m0), (t1, m1) = fwd[i], fwd[i + 1]
+    t = min(PRESS_S[1], max(PRESS_S[0], t0 + (t1 - t0) * (gap - m0) / (m1 - m0)))
+    if press_distance(t, table) - gap > PRESS_LAND_TOL:
+        return None
+    return round(t, 2)
+
+
+def ramp_lower(prev, target, dt):
+    """target with its head-lowering moves limited to HEAD_LOWER_RATE * dt from prev (the head last written); raising,
+    head yaw and keys prev lacks pass as they are."""
+    if not prev:
+        return dict(target)
+    out, step = dict(target), HEAD_LOWER_RATE * max(0.0, min(dt, HEAD_RAMP_DT_MAX))
+    for k, sign in HEAD_LOWER_SIGN.items():
+        if k in target and prev.get(k) is not None:
+            d = float(target[k]) - float(prev[k])
+            if d * sign > step:
+                out[k] = round(float(prev[k]) + sign * step, 4)
+    return out
 
 
 def toe_line(kin, st):
@@ -357,6 +438,13 @@ def near_stop_kw(on):
     return dict(stop_near=NEAR_STOP, stand_accept=near_accept) if on else {}
 
 
+def press_stop(app, on):
+    """--press: the approach stops at PRESS_STOP_R (a learned detector alone already stops further, YW_STOP_R)."""
+    if on and not getattr(app, "yw", False):
+        app.stop_r = PRESS_STOP_R
+    return app
+
+
 def goto_speed(amount, lowest, highest):
     """Command size of one --goto move: `highest` for a long move, lower for a short one so the command lasts about
     GOTO_MIN_MOVE_S, never under `lowest` (the slowest command the near-ball policy trains on)."""
@@ -404,8 +492,12 @@ class SeePick:
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
                  now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
-                 direct=False, handback_early=False):
+                 direct=False, handback_early=False, press=False, press_table=None):
         self.t2 = t2
+        self.press = press and not t2      # --press: the direct flow's moves are presses (p_press), not --goto's
+        direct = direct or self.press
+        self.press_table = press_table or PRESS_TABLE_SIM
+        self.pr = None                     # the press in progress
         self.handback_early = handback_early   # EarlyHandback on an empty bite (HB_*); off: the brain's clock only
         self.hb, self.hb_sent = EarlyHandback(), False
         self.direct = direct and not t2   # bite region at once, else at most DIRECT_MAX_MOVES moves (p_direct)
@@ -449,9 +541,23 @@ class SeePick:
         self.aim_out = False      # this aim phase has sent its head pose on a calm body (rocking counts above HEAD_SWING_GYRO)
         self.head_sent = None     # the head pose of the last walk command written, by this coordinator or its approach
 
+        self.head_goal, self.head_sent_t = None, None   # the head a command asked for; when head_sent was written
+
         def send_keep(cmd, _raw=send):
             if cmd.get("mode") == "walk":
+                head = cmd.get("head")
+                if head:   # lowering is ramped (HEAD_LOWER_RATE); from the joints as they read when nothing was sent yet
+                    prev = self.head_sent
+                    if prev is None:
+                        st0 = self.state_fn()
+                        prev = {k: st0["q"][k] for k in HEAD_LOWER_SIGN if k in st0["q"]} if st0 else None
+                    t = self.now()
+                    self.head_goal = dict(head)
+                    cmd = dict(cmd, head=ramp_lower(prev, head, t - self.head_sent_t if self.head_sent_t else HEAD_RAMP_DT_MAX))
+                    self.head_sent_t = t
                 self.head_sent = cmd.get("head")
+            else:   # the pick moves the head itself and hands it back at the walk default: the next look-down is
+                self.head_sent, self.head_sent_t = None, None   # ramped from the joints as they then read
             _raw(cmd)
         self.send_fn = send_keep
 
@@ -949,12 +1055,30 @@ class SeePick:
         cx, cy = bite_centre()
         if x < BITE_X[0]:
             return None
+        if self.press:
+            return self.plan_press(x, y)
         if not BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]:
             if abs(y - cy) <= GOTO_SIDE_MAX:
                 return ("side", cy)
             return ("turn", None) if math.hypot(x, y) >= GOTO_TURN_CLEAR else None
         if x > BITE_X[1]:
             return ("fwd", max(cx, x - GOTO_MAX_M))
+        return None
+
+    def plan_press(self, x, y):
+        """--press: the next press for a ball at (x, y), or None. ("turn", angle): turn in place until the ball lies at
+        the bite centre's side offset (only for a ball outside the beak's span, at least TURN_MIN, and not with the
+        ball nearer than GOTO_TURN_CLEAR: the toes swing). ("fwd", seconds, gap): one forward press for the gap to the
+        region's centre. None: no turn possible, or the gap is under the shortest press."""
+        cx, cy = bite_centre()
+        r = math.hypot(x, y)
+        if not BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]:
+            turn = math.atan2(y, x) - math.asin(max(-1.0, min(1.0, cy / max(r, 1e-6))))
+            if abs(turn) >= TURN_MIN:
+                return ("turn", round(turn, 4)) if r >= GOTO_TURN_CLEAR else None
+        if x > BITE_X[1]:
+            t = press_seconds(x - cx, self.press_table)
+            return None if t is None else ("fwd", t, round(x - cx, 4))
         return None
 
     def where_text(self, x, y, toe):
@@ -995,13 +1119,79 @@ class SeePick:
         line = self.where_text(x, y, toe)
         if seg is None:
             why = (f"挪了 {self.align_n} 次还不在咬合区" if self.align_n >= DIRECT_MAX_MOVES
+                   else "离咬合区太近，没有这么短的一步" if self.press and x > BITE_X[1]
                    else "不后退就挪不进咬合区")
             self.log(f"  {line}；{why}，这次不叼")
             self.next_try(f"direct: {why}; {line}")
             return
         self.align_n += 1
         self.log(f"  {line}：挪第 {self.align_n} 次（{seg[0]}）")
+        if self.press:
+            self.start_press(st, now, seg)
+            return
         self.start_goto(st, now, [seg])
+
+    # --- presses (--press) -------------------------------------------------------------------------------------------
+    def start_press(self, st, now, seg):
+        x, y = self.obj["x"], self.obj["y"]
+        self.head = dict(HB_HEAD)   # the walk default; raising is not ramped
+        self.pr = dict(seg=seg, sub="raise", t_sub=now, ball=(x, y), yaw0=st["yaw"])
+        self.keep(x, y, st)
+        what = (f"turn {math.degrees(seg[1]):+.1f} deg" if seg[0] == "turn"
+                else f"forward {seg[1]:.2f} s for a gap of {seg[2] * 100:.1f} cm")
+        self.enter("press", f"ball x {x:.3f} y {y:.3f}: {what} (table: {self.press_table['source'][:40]})")
+
+    def press_cmd(self, vx=0.0, vth=0.0, for_s=None):
+        cmd = {"mode": "walk", "vx": vx, "vy": 0.0, "vtheta": vth, "head": dict(self.head)}
+        if for_s is not None:
+            cmd["for_s"] = round(max(0.02, for_s), 3)
+        self.send_fn(cmd)
+
+    def p_press(self, st, now):
+        """One press: stand with the head at the walk default until the trunk is quiet, send the one command component
+        (forward: for the planned time, the last write's for_s ends it on the brain's clock; turn: until the IMU heading
+        has turned by the planned angle less PRESS_TURN_LEAD, or a time limit), stand PRESS_POST_S, then the aim
+        measures standing at the place the ball should now lie."""
+        p = self.pr
+        kind, el = p["seg"][0], now - p["t_sub"]
+        if p["sub"] == "raise":
+            self.press_cmd()
+            rocking = now - self.rock_t < ap.STILL_S
+            if el < PRESS_HOME_S or (rocking and el < PRESS_HOME_S + PRESS_QUIET_MAX_S):
+                return
+            p.update(sub="move", t_sub=now, yaw0=st["yaw"])
+            el = 0.0
+        if p["sub"] == "move":
+            if kind == "fwd":
+                left = p["seg"][1] - el
+                if left > 0:
+                    self.press_cmd(vx=PRESS_VX, for_s=min(left, ap.CMD_FOR_S))
+                    return
+            else:
+                turn = p["seg"][1]
+                s0 = 1.0 if turn >= 0 else -1.0
+                left = (turn - ap.wrap(st["yaw"] - p["yaw0"])) * s0
+                if left > PRESS_TURN_LEAD and el < abs(turn) / PRESS_VTH * 2.0 + 1.5:
+                    self.press_cmd(vth=s0 * PRESS_VTH, for_s=ap.CMD_FOR_S)
+                    return
+            p.update(sub="post", t_sub=now, moved_s=el)
+            self.press_cmd()
+            return
+        self.press_cmd()
+        if el < PRESS_POST_S:
+            return
+        dyaw = ap.wrap(st["yaw"] - p["yaw0"])
+        bx, by = p["ball"]
+        if kind == "fwd":
+            bx -= press_distance(p["seg"][1], self.press_table)
+        bx, by = ap.rotate(bx, by, dyaw)   # where the ball should lie now: only where the aim looks first
+        self.carry = (float(bx), float(by), st["yaw"])
+        self.obj, self.meas = None, []
+        self.sweep_reset()
+        self.trace.append(dict(t=now, phase="press", kind=kind, planned=p["seg"][1], moved_s=p.get("moved_s"),
+                               turned_deg=math.degrees(dyaw), ball_before=list(p["ball"]), expect=[float(bx), float(by)]))
+        self.log(f"  press {kind} done: heading {math.degrees(dyaw):+.1f} deg, ball expected at x {bx:.3f} y {by:.3f}")
+        self.enter("aim", f"after the press ({kind})")
 
     # --- moves to a target pose (--goto) -----------------------------------------------------------------------
     def goto_target(self):
@@ -1358,6 +1548,13 @@ def main():
                    help="bite at once when the ball measured on arrival is inside the bite region (BITE_X, BITE_Y_RANGE), "
                         "else at most two planned moves toward it, never backward (implies --goto and --no-back; meant "
                         "with --stop-near)")
+    p.add_argument("--press", action="store_true",
+                   help="the direct flow with the walker's own presses as its moves: a turn at 0.3 rad/s closed on the "
+                        "IMU, a forward press at vx 0.25 timed from the press table, the ball measured standing after "
+                        "each; the walk stops at PRESS_STOP_R (implies --direct; not with --stop-near)")
+    p.add_argument("--press-table", default=None, metavar="FILE",
+                   help="the forward press table: a robot_slow_moves.py --press result or {source, fwd}; without it "
+                        "the simulator's numbers are used and the start line says so")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     p.add_argument("--fusion", action="store_true",
                    help="the walk to the ball (approach.Approach) carries its estimate between frames with ball_fusion "
@@ -1374,8 +1571,11 @@ def main():
                    help="write commands without the pick-test driver lease (a remote page can then write over the test)")
     p.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/seepick_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     a = p.parse_args()
-    if a.direct and a.t2:
-        sys.exit("--direct is for the T1 pick (seepick61); T2 keeps its own window")
+    if (a.direct or a.press) and a.t2:
+        sys.exit("--direct and --press are for the T1 pick (seepick61); T2 keeps its own window")
+    if a.press and a.stop_near:
+        sys.exit("--press stops the walk further out (PRESS_STOP_R); --stop-near walks the ball to the toes: choose one")
+    press_table = load_press_table(a.press_table) if a.press_table else None
     import orange_target
     from duck_kin import DuckKin
     lo, hi = COLORS[a.color]
@@ -1399,11 +1599,14 @@ def main():
     send = raw_send if a.no_lease else lease.guard(raw_send)   # every command goes out under the pick-test lease
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
                   no_back=a.no_back, goto=a.goto, direct=a.direct, handback_early=a.handback_early,
+                  press=a.press, press_table=press_table,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
-                  make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
-                                                    log=lambda s: print("  approach " + s, flush=True),
-                                                    fusion=a.fusion, **near_stop_kw(a.stop_near)),
+                  make_approach=lambda: press_stop(ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
+                                                               log=lambda s: print("  approach " + s, flush=True),
+                                                               fusion=a.fusion, **near_stop_kw(a.stop_near)), a.press),
                   log=lambda s: print(s, flush=True))
+    if a.press:
+        print(f"press table: {ctl.press_table['source']}: {ctl.press_table['fwd']}; walk stops at {PRESS_STOP_R} m", flush=True)
     print("approach " + ap.estimate_line(a.fusion), flush=True)
     print(f"log {log_path}, colour {a.color} HSV {lo}..{hi}, tries {a.tries}{', dry run' if a.dry else ''}", flush=True)
     try:

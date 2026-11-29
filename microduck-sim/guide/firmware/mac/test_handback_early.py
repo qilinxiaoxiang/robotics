@@ -178,10 +178,13 @@ def test_flag_off_writes_the_same_bytes_as_the_committed_seepick(tmp_path, trunk
     assert json.dumps(a.sent) == json.dumps(b.sent)
 
 
-def test_flag_off_full_run_is_the_same_as_the_committed_seepick(tmp_path):
+def test_flag_off_full_run_is_the_same_as_the_committed_seepick(tmp_path, monkeypatch):
     import approach as apc
     from test_seepick import PickDuck
     old = head_module(tmp_path)
+    for mod in (old, sp):   # the head-lowering ramp (HEAD_LOWER_RATE) is another change: off in both for this comparison
+        if hasattr(mod, "HEAD_LOWER_RATE"):
+            monkeypatch.setattr(mod, "HEAD_LOWER_RATE", float("inf"))
     out = []
     for mod in (old, sp):
         duck = PickDuck((0.6, 0.05), ["miss", "hold"])
