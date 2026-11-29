@@ -888,168 +888,7 @@
        "budget 'about 21 GPU hours': that is compute time; the quota cost of two paired sessions is about 11 hours"
       ]
      },
-     "stability_scorecard": {
-      "owner_words": {
-       "date": "2026-11-22",
-       "words": "我们是不是不能简单地用摔还是不摔来判断问题，还是要看走的稳定性和具体问题？如果它挣扎了十几秒，然后没摔，或者比如说走了，前几秒非常稳定，后面摔倒了。我觉得是不是还是后者要好一点？这个评价方式还是看二元的摔还是不摔吗？我们是不是还要看舵机的运行轨迹之类的？",
-       "source": "session ef0cfd60 (also his words to the old session: 我一直说要看稳定性、看舵机)"
-      },
-      "rule": "Falls stay the gate of the pass line (a policy that falls does not pass), but every robot attempt and every sim screen run is also scored on how it moves, and policies are ranked and diagnosed on those numbers: seconds upright, trunk pitch and roll spread, pea ... (full text: contract-archive/W-S1-record.json)",
-      "reference": "stability-scorecard-20261122/scorecard.json: one row per robot attempt, built by stability-scorecard-20261122/scorecard.py, which reuses attempts() and gap_metrics.attempt_metrics on the copied robot logs.",
-      "status": "reference values recorded 2026-11-22",
-      "reference_values": {
-       "units": "medians over attempts (window all) from scorecard.txt; s, jumps/s, mA, rad/s, deg, Hz, deg/s",
-       "straight_walks": {
-        "walk61_650": {
-         "n": 14,
-         "fell": 5,
-         "median_upright_s": 8.93,
-         "action_jumps_per_s": 4.44,
-         "mean_leg_current_ma": 53.5,
-         "leg_speed_rms": 1.51,
-         "pitch_sd_deg": 2.24,
-         "roll_sd_deg": 3.46,
-         "step_hz": 2.7,
-         "yaw_drift_dps": -0.1
-        },
-        "walk61_3000": {
-         "n": 2,
-         "fell": 2,
-         "median_upright_s": 13.09,
-         "action_jumps_per_s": 8.2,
-         "mean_leg_current_ma": 64.5,
-         "leg_speed_rms": 1.89,
-         "pitch_sd_deg": 2.6,
-         "roll_sd_deg": 4.51,
-         "step_hz": 3.29,
-         "yaw_drift_dps": 2.7
-        },
-        "C1": {
-         "n": 2,
-         "fell": 2,
-         "median_upright_s": 2.4,
-         "action_jumps_per_s": 16.89,
-         "mean_leg_current_ma": 106.0,
-         "leg_speed_rms": 2.2,
-         "pitch_sd_deg": 3.41,
-         "roll_sd_deg": 5.42,
-         "step_hz": 2.38,
-         "yaw_drift_dps": 7.6
-        },
-        "C2_seed1": {
-         "n": 9,
-         "fell": 8,
-         "median_upright_s": 4.58,
-         "action_jumps_per_s": 8.31,
-         "mean_leg_current_ma": 78.0,
-         "leg_speed_rms": 1.63,
-         "pitch_sd_deg": 2.68,
-         "roll_sd_deg": 3.27,
-         "step_hz": 2.74,
-         "yaw_drift_dps": -4.1
-        },
-        "C2_seed2": {
-         "n": 3,
-         "fell": 3,
-         "median_upright_s": 7.65,
-         "action_jumps_per_s": 13.49,
-         "mean_leg_current_ma": 96.0,
-         "leg_speed_rms": 1.98,
-         "pitch_sd_deg": 3.45,
-         "roll_sd_deg": 3.38,
-         "step_hz": 3.23,
-         "yaw_drift_dps": -5.4
-        }
-       },
-       "stands": {
-        "walk61_650": {
-         "n": 34,
-         "fell": 1,
-         "median_upright_s": 6.73,
-         "action_jumps_per_s": 0.0,
-         "mean_leg_current_ma": 20.0,
-         "leg_speed_rms": 0.02,
-         "pitch_sd_deg": 0.33,
-         "roll_sd_deg": 0.12,
-         "step_hz": 0.46,
-         "yaw_drift_dps": 0.0
-        },
-        "walk61_3000": {
-         "n": 7,
-         "fell": 6,
-         "median_upright_s": 3.77,
-         "action_jumps_per_s": 15.5,
-         "mean_leg_current_ma": 87.5,
-         "leg_speed_rms": 1.78,
-         "pitch_sd_deg": 5.0,
-         "roll_sd_deg": 3.88,
-         "step_hz": 2.3,
-         "yaw_drift_dps": 22.45
-        },
-        "C1": {
-         "n": 3,
-         "fell": 3,
-         "median_upright_s": 1.84,
-         "action_jumps_per_s": 13.49,
-         "mean_leg_current_ma": 80.0,
-         "leg_speed_rms": 1.7,
-         "pitch_sd_deg": 5.36,
-         "roll_sd_deg": 2.79,
-         "step_hz": 2.7,
-         "yaw_drift_dps": 7.55
-        },
-        "C2_seed1": {
-         "n": 6,
-         "fell": 0,
-         "median_upright_s": 3.68,
-         "action_jumps_per_s": 0.0,
-         "mean_leg_current_ma": 44.0,
-         "leg_speed_rms": 0.16,
-         "pitch_sd_deg": 1.03,
-         "roll_sd_deg": 0.16,
-         "step_hz": 0.68,
-         "yaw_drift_dps": 0.35
-        },
-        "C2_seed2": {
-         "n": 2,
-         "fell": 0,
-         "median_upright_s": 9.21,
-         "action_jumps_per_s": 2.06,
-         "mean_leg_current_ma": 49.5,
-         "leg_speed_rms": 0.54,
-         "pitch_sd_deg": 1.72,
-         "roll_sd_deg": 0.92,
-         "step_hz": 0.94,
-         "yaw_drift_dps": 4.2
-        }
-       }
-      },
-      "separators": [
-       "action jumps per second: 4.4 on the good reference against 8.2 to 16.9 on every bad group",
-       "mean leg current: 54 mA against 65 to 106 mA",
-       "first 5 s against the rest: on the 650 mAh backpack jumps go 2.0 to 2.5 per s, on walk61 with the 3000 mAh backpack 3.3 to 12.9 per s"
-      ],
-      "caveats": [
-       "the good reference is not clean: by attempts 5 of its 14 straight walks fell, 3 of them in one log (app1106-135049); the state file's 63 of 67 is a different count",
-       "no odometry in the logs, so speed along the command is empty",
-       "the 650 mAh stands are split between walk61 at zero command after walking (16 of 34) and stand61 (18 of 34), the 3000 mAh stands are all stand61 runs in trim experiments (7 of 7), so stands are not like for like",
-       "walk61 on the 3000 mAh backpack has 2 pure straight walks (fell at 12.2 and 14.0 s) and one mixed walk with turns (fell at 15.6 s)"
-      ],
-      "good_reference_at_pass_line": {
-       "straight_walks_20s": {
-        "n": 14,
-        "upright_at_least_20s": 3,
-        "fell_before_20s": 5,
-        "ended_before_20s_without_fall": 6
-       },
-       "stands_15s": {
-        "n": 34,
-        "upright_at_least_15s": 11,
-        "fell_before_15s": 1,
-        "ended_before_15s_without_fall": 22
-       }
-      }
-     },
+     "stability_scorecard": "moved 2026-11-28 to contract-archive/W-S1-stability_scorecard-20261128.json (full text, unchanged)",
      "peer_findings": {
       "received": "2026-11-22 23:31",
       "from": "session local_f162825f (wrote HANDOVER-20261122-night.md), on Shawn's word to pass them on",
@@ -4576,15 +4415,15 @@
    "mature_routes": [
     {
      "route": "keep the S3 walk policy and close each move in the coordinator (IMU heading, camera position, a calibrated step model), as RoboCup kid-size teams do with their walk engines",
-     "verdict": "rejected",
+     "verdict": "used",
      "evidence": "near-ball-20261128/LITERATURE.md routes (rule-out: step spread above 1.5 cm or more than 2 cm of travel in an in-place turn); robot 2026-11-28 (robot-20261128/FINDINGS.md section 1): step back heading sd 10.3 deg with 0 to 3.4 cm of retreat, in-place turn 6 of 21 failed to step and one walked 10 cm toward the ball, creep 3.4 cm in 0.37 s and 11.9 cm in 0.79 s",
-     "note": "the coordinator half of this route is kept; the policy half is what fails"
+     "note": "reopened by the N1 route review of 2026-11-28: the robot samples that ruled it out were taken with the head moving and moves back to back; N0R measures the presses cleanly and decides"
     },
     {
      "route": "low-speed velocity task with the training library's own options: our S3 recipe (mjlab velocity task, scratch_worker.py, 918 g body, robot conditions) continued from the S3 checkpoint with the command ranges and the tracking tolerance scaled down to near-ball speeds, in-place turns from 0.15 rad/s, backward and sideways commands, zero command standing",
-     "verdict": "used",
+     "verdict": "deferred",
      "evidence": "near-ball-20261128/LITERATURE.md section 3 (legged_gym zeroes commands under 0.2 m/s; Open Duck's y_tol 0.1; mjlab heading command and foot-slip penalty); S3 is a policy our code trained that passed on the robot (line W, bw-s3-wh-2), and its recipe never commanded an in-place turn under 0.4 rad/s or a linear speed bucket under 0.1 m/s",
-     "note": "lead route, gated on N0"
+     "note": "tried as N1 and killed (route review of 2026-11-28); reopened only if N0R shows the presses cannot land in the bite band"
     },
     {
      "route": "footstep-command policy (next foot pose plus countdown: Rhoban FootstepNet, REFINE-DP)",
@@ -4806,7 +4645,30 @@
        "archived": "contract-archive/N1-attempt1-records-20261128.json: the fresh-context review, preflight_result, launches, launch_notes and the stage result's summary (equal to this attempt's result)"
       }
      ],
-     "route_reviews": [],
+     "route_reviews": [
+      {
+       "date": "2026-11-28 20:50",
+       "by": "Fable, takeover session 6895c7d4 (hand-over near-ball-20261128/HANDOVER-20261128.md)",
+       "after_attempt": 1,
+       "finding": "Both seeds learned nothing: near_pos_err_m stayed 0.056 m and near_pose about 1.1 per s over iterations 6000 to 6999, mean reward 115 to 108, action std 0.21 (metrics.jsonl of bw-n1-near-s1 on the Mac mini). The reward had no slope from a stand: its position term pays 0.450 per s for standing, 0.657 for following 30 % of the way, 2.000 for all of it, and 0.814 for leaning 2 cm with no step (near-ball-20261128/n1_slope.py). The attempt refutes this reward design, not slow steps as such.",
+       "shared_by_both_failures": [
+        "one attempt, two seeds, the same recipe: a pose reward added to a walker that stands at these commands, started from a stand, with the goal pose in the reward only",
+        "the route list had rejected the no-training route on robot samples taken with the head moving and moves back to back (one sample each), which stage N0R was written to repeat cleanly and which never ran",
+        "meanwhile the robot code built for this line (seepick --goto and --direct, GOTO_VX 0.08, GOTO_VY 0.07) commands speeds the deployed walker does not step at, so its moves do nothing without an N1 policy"
+       ],
+       "mature_routes_reopened": "Route 1 (keep the S3 walker, close each move in the coordinator) is reopened: its rule-out (step spread above 1.5 cm, more than 2 cm of travel in a turn) was applied to confounded robot samples. In the simulator the walker's own presses from a quiet stand with the head still are repeatable: vx 0.25 for 0.6, 1.0 and 1.5 s ends 4.5, 8.8 and 13.3 cm ahead, sd 0.4 to 0.5 cm, heading sd about 2.3 deg (moves_read.json fwd06, fwd10, fwd15). The simulator reads the three robot presses low, so the robot's numbers come from N0R, to which the rows fwd25 for 1.0 s and vtheta 0.3 for 1.2 s are added, read and not deciding. With the walk stopped 13 to 22 cm short of the ball a turn's travel no longer reaches the ball. Route 2 (low-speed training) is deferred; if reopened it is a deceleration from an established gait with speed tracking relative to the command, not a pose reward from a stand. Routes 3 and 4 unchanged.",
+       "decision": "change_route",
+       "decides_next": "After N0R: route 1 stands if five repeats of the 1.0 s press span 2.0 cm or less on the robot (the bite band is about 1.7 cm deep, FETCH-PROBLEMS.json F15); above 3.5 cm route 2 is proposed as a new stage. No training on this line before that.",
+       "evidence": [
+        "near-ball-20261128/n1_verdict.txt",
+        "near-ball-20261128/n1_slope.py",
+        "near-ball-20261128/moves_read.json",
+        "near-ball-20261128/robot-20261128/FINDINGS.md",
+        "q0-20261127/approach_stops_20261127.json",
+        "FETCH-PROBLEMS.json (F08, F15)"
+       ]
+      }
+     ],
      "result": {
       "verdict": "killed",
       "number": "g_fwd dx -0.09 / -0.01 cm against 4.8; g_side dy -0.02 / -0.01 cm against 4.2; foot lift 0 of 10 seeds",
