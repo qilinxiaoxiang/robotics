@@ -1,6 +1,6 @@
 """Cut the brain ticks the replay needs out of the 2026-11-28 move-scatter merge into data/ticks.npz (committed).
 
-Source: merged.npz of the near-ball move-scatter analysis (brain tick slices copied off the A7Z by that session; the
+Source: ~/duck-logs/a7z-20261128/merged.npz (sha256 24840fbc...9b22), the near-ball move-scatter merge (brain tick slices copied off the A7Z by that session; the
 raw brain logs stay on the robot). Kept: the e2ec diagnostic run (both seepick attempts a1, a2 with recorded frames)
 and a window around each of the five move-scatter moves whose translation the standing camera measured
 (move-scatter/moves_final.json "lm"). Per tick: t, src, q (14, walk_brain.NAMES order), gb, gyro_body, quat (raw
@@ -16,8 +16,7 @@ import sys
 import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = sys.argv[1] if len(sys.argv) > 1 else ("/private/tmp/claude-501/-Users-xiangzheng--claude-spares-spare-9P1PwN/"
-                                             "7837414e-450a-41b8-a0ff-e1697769b9a1/scratchpad/move-scatter/merged.npz")
+SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/duck-logs/a7z-20261128/merged.npz")
 MOVES = os.path.join(HERE, "..", "..", "..", "..", "extensions", "battery-walk-20261122", "near-ball-20261128",
                      "robot-20261128", "move-scatter", "moves_final.json")
 

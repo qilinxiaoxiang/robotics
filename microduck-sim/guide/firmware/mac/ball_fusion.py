@@ -81,7 +81,11 @@ LEG_SD = 0.025                   # m/s (forward and turning moves: errors 1.0-2.
 LEG_SD_BACK = 0.05               # m/s under a backward command: the legs read 0.0 for a 3.4 cm step back (truth move
 #                                  k 2) and +2 to +3 cm forward where the camera saw the body 3-4 cm further from the
 #                                  ball (e2ec a1 84.4 s, a2 13.7 s replay windows): the stance sole slides backward
+LEG_BACK_COAST_S = 1.5           # the slide sd holds this long after the last backward command: in e2ec a1 176.0-177.0 s
+#                                  the coast after a -0.4 step back read +3 cm/s forward
 LEG_INFO_S = 1.0
+LEG_MAX_V = 0.3                  # m/s: a per-tick leg reading above this is a stance-switch jump, dropped (replay ticks:
+#                                  walking median 0.005, p99 0.26, p99.9 0.46 m/s, 0.5 % above 0.3; body speed <= 0.15)
 
 # --- camera (u20cam_mount.json fit: rms 8 mm near, 15.8 mm held out at 0.7 m; FINDINGS: walking readings ~1.5 cm off)
 CAM_H = 0.20
@@ -103,7 +107,9 @@ TRACK_LOST_S = 3.0               # no accepted sighting this long: a gated sight
 # x 0.045-0.084 left it in place (truth moves k 2, 5, 34). So: a slow random walk for the unseen, and a growth only while
 # the robot walks forward (or coasts) with the ball in front of its toes (toes at x 0.02-0.03 standing).
 BALL_WALK_SD = 0.003             # m per sqrt(s)
-KICK_SD_RATE = 0.1               # m/s of sd growth in each axis while walking forward with the ball in reach
+KICK_SD_RATE = 0.43              # m/s of sd growth in each axis while the body moves toward a ball at the toes: the
+#                                  kick of e2ec a1 95.8-96.1 s rolled the ball 13 cm forward-right in 0.3 s (0.43 m/s)
+KICK_U = 0.02                    # m/s forward body speed (state) that counts as moving toward the ball
 KICK_X, KICK_Y = 0.07, 0.05
 BALL_SD_MAX = 0.5
 HISTORY_S = 8.0
@@ -246,6 +252,8 @@ class BallFusion:
         self.motion = None                       # "still", "stepping", None (between or no accelerometer)
         self.still_since = None
         self.cmd_moving_since = None
+        self.cmd_change_t = None                 # when the command last started or stopped moving the robot
+        self.back_t = None                       # last tick with a backward command
 
     # --- motion -------------------------------------------------------------------------------------------------
     def _motion(self, t, acc_h, gyro):
@@ -266,9 +274,13 @@ class BallFusion:
     def _prior(self, t, cmd):
         moving_cmd = speed_prior(cmd)[1] > STAND_SD
         if moving_cmd and self.cmd_moving_since is None:
-            self.cmd_moving_since = t
+            self.cmd_moving_since = self.cmd_change_t = t
         if not moving_cmd:
+            if self.cmd_moving_since is not None:
+                self.cmd_change_t = t
             self.cmd_moving_since = None
+        if (cmd or {}).get("vx", 0) < 0:
+            self.back_t = t
         if "cmd" in self.sources:
             p = speed_prior(cmd)
         else:
@@ -309,7 +321,7 @@ class BallFusion:
         self.prior_key = (mu, su, sw)
         stepping = su > STAND_SD
         a = math.exp(-dt / SPEED_TAU_S)
-        bb = math.exp(-dt / BIAS_TAU_S)
+        bb = math.exp(-dt / (BIAS_TAU_S if su > STAND_SD else SPEED_TAU_S))   # standing: the move's error dies with the gait
         c_new = a * self.c + (1 - a) * np.array([mu, 0.0])
         use_acc = acc_h is not None and "acc" in self.sources
         if use_acc and self.motion == "still":
@@ -330,7 +342,8 @@ class BallFusion:
             yaw_sd = (YAW_RATE_SD_STEP if stepping else YAW_RATE_SD_STAND) * dt + YAW_SCALE_SD * abs(dpsi)
             Q = np.zeros((4, 4))
             Q[:2, :2] = np.outer(G, G) * yaw_sd ** 2 + np.eye(2) * (0.0 if self.static else BALL_WALK_SD ** 2 * dt)
-            if not self.static and ((cmd or {}).get("vx", 0) > 0 or su == COAST_SD) and self.motion != "still" and -0.02 < bx < KICK_X and abs(by) < KICK_Y \
+            toward = (cmd or {}).get("vx", 0) > 0 or su == COAST_SD or u > KICK_U
+            if not self.static and toward and self.motion != "still" and -0.02 < bx < KICK_X and abs(by) < KICK_Y \
                     and self.P[0, 0] < BALL_SD_MAX ** 2:
                 Q[:2, :2] += np.eye(2) * (KICK_SD_RATE * dt) ** 2 * (2 * math.sqrt(self.P[0, 0]) / (KICK_SD_RATE * dt) + 1)
             Q[2, 2] = (1 - bb * bb) * su * su
@@ -354,12 +367,17 @@ class BallFusion:
                         self.P[i, i] = sd * sd
             Hv = np.zeros((2, 4))
             Hv[0, 2] = Hv[1, 3] = 1.0
-            if use_acc and self.motion == "still":
+            settled = self.cmd_change_t is None or t - self.cmd_change_t > ACC_WIN_S   # window holds this command only
+            if use_acc and self.motion == "still" and settled:
                 self.n_zupt += 1
                 self._kalman(-self.m[2:], Hv, np.eye(2) * ZUPT_SD ** 2 * (ZUPT_INFO_S / dt))
             if odo_dxy is not None and "legs" in self.sources:
                 z = np.asarray(odo_dxy, float) / dt
-                sd = LEG_SD_BACK if (cmd or {}).get("vx", 0) < 0 else LEG_SD
+                if float(np.linalg.norm(z)) > LEG_MAX_V:
+                    z = None
+            if odo_dxy is not None and "legs" in self.sources and z is not None:
+                sliding = self.back_t is not None and t - self.back_t < LEG_BACK_COAST_S
+                sd = LEG_SD_BACK if sliding else LEG_SD
                 self._kalman(z - self.m[2:], Hv, np.eye(2) * sd ** 2 * (LEG_INFO_S / dt))
             u_mean, u_sd, w_mean = self.m[2], math.sqrt(self.P[2, 2]), self.m[3]
         else:
@@ -465,6 +483,12 @@ class BallFusion:
         self.P[:2, :2] = cov
         self.P[2:, 2:] = Puu
 
+    def clear(self):
+        """Drop the track (no estimate until the next sighting or reset); the robot's own state, pose history and
+        accelerometer window are kept."""
+        self.m = self.P = self.last_update_t = None
+        self.rejected.clear()
+
     def reset(self, xy, cov):
         """Put the ball at xy (foot frame, now) with covariance cov (2x2, or a scalar sd in m)."""
         c = np.eye(2) * float(cov) ** 2 if np.isscalar(cov) else np.asarray(cov, float)
@@ -484,7 +508,7 @@ class BallFusion:
         n = max(1, int(math.ceil(dt_total / 0.02)))
         dt = dt_total / n
         a = math.exp(-dt / SPEED_TAU_S)
-        bb = math.exp(-dt / BIAS_TAU_S)
+        bb = math.exp(-dt / (BIAS_TAU_S if su > STAND_SD else SPEED_TAU_S))   # standing: the move's error dies with the gait
         F = np.eye(4)
         F[0, 2] = F[1, 3] = -dt
         F[2, 2] = F[3, 3] = bb

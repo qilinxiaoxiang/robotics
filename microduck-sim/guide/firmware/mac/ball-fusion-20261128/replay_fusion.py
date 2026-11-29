@@ -18,6 +18,9 @@ Estimators
 Tests
   truth moves  seed at the standing sighting b0, run the ticks blind to b1, error against b1 (5 moves, the cleanest
                test of the motion sources: no sighting in between)
+  contact      a moving sample whose sightings, from the last one before the window through k, put the ball within
+               CONTACT_X x CONTACT_Y of the toes: the ball may have been touched and rolled, which no robot motion
+               source predicts; "free" summaries leave these out
   camera gaps  every sighting k of a1/a2 predicted after holding out the sightings captured in (t_k - G, t_k],
                G = next (k alone), 0.5, 1, 2 s; counted only when the last sighting before the window is at most
                PREV_MAX_S older (the 15 mm ball rolls when touched: e2ec kicked it and re-found it elsewhere)
@@ -45,6 +48,7 @@ MOVES = os.path.join(REC, "move-scatter", "moves_final.json")
 V_REAL, V_ONSET_S, ALPHA_WALK, ALPHA_STAND, JUMP_M, JUMP_AGREE_M, MIN_AREA = 0.15, 1.0, 0.5, 0.8, 0.25, 0.10, 60
 LAG_S = 0.06
 PREV_MAX_S = 1.0
+CONTACT_X, CONTACT_Y = 0.08, 0.06   # a sighting this close to the toes while the robot steps: the ball may be touched
 GAPS = (0.0, 0.5, 1.0, 2.0)
 VARIANTS = {"heading": (), "+cmd": ("cmd",), "+acc": ("cmd", "acc"), "+legs": ("cmd", "acc", "legs")}
 EXTRA = {"cmd+legs": ("cmd", "legs"), "acc only": ("acc",), "legs only": ("legs",)}
@@ -208,7 +212,7 @@ def truth_moves(T, names):
 
 
 def camera_gaps(T, names):
-    out = {nm: {G: dict(moving=[], still=[], cover=[]) for G in GAPS} for nm in names}
+    out = {nm: {G: dict(moving=[], still=[], cover=[], rows=[], free=[]) for G in GAPS} for nm in names}
     e2 = [i for i in range(len(T["t"])) if T["src"][i] == "e2ecdiag"]
     t_all = T["t"][e2]
     for run in ("a1.jsonl", "a2.jsonl"):
@@ -247,6 +251,11 @@ def camera_gaps(T, names):
                     err = math.hypot(e[0] - S[k]["xy"][0], e[1] - S[k]["xy"][1])
                     moved = any(T["cmd"][x]["vx"] or T["cmd"][x]["vtheta"] for x in range(max(i0, i - 25), ii))
                     out[nm][G]["moving" if moved else "still"].append(err)
+                    near = [s for s in S[:k + 1] if s["t"] >= (max([x for x in st[:k] if x <= lo], default=lo))]
+                    contact = moved and any(s["xy"][0] < CONTACT_X and abs(s["xy"][1]) < CONTACT_Y for s in near)
+                    if moved and not contact:
+                        out[nm][G]["free"].append(err)
+                    out[nm][G]["rows"].append((run[:2], k, round(float(tk), 2), bool(moved), round(100 * err, 2), contact))
                     c = within2(e, S[k]["xy"])
                     if c is not None:
                         out[nm][G]["cover"].append(c)
@@ -273,10 +282,12 @@ def main():
         for G in GAPS:
             d = cg[nm][G]
             key = "next" if G == 0 else f"gap{G}"
-            for part in ("moving", "still"):
+            for part in ("moving", "still", "free"):
                 summ[f"{key}/{nm}/{part}"] = summary(d[part])
             if d["cover"]:
                 summ[f"{key}/{nm}/within_2sd"] = round(sum(d["cover"]) / len(d["cover"]), 3)
+    with open(os.path.join(HERE, "replay_fusion_samples.json"), "w") as f:   # per held-out sighting, for diagnosis
+        json.dump({nm: {str(G): cg[nm][G]["rows"] for G in GAPS} for nm in cg}, f)
     with open(os.path.join(HERE, "replay_fusion.json"), "w") as f:
         json.dump(dict(summary=summ, truth_moves=tm), f, indent=1)
     for r in tm:

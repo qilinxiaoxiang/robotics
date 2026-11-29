@@ -159,3 +159,18 @@ def test_static_target_has_no_drift_or_kick():
             f.predict(i * 0.02, 0.0, cmd=stand)
         held[static] = math.sqrt(f.estimate()[2][0, 0])
     assert held[True] < held[False]
+
+
+def test_clear_drops_the_track_and_the_next_sighting_seeds_a_new_one():
+    f = bf.BallFusion()
+    f.predict(0.0, 0.0)
+    f.reset((0.3, 0.0), 0.01)
+    f.predict(0.02, 0.0)
+    f.clear()
+    assert f.estimate() is None and f.m is None and f.P is None and f.last_update_t is None and not f.rejected
+    f.predict(0.04, 0.0)
+    assert f.estimate() is None
+    r = f.update(0.03, (0.5, 0.1), {})
+    assert r["accepted"]
+    x, y, _ = f.estimate()
+    assert abs(x - 0.5) < 0.01 and abs(y - 0.1) < 0.01
