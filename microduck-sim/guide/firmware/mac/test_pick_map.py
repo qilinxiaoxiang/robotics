@@ -276,7 +276,9 @@ def test_head_commands_ramp_at_most_head_rate_between_walk_writes():
             continue
         h = c["head"]
         if prev is not None:
-            assert all(abs(h[k] - prev[k]) <= step for k in pm.HEAD_KEYS), (prev, h)
+            assert all((h[k] - prev[k]) * rsm.HEAD_DOWN_SIGN.get(k, 1.0) <= step and
+                       (k not in rsm.HEAD_DOWN_SIGN and abs(h[k] - prev[k]) <= step or k in rsm.HEAD_DOWN_SIGN)
+                       for k in pm.HEAD_KEYS), (prev, h)
         prev = h
 
 
@@ -292,3 +294,17 @@ def test_the_head_is_raised_home_after_the_pick_and_at_the_end():
     t_ask2 = res["records"][1]["times"]["ask"]
     before = [c for t, c in duck.sent if t < t_ask2 - 1e-6 and c.get("mode") == "walk"]
     assert all(abs(before[-1]["head"][k] - pm.HOME_HEAD[k]) < 1e-3 for k in pm.HEAD_KEYS), before[-1]
+
+
+def test_raising_the_head_is_not_ramped_only_lowering_is():
+    """r05/r09: a ramped raise after the hand-back held the head low while the trunk tipped forward."""
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.11, 0.01)], tries=1)
+    ctl.head_sent = {"neck_pitch": -0.6, "head_pitch": 1.2, "head_yaw": 0.0}
+    out = ctl.ramp_head(dict(pm.HOME_HEAD))
+    assert out["neck_pitch"] == round(pm.HOME_HEAD["neck_pitch"], 4) and out["head_pitch"] == round(pm.HOME_HEAD["head_pitch"], 4)
+    ctl.head_sent = dict(pm.HOME_HEAD)
+    out = ctl.ramp_head({"neck_pitch": -0.75, "head_pitch": 1.4, "head_yaw": 0.0})
+    step = rsm.HEAD_RATE * rsm.DT
+    assert abs(out["neck_pitch"] - (pm.HOME_HEAD["neck_pitch"] - step)) < 1e-3
+    assert abs(out["head_pitch"] - (pm.HOME_HEAD["head_pitch"] + step)) < 1e-3

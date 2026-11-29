@@ -32,3 +32,13 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   A7Z iowait 12 %, load 3), so its 0.5 s stale-state guard fired. Nothing written but the stand command. First time today.
 - r08: 6.7 cm ahead, 4.1 cm right (x 0.095, y -0.041), told y -0.031 (3.1 cm past the beak's right edge): MISS, jaw
   -1.3 deg, no fall. Gyro find 0.23, pick 4.69 (the sideways bite still swings the trunk hard).
+- r09: ball sent at x 0.114, y 0 (about 8.4 cm past the toes, centre). FELL FORWARD right after the hand-back; Shawn:
+  "嘴把球扒拉跑了" (the beak pushed the ball away). End of the bite: the trunk tipped from 3 to 18 deg nose down while the
+  pick raised the neck to +0.19; at the hand-back pick_map's first walk command ramped the neck UP from the drooping
+  reading -0.57 at 0.55 rad/s, so the head stayed low (neck read -1.26) and the brain's guard went to stand at 35 deg.
+- Second forward fall right after a hand-back (r05, r09). Hand-back trunk pitch gb x: falls 0.325 and 0.314, no fall
+  0.12 to 0.28 (t01 0.137, t02b 0.123, r01 0.166, r02 0.284, r03 0.184, r04 0.182, r06 0.179, r08 0.180). Both falls
+  came after the ramp was added; the raise before it went out at once (t01, t02b, no fall). Change: `HEAD_DOWN_SIGN`,
+  only lowering is ramped, raising goes out at once (test `test_raising_the_head_is_not_ramped_only_lowering_is`);
+  deployed. Open: whether the bite's own end (trunk tipping to 0.3 before the hand-back) falls without the low head;
+  the next trials near x 0.11 answer it.

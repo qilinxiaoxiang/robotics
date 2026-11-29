@@ -78,6 +78,11 @@ QUIET_MAX_S = 5.0               # s more at most waiting for the quiet gyro afte
 STALE_S = 0.5                   # s without a fresh brain state: stop
 PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
+HEAD_DOWN_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}   # the sign of a joint's move that lowers the head. Only lowering
+#                                 is ramped; raising goes out at once. Robot 2026-11-28 r05 and r09 fell forward right after
+#                                 the pick's hand-back: the trunk was already 18 deg nose down and the raise was ramped up
+#                                 from the drooping neck reading (-0.57), holding the head low; before the ramp (t01, t02b)
+#                                 the raise went out at once and neither fell. Shawn: "叼完可以把头抬起来 ... 对保持平衡不利"
 HEAD_RATE = 0.55                # rad/s per head joint: every head command is ramped to its target at most this fast.
 #                                 Robot 2026-11-28 pick_map t01/t02b: the first look jumped the neck command 0.35 -> -0.75
 #                                 in one tick (the brain's head EMA reaches it in about 0.3 s) and the hand-back jumped
@@ -177,7 +182,8 @@ class SlowMoves:
         self.ticks.append(dict(t=self.now(), where=list(self.where), sent=cmd))
 
     def ramp_head(self, target):
-        """target moved toward from the last written head by at most HEAD_RATE * DT per joint (HEAD_RATE)."""
+        """target moved toward from the last written head: a lowering move by at most HEAD_RATE * DT per joint, a raising
+        move (HEAD_DOWN_SIGN) at once; head_yaw ramped both ways."""
         cur = self.head_sent
         if cur is None:
             st = self.state()
@@ -187,7 +193,11 @@ class SlowMoves:
         out = dict(target)
         for k in HEAD_KEYS:
             d = float(target[k]) - cur[k]
-            out[k] = round(cur[k] + max(-step, min(step, d)), 4)
+            down = HEAD_DOWN_SIGN.get(k)
+            if down is not None and d * down <= 0:
+                out[k] = round(float(target[k]), 4)   # raising the head: at once (HEAD_DOWN_SIGN)
+            else:
+                out[k] = round(cur[k] + max(-step, min(step, d)), 4)
         self.head_sent = {k: out[k] for k in HEAD_KEYS}
         return out
 
