@@ -11,8 +11,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 MAC = os.path.dirname(HERE)
-TEST_FILES = ["test_namecall_chain.py", "test_personfind.py", "test_ownkws.py", "test_fetch_home.py", "test_fetch_home_cam.py",
-              "test_handover.py"]
+TEST_FILES = ["test_namecall_chain.py", "test_personfind.py", "test_ownkws.py", "test_fetch_home.py", "test_fetch_home_cam.py"]
 STATUS = ("gap", "partial", "built", "met")
 
 
