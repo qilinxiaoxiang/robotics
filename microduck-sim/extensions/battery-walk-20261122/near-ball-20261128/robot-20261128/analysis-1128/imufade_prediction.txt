@@ -1,0 +1,48 @@
+Phase-faded pickup constants: prediction written 2026-11-28 before any robot run (robot off; no sim, no training).
+
+Candidates (analysis-1128/imufade_candidates/, built by the imufade build_fade.py from the deployed bw-q-lean-imu file,
+sha 3eb59064, with no new weights): k(phase) = 1 - smoothstep(phase 0.55 -> 0.65), phase read from obs 48/49.
+  seepick61_fade_imu.onnx    (bcd7befa): the 6.303 deg IMU pitch offset fades, the 0.11 rad ankle lean stays
+  seepick61_fade_ankle.onnx  (4cdeda1f): the ankle lean fades, the IMU offset stays
+  seepick61_fade_both.onnx   (c0190d9c): both fade (after 0.65 it is the plain seepick61 of bw-s3-wh2-skills)
+Offline (imufade_offline_check.json): all three give exactly the deployed output below phase 0.55 (max abs 0.0 over
+1068 logged ticks); above 0.65 exactly the matching no-offset build (0.0 over 492 ticks); same input/output names,
+shapes and metadata keys. P0 0.55: on every standing pick today the legs had stopped (leg joint speed under 0.4 rad/s)
+by phase 0.55; P1 0.65 is 1.0 s before the hand-back at 0.90 (SP_PERIOD 4 s).
+
+Evidence (imufade_step1.json; same robot, same day, 10 min apart; quiet stretch = phase 0.70 to 0.90):
+  lean only   (bw-q-leanonly):  holds 3.2, 2.6, 0.5 deg nose down; empty 8.4; all 4 hand-backs no stagger
+  lean + IMU  (bw-q-lean-imu):  holds 8.7, 9.4, 9.7; empties 14.4, 14.5; 3 of 5 hand-backs staggered
+  tonight lean + IMU (18:41+, the 10 sliced picks):  holds 10.3 to 10.8; the 7 others 14.7 to 20.9, and on 6 of
+                                 those 7 the pickup policy itself stepped between phase 0.60 and 0.85 (leg speed 3 to
+                                 10 rad/s)
+  So the IMU offset sets about 6 to 7 deg of the quiet tilt (holds 2.1 vs 9.3 mean, empties 8.4 vs 14.5): the base
+  holds the pitch it sees, and it is shown the trunk 6.3 deg less nose-down than it is. This replaces the earlier
+  3 to 6.5 deg estimate. Steady quiet pose, lean only minus lean+IMU on holds: every joint within 0.13 rad.
+  The lean-only backward fall (attempt 5, 15:07:27) was in the rise: pitch 35 deg at phase 0.36, 0 at 0.41, -48 at
+  0.475, brain to monitor at 0.485. It never reached the standing stretch. Below 0.55 every candidate is the deployed
+  file bit for bit, which rose without a backward fall in all 15 logged picks today (5 afternoon, 10 evening slices).
+
+First to try: seepick61_fade_imu.onnx. After 0.65 it is bit for bit the lean-only file, whose standing stretch and
+hand-backs the robot has already shown (4 of 4 no stagger); before 0.55 it is the deployed file whose rise did not
+tip back. It changes one thing, the reviewer's order. The ankle fade has no robot evidence for its end state (IMU
+offset without lean was never run), and the both-fade ends on plain seepick61, the file the lean was added to fix.
+
+Prediction for seepick61_fade_imu.onnx (inference from the numbers above):
+  holds:   quiet-stretch pitch 1 to 5 deg (lean-only 0.5 to 3.2; tonight's deployed holds ran about 1 deg above the
+           afternoon's, hence the upper end); pitch at the hand-back the same; no stagger at the hand-back.
+  empties: quiet-stretch pitch 5 to 11 deg (lean-only 8.4, n 1). Less sure: on tonight's empties the trunk was already
+           10 to 16.5 deg at phase 0.55, before the fade starts, and the pickup policy stepped from 0.60; the fade may
+           not stop that stepping.
+  the fade itself (0.55 to 0.65): the trunk tips back about 6 to 7 deg in 0.4 s. On the logged deployed-run inputs
+           the first-tick action change reaches 0.78 rad (neck 0.45 rad mean); the closed-loop end pose differs by
+           at most 0.13 rad, so expect a visible neck/head swing and a short backward sway, settling by phase 0.70.
+  Failure to watch: a backward tip or backward steps between phase 0.55 and 0.90 (pitch under -5 deg, or the brain
+  leaving seepick before 0.90). The lean-only fall says the backward risk sits in the rise, which this file leaves
+  unchanged; one fall in the standing stretch would say the offset was also holding it up after the rise.
+Refuted if: on holds the quiet-stretch pitch stays at 7 deg or more (under half the predicted drop); or any backward
+tip or fall between phase 0.55 and 0.90; or holds stagger at the hand-back as often as with the deployed file
+(3 of 5 this afternoon, 1 of 4 tonight).
+
+Not determined: how the trunk moves during the 0.4 s fade on the robot (needs a run or a sim); the empty-pick result;
+the ankle-fade and both-fade end states (no robot runs with those settings).

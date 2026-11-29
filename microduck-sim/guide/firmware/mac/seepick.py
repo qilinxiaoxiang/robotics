@@ -31,6 +31,7 @@ duck_kin) +-3-4 cm (sim: 80 % at +-3 cm, 71 % at +-5 cm, 31-39 % when the object
 Distances printed for the person at the robot are "脚尖前 N cm" from the live toe line (toe_line, DuckKin.toe_front).
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -42,6 +43,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approach as ap  # noqa: E402
+import duck_posture  # noqa: E402
+import pick_lease  # noqa: E402
 
 SPOT = (0.087, 0.0)        # m, foot frame: the trained object position (static grasp OBJECT_NOMINAL_XY)
 PICK_WIN = 0.03            # m: |dx| and |dy| within this -> pick. Robot 2026-10-30: the pick at dx +1.1 dy -1.5 cm held
@@ -283,6 +286,26 @@ PIX_SEEN_S = 0.15          # s: a detection this recent counts as the newest fra
 PIX_BLIND_W = 16.0         # px: the width of the ball at about 10 cm when it has no detection (12 mm ball, robot frames)
 CMD_PERIOD = 0.1           # s: the pick command is rewritten at least this often while the camera sees the object
 PICK_MAX_S = 6.0           # the seeing pick takes 3.6 s to the hand-back (phase 0.9 x 4 s)
+# Early hand-back of an EMPTY bite (--handback-early, off by default until it has run on the robot). Robot 2026-11-28, 19
+# picks (near-ball-20261128/robot-20261128/analysis-1128/handback_early.py, handback_early.json): of the 15 picks that
+# ended empty, 11 bowed a second time 2.6-3.4 s after the pick command while seepick61 ran on to phase 0.9 (the beak
+# struck the floor 1-2 times, 4 fell, clock hand-backs up to 34.6 deg; one of the 11 had held the ball and lost it in that
+# bow). On the 4 holds the trunk stood still at 9.3-10.5 deg and the clock hand-back took no stagger: a hold is never
+# handed back early. The rule: once the bow was seen (pitch over HB_BOW_SEEN_DEG) and the pick phase is past HB_PHASE,
+# the jaw reads empty (at or under HB_EMPTY_JAW_DEG), the trunk pitch is at or under HB_PITCH_DEG and |pitch rate| at or
+# under HB_RATE_DEG_S on HB_ROWS successive brain rows: write walk at zero command with the walk default head. Replayed
+# at this loop's 20 Hz on tonight's rows (test_handback_early.py, analysis-1128/handback_early_rows.json) it fires
+# 0.13-0.35 s after the rise, 0.19-1.00 s before the second bow on all 10 picks that were empty at the bite and bowed
+# again (the switch counted 0.1 s after the command), at 8.5-13.6 deg; never on a hold, never before the rise. It is not
+# expected to remove the stagger: at 10-14 deg the walking policy's first action is 0.8-1.3 rad from its quiet stand
+# (handback_early_parts.json: the trunk lean is the term).
+HB_BOW_SEEN_DEG = 30.0     # deg nose down: the bite's bow (41-50 deg at the bite on all 19)
+HB_PHASE = 0.44            # pick phase: the beaks have met (SP_JAW close_end 0.40); the rise ended at phase 0.425-0.525
+HB_EMPTY_JAW_DEG = 4.0     # pick_map.HOLD_JAW_DEG: holds read 9.6-11.0 deg after the bite, empty bites -1.3 to -1.2
+HB_PITCH_DEG = 14.0        # deg nose down (duck_posture pitch): the quiet empty trunks read 8.5-13.6 at the firing row
+HB_RATE_DEG_S = 60.0       # |pitch rate| (gyro_body y, deg/s): the rise pitches back at 80-140 deg/s
+HB_ROWS = 2                # successive distinct brain rows (50 Hz) meeting all of the above
+HB_HEAD = {k: ap.DEFAULT_HEAD[k] for k in ("neck_pitch", "head_pitch", "head_yaw")}   # the walk default, zero head command
 VERIFY_S = 0.5
 SLIP_S = 0.2
 HOLD_WATCH_S = 10.0        # watch for a slip this long after a pick, then done
@@ -340,6 +363,32 @@ def goto_speed(amount, lowest, highest):
     return max(lowest, min(highest, amount / GOTO_MIN_MOVE_S))
 
 
+class EarlyHandback:
+    """The empty-bite hand-back rule (HB_* above) over walk_wired's state rows during one seeing pick; reset per pick."""
+
+    def __init__(self):
+        self.bow, self.phase, self.run, self.last_t = False, 0.0, 0, None
+
+    def update(self, st):
+        """True on the row where the rule fires. Each distinct brain row counts once (the coordinator polls at 20 Hz)."""
+        if st.get("t") == self.last_t:
+            return False
+        self.last_t = st.get("t")
+        if st.get("mode") != "seepick" or st.get("gb") is None:
+            self.run = 0
+            return False
+        pitch = duck_posture.classify(st["gb"])[1]["pitch_deg"]
+        self.bow = self.bow or pitch > HB_BOW_SEEN_DEG
+        if st.get("sp_phase") is not None:
+            self.phase = st["sp_phase"]   # a row without it keeps the last one seen
+        gyro = st.get("gyro")
+        jaw = st.get("jaw_deg")
+        ok = (self.bow and self.phase >= HB_PHASE and jaw is not None and jaw <= HB_EMPTY_JAW_DEG
+              and pitch <= HB_PITCH_DEG and gyro is not None and abs(math.degrees(gyro[1])) <= HB_RATE_DEG_S)
+        self.run = self.run + 1 if ok else 0
+        return self.run >= HB_ROWS
+
+
 class SeePick:
     """The coordinator; camera, state, commands and the approach controller are injected (fakes in test_seepick.py).
 
@@ -355,8 +404,10 @@ class SeePick:
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
                  now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
-                 direct=False):
+                 direct=False, handback_early=False):
         self.t2 = t2
+        self.handback_early = handback_early   # EarlyHandback on an empty bite (HB_*); off: the brain's clock only
+        self.hb, self.hb_sent = EarlyHandback(), False
         self.direct = direct and not t2   # bite region at once, else at most DIRECT_MAX_MOVES moves (p_direct)
         goto, no_back = goto or self.direct, no_back or self.direct
         self.goto = goto             # align moves are planned to a target pose (plan_goto, p_goto), no creep or timed step
@@ -410,6 +461,8 @@ class SeePick:
         self.trace.append(dict(t=self.now(), phase=phase, why=why))
         self.phase, self.t_phase = phase, self.now()
         self.aim_out = False
+        if phase == "pick":
+            self.hb, self.hb_sent = EarlyHandback(), False
         if phase == "back":
             # heading when the step back starts. It was only reset by a tick within 0.05 s of the phase start, which
             # never came: every later step back reported its turn from the first one's start (e2ec: "+24.5", "-41.3")
@@ -1195,6 +1248,18 @@ class SeePick:
                 return
             self.finish(False, f"seeing pick did not hand back within {PICK_MAX_S} s (mode {st['mode']})")
             return
+        if self.hb_sent:
+            return   # the early hand-back is out: a pick command now would start a new pick from phase 0
+        if self.handback_early and st["mode"] == "seepick" and self.hb.update(st):
+            self.hb_sent = True
+            pitch = duck_posture.classify(st["gb"])[1]["pitch_deg"]
+            self.trace.append(dict(t=now, phase="pick", handback_early=dict(
+                sp_phase=st.get("sp_phase"), jaw_deg=st.get("jaw_deg"), pitch_deg=pitch,
+                rate_deg_s=round(math.degrees(st["gyro"][1]), 1))))
+            self.log(f"[{now:.1f}] early hand-back: jaw {st.get('jaw_deg')} deg (empty), pitch {pitch} deg, "
+                     f"phase {st.get('sp_phase')}")
+            self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": dict(HB_HEAD)})
+            return
         if (st.get("sp_phase") or 0.0) >= 0.85:
             return   # never rewrite the pick command around the hand-back
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]))
@@ -1302,6 +1367,11 @@ def main():
                    help="m, foot frame: the object is already at the feet; skip the approach and pick there")
     p.add_argument("--track-gate", type=float, default=None, metavar="M",
                    help="override the tracking gate; 0 = never move the estimate on a sighting (sightings are traced)")
+    p.add_argument("--handback-early", action="store_true",
+                   help="an empty bite hands back to walk mode once the trunk is quiet after the rise (HB_*), before a "
+                        "second bow; a hold keeps the brain's clock hand-back")
+    p.add_argument("--no-lease", action="store_true",
+                   help="write commands without the pick-test driver lease (a remote page can then write over the test)")
     p.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/seepick_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     a = p.parse_args()
     if a.direct and a.t2:
@@ -1324,9 +1394,11 @@ def main():
     kin = DuckKin()
     tail = SeeTail(log_path)
     cam = ap.ShmCamera()
-    send = ap.send_file(a.cmd)
+    raw_send = ap.send_file(a.cmd)
+    lease = pick_lease.PickLease(a.cmd, log=lambda s: print(s, flush=True))
+    send = raw_send if a.no_lease else lease.guard(raw_send)   # every command goes out under the pick-test lease
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
-                  no_back=a.no_back, goto=a.goto, direct=a.direct,
+                  no_back=a.no_back, goto=a.goto, direct=a.direct, handback_early=a.handback_early,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
                                                     log=lambda s: print("  approach " + s, flush=True),
@@ -1345,14 +1417,20 @@ def main():
                 time.sleep(0.3)
             return
         end = time.time() + a.max_s
-        while ctl.phase not in ("done", "failed"):
-            if time.time() > end and ctl.time_limit(f"time limit {a.max_s} s"):
-                break
-            ctl.step()
-            time.sleep(0.05)
+        with (contextlib.nullcontext() if a.no_lease else lease):   # released on every exit, SIGTERM/SIGHUP included
+            while ctl.phase not in ("done", "failed"):
+                if time.time() > end and ctl.time_limit(f"time limit {a.max_s} s"):
+                    break
+                ctl.step()
+                time.sleep(0.05)
     except KeyboardInterrupt:
-        send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
-        print("interrupted: walk at zero command written (stand61)")
+        if lease.lost is None:
+            raw_send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
+            print("interrupted: walk at zero command written (walk mode, zero command)")
+        else:   # a page's Stop or Torque off came first: writing walk here would undo it
+            print(f"interrupted: {lease.lost} holds the control lease, nothing written")
+    except pick_lease.LeaseLost as e:
+        print(f"stopped: {e}")   # the page's Stop / Torque off / Take over stays in force; nothing more is written
     finally:
         cam.close()
     os.makedirs(os.path.dirname(a.trace), exist_ok=True)

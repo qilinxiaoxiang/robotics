@@ -1,0 +1,31 @@
+Prediction for seepick / pick_map / pickrun --handback-early on the robot, written 2026-11-28 before any robot run.
+
+Rule (seepick.py HB_*): after the bite's bow (pitch > 30 deg) and pick phase >= 0.44, the jaw reads <= 4.0 deg (empty),
+trunk pitch <= 14 deg and |pitch rate| <= 60 deg/s on 2 successive brain rows -> walk at zero command, walk default head.
+A hold (jaw > 4.0 deg) keeps the brain's clock hand-back at phase 0.9 exactly as tonight.
+
+Basis: replay of tonight's 19 picks at the coordinator's 20 Hz (test_handback_early.py, handback_early_rows.json).
+- Empty bites: fires 2.1-2.7 s after the pick command (0.13-0.35 s after the rise), 0.19-1.00 s before the second bow on
+  all 10 picks that were empty at the bite and bowed again (smallest 192059 0.19, r05 0.28, 909653 0.32 s).
+  Pitch at the firing row 8.5-13.6 deg; at the row where the switch lands (0.1 s later) 10.3-13.4 deg.
+- Holds (r03, r04, r06, 192248): never fires.
+- Not covered: pick 909415 held the ball from 1.86 s and lost it in its second bow at 3.79 s; the rule (hold path)
+  waited and fired only at 4.20 s, 0.03 s before the clock. A hold that is lost in a second bow is not prevented.
+
+Prediction, empty-jaw picks with the flag on:
+1. The hand-back lands at or under 14 deg trunk pitch (expected 10-14 deg), 2.2-2.8 s after the pick command.
+2. 0 head strikes after the rise (beak tip under 5 cm with an impact over 15 m/s^2, handback.strikes) and no second bow.
+3. 0 hand-backs above 18 deg (tonight, clock hand-back of the 13 tracked empty picks: 4 above 18 deg at 18.3-34.6, 9 above 14 deg;
+   handback.json at_handback.pitch).
+4. A stagger may remain: the tilt at the firing row was above 10.5 deg in 13 of the 14 empty picks where it fired (all but
+   r05, 8.9 deg), and the walking policy's first action there is 0.8-1.3 rad from its quiet stand, larger than at
+   tonight's no-stagger holds (0.57-0.62 rad). Falls should drop with the second bow gone; the stagger count is not
+   predicted to fall.
+Holds: hand-back at phase 0.9 at 9.3-10.5 deg, no stagger, as tonight.
+
+Refuted by: any head strike after the rise on an empty pick, any early hand-back landing above 15 deg, an early hand-back
+on a pick whose jaw reads a hold, or one written before the rise is over (pitch still above 30 deg or phase under 0.44).
+
+Lease (default on): during a test /tmp/duck_cmd.json.driver names pick-test; the phone's Fixed stand, Balance stand,
+Bend, Sit and backpack switch answer "pick-test is driving"; Stop and Torque off still pass, and the test then stops
+writing. Refuted by a stand from a page landing in the command file while the test runs without a Take over.

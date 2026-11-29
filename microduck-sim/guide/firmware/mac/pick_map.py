@@ -28,6 +28,7 @@ inside it; everything goes to --out (JSON) and a tick trace (JSONL beside it).
   ~/.venvs/duck-policy/bin/python pick_map.py --tries 5
 """
 import argparse
+import contextlib
 import json
 import math
 import os
@@ -40,6 +41,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approach as ap  # noqa: E402
 import duck_posture  # noqa: E402
+import pick_lease  # noqa: E402
 import robot_slow_moves as rsm  # noqa: E402
 import seepick as sp  # noqa: E402
 from robot_slow_moves import Abort  # noqa: E402,F401  (re-exported: the run's stop exception)
@@ -406,6 +408,9 @@ class PickMap(rsm.SlowMoves):
             self.stop()
             self.result["aborted"] = "Ctrl-C"
             self.say("停止：按了 Ctrl-C，已写原地站立命令")
+        except pick_lease.LeaseLost as e:   # a page's Stop, Torque off or Take over: its command stays, none is written
+            self.result["aborted"] = str(e)
+            self.say(f"停止：手机页面接管了控制（{e}），没有再写命令")
         except Exception as e:   # noqa: BLE001  any fault: the stop first, then the reason
             self.stop(not self.picking)
             self.result["aborted"] = repr(e)
@@ -447,6 +452,9 @@ def main(argv=None):
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     p.add_argument("--colour-only", action="store_true", help="the colour filter alone, no learned detector")
+    p.add_argument("--handback-early", action="store_true",
+                   help="seepick --handback-early: an empty bite hands back once the trunk is quiet after the rise")
+    p.add_argument("--no-lease", action="store_true", help="seepick --no-lease: write without the pick-test lease")
     p.add_argument("--out", default=f"/tmp/pick_map_{time.strftime('%m%d-%H%M%S')}.json")
     a = p.parse_args(argv)
     print_plan(a.tries)
@@ -468,14 +476,20 @@ def main(argv=None):
     kin = DuckKin()
     tail = sp.SeeTail(log_path)
     cam = ap.ShmCamera()
-    send = ap.send_file(a.cmd)
     say = lambda s: print(s, flush=True)  # noqa: E731
-    pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
+    lease = pick_lease.PickLease(a.cmd, log=say)
+    send = ap.send_file(a.cmd) if a.no_lease else lease.guard(ap.send_file(a.cmd))   # under the pick-test lease
+    pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None,
+                    handback_early=a.handback_early)
     ctl = PickMap(pk, tail.latest, send, lambda: rsm.log_cmds(log_path, a.cmd), time.time, time.sleep,
                   ask=lambda s: input(s + " "), say=say, toe_line=toe_line_fn(kin, say), tries=a.tries)
     ctl.far_x, ctl.side_ok, ctl.skip_ends = a.far_x, a.side, a.skip_ends
+    res = None
     try:
-        res = ctl.run()
+        # held from before the preflight to the end (the asks included: its thread renews it while input() waits);
+        # released on every exit, SIGTERM from pickrun's timeout and SIGHUP from a dropped ssh included
+        with (contextlib.nullcontext() if a.no_lease else lease):
+            res = ctl.run()
     finally:
         cam.close()
         out = dict(ctl.result or {}, log=log_path, tries=a.tries,
