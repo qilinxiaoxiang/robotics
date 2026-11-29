@@ -203,6 +203,22 @@ def bite_inside(x, y):
     return BITE_X[0] <= x <= BITE_X[1] and BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]
 
 
+BEAK_HALF_M = 0.035   # m: the ball centre may lie this far either side of the beak's centre and still be bitten: the
+#                       lower beak is 91 mm wide (ball centre +-39 mm between the plates, PICK_SEND_Y), 4 mm kept as margin.
+#                       Shawn 2026-11-28: "鸭嘴有宽度 只要往前够 嘴的宽度够 就不需要做大幅度的身体左右拉扯 只要超过嘴的宽度才需要做"
+#                       (r05: y -0.054 sent as it was, the trunk swung right and fell forward)
+
+
+def bite_send_y(y):
+    """The y given to the pick for a ball at y: 0 (the straight bite, whose beak centre lands at BITE_Y) while the ball
+    lies within BEAK_HALF_M of BITE_Y; beyond it only the part past the beak's edge, so the body moves no further than
+    needed to bring the ball inside the beak."""
+    d = y - BITE_Y
+    if abs(d) <= BEAK_HALF_M:
+        return SPOT[1]
+    return round(d - math.copysign(BEAK_HALF_M, d), 4)
+
+
 def bite_centre():
     return sum(BITE_X) / 2.0, sum(BITE_Y_RANGE) / 2.0
 
@@ -462,9 +478,8 @@ class SeePick:
     def pick_cmd(self):
         o = self.obj
         obj = {"x": round(o["x"], 4), "y": round(o["y"], 4), "size": round(o["size"], 4), "t": o["t"]}
-        inside = bite_inside(o["x"], o["y"]) if self.direct else abs(o["y"] - BITE_Y) <= PICK_WIN
-        if not self.t2 and not PICK_SEND_Y and inside:
-            obj["y"] = SPOT[1]
+        if not self.t2 and not PICK_SEND_Y:
+            obj["y"] = bite_send_y(o["y"])   # straight bite while the ball is between the beaks; else only the excess
         if self.t2:
             obj.update(self.pix_box(o), yaw_off=round((o["y"] - T2_Y) / T2_YAW_M_RAD, 3))
         return {"mode": "seepick", "phase": 1.0, "object": obj}

@@ -122,7 +122,7 @@ def test_a_held_and_a_missed_try_are_recorded_with_toe_relative_numbers():
         assert all(k in r["head"] for k in pm.HEAD_KEYS) and set(r["times"]) >= {"ask", "measured", "pick", "handback"}
     assert abs(recs[0]["jaw_deg"] - HELD_DEG) < 0.01 and abs(recs[1]["jaw_deg"] - EMPTY_DEG) < 0.01
     # the pick command is seepick's: y 0 inside its y window, the measured y outside it (PICK_SEND_Y False)
-    assert duck.picks[0]["y"] == 0.0 and abs(duck.picks[1]["y"] - recs[1]["y"]) < 1e-3
+    assert duck.picks[0]["y"] == 0.0 and abs(duck.picks[1]["y"] - sp.bite_send_y(recs[1]["y"])) < 1e-3
     assert abs(duck.picks[0]["x"] - recs[0]["x"]) < 1e-3
     held_line = next(ln for ln in ctl.lines if ln.startswith("第 1 次："))
     assert "叼住" in held_line and f"脚尖前 {recs[0]['ahead_cm']:.1f} cm" in held_line and "偏左" in held_line

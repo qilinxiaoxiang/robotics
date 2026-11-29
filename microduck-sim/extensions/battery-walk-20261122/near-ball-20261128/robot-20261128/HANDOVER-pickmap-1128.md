@@ -22,3 +22,9 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   bite: the seepick command ran 6.7 to 10.7 s, the hand-back came at about 11.1 s with the trunk already pitched 20 deg
   nose down (gb x 0.343) and the neck at -1.13, 0.06 s later 27.5 deg (neck -1.31, gyro 9.6); pick_map stopped at 41 deg,
   the brain went to stand. Find phase gyro max 0.25 (the look-down was calm). Not counted as a try (aborted).
+- Shawn after r05: "鸭嘴有宽度 只要往前够 嘴的宽度够 就不需要做大幅度的身体左右拉扯 只要超过嘴的宽度才需要做".
+  `seepick.bite_send_y`: the pick is told y 0 while the ball lies within BEAK_HALF_M (0.035) of BITE_Y (beak spans y
+  -0.010 to +0.060 on the straight bite); beyond, only the excess (y -0.054 -> -0.044). Deployed (old copy
+  ~/duck-bak-1128-ramp/seepick.py.b888). The brain was put back into walk mode at zero command (the set's S3 walking
+  policy; the set's stand61.onnx slot holds the same file as walk61.onnx, the old stand61 is retired).
+- r06: 6.1 cm ahead, 5.1 cm left (x 0.093, y +0.051), told y 0: HELD, jaw 10.4 deg. Gyro find 0.25, pick 2.48.

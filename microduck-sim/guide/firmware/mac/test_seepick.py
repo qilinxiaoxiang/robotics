@@ -899,8 +899,10 @@ def test_the_pick_window_is_centred_on_bite_y_and_the_pick_is_told_y_0():
     assert not ctl.in_window(sp.SPOT[0], sp.BITE_Y + w + 0.001) and not ctl.in_window(sp.SPOT[0], -0.01)
     ctl.obj = dict(x=0.09, y=0.03, size=0.012, t=1.0)
     assert ctl.pick_cmd()["object"]["y"] == 0.0
-    ctl.obj = dict(x=0.09, y=-0.02, size=0.012, t=1.0)   # outside the window (a blind pick): the measured y is sent
-    assert ctl.pick_cmd()["object"]["y"] == -0.02
+    ctl.obj = dict(x=0.09, y=-0.008, size=0.012, t=1.0)  # outside the window, inside the beak width: still y 0
+    assert ctl.pick_cmd()["object"]["y"] == 0.0
+    ctl.obj = dict(x=0.09, y=-0.054, size=0.012, t=1.0)  # past the beak's edge: only the excess (r05, Shawn 2026-11-28)
+    assert math.isclose(ctl.pick_cmd()["object"]["y"], -0.054 - sp.BITE_Y + sp.BEAK_HALF_M, abs_tol=1e-4)
 
 
 def test_the_align_turn_leaves_the_ball_at_bite_y():
