@@ -120,18 +120,22 @@ def classify(res, ticks, brain):
     t_pick = seep[0]["t"] if seep else None
     after = [r for r in brain if t_pick and r["t"] >= t_pick]
     if after:
-        out["max_tilt_after_pick_deg"] = round(max(tilt_deg(r["gb"]) for r in after), 1)
+        # the bite itself bows the trunk 40 to 50 deg (every pick of 2026-11-28): a fall is judged after the hand-back
+        out["max_tilt_in_bite_deg"] = round(max(tilt_deg(r["gb"]) for r in after), 1)
         hb = next((r for r in after if r["mode"] == "walk" and r["t"] > t_pick + 0.5), None)
         if hb:
             out["handback_pitch_deg"] = round(math.degrees(math.asin(max(-1, min(1, hb["gb"][0])))), 1)
-        out["brain_left_walk"] = any(r["mode"] == "stand" for r in after)
+            post = [r for r in after if r["t"] >= hb["t"]]
+            out["max_tilt_after_handback_deg"] = round(max(tilt_deg(r["gb"]) for r in post), 1)
+            out["brain_left_walk"] = any(r["mode"] == "stand" for r in post)
     find = [r for r in ticks if r.get("gyro") and (r.get("where") or [None] * 3)[2] == "find"]
     if find:
         out["find_gyro_max"] = round(max(math.sqrt(sum(v * v for v in r["gyro"])) for r in find), 2)
     ab, ref = res.get("aborted"), res.get("refused")
     if ref:
         out["result"], out["why"] = "没开始", ref
-    elif out.get("max_tilt_after_pick_deg", 0) >= FALL_TILT_DEG or (ab and ("倾斜" in ab or "stand" in ab) and t_pick):
+    elif (out.get("max_tilt_after_handback_deg", 0) >= FALL_TILT_DEG or out.get("brain_left_walk")
+          or (ab and ("倾斜" in ab or "stand" in ab) and t_pick)):
         out["result"], out["why"] = "摔倒", ab or ""
     elif ab:
         out["result"], out["why"] = "中途停", ab
