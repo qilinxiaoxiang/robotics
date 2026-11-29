@@ -1,0 +1,50 @@
+{
+ "stage": "N1",
+ "attempt": 1,
+ "moved": "2026-11-28 20:10, to keep TRAIN-CONTRACT.json under 500 kB; texts are verbatim",
+ "review": {
+  "by": "fresh-context reviewer (Opus), before the first launch",
+  "date": "2026-11-28",
+  "verdict": "blocked on five points, then answered; nothing was launched before the answers",
+  "findings": [
+   "1 (blocked): the pass line saw only trunk displacement, so a kick or a foot-sliding shuffle could pass. Answer: line (C), toe reach and foot lift, with a kill on toe reach in the short turn (moves_read.py --n1).",
+   "2 (blocked): N0R could only confirm a robot standing still. Answer: N0R now decides on two stepping anchors (vy 0.20 for 2 s, vx 0.25 for 0.6 s, each within 0.5 to 1.5 times the simulator), and the transfer stage's first item is written: this policy's g_fwd and g_side on the robot within 1.5 cm of the screen.",
+   "3 (blocked): backward steps were trained and planned in a regime N0 showed the simulator gets wrong. Answer: the backward kind is removed from the bucket (five kinds), line N's goal and scope leave backward steps out, the coordinator runs --no-back, and N0R reads two backward commands for the gap.",
+   "4 (blocked): the parent's presses from a quiet stand (S3's complaint) could regress unseen as their share falls from half to a quarter of the envs. Answer: (D) adds press-start cells fwd10, fwd15, vxm20, back12, t05 and t10 against half of the deployed policy's median, 9 of 10 seeds.",
+   "5 (blocked): the stop on the task metric existed only in words. Answer: scratch_worker.py --near-stop-iter 400 --near-stop-err 0.06 (near_stop_reason, tested), in the launch flags.",
+   "note 1 (target runs ahead when a turn lags): kept. The target integrates the delivered command, the same quantity the stock tracking terms pay on; a target on the requested command would pay against them under the brain's heading trim. The g_turn line (20.6 deg within 5) catches an overshoot.",
+   "note 2 (pacing): holds shortened to 0.4 to 1.6 s so the mean target is 8 cm (the coordinator's moves are 12 cm at most); the coordinator keeps each move at 0.4 s or longer by lowering its speed, and pauses 0.5 s or more.",
+   "note 3: travel in (B) is the median of hypot(dx, dy). note 4 (gait sway against the 3 cm width): not measured; the preflight's near_pose reward on the parent shows whether sway alone costs the reward.",
+   "one change: the reviewer read mdp.py, cmu_asbuilt.py, apply_masses.py, make_variants.py and heading_hold.py as inert for this run; a second check compares the parent's source bundle with today's tree hunk by hunk, and the preflight's run_record.json is compared with bw-s3-wh-2's before the seeds start"
+  ]
+ },
+ "preflight_result": "bw-n1-near-pre, 60 iterations on a g5.2xlarge spot instance, 2026-11-28 17:24 to 17:34 EST, about 0.25 USD. Six metric rows (mac-mini:~/code/microduck-train-aws/bw-n1-near-pre/out/runs/bw-n1-near-pre/metrics.jsonl): near_share 0.256 to 0.259 (predicted 0.25); near_presses_per_episode 0.78, 1.29, 1.98, 2.24 over the last four rows as episodes lengthened (line: above 1); near_pose_reward_per_s 0.97 to 1.45 after the first row (line: above 0.5); near_pos_err_m 0.052 to 0.060 m and near_yaw_err_rad 0.25 rad at the parent's weights (predicted start 0.05 m). The bucket acts; no kill condition met. One-change check on run_record.json against the parent's (bw-s3-wh-2): 86 leaves equal; the leaves that differ are the run's identity (run_name, seed, gpu, max_iters, max_hours, times), init_checkpoint (this run starts from the parent's last save, the parent from bw-s2c-b2), last_metrics, and the new press.near and near_stop blocks. No other setting differs.",
+ "launches": [
+  {
+   "run": "bw-n1-near-pre",
+   "instance": "i-0f8ee18b56d575b16",
+   "type": "g5.2xlarge spot",
+   "started": "2026-11-28 17:24 EST",
+   "ended": "17:34, terminated",
+   "usd": "about 0.25"
+  },
+  {
+   "run": "bw-n1-near-s1",
+   "seed": 1,
+   "instance": "i-0a6f06a571738e1b2",
+   "type": "g5.2xlarge spot us-east-1c",
+   "started": "2026-11-28 17:42 EST",
+   "cap": "wall limit 66 min, at most 1.45 USD"
+  },
+  {
+   "run": "bw-n1-near-s2",
+   "seed": 2,
+   "instance": "i-00b261f97da6d0778",
+   "type": "g5.2xlarge on demand us-east-1b (the spot quota of 8 vCPUs was held by seed 1)",
+   "started": "2026-11-28 17:45 EST",
+   "cap": "wall limit 66 min, at most 1.45 USD"
+  }
+ ],
+ "launch_notes": "Seed 1 needed four launch commands: the first three were refused with MaxSpotInstanceCountExceeded while AWS still counted the finished preflight's spot request (closed 17:40); nothing was created by them. Worst-case spend of the stage 0.25 + 1.45 + 1.45 = 3.15 USD against the 4.0 budget. Watchers: a background wait on both DONE markers and a 15-minute session check; neither starts a run.",
+ "stage_result_summary": "valid: both seeds ran 6000 to 6999 with no in-job stop (run_record failed None, stop None), 750 of 750 screen runs rc 0, falls 0 of 250 per policy. KILL. Neither seed steps on a goal move: g_fwd dx -0.09 / -0.01 cm against 4.8 (s3 -0.07), g_side dy -0.02 / -0.01 cm against 4.2 (s3 -0.05), seeds with a foot lift 0 of 10 on g_fwd, g_side and g_turn. Turns: g_turn heading +14.2 / +12.7 deg against 20.6 (s3 +10.9); spinL travel 3.93 / 2.51 cm and spinR 3.36 / 5.58 cm against at most 2.0 (s3 6.94 / 5.32). (D) normal walking: n1s1 holds (fwd10 +8.44 cm, fwd15 +14.18); n1s2 out (fwd10 +6.09 cm against 8.73 +-2, heading +9.0 deg). Training metric near_pos_err_m ended 0.0561 / 0.0566 m, the value at the parent's weights (0.052 to 0.060): it never fell. Kill lines fired: short step 3 cm or more off (both seeds, both moves), turn travel 3.5 cm or more (n1s1 spinL, n1s2 spinR). Prediction (error under 0.03 m, odds 65 %) was wrong. Cost: preflight about 0.25 USD, seeds about 1.13 and 1.10 USD (aws_bw.py status at shutdown)."
+}
