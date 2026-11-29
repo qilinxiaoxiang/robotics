@@ -220,7 +220,15 @@ HEAD_LOWER_RATE = 1.1              # rad/s per head joint: a head command that l
 #                                    其他都不要限制" (robot_slow_moves.HEAD_RATE, where pick_map got it that evening; this
 #                                    coordinator and its approach still jumped the neck 0.35 -> -0.75 in one tick)
 HEAD_LOWER_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}
-HEAD_RAMP_DT_MAX = 0.1             # s: the longest gap between two writes the ramp counts
+HEAD_RAMP_DT_MAX = 0.25            # s: the longest gap between two writes the ramp counts (the approach rewrites an
+#                                    unchanged command every 0.2 s; at 0.1 its look-down ran at half the rate)
+HEAD_RAMP_DT_FIRST = 0.05          # s: the step counted for the first head write (one tick)
+AIM_RAMP_SETTLE_S = 0.5            # s: the aim's settle lasts at least this long after the look-down ramp has ended (the
+#                                    brain's head filter reaches a command in about 0.3 s); never under SETTLE_S in all
+PRESS_YAW_JUMP = 0.35              # rad: a heading this far from the last tick's is not a reading (a brain row without a
+#                                    quaternion reads yaw 0.0, approach.LogTail); the turn then keeps the last heading
+PRESS_TURN_REAL = 0.25             # rad/s: what a turn at PRESS_VTH really turns at from a stand (a 3.5 s spin keeps about
+#                                    50 deg on the robot, LOOK_TURN_S); the turn's time limit is 1.3 x angle / this + 1 s
 
 
 def load_press_table(path):
@@ -546,14 +554,17 @@ class SeePick:
         def send_keep(cmd, _raw=send):
             if cmd.get("mode") == "walk":
                 head = cmd.get("head")
-                if head:   # lowering is ramped (HEAD_LOWER_RATE); from the joints as they read when nothing was sent yet
-                    prev = self.head_sent
-                    if prev is None:
+                if head:   # lowering is ramped (HEAD_LOWER_RATE). A joint the last write did not name (the approach's
+                    # walking head has no neck key; nothing sent yet; after a pick) starts from the joint as it reads
+                    prev = dict(self.head_sent or {})
+                    if any(prev.get(k) is None for k in HEAD_LOWER_SIGN):
                         st0 = self.state_fn()
-                        prev = {k: st0["q"][k] for k in HEAD_LOWER_SIGN if k in st0["q"]} if st0 else None
+                        for k in HEAD_LOWER_SIGN:
+                            if prev.get(k) is None and st0 and st0["q"].get(k) is not None:
+                                prev[k] = float(st0["q"][k])
                     t = self.now()
                     self.head_goal = dict(head)
-                    cmd = dict(cmd, head=ramp_lower(prev, head, t - self.head_sent_t if self.head_sent_t else HEAD_RAMP_DT_MAX))
+                    cmd = dict(cmd, head=ramp_lower(prev, head, t - self.head_sent_t if self.head_sent_t else HEAD_RAMP_DT_FIRST))
                     self.head_sent_t = t
                 self.head_sent = cmd.get("head")
             else:   # the pick moves the head itself and hands it back at the walk default: the next look-down is
@@ -579,6 +590,12 @@ class SeePick:
         if stop:
             self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})
         self.enter("done" if ok else "failed", why)
+
+    def head_lowering(self):
+        """The head-lowering ramp has not reached the head last asked for (send_keep)."""
+        g, h = self.head_goal, self.head_sent
+        return bool(g and h and any(k in g and h.get(k) is not None and abs(float(g[k]) - float(h[k])) > 1e-3
+                                    for k in HEAD_LOWER_SIGN))
 
     def stand(self, head=None):
         cmd = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
@@ -810,6 +827,9 @@ class SeePick:
             self.log(f"  look at x {est[0]:.3f} y {est[1]:.3f}: head {self.head}")
         self.stand(self.head)
         self.aim_out = True
+        if self.head_lowering():   # the settle (and the one correction from the joints) starts when the ramp has ended
+            self.aim_from = max(self.aim_from, now - self.t_phase + AIM_RAMP_SETTLE_S)
+            return
         if now - self.t_phase < self.aim_from:
             return
         if not self.aim_fixed:
@@ -1159,8 +1179,10 @@ class SeePick:
             rocking = now - self.rock_t < ap.STILL_S
             if el < PRESS_HOME_S or (rocking and el < PRESS_HOME_S + PRESS_QUIET_MAX_S):
                 return
-            p.update(sub="move", t_sub=now, yaw0=st["yaw"])
+            p.update(sub="move", t_sub=now, yaw0=st["yaw"], yaw=st["yaw"])
             el = 0.0
+        if abs(ap.wrap(st["yaw"] - p.get("yaw", st["yaw"]))) <= PRESS_YAW_JUMP and st.get("ok", True):
+            p["yaw"] = st["yaw"]            # the heading the press works with: the last believable reading
         if p["sub"] == "move":
             if kind == "fwd":
                 left = p["seg"][1] - el
@@ -1170,8 +1192,8 @@ class SeePick:
             else:
                 turn = p["seg"][1]
                 s0 = 1.0 if turn >= 0 else -1.0
-                left = (turn - ap.wrap(st["yaw"] - p["yaw0"])) * s0
-                if left > PRESS_TURN_LEAD and el < abs(turn) / PRESS_VTH * 2.0 + 1.5:
+                left = (turn - ap.wrap(p["yaw"] - p["yaw0"])) * s0
+                if left > PRESS_TURN_LEAD and el < abs(turn) / PRESS_TURN_REAL * 1.3 + 1.0:
                     self.press_cmd(vth=s0 * PRESS_VTH, for_s=ap.CMD_FOR_S)
                     return
             p.update(sub="post", t_sub=now, moved_s=el)
@@ -1180,12 +1202,12 @@ class SeePick:
         self.press_cmd()
         if el < PRESS_POST_S:
             return
-        dyaw = ap.wrap(st["yaw"] - p["yaw0"])
+        dyaw = ap.wrap(p.get("yaw", st["yaw"]) - p["yaw0"])
         bx, by = p["ball"]
         if kind == "fwd":
             bx -= press_distance(p["seg"][1], self.press_table)
         bx, by = ap.rotate(bx, by, dyaw)   # where the ball should lie now: only where the aim looks first
-        self.carry = (float(bx), float(by), st["yaw"])
+        self.carry = (float(bx), float(by), p.get("yaw", st["yaw"]))
         self.obj, self.meas = None, []
         self.sweep_reset()
         self.trace.append(dict(t=now, phase="press", kind=kind, planned=p["seg"][1], moved_s=p.get("moved_s"),
@@ -1553,8 +1575,10 @@ def main():
                         "IMU, a forward press at vx 0.25 timed from the press table, the ball measured standing after "
                         "each; the walk stops at PRESS_STOP_R (implies --direct; not with --stop-near)")
     p.add_argument("--press-table", default=None, metavar="FILE",
-                   help="the forward press table: a robot_slow_moves.py --press result or {source, fwd}; without it "
-                        "the simulator's numbers are used and the start line says so")
+                   help="the forward press table: a robot_slow_moves.py --press result or {source, fwd}; --press needs "
+                        "it, or --press-sim-table")
+    p.add_argument("--press-sim-table", action="store_true",
+                   help="--press with the simulator's press table (PRESS_TABLE_SIM), which read three robot presses low")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     p.add_argument("--fusion", action="store_true",
                    help="the walk to the ball (approach.Approach) carries its estimate between frames with ball_fusion "
@@ -1575,6 +1599,9 @@ def main():
         sys.exit("--direct and --press are for the T1 pick (seepick61); T2 keeps its own window")
     if a.press and a.stop_near:
         sys.exit("--press stops the walk further out (PRESS_STOP_R); --stop-near walks the ball to the toes: choose one")
+    if a.press and not a.press_table and not a.press_sim_table:
+        sys.exit("--press needs --press-table FILE (robot_slow_moves.py --press writes one); --press-sim-table runs it "
+                 "on the simulator's numbers, which are not the robot's")
     press_table = load_press_table(a.press_table) if a.press_table else None
     import orange_target
     from duck_kin import DuckKin

@@ -330,3 +330,18 @@ def test_a_scattered_press_proposes_training_and_a_lost_ball_keeps_the_turn():
     ps = rsm.press_summary(reps)
     assert ps["decision"] == "propose slow-step training" and ps["rows"]["press10h"]["span"] == 4.0
     assert ps["rows"]["turnL12"]["values"] == [18.0] and ps["table"] == [[1.0, 0.08]]
+
+
+def test_the_alternating_turn_rows_need_no_new_ball_placement():
+    """A walker that turns 20 deg per turn row: the ball swings 6 cm to the side and back; the person is not asked."""
+    def turner(vx, vy, vth):
+        if math.hypot(vx, vy) < 0.15 and abs(vth) < 0.2:
+            return 0.0, 0.0, 0.0
+        return vx * 0.3, 0.0, vth   # 0.3 rad/s for 1.2 s: 20.6 deg
+    duck = ResponseDuck((rsm.BALL_NEAR_X, 0.0), turner)
+    ctl = make(duck, moves=[m for m in rsm.PRESS_MOVES if m.name.startswith("turn")])
+    res = ctl.run()
+    assert res["aborted"] is None and len(res["reps"]) == 6 and all(r["valid"] for r in res["reps"]), res["reps"]
+    assert not ctl.asks, ctl.asks
+    ps = res["press"]["rows"]
+    assert 17 < ps["turnL12"]["median"] < 24 and -24 < ps["turnR12"]["median"] < -17

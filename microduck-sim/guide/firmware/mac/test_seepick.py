@@ -1571,3 +1571,55 @@ def test_after_a_pick_the_next_look_down_is_ramped_from_the_joints_as_they_read(
             if c.get("mode") == "walk" and "neck_pitch" in (c.get("head") or {})]
     steps = [abs(b - a) for (ta, a), (tb, b) in zip(walk, walk[1:]) if b < a]
     assert steps and max(steps) <= sp.HEAD_LOWER_RATE * 0.1 + 1e-6, max(steps)   # no one-write drop, before or after the pick
+
+
+def test_a_head_write_without_a_neck_does_not_let_the_next_look_down_jump():
+    """The approach's walking head names no neck; the next look-down is ramped from the neck as it reads."""
+    duck = PressDuck((0.205, 0.025), ["hold"])
+    ctl = press_ctl(duck, 0.19, 0.025)
+    walk = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0}
+    ctl.send_fn(dict(walk, head={"head_pitch": 0.5, "head_yaw": 0.0}))
+    duck.advance()
+    neck0 = duck.state()["q"]["neck_pitch"]
+    ctl.send_fn(dict(walk, head=dict(sp.ap.NEAR_HEAD)))
+    sent = duck.sent[-1][1]["head"]["neck_pitch"]
+    assert neck0 - sent <= sp.HEAD_LOWER_RATE * sp.HEAD_RAMP_DT_MAX + 1e-6 and sent > sp.ap.NEAR_HEAD["neck_pitch"] + 0.5
+    assert ctl.head_lowering()
+
+
+def test_a_turn_press_ignores_a_heading_that_jumps_and_ends_on_its_time_limit_if_the_heading_stalls():
+    duck = PressDuck((0.20, -0.07), ["hold"])
+    ctl = press_ctl(duck, 0.185, -0.07)
+    real_state, frozen = duck.state, {}
+
+    def stalled():
+        s = real_state()
+        if ctl.phase == "press" and ctl.pr and ctl.pr["sub"] == "move":
+            s = dict(s, yaw=frozen.setdefault("yaw", s["yaw"]))   # the IMU heading stops changing during the turn
+        return s
+    ctl.state_fn = stalled
+    t_move = None
+    while ctl.phase not in ("done", "failed") and duck.t < 40.0 and not press_rows(ctl):
+        if ctl.phase == "press" and ctl.pr["sub"] == "move" and t_move is None:
+            t_move = duck.t
+        ctl.step()
+        duck.advance()
+    row = press_rows(ctl)[0]
+    limit = abs(row["planned"]) / sp.PRESS_TURN_REAL * 1.3 + 1.0
+    assert row["kind"] == "turn" and row["moved_s"] <= limit + 0.1, (row, limit)
+    # a single row that reads heading 0.0 does not end or reverse the turn
+    duck2 = PressDuck((0.20, -0.07), ["hold"])
+    ctl2 = press_ctl(duck2, 0.185, -0.07)
+    real2, n = duck2.state, {"k": 0}
+
+    def one_bad():
+        s = real2()
+        if ctl2.phase == "press" and ctl2.pr and ctl2.pr["sub"] == "move":
+            n["k"] += 1
+            if n["k"] == 5:
+                s = dict(s, yaw=s["yaw"] + 2.0)
+        return s
+    ctl2.state_fn = one_bad
+    run_goto(ctl2, duck2)
+    rows = press_rows(ctl2)
+    assert rows[0]["kind"] == "turn" and abs(rows[0]["turned_deg"] - math.degrees(rows[0]["planned"])) < 8, rows[0]

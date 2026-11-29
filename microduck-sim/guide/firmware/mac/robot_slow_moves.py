@@ -73,6 +73,8 @@ PRESS_MOVES = (Move("press06h", 0.25, 0.0, 0.0, 0.6, 3, False, "home"),
 PRESS_SIM = {"press06h": ("dx", 4.5), "press10h": ("dx", 8.8), "turnL12": ("dturn_deg", 20.6), "turnR12": ("dturn_deg", -20.6)}
 PRESS_EXPECT_M = {"press06h": 0.045, "press10h": 0.088}   # m: where the ball is looked for after a head-home press
 PRESS_SPAN_OK_CM, PRESS_SPAN_BAD_CM, PRESS_RULE_ROW = 2.0, 3.5, "press10h"   # the N1 route review's decision rule
+ZONE_Y_TURN = 0.10              # m: the side zone for the turn rows: a 20 deg turn leaves a ball 17.5 cm ahead 6 cm to the side,
+#                                 and the next, opposite turn brings it back; ZONE_Y would ask for it to be put back each time
 HOME_SETTLE_S = 0.6             # s standing with the head at the walk default before a "home" move starts
 
 # --- the routine ------------------------------------------------------------------------------------------------------
@@ -335,18 +337,19 @@ class SlowMoves:
                 return False
 
     # --- the ball --------------------------------------------------------------------------------------------------
-    def aim(self, x):
-        """Seepick's look-down pose at the floor point (x, 0), corrected once from the joints as they read; no head yaw
-        (approach.HEAD_YAW_WALK: the moves step with the head straight)."""
+    def aim(self, x, y=0.0):
+        """Seepick's look-down pose at the floor point (x, y), corrected once from the joints as they read. y 0: no head
+        yaw (approach.HEAD_YAW_WALK: the "look" moves step with the head straight); a side offset (the "home" rows,
+        whose head is raised before the move) turns the head toward the point."""
         st = self.state()
         self.check(st)
-        self.pk.head = dict(self.pk.look_at(st, x, 0.0), head_yaw=0.0)
+        self.pk.head = dict(self.pk.look_at(st, x, y), **({} if y else {"head_yaw": 0.0}))
         self.head = dict(self.pk.head)
         self.stand_until_still(sp.SETTLE_S, sp.SETTLE_S + SETTLE_MAX_S)
         st = self.state()
         self.check(st)
-        if self.pk.fix_look(st, x, 0.0):
-            self.pk.head = dict(self.pk.head, head_yaw=0.0)
+        if self.pk.fix_look(st, x, y):
+            self.pk.head = dict(self.pk.head, **({} if y else {"head_yaw": 0.0}))
             self.head = dict(self.pk.head)
             self.stand_until_still(sp.AIM_FIX_SETTLE_S, sp.AIM_FIX_SETTLE_S + SETTLE_MAX_S)
 
@@ -374,11 +377,11 @@ class SlowMoves:
         return dict(x=float(np.median([m["x"] for m in meas])), y=float(np.median([m["y"] for m in meas])),
                     yaw=yaw, n=len(meas))
 
-    def find(self, x):
-        """Look for the ball at foot-frame x, then through seepick's look sweep from x outward, and measure it; None when
-        no look shows it."""
+    def find(self, x, y=0.0):
+        """Look for the ball at foot-frame (x, y), then through seepick's look sweep from x outward at that side, and
+        measure it; None when no look shows it."""
         for lx in [x] + sp.sweep_looks(x, skip_x=x):
-            self.aim(lx)
+            self.aim(lx, y)
             b = self.measure()
             if b is not None:
                 return b
@@ -397,8 +400,9 @@ class SlowMoves:
             why = f"没看到球（第 {k + 1} 次）"
         raise Abort(f"连续 {PLACE_TRIES} 次放球后都没看到球")
 
-    def in_zone(self, b, x):
-        return b is not None and abs(b["x"] - x) <= ZONE_X and abs(b["y"]) <= ZONE_Y
+    def in_zone(self, b, x, m=None):
+        side = ZONE_Y_TURN if m is not None and m.vtheta and not (m.vx or m.vy) and m.head == "home" else ZONE_Y
+        return b is not None and abs(b["x"] - x) <= ZONE_X and abs(b["y"]) <= side
 
     # --- checks before anything moves ------------------------------------------------------------------------------
     def preflight(self):
@@ -426,9 +430,9 @@ class SlowMoves:
     def run_rep(self, m, k):
         x = BALL_X.get(m.name, BALL_NEAR_X)
         self.where = (m.name, k, "start")
-        if not self.in_zone(self.ball, x):
+        if not self.in_zone(self.ball, x, m):
             self.ball = self.place(x, f"{m.name} 第{k}次前球离得太远" if self.ball else f"{m.name} 第{k}次前没看到球")
-        self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0))
+        self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0), self.ball["y"] if m.head == "home" else 0.0)
         start = self.measure()
         tries = 0
         while start is None:
@@ -453,7 +457,10 @@ class SlowMoves:
         self.stand_until_still(0.0, QUIET_MAX_S)
         self.where = (m.name, k, "end")
         if m.head == "home":   # look down again where the ball should now lie, then the sweep from there outward
-            end = self.find(max(start["x"] - PRESS_EXPECT_M.get(m.name, 0.0), sp.SWEEP_XS[0]))
+            st = self.state()   # the place the ball should now lie: the expected step, turned by the IMU's heading change
+            dpsi = ap.wrap(st["yaw"] - start["yaw"]) if st is not None and st.get("yaw") is not None else 0.0
+            ex, ey = ap.rotate(start["x"] - PRESS_EXPECT_M.get(m.name, 0.0), start["y"], dpsi)
+            end = self.find(max(ex, sp.SWEEP_XS[0]), ey)
         else:
             end = self.measure()
         rep = dict(name=m.name, rep=k, cmd=[m.vx, m.vy, m.vtheta], seconds=m.seconds, deciding=m.deciding,
