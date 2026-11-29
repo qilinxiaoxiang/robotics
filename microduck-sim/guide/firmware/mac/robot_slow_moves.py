@@ -75,6 +75,8 @@ MEASURE_S = 4.0                 # s allowed for them
 SETTLE_MAX_S = 4.0              # s at most waiting for a still head and a quiet gyro before a measurement
 POST_S = 2.0                    # s standing after a move before the quiet check
 QUIET_MAX_S = 5.0               # s more at most waiting for the quiet gyro after POST_S
+FIRST_STATE_S = 1.0             # s at most waiting for the first brain row at start (pickrun 1128-191959 refused with the
+#                                 brain running: the tail had read nothing yet when the Enter came at once)
 STALE_S = 0.5                   # s without a fresh brain state: stop
 PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
@@ -353,7 +355,10 @@ class SlowMoves:
         bad = [r for r in rows if r.get("mode") not in (None, "walk") or not stand_safe(r.get("cmd"))]
         if bad:
             return f"大脑最近 {CMD_SAFE_S:.0f} 秒的命令不是原地站立（例如 {bad[-1]}），不开始"
-        st = self.state()
+        st, t0 = self.state(), self.now()
+        while (st is None or self.now() - st["t"] > ap.STATE_MAX_AGE_S) and self.now() - t0 < FIRST_STATE_S:
+            self.sleep(DT)   # the log tail opens at the end of the file: the first row arrives a tick later
+            st = self.state()
         if st is None or self.now() - st["t"] > ap.STATE_MAX_AGE_S:
             return "大脑状态没有更新（walk_wired 没在跑？），不开始"
         if st["mode"] != "walk":

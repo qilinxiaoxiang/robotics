@@ -85,7 +85,7 @@ class NoToeKin:
         return getattr(KIN, name)
 
 
-def make(duck, places, tries=2, cmds=ZERO, kin=None, far_x=0.135):
+def make(duck, places, tries=2, cmds=ZERO, kin=None, far_x=0.135, side_ok=True):
     """far_x 0.135: the --far envelope these placements were written for; the default FAR_X_M is tested on its own."""
     """places: foot-frame (x, y) the person puts the ball at, one per ask."""
     pk = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
@@ -100,7 +100,7 @@ def make(duck, places, tries=2, cmds=ZERO, kin=None, far_x=0.135):
     ctl = pm.PickMap(pk, duck.state, duck.send, lambda: cmds, lambda: duck.t, duck.advance, ask, lines.append,
                      toe_line=pm.toe_line_fn(kin if kin is not None else ToeKin(), lines.append), tries=tries)
     ctl.lines, ctl.asks = lines, asks
-    ctl.far_x = far_x
+    ctl.far_x, ctl.side_ok = far_x, side_ok
     return ctl
 
 
@@ -318,3 +318,13 @@ def test_the_default_far_edge_skips_a_ball_at_x_0_11():
     res = ctl.run()
     first, second = res["records"]
     assert first["skipped"] and len(duck.picks) == 1 and second["held"] is True, (res, ctl.lines)
+
+
+def test_a_ball_outside_the_beak_is_skipped_by_default():
+    """2026-11-28: picks told a sideways y fell 3 of 5; by default only the straight bite runs."""
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.11, -0.04), (0.11, 0.01)], tries=1, side_ok=False)
+    res = ctl.run()
+    first, second = res["records"]
+    assert first["skipped"] and "beak" in first["skipped"] and len(duck.picks) == 1 and second["held"], (res, ctl.lines)
+    assert duck.picks[0]["y"] == 0.0

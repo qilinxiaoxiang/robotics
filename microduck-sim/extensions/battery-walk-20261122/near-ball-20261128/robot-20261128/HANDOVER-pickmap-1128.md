@@ -65,3 +65,10 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
 - pickrun 1128-191919: x 0.114, told y -0.018: FELL FORWARD during the bite (hand-back already 35 deg nose down).
   Far x 0.111 to 0.115 now 0 holds in 5, 2 falls. pick_map FAR_X_M 0.135 -> 0.10 (balls past it are skipped without a
   bite); `pickrun.py --far` (pick_map --far-x 0.135) still probes the far band. Deployed.
+- pickrun 191959, 192129, 192227 refused "大脑状态没有更新" with the brain running and no gap in its log: the log tail
+  opens at the end and pickrun's instant Enter made the first state read before any new row. Fix:
+  robot_slow_moves.FIRST_STATE_S, preflight waits up to 1 s for the first row. Deployed.
+- Sideways bites: of the picks told a nonzero y (r05, r08, 191919, 192059, 192144) 0 held, 3 fell forward. Straight
+  bites at x 0.080 to 0.096: 3 held of 4 (192020 at y +0.059, the beak edge, missed). pick_map now skips a ball outside
+  the straight bite's beak (seepick.bite_send_y nonzero: y below -0.010 or above +0.060); `pickrun.py --side` bites it
+  sideways. Deployed.

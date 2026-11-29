@@ -154,6 +154,8 @@ class PickMap(rsm.SlowMoves):
         super().__init__(pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=())
         self.toe_line, self.tries = toe_line, tries
         self.far_x = FAR_X_M
+        self.side_ok = False   # a ball outside the straight bite's beak is skipped (--side bites it sideways). 2026-11-28:
+        #                        the 5 picks told a sideways y gave 0 holds and 3 falls (r05, pickrun 191919, 192144)
         self.records = []
         self.picking = False
         pk.send_fn = self.pk_send    # SeePick's own writes (the pick command, its finish) go through the guard
@@ -322,6 +324,12 @@ class PickMap(rsm.SlowMoves):
             rec.update(skipped=f"outside the tried envelope (x over {self.far_x} m or |y| over {SIDE_Y_M} m)", held=None)
             self.say(f"第 {n} 次跳过：球太远或太偏（脚尖前约 {(self.far_x - toe_x) * 100:.1f} cm、左右 {SIDE_Y_M * 100:.0f} cm 以内才叼），{where}")
             return rec
+        if not self.side_ok and sp.bite_send_y(b["y"]) != 0.0:
+            lo, hi = sp.BITE_Y - sp.BEAK_HALF_M, sp.BITE_Y + sp.BEAK_HALF_M
+            rec.update(skipped=f"outside the straight bite's beak (y {lo:+.3f} to {hi:+.3f} m)", held=None)
+            self.say(f"第 {n} 次跳过：球在嘴宽以外（直着叼只盖住偏右 {-lo * 100:.0f} cm 到偏左 {hi * 100:.0f} cm；"
+                     f"往旁边叼 5 次摔了 3 次），{where}")
+            return rec
         if not self.quiet():
             self.stand_until_still(0.0, rsm.SETTLE_MAX_S)
         self.where = ("try", n, "pick")
@@ -431,6 +439,7 @@ def main(argv=None):
     p.add_argument("--tries", type=int, default=TRIES)
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     p.add_argument("--far-x", type=float, default=FAR_X_M, help="m, foot frame: no bite beyond this")
+    p.add_argument("--side", action="store_true", help="bite a ball outside the beak sideways (fell 3 of 5)")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     p.add_argument("--colour-only", action="store_true", help="the colour filter alone, no learned detector")
@@ -460,7 +469,7 @@ def main(argv=None):
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
     ctl = PickMap(pk, tail.latest, send, lambda: rsm.log_cmds(log_path, a.cmd), time.time, time.sleep,
                   ask=lambda s: input(s + " "), say=say, toe_line=toe_line_fn(kin, say), tries=a.tries)
-    ctl.far_x = a.far_x
+    ctl.far_x, ctl.side_ok = a.far_x, a.side
     try:
         res = ctl.run()
     finally:
