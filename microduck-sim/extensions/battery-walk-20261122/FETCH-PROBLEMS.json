@@ -18,6 +18,10 @@
     {
      "time": "2026-11-28 17:47",
      "quote": "这个区域最好能大一点"
+    },
+    {
+     "time": "2026-11-28 21:52",
+     "quote": "可见现在的叼球模型就是一坨屎"
     }
    ],
    "problem": "The ball is held only in a region about 2 cm deep and 5 cm wide.",
@@ -366,7 +370,7 @@
    "countermeasure": "Avoid it by where the walk stops (F15): the ball is never brought nearer than the band. A step back is used only if the N0R rows show a repeatable retreat without a turn.",
    "countermeasure_zh": "靠停点避免（F15）：不把球带到比咬合区更近的地方。只有真机 N0R 的后退数据显示后退可重复且不带转向，才启用后退",
    "status": "cause_found",
-   "next": "agent: frame-to-frame ball tracking through a move (ball_track.py, being written) so the backed distance at -0.30 can be measured with the ball as landmark; then three repeats",
+   "next": "agent: second press at -0.30 with the frame-to-frame track on the robot (21:50 robot clock, ball 15.1 cm ahead and 8.9 cm right at the start; records back-1128/back30b_1128.json): the heading turned 23.6 deg in the one press, the track took 3 sightings in the first 0.2 s and 25 frames were dropped as 'head moving', the ball was not found afterwards (the predicted look does not turn the track by the IMU heading change). Backing with this walker comes with a turn of 6 to 24 deg and is not a usable near-ball move; no more robot time on it. Open in the track: carry the prediction through the IMU heading change",
    "robot_20261128": "Session takeover, robot on the floor, nobody moving the ball. Backward command vx -0.20 for 2 s, three repeats with the ball at the toes as landmark: -1.2, -0.1, 0.0 cm (robot_slow_moves.py --only back20 --from-here, 21:45; result file on the robot ~/duck-logs/back20_1128-2145.json, copied to near-ball-20261128/robot-20261128/back-1128/). The walker does not step back at -0.20. One press at vx -0.30 for 1.5 s (21:29:26 robot clock, brain log): the legs stepped (leg current 322 mA standing, 838 mA in the press; hip and knee angles moved 0.08 to 0.16 rad sd), the heading swung 12 deg right and ended 6 deg left of the start, the duck stayed up. A foot knocked the ball, which rolled out of the picture; the script measures only standing, had nothing from the move and stopped at 'not seen', so the distance backed is not measured. Shawn: \"球就在你眼前滚走的 结果找不到球 所以你写的视觉都只有单帧 完全不理解动画 ... 也不能预测\". True of the code: every ball position is a median of standing frames and the ball is taken as still."
   },
   {
@@ -414,14 +418,22 @@
     {
      "time": "2026-11-28 19:10",
      "quote": "低头变成1s 2s还是慢 除了低头速度 其他都不要限制"
+    },
+    {
+     "time": "2026-11-28 21:55",
+     "quote": "而且现在的低头看经常踉跄 导致位置变化 这也是个大问题 低头看是模型的还是代码做的 如果是代码做的 完全就是屎"
+    },
+    {
+     "time": "2026-11-28 21:57",
+     "quote": "所以全是手动规则"
     }
    ],
    "problem": "A look-down command jumps the neck from 0.35 to -0.75 rad in one write and the trunk loses balance.",
    "cause": "Fixed that evening only in pick_map (robot_slow_moves.HEAD_RATE 1.1 rad/s, lowering only, on the robot since about 19:10). seepick.py and the approach it drives, which the fetch uses, still wrote the look-down in one tick (found by the takeover session reading seepick's aim).",
    "countermeasure": "The same rule at the one place every walk command of seepick and its approach is written: lowering at most 1.1 rad/s, raising and head yaw at once; after a pick the ramp starts from the joints as they read.",
    "countermeasure_zh": "在 seepick 和它驱动的 approach 写命令的唯一出口加同一条限速：只限低头（1.1 rad/s，约 1 秒低到位），抬头和左右转头不限",
-   "status": "coded_not_on_robot",
-   "next": "agent: done in code 2026-11-28 (commit 6f222674, tests pass); on the robot with the next deploy"
+   "status": "in_progress",
+   "next": "agent: the 1.1 rad/s ramp is on the A7Z since 21:10 (seepick.py, approach.py, pick_map.py) and Shawn still sees the stagger at 21:55, so the ramp did not solve it. The look-down is code: the scripts write the neck and head angles, the walking policy drives the legs only and meets the head as a disturbance. Being checked now: whether the walking policy's training moved the head over the look-down poses (neck -0.75, head 0.4 to 1.45) and at 1.1 rad/s, and how many look-downs in tonight's brain log were followed by steps. If training did not cover them, the head poses go into the walking or near-ball training as conditions, not into another code limit"
   }
  ],
  "other_open_items": [
