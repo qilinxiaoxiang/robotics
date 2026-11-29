@@ -207,13 +207,15 @@ def bite_inside(x, y):
 BEAK_HALF_M = 0.027   # m: the ball centre may lie this far either side of BITE_Y and still be bitten straight.
 #                       Shawn 2026-11-28: "鸭嘴有宽度 只要往前够 嘴的宽度够 就不需要做大幅度的身体左右拉扯 只要超过嘴的宽度才需要做"
 #                       (r05: y -0.054 sent as it was, the trunk swung right and fell forward).
-#                       Was 0.035 (lower beak 91 mm wide, 4 mm margin) from 19:05 to 19:55 that day, which forgot the ball's own
-#                       radius (16 mm): the whole ball is between the plates only within 45.5 - 16.5 = 29 mm of the beak's
-#                       centre. Robot, 19 bites of 2026-11-28 (near-ball-20261128/robot-20261128/analysis-1128/region.json):
-#                       the 5 holds lay at measured y -0.001 to +0.051; a ball at y +0.059 (192020) was bitten with the beak
-#                       4.0 cm to its right and knocked away by the closing twist (Shawn: "咬合的时候，球不在嘴部区域，而是在嘴部左侧
-#                       ... 用嘴角把球踢出 ... 至少你的嘴要覆盖到那个球才行吧"). The right edge has no straight bite on record
-#                       beyond y -0.001
+#                       Was 0.035 (lower beak 91 mm wide at its widest, the 12 mm ball's centre +-39 mm between the plates,
+#                       4 mm margin) from 19:05 to 19:55 that day. The robot's bites do not reach that width. 19 bites of
+#                       2026-11-28 (near-ball-20261128/robot-20261128/analysis-1128/region.json): the 5 holds lay at measured
+#                       y -0.001 to +0.051, with the beak tip at most 3.0 cm to the side of the ball when the jaw began to
+#                       close; at 3.6 cm (r02) and 4.0 cm (192020, ball at y +0.059) the bite was empty and the closing twist
+#                       knocked the ball away (Shawn: "咬合的时候，球不在嘴部区域，而是在嘴部左侧 ... 用嘴角把球踢出 ... 至少你的
+#                       嘴要覆盖到那个球才行吧"). Why the usable width is under the plate width is not measured; the tip passes
+#                       the ball by only 1.5 to 2.5 cm, where the bill is narrower than at its widest (inference). The right
+#                       edge has no straight bite on record beyond y -0.001
 
 
 def bite_send_y(y):
