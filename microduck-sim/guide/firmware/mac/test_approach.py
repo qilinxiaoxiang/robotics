@@ -820,3 +820,55 @@ def test_measure_resends_the_head_held_up_on_a_rocking_tick():
         ctl.step()
     assert ctl.phase == "measure", ctl.phase
     assert duck.cmd["head"]["head_pitch"] == ctl.head["head_pitch"] > apc.DEFAULT_HEAD["head_pitch"], (duck.cmd, ctl.head)
+
+
+# --- position rule (Approach.project) -----------------------------------------------------------------------------
+LOOK_NEAR = dict(STAND, neck_pitch=-0.47, head_pitch=0.83, head_yaw=0.06)   # the 2026-11-28 standing aim look
+
+
+def ball_box(x, y, q, r=0.006, inflate=0.0):
+    """Detection dict of a ball of radius r resting at (x, y): its projected silhouette's box, widened by inflate px."""
+    pos, R = KIN.camera_pose(q)
+    c = np.array([x, y, r])
+    uv = []
+    for th in np.linspace(0, math.pi, 13):
+        for ph in np.linspace(0, 2 * math.pi, 25):
+            p = c + r * np.array([math.sin(th) * math.cos(ph), math.sin(th) * math.sin(ph), math.cos(th)])
+            uv.append(KIN.K.project(R.T @ (p - pos)))
+    uv = np.array(uv)
+    (u0, v0), (u1, v1) = uv.min(0) - inflate / 2, uv.max(0) + inflate / 2
+    return dict(bbox=(u0, v0, u1 - u0, v1 - v0), cx=(u0 + u1) / 2, base_cx=(u0 + u1) / 2)
+
+
+def project_with(rule, det, q, r=0.006):
+    ctl = apc.Approach(KIN, None, None, None, None, None, log=lambda s: None, obj_radius=r, position_rule=rule)
+    return ctl.project(det, dict(q=q, gb=duck_kin.UPRIGHT), W, H)
+
+
+def test_the_default_position_rule_is_the_bottom_edge_pushed_out():
+    assert apc.POSITION_RULE == apc.POS_EDGE
+    det = ball_box(0.09, 0.05, LOOK_NEAR)
+    x0, y0, bw, bh = det["bbox"]
+    gx, gy = KIN.pixel_to_ground(det["base_cx"], y0 + bh, LOOK_NEAR, duck_kin.UPRIGHT, W, H)
+    r = math.hypot(gx, gy)
+    p = project_with(None, det, LOOK_NEAR)
+    assert abs(p[0] - gx * (r + 0.006) / r) < 1e-9 and abs(p[1] - gy * (r + 0.006) / r) < 1e-9 and not p[2]
+
+
+def test_the_centre_rule_finds_a_ball_at_the_feet_and_ignores_a_wide_box():
+    # near the feet the camera (x about 0.115) stands ahead of the ball: the edge rule's push goes the wrong way and
+    # a box 4-7 px too wide (the detector's, analysis-1128/camcheck_size.json) moves its bottom edge
+    for x, y in ((0.10, 0.06), (0.09, 0.05), (0.095, -0.054), (0.12, 0.0)):
+        for inflate in (0.0, 6.0):
+            det = ball_box(x, y, LOOK_NEAR, inflate=inflate)
+            c = project_with(apc.POS_CENTRE, det, LOOK_NEAR)
+            assert math.hypot(c[0] - x, c[1] - y) < 0.001, (x, y, inflate, c)
+    det = ball_box(0.09, 0.05, LOOK_NEAR, inflate=6.0)
+    e = project_with(apc.POS_EDGE, det, LOOK_NEAR)
+    assert math.hypot(e[0] - 0.09, e[1] - 0.05) > 0.003, e   # the error the centre rule removes
+
+
+def test_a_box_cut_by_the_picture_bottom_keeps_the_edge_rule():
+    det = dict(bbox=(300.0, H - 30.0, 30.0, 30.0), cx=315.0, base_cx=315.0)
+    assert project_with(apc.POS_CENTRE, det, LOOK_NEAR) == project_with(apc.POS_EDGE, det, LOOK_NEAR)
+    assert project_with(apc.POS_CENTRE, det, LOOK_NEAR)[2]

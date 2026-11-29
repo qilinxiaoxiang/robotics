@@ -111,6 +111,15 @@ STOP_R = 0.145       # m from the foot-frame origin: stop here; the stride coast
 # In the standing measure the target (x 0.087, y 0.025) lies in the own-foot zone (OWN_FOOT_X, OWN_FOOT_Y): the caller
 # passes stand_accept (seepick.near_accept, the exception ahead of the live toe line) or the ball is dropped as a foot.
 NEAR_COAST_M = 0.015
+# Floor position of a detection box (Approach.project). POS_EDGE: the box's bottom edge meets the floor (z = 0) and the
+# object's centre lies obj_radius further along the line from the trunk origin (pickup.project's rule). Near the feet the
+# camera stands ahead of the ball (camera x about 0.115, ball x 0.07-0.13), so that push points the wrong way, and the
+# detector's box is 4-7 px wider than a 12 mm ball (analysis-1128/camcheck_size.json), which moves the bottom edge.
+# POS_CENTRE: the box centre's ray meets the plane at the object's centre height (z = obj_radius), no push; a symmetric
+# box inflation leaves the centre in place. A box cut by the picture's bottom edge keeps POS_EDGE under either rule
+# (its centre is not the object's). The default and its replay: analysis-1128/camcheck_replay.py.
+POS_EDGE, POS_CENTRE = "edge", "centre"
+POSITION_RULE = POS_EDGE
 NEAR_HEAD_PITCH_WALK = 1.45
 NEAR_WALK_R = 0.30
 EDGE = 0.05          # a blob within this fraction of the picture edge touches it
@@ -344,7 +353,9 @@ class Approach:
     missing = ok)."""
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02,
-                 near_colour=None, stop_near=None, stand_accept=None, fusion=False):
+                 near_colour=None, stop_near=None, stand_accept=None, fusion=False, position_rule=None):
+        # position_rule: POS_EDGE or POS_CENTRE for project(); None reads POSITION_RULE at each call
+        self.position_rule = position_rule
         # fusion: the between-frame estimate from ball_fusion (FUSION_EXT_SD block); False keeps the V_REAL carry
         self.bf = self.legs = self._fus_est = None
         if fusion:
@@ -519,16 +530,22 @@ class Approach:
         return all(max(p[i] for p in win) - min(p[i] for p in win) < HEAD_STILL_RAD for i in range(3))
 
     def project(self, det, st, w, h):
-        """Floor position of the object's centre: the blob's bottom edge meets the floor (z = 0); the centre lies
-        obj_radius further along the ground ray (pickup.project's rule)."""
+        """Floor position (x, y, cut) of the object's centre by the position rule (POSITION_RULE): POS_EDGE, the
+        blob's bottom edge meets the floor (z = 0) and the centre lies obj_radius further along the ground ray
+        (pickup.project's rule); POS_CENTRE, the box centre's ray meets the plane z = obj_radius. cut: the box reaches
+        the picture's bottom row (then POS_EDGE under either rule)."""
         x0, y0, bw, bh = det["bbox"]
+        cut = y0 + bh >= h - 1
+        if (self.position_rule or POSITION_RULE) == POS_CENTRE and not cut:
+            xy = self.kin.pixel_to_ground(x0 + bw / 2.0, y0 + bh / 2.0, st["q"], st["gb"], w, h, z=self.obj_radius)
+            return None if xy is None else (xy[0], xy[1], False)
         xy = self.kin.pixel_to_ground(det.get("base_cx", det["cx"]), y0 + bh, st["q"], st["gb"], w, h, z=0.0)
         if xy is None:
             return None
         r = math.hypot(*xy)
         if r < 1e-6:
             return None
-        return xy[0] * (r + self.obj_radius) / r, xy[1] * (r + self.obj_radius) / r, y0 + bh >= h - 1
+        return xy[0] * (r + self.obj_radius) / r, xy[1] * (r + self.obj_radius) / r, cut
 
     def predict(self, st):
         """Carry the estimate to now: turned by the IMU heading change, moved back by the distance walked."""
