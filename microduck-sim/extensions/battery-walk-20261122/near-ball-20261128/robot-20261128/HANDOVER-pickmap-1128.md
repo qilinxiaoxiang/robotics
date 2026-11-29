@@ -50,3 +50,9 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
 - Shawn runs trials with `guide/firmware/mac/pickrun.py` (one trial per run: walk mode zero, pick_map --tries 1, copies
   result, per-tick record and brain slice to pickrun/<stamp>/, appends pickrun/results.jsonl; --list prints all).
   r01 to r09 imported into results.jsonl.
+- pickrun 1128-191619 (Shawn's first own run): 8.2 cm ahead, 3.7 cm left (x 0.115, y +0.037), told y 0 (within the
+  beak): MISS, no fall (pickrun first called it a fall from the 49.5 deg bow; fixed, fall now judged after the
+  hand-back: max 17.4 deg). Shawn: "球在左边 但是它往右探". Brain slice (joint order duck_posture.NAMES): first bow
+  0 to 1.5 s, head yaw -0.09 to +0.06, trunk roll gb y within +-0.04, hip yaws L -0.06 to -0.11 / R +0.04 to +0.12;
+  at the close (1.8 s) the usual left twist (L +0.25, R +0.12); a second dip 3.4 to 3.9 s leaned the trunk right (gb y
+  -0.08 to -0.11, about 6 deg). The pick was never told "left".
