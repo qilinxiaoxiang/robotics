@@ -72,3 +72,8 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   bites at x 0.080 to 0.096: 3 held of 4 (192020 at y +0.059, the beak edge, missed). pick_map now skips a ball outside
   the straight bite's beak (seepick.bite_send_y nonzero: y below -0.010 or above +0.060); `pickrun.py --side` bites it
   sideways. Deployed.
+- pickrun 192144 (old code: sideways y -0.017, raise at once): the fall came AFTER the hand-back. pick_map read the jaw
+  at once and sent the home head in one step (neck command -1.40 -> +0.35); within 0.6 s the trunk went from 20 deg nose
+  down to 50 deg nose up, then rolled onto its right side (102 deg). So a raise at once throws it backward, a ramped
+  raise from a drooping neck (r09) let it fall forward. Raise speed is open; Shawn asked for no limit except the
+  look-down.
