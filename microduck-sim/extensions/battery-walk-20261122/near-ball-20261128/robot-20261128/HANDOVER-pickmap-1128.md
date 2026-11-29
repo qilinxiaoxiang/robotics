@@ -56,3 +56,9 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   0 to 1.5 s, head yaw -0.09 to +0.06, trunk roll gb y within +-0.04, hip yaws L -0.06 to -0.11 / R +0.04 to +0.12;
   at the close (1.8 s) the usual left twist (L +0.25, R +0.12); a second dip 3.4 to 3.9 s leaned the trunk right (gb y
   -0.08 to -0.11, about 6 deg). The pick was never told "left".
+- Reach readout (deepest point of the first bow, brain log; joint order duck_posture.NAMES). Holds x 0.080 to 0.096:
+  neck -1.56 to -1.59, hip pitch about 1.2 to 1.3, trunk 27 to 39 deg. Far tries x 0.111 to 0.115 (pickrun 191619,
+  191740, 191829, r09): neck -1.51 to -1.52, hip pitch about 1.0, trunk 16 to 28 deg; 0 holds of 4 (3 misses, 1 fall),
+  including 191740 at y +0.027, the straight bite's own beak centre. Too near (x 0.073, 0.074): 2 misses. Reading:
+  with the current pick the reliable bite band is x about 0.08 to 0.10 (toe line +5 to +7 cm in this stance);
+  FAR_X_M 0.135 is beyond it. Not yet changed in pick_map (Shawn's call on the probe range).
