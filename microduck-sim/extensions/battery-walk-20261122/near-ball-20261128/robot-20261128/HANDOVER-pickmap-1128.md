@@ -18,3 +18,7 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   pick and before the end (test `test_the_head_is_raised_home_after_the_pick_and_at_the_end`); deployed.
 - r04: 5.2 cm ahead, 0.1 cm right (x 0.080, y -0.001): HELD, jaw 9.7 deg. Gyro max find 0.14, pick and hand-back 1.11
   (r01 2.76); last command the home head.
+- r05: ball measured at x 0.095, y -0.054 (about 6.2 cm past this stance's toes, 5.4 cm right). FELL FORWARD during the
+  bite: the seepick command ran 6.7 to 10.7 s, the hand-back came at about 11.1 s with the trunk already pitched 20 deg
+  nose down (gb x 0.343) and the neck at -1.13, 0.06 s later 27.5 deg (neck -1.31, gyro 9.6); pick_map stopped at 41 deg,
+  the brain went to stand. Find phase gyro max 0.25 (the look-down was calm). Not counted as a try (aborted).
