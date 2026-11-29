@@ -347,6 +347,102 @@ def test_the_alternating_turn_rows_need_no_new_ball_placement():
     assert 17 < ps["turnL12"]["median"] < 24 and -24 < ps["turnR12"]["median"] < -17
 
 
+# --- the ball track: a ball that rolls away during a move -----------------------------------------------------------
+class RollDuck(ResponseDuck):
+    """ResponseDuck whose ball is kicked roll_at s after the first moving command: it leaves at speed (m/s) along
+    bearing (rad, in the robot's foot frame at the kick) and slows by ball_track.DECEL_M_S2 until it stops (the
+    2026-11-28 21:50 robot case: a backward move knocked the ball and it rolled away in front of the camera)."""
+
+    def __init__(self, obj, resp, roll_at, speed, bearing):
+        super().__init__(obj, resp)
+        self.roll_at, self.speed, self.bearing, self.ball_v = roll_at, speed, bearing, None
+
+    def advance(self, dt=0.05):
+        el = self.since_move()
+        if self.ball_v is None and el is not None and el >= self.roll_at:
+            a = self.th + self.bearing
+            self.ball_v = [self.speed * math.cos(a), self.speed * math.sin(a)]
+        if self.ball_v is not None:
+            v = self.ball_v
+            s = math.hypot(*v)
+            if s > 0:
+                ns = max(0.0, s - rsm.bt.DECEL_M_S2 * dt)
+                self.obj = (self.obj[0] + v[0] * dt, self.obj[1] + v[1] * dt)
+                self.ball_v = [v[0] * ns / s, v[1] * ns / s]
+        super().advance(dt)
+
+
+BACK30 = rsm.Move("back30", -0.30, 0.0, 0.0, 1.5, 1, False)   # the 21:50 robot move (not an N0R row)
+
+
+def test_a_ball_that_rolls_away_during_a_move_is_found_again_where_the_track_predicts():
+    # kicked 0.3 s into the move at 0.3 m/s, 20 deg to the left: it stops about 15 cm further on, beyond the
+    # look the move holds and beyond seepick's sweep (which ends at x 0.25)
+    duck = RollDuck((rsm.BALL_NEAR_X, 0.0), standstill_steps, roll_at=0.3, speed=0.3, bearing=math.radians(20))
+    ctl = make(duck, moves=[BACK30])
+    res = ctl.run()
+    assert res["aborted"] is None and res["refused"] is None, (res, ctl.lines[-4:])
+    r = res["reps"][0]
+    assert r["found_by"] in ("track", "bearing"), (r["found_by"], r["track_hint"], ctl.lines)
+    assert r["ball_rolled"] and not r["valid"] and r["dx"] is None        # no still landmark: not counted
+    h = r["track_hint"]
+    assert h is not None and h["bearing_deg"] is not None and abs(h["bearing_deg"] - 20) < 15, h
+    bx, by = duck.obj_robot()
+    assert math.hypot(r["end"]["x"] - bx, r["end"]["y"] - by) < 0.04, (r["end"], (bx, by))
+    # regained: the only ask is the back-step warning before the move, none after it
+    assert ctl.ball is r["end"] and len(ctl.asks) == 1 and "往后退" in ctl.asks[0], ctl.asks
+    assert any("滚走了，又找到了" in ln for ln in ctl.lines) and not any("看不到球" in ln for ln in ctl.lines)
+    rows = [t["track"] for t in ctl.ticks if "track" in t]
+    assert any(t["where"][2] == "move" for t in ctl.ticks if "track" in t)  # sightings during the move itself
+    assert all(set(("x", "y", "t_cap", "taken")) <= set(row) for row in rows)
+    # the search only moved the head; every moving command was the move's own
+    moving = [c for _, c in duck.sent if c.get("vx") or c.get("vy") or c.get("vtheta")]
+    assert moving and all((c["vx"], c["vy"], c["vtheta"]) == (-0.30, 0.0, 0.0) for c in moving)
+
+
+def test_without_the_track_the_same_rolling_ball_is_lost_as_on_the_robot():
+    duck = RollDuck((rsm.BALL_NEAR_X, 0.0), standstill_steps, roll_at=0.3, speed=0.3, bearing=math.radians(20))
+    ctl = make(duck, moves=[BACK30])
+    ctl.tracking = False
+    res = ctl.run()
+    assert not res["reps"][0]["valid"] and res["reps"][0]["end"] is None
+    assert any("动完后看不到球" in ln for ln in ctl.lines)
+
+
+def test_a_still_ball_gives_the_same_repeats_lines_and_asks_with_and_without_the_track():
+    moves = only("slow_fwd") + only("fwd25") + [m for m in rsm.PRESS_MOVES if m.name == "press06h"]
+    keys = ("name", "rep", "valid", "dx", "dy", "dturn_deg")
+    out = []
+    for on in (True, False):
+        duck = duck_with_ball(standstill_steps)
+        ctl = make(duck, moves=moves)
+        ctl.tracking = on
+        res = ctl.run()
+        assert res["aborted"] is None, res
+        out.append(([tuple(None if r[k] is None or isinstance(r[k], str) else round(r[k], 6) if isinstance(r[k], float)
+                           else r[k] for k in keys) for r in res["reps"]], ctl.lines, ctl.asks,
+                    [(c["vx"], c["vy"], c["vtheta"]) for _, c in duck.sent if c.get("vx") or c.get("vy") or c.get("vtheta")],
+                    res["verdict"]))
+        if on:
+            assert all(not r["ball_rolled"] for r in res["reps"]) and any("track" in t for t in ctl.ticks)
+    assert out[0][0] == out[1][0]
+    zero = [[ln.replace("-0.0 ", "+0.0 ") for ln in o[1]] for o in out]   # the sign of a 1e-12 cm reading
+    assert zero[0] == zero[1] and out[0][2] == out[1][2]
+    assert len(out[0][3]) == len(out[1][3]) and out[0][4] == out[1][4]
+
+
+def test_verdict_ignores_rows_that_are_not_in_moves():
+    reps = [dict(name="back30", valid=True, dx=-0.05, dy=0.0, dturn_deg=0.0)]
+    assert rsm.verdict(reps)["overall"] == "INCOMPLETE"
+    saved = rsm.MOVES
+    try:
+        rsm.MOVES = (BACK30,)                 # a run whose move list holds no N0R row
+        v = rsm.verdict(reps)
+        assert v["anchors"] == {} and v["overall"] in ("PASS", "FAIL", "INCOMPLETE")
+    finally:
+        rsm.MOVES = saved
+
+
 # --- --self-place: nobody moves the ball ----------------------------------------------------------------------------
 def creeping_turner(vx, vy, vth):
     """Steps forward at 0.3 of the command, turns at 0.8 of it and creeps 2 cm/s forward while turning in place; stands

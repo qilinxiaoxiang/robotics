@@ -31,6 +31,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import approach as ap  # noqa: E402
+import ball_track as bt  # noqa: E402
 import duck_posture  # noqa: E402
 import seepick as sp  # noqa: E402
 
@@ -113,6 +114,23 @@ SELF_PRESS_GAIN = 0.75          # the simulator's press table read this much sho
 SELF_BACK_AIM = 0.03            # m: stepping away aims this much beyond the row's place
 SELF_AWAY_MAX_M = 0.45          # m: no placing move is planned that would leave the ball further than this
 SELF_TURN_LIMIT = 1.5           # a placing turn's time limit is this x angle / seepick.PRESS_TURN_REAL + 2 s
+# --- the ball track (ball_track.BallTrack): every camera frame during a move and the standing after it --------------
+# Robot 2026-11-28 about 21:50: a backward move (vx -0.30, 1.5 s) knocked the ball, it rolled away in front of the
+# camera, and the routine, which measured only standing and looked at nothing during the move, said "动完后看不到球".
+# Now each tick of a move and of the standing after it reads the detector (SeePick.measure, seepick's walking rules
+# while moving, its aim rules while standing), the sighting goes into the track, and when the measurement after the
+# move sees no ball, find() looks where the track says the ball rolled to, then along the bearing it left on, and
+# only then sweeps.
+TRACK_MOVE_PHASE = "goto"       # SeePick.measure's phase on a moving tick: head-still rule, only a box from this frame
+TRACK_STAND_PHASE = "aim"       # ... on a standing tick after the move: SlowMoves.measure's own rules
+TRACK_LOOK_MAX_R = 0.40         # m: a track look further from the trunk than this is pulled in to this range (the
+#                                 look-down pose is made for the floor near the feet; seepick's sweep ends at 0.25)
+TRACK_LOOK_SAME_M = 0.05        # m: a track look this near one already in the list is not taken again
+BEARING_STEP_M = sp.LOOK_DEPTH_M - sp.SWEEP_OVERLAP_M   # m: spacing of the looks along the leaving bearing (one look's
+#                                 stretch minus the overlap, as the sweep)
+ROLL_SPEED_M_S = 0.15           # m/s: a track faster than this (by its speed minus two sigma) is the ball rolling by
+#                                 itself: the duck's own fastest move here, press10h, moves the ball in the foot frame by
+#                                 8.8 cm in 1 s. The repeat's displacement then has no still landmark and is not counted
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
 HEAD_DOWN_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}   # the sign of a joint's move that lowers the head. Only lowering
 #                                 is ramped; raising goes out at once. Robot 2026-11-28 r05 and r09 fell forward right after
@@ -201,15 +219,17 @@ def verdict(reps):
     still = [r for r in slow if r["valid"] and math.hypot(r["dx"], r["dy"]) < SLOW_MOVE_M and abs(r["dturn_deg"]) < SLOW_TURN_DEG]
     crept = [r for r in slow if r["valid"] and math.hypot(r["dx"], r["dy"]) >= KILL_MOVE_M]
     a = len(still) >= SLOW_PASS_N
+    want = {m.name: m.repeats for m in MOVES}   # a row that is not in MOVES does not count toward the verdict
     anchors = {}
     for name, (axis, lo, hi) in ANCHOR_BANDS.items():
+        if name not in want:
+            continue
         rs = by[name]
         inside = [r for r in rs if r["valid"] and lo <= r["d" + axis] <= hi]
         anchors[name] = dict(run=len(rs), in_band=len(inside), ok=len(inside) >= ANCHOR_PASS_N,
                              band_cm=[lo * 100, hi * 100], axis=axis)
     b = all(v["ok"] for v in anchors.values())
-    complete = len(slow) == n_slow and all(v["run"] == next(m.repeats for m in MOVES if m.name == k)
-                                           for k, v in anchors.items())
+    complete = len(slow) == n_slow and all(v["run"] == want[k] for k, v in anchors.items())
     if len(crept) >= KILL_N:
         overall = "KILL"
     elif not complete:
@@ -227,8 +247,14 @@ class SlowMoves:
     commands of the last CMD_SAFE_S as dicts {"mode": row mode, "cmd": command in force} (plus the control file's).
     sleep(dt) waits one tick, ask(prompt) waits for Enter, say(line) prints a line for the person at the robot."""
 
-    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES, self_place=False, from_here=False):
+    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES, self_place=False, from_here=False,
+                 track=True):
         self.pk, self.state, self.raw_send, self.recent_cmds = pk, state, raw_send, recent_cmds
+        self.tracking = track          # False: no sightings during moves and no track looks (the routine as before)
+        self.track = bt.BallTrack()    # the ball's track in the moving foot frame (constants block "the ball track")
+        self.see = None                # SeePick.measure phase for a sighting on every tick, or None: no sighting
+        self.found_by = None           # which look of the last find() showed the ball: expected, track, bearing, sweep
+        self.rolled = False            # the track saw the ball roll by itself since the current repeat's move began
         self.self_place = self_place   # the duck places itself at the ball; nobody is asked (constants block)
         self.from_here = from_here     # --from-here: every repeat starts with the ball wherever it is seen
         self.placing = []              # the placing moves made, for the result file
@@ -324,6 +350,8 @@ class SlowMoves:
         """One tick: read the state, check it, write cmd, wait DT. Returns the state read."""
         st = self.state()
         self.check(st)
+        if self.see and st is not None:
+            self.sight(st)
         self.send(cmd)
         if st is not None:
             self.ticks.append(dict(t=self.now(), where=list(self.where), mode=st["mode"], yaw=st.get("yaw"),
@@ -331,6 +359,66 @@ class SlowMoves:
                                    head_q={k: st["q"].get(k) for k in HEAD_KEYS}))
         self.sleep(DT)
         return st
+
+    # --- the ball track --------------------------------------------------------------------------------------------
+    def sight(self, st):
+        """One tick's detector reading into the track: SeePick.measure in phase self.see (the same detector, the same
+        pixel-to-floor projection and box rules as measure()). Returns the sighting or None."""
+        pk = self.pk
+        if pk.phase != self.see:
+            pk.phase, pk.t_phase = self.see, self.now()
+        m = pk.measure(st)
+        self.feed(m)
+        return m
+
+    def feed(self, m):
+        """A SeePick.measure result (dict x, y, t capture time, cut) or None into the track; a sighting is written to
+        the trace (key "track") with what the track made of it."""
+        if not self.tracking:
+            return
+        if m is None:
+            self.track.update(self.now(), None)
+            return
+        r = self.track.update(m["t"], (m["x"], m["y"]), cut=bool(m.get("cut")))
+        s = self.track.state()
+        if r["taken"] and s and s["n"] >= 2 and s["speed"] - 2.0 * s["speed_sd"] > ROLL_SPEED_M_S:
+            self.rolled = True
+        self.ticks.append(dict(t=self.now(), where=list(self.where), track=dict(
+            t_cap=m["t"], x=round(m["x"], 4), y=round(m["y"], 4), cut=bool(m.get("cut")), phase=self.pk.phase,
+            taken=r["taken"], why=r["why"], d2=None if r["d2"] is None else round(r["d2"], 2), est=s)))
+
+    def track_hint(self, since):
+        """The track's search hint now, when the track has a sighting at or after time `since` (the move's start);
+        None otherwise (nothing was seen during the move: the looks are the routine's own)."""
+        if not self.tracking or self.track.t is None or self.track.t < since:
+            return None
+        return self.track.search_hint(self.now())
+
+    def hint_looks(self, hint):
+        """Floor points to look at for a track hint, in order: where the track predicts the ball now, then along the
+        bearing it left on from where it was last seen, one look's stretch apart. Points are pulled in to
+        TRACK_LOOK_MAX_R; a point behind the lowest look's bottom edge cannot be looked at and is left out."""
+        if not hint:
+            return []
+        pts = [("track", hint["x"], hint["y"])]
+        if hint.get("bearing_rad") is not None:
+            b, (lx, ly) = hint["bearing_rad"], hint["last"]
+            for k in range(1, 20):
+                px, py = lx + k * BEARING_STEP_M * math.cos(b), ly + k * BEARING_STEP_M * math.sin(b)
+                if math.hypot(px, py) > TRACK_LOOK_MAX_R + BEARING_STEP_M:
+                    break
+                pts.append(("bearing", px, py))
+        out = []
+        for kind, px, py in pts:
+            r = math.hypot(px, py)
+            if r > TRACK_LOOK_MAX_R:
+                px, py = px * TRACK_LOOK_MAX_R / r, py * TRACK_LOOK_MAX_R / r
+            if px < sp.LOWEST_LOOK_X[0]:
+                continue
+            if any(math.hypot(px - qx, py - qy) < TRACK_LOOK_SAME_M for _, qx, qy in out):
+                continue
+            out.append((kind, px, py))
+        return out
 
     def head_still(self, st):
         was = self.pk.state_at(self.now() - sp.HEAD_STILL_DT)
@@ -382,6 +470,7 @@ class SlowMoves:
             if st is not None:
                 yaws.append(st.get("yaw", 0.0))
                 m = pk.measure(st)
+                self.feed(m)
                 if m is not None:
                     meas.append(m)
             self.send(self.zero_cmd())
@@ -393,13 +482,20 @@ class SlowMoves:
         return dict(x=float(np.median([m["x"] for m in meas])), y=float(np.median([m["y"] for m in meas])),
                     yaw=yaw, n=len(meas))
 
-    def find(self, x, y=0.0):
-        """Look for the ball at foot-frame (x, y), then through seepick's look sweep from x outward at that side, and
-        measure it; None when no look shows it."""
-        for lx in [x] + sp.sweep_looks(x, skip_x=x):
-            self.aim(lx, y)
+    def find(self, x, y=0.0, hint=None, skip_first=False):
+        """Look for the ball at foot-frame (x, y), then (with a track hint) where the track predicts it and along the
+        bearing it left on (hint_looks), then through seepick's look sweep from x outward at that side, and measure
+        it; None when no look shows it. skip_first: the look at (x, y) was just measured and showed nothing.
+        self.found_by says which look showed it."""
+        looks = [] if skip_first else [("expected", x, y)]
+        looks += self.hint_looks(hint)
+        looks += [("sweep", lx, y) for lx in sp.sweep_looks(x, skip_x=x)]
+        self.found_by = None
+        for kind, lx, ly in looks:
+            self.aim(lx, ly)
             b = self.measure()
             if b is not None:
+                self.found_by = kind
                 return b
         return None
 
@@ -414,6 +510,7 @@ class SlowMoves:
         last = st.get("yaw") if st is not None else None
         done, t0 = 0.0, self.now()
         limit = seconds if angle is None else abs(angle) / sp.PRESS_TURN_REAL * SELF_TURN_LIMIT + 2.0
+        self.see = TRACK_MOVE_PHASE if self.tracking else None
         while self.now() - t0 < limit:
             if angle is not None and abs(angle) - abs(done) <= sp.PRESS_TURN_LEAD:
                 break
@@ -426,13 +523,17 @@ class SlowMoves:
                 elif last is None:
                     last = st["yaw"]
         t1 = self.now()
-        while self.now() - t1 < POST_S:
-            st = self.tick(self.zero_cmd())
-            if st is not None and st.get("yaw") is not None and st.get("ok", True) and last is not None \
-                    and abs(ap.wrap(st["yaw"] - last)) <= sp.PRESS_YAW_JUMP:
-                done += ap.wrap(st["yaw"] - last)   # the coast after the command counts
-                last = st["yaw"]
-        self.stand_until_still(0.0, QUIET_MAX_S)
+        self.see = TRACK_STAND_PHASE if self.tracking else None
+        try:
+            while self.now() - t1 < POST_S:
+                st = self.tick(self.zero_cmd())
+                if st is not None and st.get("yaw") is not None and st.get("ok", True) and last is not None \
+                        and abs(ap.wrap(st["yaw"] - last)) <= sp.PRESS_YAW_JUMP:
+                    done += ap.wrap(st["yaw"] - last)   # the coast after the command counts
+                    last = st["yaw"]
+            self.stand_until_still(0.0, QUIET_MAX_S)
+        finally:
+            self.see = None
         return done
 
     def zone_x(self, x):
@@ -508,6 +609,7 @@ class SlowMoves:
         for k in range(PLACE_TRIES):
             self.want_ball = (x, 0.0)
             self.ask(f"{why}{warn}：把球放到脚尖正前方约 {(x - self.toe) * 100:.0f} cm，放好按回车")
+            self.track.reset()   # the person moved the ball: the old track says nothing about it
             self.placed_x = x
             b = self.find(x)
             if b is not None:
@@ -566,23 +668,45 @@ class SlowMoves:
             self.stand_until_still(HOME_SETTLE_S, HOME_SETTLE_S + SETTLE_MAX_S)
         self.where = (m.name, k, "move")
         t0 = self.now()
-        while self.now() - t0 < m.seconds:
-            self.tick(self.move_cmd(m))
-        self.where = (m.name, k, "stop")
-        t1 = self.now()
-        while self.now() - t1 < POST_S:
-            self.tick(self.zero_cmd())
-        self.stand_until_still(0.0, QUIET_MAX_S)
+        self.rolled = False
+        self.see = TRACK_MOVE_PHASE if self.tracking else None   # every tick of the move reads the detector
+        try:
+            while self.now() - t0 < m.seconds:
+                self.tick(self.move_cmd(m))
+            self.where = (m.name, k, "stop")
+            self.see = TRACK_STAND_PHASE if self.tracking else None
+            t1 = self.now()
+            while self.now() - t1 < POST_S:
+                self.tick(self.zero_cmd())
+            self.stand_until_still(0.0, QUIET_MAX_S)
+        finally:
+            self.see = None
         self.where = (m.name, k, "end")
+        hint = self.track_hint(t0)   # None when the camera saw nothing of the ball since the move began
         if m.head == "home":   # look down again where the ball should now lie, then the sweep from there outward
             st = self.state()   # the place the ball should now lie: the expected step, turned by the IMU's heading change
             dpsi = ap.wrap(st["yaw"] - start["yaw"]) if st is not None and st.get("yaw") is not None else 0.0
             ex, ey = ap.rotate(start["x"] - PRESS_EXPECT_M.get(m.name, 0.0), start["y"], dpsi)
-            end = self.find(max(ex, sp.SWEEP_XS[0]), ey)
+            end = self.find(max(ex, sp.SWEEP_XS[0]), ey, hint=hint)
         else:
             end = self.measure()
+            self.found_by = "measure"
+            if end is None and self.tracking:   # the look the move held shows nothing: the track's looks, then the sweep
+                lx = self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0)
+                end = self.find(lx, 0.0, hint=hint, skip_first=True)
+        rolled = self.rolled or self.found_by in ("track", "bearing")
         rep = dict(name=m.name, rep=k, cmd=[m.vx, m.vy, m.vtheta], seconds=m.seconds, deciding=m.deciding,
-                   head=dict(self.head), head_mode=m.head, start=start, end=end, valid=end is not None)
+                   head=dict(self.head), head_mode=m.head, start=start, end=end, valid=end is not None and not rolled,
+                   track_hint=hint, found_by=self.found_by if end is not None else None, ball_rolled=rolled)
+        if end is not None and rolled:
+            st = self.state()   # the ball moved by itself: no still landmark for the steps; the turn is the IMU's
+            turn = None if st is None or st.get("yaw") is None else math.degrees(ap.wrap(st["yaw"] - start["yaw"]))
+            rep.update(dx=None, dy=None, dturn_deg=turn, why="the ball rolled during the move")
+            self.reps.append(rep)
+            self.ball = end
+            self.say(f"{m.name} 第{k}次: 球自己滚走了，又找到了（{self.found_by} 那一看，脚尖前 "
+                     f"{(end['x'] - self.toe) * 100:.1f} cm，左 {end['y'] * 100:+.1f} cm），这次不算")
+            return
         if end is None:
             st = self.state()   # the turn is the IMU's and is kept; the steps need the ball
             turn = None if st is None or st.get("yaw") is None else math.degrees(ap.wrap(st["yaw"] - start["yaw"]))
