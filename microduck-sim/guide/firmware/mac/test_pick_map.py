@@ -276,9 +276,7 @@ def test_head_commands_ramp_at_most_head_rate_between_walk_writes():
             continue
         h = c["head"]
         if prev is not None:
-            assert all((h[k] - prev[k]) * rsm.HEAD_DOWN_SIGN.get(k, 1.0) <= step and
-                       (k not in rsm.HEAD_DOWN_SIGN and abs(h[k] - prev[k]) <= step or k in rsm.HEAD_DOWN_SIGN)
-                       for k in pm.HEAD_KEYS), (prev, h)
+            assert all((h[k] - prev[k]) * rsm.HEAD_DOWN_SIGN[k] <= step for k in rsm.HEAD_DOWN_SIGN), (prev, h)
         prev = h
 
 

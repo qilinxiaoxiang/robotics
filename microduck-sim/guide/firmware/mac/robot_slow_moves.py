@@ -83,11 +83,12 @@ HEAD_DOWN_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}   # the sign of a joint
 #                                 the pick's hand-back: the trunk was already 18 deg nose down and the raise was ramped up
 #                                 from the drooping neck reading (-0.57), holding the head low; before the ramp (t01, t02b)
 #                                 the raise went out at once and neither fell. Shawn: "叼完可以把头抬起来 ... 对保持平衡不利"
-HEAD_RATE = 0.55                # rad/s per head joint: every head command is ramped to its target at most this fast.
+HEAD_RATE = 1.1                 # rad/s per head joint: every head command is ramped to its target at most this fast.
 #                                 Robot 2026-11-28 pick_map t01/t02b: the first look jumped the neck command 0.35 -> -0.75
 #                                 in one tick (the brain's head EMA reaches it in about 0.3 s) and the hand-back jumped
 #                                 it back (gyro 2.5 rad/s); Shawn: "往前低头太猛 导致一低头就失去平衡往前走几步找平衡".
-#                                 0.35 (about 3 s for the look-down) was calm (r01 gyro 0.28) but "3s也有点太长了": 0.55, about 2 s
+#                                 0.35 (about 3 s for the look-down) was calm (r01 gyro 0.28) but "3s也有点太长了": 0.55, about 2 s;
+#                                 then "低头变成1s 2s还是慢 除了低头速度 其他都不要限制": 1.1 (the 1.1 rad look-down in 1 s)
 
 
 class Abort(Exception):
@@ -183,7 +184,7 @@ class SlowMoves:
 
     def ramp_head(self, target):
         """target moved toward from the last written head: a lowering move by at most HEAD_RATE * DT per joint, a raising
-        move (HEAD_DOWN_SIGN) at once; head_yaw ramped both ways."""
+        move and any head_yaw move at once (Shawn: only the look-down speed is limited)."""
         cur = self.head_sent
         if cur is None:
             st = self.state()
@@ -194,7 +195,7 @@ class SlowMoves:
         for k in HEAD_KEYS:
             d = float(target[k]) - cur[k]
             down = HEAD_DOWN_SIGN.get(k)
-            if down is not None and d * down <= 0:
+            if down is None or d * down <= 0:
                 out[k] = round(float(target[k]), 4)   # raising the head: at once (HEAD_DOWN_SIGN)
             else:
                 out[k] = round(cur[k] + max(-step, min(step, d)), 4)

@@ -42,3 +42,11 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   only lowering is ramped, raising goes out at once (test `test_raising_the_head_is_not_ramped_only_lowering_is`);
   deployed. Open: whether the bite's own end (trunk tipping to 0.3 before the hand-back) falls without the low head;
   the next trials near x 0.11 answer it.
+- Shawn: "低头变成1s 2s还是慢 除了低头速度 其他都不要限制": HEAD_RATE 1.1 rad/s, only lowering (neck down, head pitch
+  down) is ramped; raising and head yaw go out at once. Deployed.
+- r10 did not start: something wrote {"mode": "stand"} to /tmp/duck_cmd.json about 5 s after the walk command; the
+  command file's lease (/tmp/duck_cmd.json.driver) names the phone remote page client "guest-8hcv" (writer pid 750,
+  "Remote-control writer for robot-live.html"). Not settled further: Shawn asked for a tool to run trials himself.
+- Shawn runs trials with `guide/firmware/mac/pickrun.py` (one trial per run: walk mode zero, pick_map --tries 1, copies
+  result, per-tick record and brain slice to pickrun/<stamp>/, appends pickrun/results.jsonl; --list prints all).
+  r01 to r09 imported into results.jsonl.
