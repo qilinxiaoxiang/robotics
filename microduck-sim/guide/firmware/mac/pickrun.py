@@ -77,6 +77,21 @@ def tilt_deg(gb):
     return math.degrees(math.acos(max(-1.0, min(1.0, -gb[2]))))
 
 
+def why_en(why):
+    """English for ready()'s reasons, shown on the (English) phone remote; None when the reason is not one of them."""
+    import re
+    for pat, en in ((r"^读不到大脑状态", "cannot read the brain state"),
+                    (r"^舵机没上力", "servo torque is off"),
+                    (r"^鸭子没站着（倾斜 (\d+)°）", r"the duck is not standing (tilt \1 deg); set it upright"),
+                    (r"^大脑没进走路模式（现在 (.*)）", r"the brain did not enter walk mode (now \1)"),
+                    (r"^命令文件又被改成 .*写入者：(.*?)。", r"another writer changed the command file (\1); close the other remote page"),
+                    (r"^走路模式下倾斜 (\d+)°", r"tilted \1 deg in walk mode; not standing steady")):
+        m = re.match(pat, why or "")
+        if m:
+            return m.expand(en)
+    return None
+
+
 def ready(log):
     """Walk mode at zero command, standing, the command file still ours. Returns None or the reason it is not."""
     rows = last_rows(log, 20)
@@ -248,7 +263,7 @@ def main(argv=None):
     d = OUT / stamp
     d.mkdir(parents=True, exist_ok=True)
     if why:
-        e = dict(stamp=stamp, result="没开始", why=why, note=a.note)
+        e = dict(stamp=stamp, result="没开始", why=why, why_en=why_en(why), note=a.note)
         print("没开始：" + why)
     else:
         remote = f"~/duck-logs/pickrun_{stamp}.json"
