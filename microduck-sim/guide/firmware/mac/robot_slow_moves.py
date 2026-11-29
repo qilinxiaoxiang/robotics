@@ -100,6 +100,19 @@ FIRST_STATE_S = 1.0             # s at most waiting for the first brain row at s
 #                                 brain running: the tail had read nothing yet when the Enter came at once)
 STALE_S = 0.5                   # s without a fresh brain state: stop
 PLACE_TRIES = 3                 # placements of the ball the person is asked for before the run gives up
+# --self-place (Shawn 2026-11-28 21:07, robot on the floor with nobody to move the ball: "你自己部署和玩吧 ... 别撞墙就行 现在
+# 周围一米都没东西 球在地上 ... 可以通过一系列的方法自己做一下localization"): the duck brings itself to the ball instead of the
+# ball being put before it. The ball is the landmark: every placing move is one of the walker's robot-tested commands
+# (forward at seepick.PRESS_VX, a turn in place at seepick.PRESS_VTH closed on the IMU heading), and the duck never goes
+# further from the ball than SELF_AWAY_MAX_M, so it stays inside the clear floor around the ball.
+SELF_ZONE = (-0.02, 0.06)       # m: the ball may lie from this much nearer to this much further than the row's place
+SELF_TRIES = 8                  # placing moves for one row before the run gives up
+SELF_TURN_MIN = math.radians(8)  # rad: a ball off to the side is faced only when its bearing is at least this
+SELF_PRESS_GAIN = 0.75          # the simulator's press table read this much short of the robot's logged presses, so a
+#                                 placing press is timed for the gap times this (it is measured afterwards either way)
+SELF_BACK_AIM = 0.03            # m: stepping away aims this much beyond the row's place
+SELF_AWAY_MAX_M = 0.45          # m: no placing move is planned that would leave the ball further than this
+SELF_TURN_LIMIT = 1.5           # a placing turn's time limit is this x angle / seepick.PRESS_TURN_REAL + 2 s
 HEAD_KEYS = ("head_pitch", "head_yaw", "neck_pitch")
 HEAD_DOWN_SIGN = {"neck_pitch": -1.0, "head_pitch": 1.0}   # the sign of a joint's move that lowers the head. Only lowering
 #                                 is ramped; raising goes out at once. Robot 2026-11-28 r05 and r09 fell forward right after
@@ -214,8 +227,10 @@ class SlowMoves:
     commands of the last CMD_SAFE_S as dicts {"mode": row mode, "cmd": command in force} (plus the control file's).
     sleep(dt) waits one tick, ask(prompt) waits for Enter, say(line) prints a line for the person at the robot."""
 
-    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES):
+    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES, self_place=False):
         self.pk, self.state, self.raw_send, self.recent_cmds = pk, state, raw_send, recent_cmds
+        self.self_place = self_place   # the duck places itself at the ball; nobody is asked (constants block)
+        self.placing = []              # the placing moves made, for the result file
         self.now, self.sleep, self.ask, self.say, self.moves = now, sleep, ask, say, tuple(moves)
         self.head = None          # the head pose every command carries
         self.ball = None          # the last measured ball (dict x, y, yaw) or None when it has to be placed
@@ -387,8 +402,101 @@ class SlowMoves:
                 return b
         return None
 
-    def place(self, x, why, warn=""):
-        """Ask the person to put the ball at foot-frame (x, 0) and find it; Abort after PLACE_TRIES."""
+    # --- --self-place: the duck goes to the ball ---------------------------------------------------------------------
+    def walk_home(self, vx, vth, seconds=None, angle=None):
+        """One placing move with the head at the walk default: forward for seconds, or a turn in place by angle (rad,
+        left +) closed on the IMU heading (seepick's press turn: a reading that jumps is not used, and the command ends
+        PRESS_TURN_LEAD early or at the time limit). Stands until quiet after it. Returns the heading change (rad)."""
+        self.head = {j: ap.DEFAULT_HEAD[j] for j in HEAD_KEYS}
+        self.stand_until_still(HOME_SETTLE_S, HOME_SETTLE_S + SETTLE_MAX_S)
+        st = self.state()
+        last = st.get("yaw") if st is not None else None
+        done, t0 = 0.0, self.now()
+        limit = seconds if angle is None else abs(angle) / sp.PRESS_TURN_REAL * SELF_TURN_LIMIT + 2.0
+        while self.now() - t0 < limit:
+            if angle is not None and abs(angle) - abs(done) <= sp.PRESS_TURN_LEAD:
+                break
+            st = self.tick({"mode": "walk", "vx": vx, "vy": 0.0, "vtheta": vth, "for_s": ap.CMD_FOR_S,
+                            "head": dict(self.head)})
+            if st is not None and st.get("yaw") is not None and st.get("ok", True):
+                if last is not None and abs(ap.wrap(st["yaw"] - last)) <= sp.PRESS_YAW_JUMP:
+                    done += ap.wrap(st["yaw"] - last)
+                    last = st["yaw"]
+                elif last is None:
+                    last = st["yaw"]
+        t1 = self.now()
+        while self.now() - t1 < POST_S:
+            st = self.tick(self.zero_cmd())
+            if st is not None and st.get("yaw") is not None and st.get("ok", True) and last is not None \
+                    and abs(ap.wrap(st["yaw"] - last)) <= sp.PRESS_YAW_JUMP:
+                done += ap.wrap(st["yaw"] - last)   # the coast after the command counts
+                last = st["yaw"]
+        self.stand_until_still(0.0, QUIET_MAX_S)
+        return done
+
+    def zone_x(self, x):
+        return (x + SELF_ZONE[0], x + SELF_ZONE[1]) if self.self_place else (x - ZONE_X, x + ZONE_X)
+
+    def place_self(self, x, why, m=None):
+        """Bring the duck to where the ball lies at foot-frame x within SELF_ZONE and within the row's side zone:
+        face the ball when it is off to the side, a forward press when it is too far, and when it is too near a half
+        turn, a forward press and the other half turn the same way (a full turn, so the creep of the turns closes on
+        itself). The ball is measured standing after every move. Abort when it is lost or after SELF_TRIES moves."""
+        lo, hi = self.zone_x(x)
+        side = ZONE_Y_TURN if m is not None and m.vtheta and not (m.vx or m.vy) and m.head == "home" else ZONE_Y
+        b = self.ball
+        self.say(f"{why}：自己摆位（球要在脚坐标 x {lo * 100:.1f} 到 {hi * 100:.1f} cm，左右 {side * 100:.0f} cm 内）")
+        for k in range(SELF_TRIES + 1):
+            self.where = ("self_place", k, "look")
+            if b is None:
+                b = self.find(x)
+                if b is None:
+                    raise Abort("自己摆位时看不到球")
+            if lo <= b["x"] <= hi and abs(b["y"]) <= side:
+                self.say(f"摆好了：球在脚尖前 {(b['x'] - self.toe) * 100:.1f} cm，左 {b['y'] * 100:+.1f} cm")
+                return b
+            if k == SELF_TRIES:
+                break
+            bearing = math.atan2(b["y"], b["x"])
+            rng = math.hypot(b["x"], b["y"])
+            self.where = ("self_place", k, "move")
+            if abs(b["y"]) > side and abs(bearing) >= SELF_TURN_MIN:
+                s0 = 1.0 if bearing > 0 else -1.0
+                done = self.walk_home(0.0, s0 * sp.PRESS_VTH, angle=bearing)
+                ex, ey = ap.rotate(b["x"], b["y"], done)
+                kind, arg = "face", math.degrees(bearing)
+            elif b["x"] > hi:
+                gap = b["x"] - (x + SELF_ZONE[1] / 2)
+                sec = sp.press_seconds(gap * SELF_PRESS_GAIN, sp.PRESS_TABLE_SIM) or sp.PRESS_S[0]
+                done = self.walk_home(sp.PRESS_VX, 0.0, seconds=sec)
+                ex, ey = ap.rotate(b["x"] - gap, b["y"], done)
+                kind, arg = "forward", sec
+            else:
+                gap = min(x + SELF_BACK_AIM, SELF_AWAY_MAX_M) - b["x"]
+                sec = sp.press_seconds(gap * SELF_PRESS_GAIN, sp.PRESS_TABLE_SIM) or sp.PRESS_S[0]
+                d1 = self.walk_home(0.0, sp.PRESS_VTH, angle=math.pi)
+                self.walk_home(sp.PRESS_VX, 0.0, seconds=sec)
+                d2 = self.walk_home(0.0, sp.PRESS_VTH, angle=2 * math.pi - d1)
+                ex, ey = ap.rotate(b["x"] + gap, b["y"], ap.wrap(d1 + d2))
+                kind, arg = "away", sec
+            self.where = ("self_place", k, "find")
+            was = b
+            b = self.find(max(ex, sp.SWEEP_XS[0]), ey)
+            self.placing.append(dict(t=self.now(), row=None if m is None else m.name, kind=kind, arg=arg,
+                                     before=[was["x"], was["y"]], expect=[ex, ey],
+                                     after=None if b is None else [b["x"], b["y"]]))
+            self.say(f"  摆位 {kind} {arg:.2f}: 球 {was['x'] * 100:.1f},{was['y'] * 100:+.1f} → "
+                     + ("看不到" if b is None else f"{b['x'] * 100:.1f},{b['y'] * 100:+.1f}") + " cm（脚坐标）")
+            if b is None:
+                raise Abort(f"自己摆位（{kind}）后看不到球")
+        raise Abort(f"自己摆位 {SELF_TRIES} 次后球仍不在位置上")
+
+    def place(self, x, why, warn="", m=None):
+        """Ask the person to put the ball at foot-frame (x, 0) and find it; Abort after PLACE_TRIES. With --self-place
+        the duck goes to the ball instead (place_self)."""
+        if self.self_place:
+            self.placed_x = x
+            return self.place_self(x, why, m)
         for k in range(PLACE_TRIES):
             self.want_ball = (x, 0.0)
             self.ask(f"{why}{warn}：把球放到脚尖正前方约 {(x - self.toe) * 100:.0f} cm，放好按回车")
@@ -402,7 +510,8 @@ class SlowMoves:
 
     def in_zone(self, b, x, m=None):
         side = ZONE_Y_TURN if m is not None and m.vtheta and not (m.vx or m.vy) and m.head == "home" else ZONE_Y
-        return b is not None and abs(b["x"] - x) <= ZONE_X and abs(b["y"]) <= side
+        lo, hi = self.zone_x(x)
+        return b is not None and lo <= b["x"] <= hi and abs(b["y"]) <= side
 
     # --- checks before anything moves ------------------------------------------------------------------------------
     def preflight(self):
@@ -431,7 +540,7 @@ class SlowMoves:
         x = BALL_X.get(m.name, BALL_NEAR_X)
         self.where = (m.name, k, "start")
         if not self.in_zone(self.ball, x, m):
-            self.ball = self.place(x, f"{m.name} 第{k}次前球离得太远" if self.ball else f"{m.name} 第{k}次前没看到球")
+            self.ball = self.place(x, f"{m.name} 第{k}次前球不在位置上" if self.ball else f"{m.name} 第{k}次前没看到球", m=m)
         self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0), self.ball["y"] if m.head == "home" else 0.0)
         start = self.measure()
         tries = 0
@@ -439,7 +548,8 @@ class SlowMoves:
             tries += 1
             if tries > PLACE_TRIES:
                 raise Abort(f"{m.name} 第{k}次开始前一直看不到球")
-            self.ball = self.place(x, f"{m.name} 第{k}次开始前看不到球")
+            self.ball = None
+            self.ball = self.place(x, f"{m.name} 第{k}次开始前看不到球", m=m)
             self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0))
             start = self.measure()
         if m.head == "home":   # the head is raised at once (only lowering is ramped) and the body stands quiet first
@@ -481,7 +591,8 @@ class SlowMoves:
                  f"球 {(start['x'] - self.toe) * 100:.1f}→{(end['x'] - self.toe) * 100:.1f} cm")
 
     def run(self):
-        self.result = dict(verdict=None, aborted=None, refused=None, reps=self.reps)
+        self.result = dict(verdict=None, aborted=None, refused=None, reps=self.reps, self_place=self.self_place,
+                           placing=self.placing)
         try:
             why = self.preflight()
             if why:
@@ -509,8 +620,8 @@ class SlowMoves:
                 warn = ""
                 if m.vx < 0 and not warned_back:
                     warn, warned_back = "（接下来机器人可能会往后退一步）", True
-                if x != self.placed_x or warn:
-                    self.ball = self.place(x, f"下一项 {m.name}", warn)
+                if (x != self.placed_x or warn) and not (self.self_place and self.in_zone(self.ball, x, m)):
+                    self.ball = self.place(x, f"下一项 {m.name}", warn, m=m)
                 for _ in range(m.repeats):   # the repeat number counts earlier repeats of the same row
                     self.run_rep(m, 1 + sum(r["name"] == m.name for r in self.reps))
             self.stop()
@@ -610,6 +721,8 @@ def main(argv=None):
                    help="the press rows (PRESS_MOVES: forward presses and short turns with the head at the walk "
                         "default) instead of the N0R rows; read only, no verdict")
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
+    p.add_argument("--self-place", action="store_true",
+                   help="nobody moves the ball: the duck goes to it itself (turns in place and forward presses)")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     p.add_argument("--colour-only", action="store_true", help="the colour filter alone, no learned detector")
@@ -639,7 +752,8 @@ def main(argv=None):
     send = ap.send_file(a.cmd)
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
     ctl = SlowMoves(pk, tail.latest, send, lambda: log_cmds(log_path, a.cmd), time.time, time.sleep,
-                    ask=lambda s: input(s + " "), say=lambda s: print(s, flush=True), moves=moves)
+                    ask=lambda s: input(s + " "), say=lambda s: print(s, flush=True), moves=moves,
+                    self_place=a.self_place)
     try:
         res = ctl.run()
     finally:

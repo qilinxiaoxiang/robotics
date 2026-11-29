@@ -345,3 +345,82 @@ def test_the_alternating_turn_rows_need_no_new_ball_placement():
     assert not ctl.asks, ctl.asks
     ps = res["press"]["rows"]
     assert 17 < ps["turnL12"]["median"] < 24 and -24 < ps["turnR12"]["median"] < -17
+
+
+# --- --self-place: nobody moves the ball ----------------------------------------------------------------------------
+def creeping_turner(vx, vy, vth):
+    """Steps forward at 0.3 of the command, turns at 0.8 of it and creeps 2 cm/s forward while turning in place; stands
+    still at slow commands."""
+    if math.hypot(vx, vy) < 0.15 and abs(vth) < 0.2:
+        return 0.0, 0.0, 0.0
+    return vx * 0.3 + (0.02 if vth and not vx else 0.0), vy * 0.095, vth * 0.8
+
+
+def make_self(duck, moves):
+    ctl = make(duck, moves=moves)
+    ctl.self_place = True
+    far = []
+    advance = ctl.sleep
+
+    def sleep(dt):
+        advance(dt)
+        far.append(math.hypot(duck.obj[0] - duck.X, duck.obj[1] - duck.Y))
+    ctl.sleep, ctl.far = sleep, far
+    return ctl
+
+
+def test_self_place_runs_the_press_rows_with_nobody_moving_the_ball():
+    duck = ResponseDuck((rsm.BALL_FAR_X, 0.0), creeping_turner)
+    ball = duck.obj
+    ctl = make_self(duck, list(rsm.PRESS_MOVES))
+    res = ctl.run()
+    assert res["aborted"] is None and res["refused"] is None, (res["aborted"], ctl.lines[-6:])
+    assert not ctl.asks and duck.obj == ball                    # nobody was asked and the ball never moved
+    fwd = [r for r in res["reps"] if r["name"].startswith("press")]
+    assert len(fwd) == 8 and all(r["valid"] for r in fwd), [(r["name"], r["valid"]) for r in fwd]
+    assert all(abs(r["dx"] - 0.075 * r["seconds"]) < 0.012 for r in fwd), [(r["seconds"], r["dx"]) for r in fwd]
+    assert any(p["kind"] == "away" for p in res["placing"])     # it stepped away from the ball by itself
+    assert max(ctl.far) < rsm.SELF_AWAY_MAX_M + 0.10, max(ctl.far)   # and never left the floor around the ball
+    # every placing move was a robot-tested command with the head at the walk default
+    home = {k: rsm.ap.DEFAULT_HEAD[k] for k in rsm.HEAD_KEYS}
+    for t in ctl.ticks:
+        c = t.get("sent")
+        if c and t["where"][0] == "self_place" and any(c.get(k) for k in ("vx", "vy", "vtheta")):
+            assert (c["vx"], c["vy"]) in ((sp.PRESS_VX, 0.0), (0.0, 0.0)) and abs(c["vtheta"]) in (0.0, sp.PRESS_VTH)
+            assert not (c["vx"] and c["vtheta"]) and all(abs(c["head"][k] - home[k]) < 1e-6 for k in home)
+
+
+def test_self_place_runs_the_n0r_rows_and_reaches_the_same_verdict():
+    duck = duck_with_ball(standstill_steps)
+    ctl = make_self(duck, list(rsm.MOVES))
+    res = ctl.run()
+    assert res["aborted"] is None, (res["aborted"], ctl.lines[-6:])
+    assert not ctl.asks and len(res["reps"]) == 21
+    plain = make(duck_with_ball(standstill_steps)).run()
+    assert res["verdict"]["overall"] == plain["verdict"]["overall"]
+    assert res["verdict"]["slow_still"] == plain["verdict"]["slow_still"]
+
+
+def test_self_place_faces_a_ball_off_to_the_side_and_walks_up_to_a_far_one():
+    duck = ResponseDuck((0.33, 0.12), creeping_turner)
+    ctl = make_self(duck, only("slow_fwd"))
+    ctl.ball = None
+    b = None
+    ctl.result = {}
+    ctl.toe = sp.TOE_X
+    ctl.head = dict(rsm.ap.DEFAULT_HEAD)
+    ctl.ball = ctl.find(0.33, 0.12)
+    assert ctl.ball is not None
+    b = ctl.place(rsm.BALL_NEAR_X, "test")
+    lo, hi = ctl.zone_x(rsm.BALL_NEAR_X)
+    assert lo <= b["x"] <= hi and abs(b["y"]) <= rsm.ZONE_Y
+    assert [p["kind"] for p in ctl.placing][0] == "face" and "forward" in [p["kind"] for p in ctl.placing]
+
+
+def test_self_place_stops_when_the_ball_is_lost():
+    duck = ResponseDuck((rsm.BALL_FAR_X, 0.0), creeping_turner, hide_after_move=True)
+    ctl = make_self(duck, [m for m in rsm.PRESS_MOVES if m.name == "press10h"])
+    res = ctl.run()
+    assert res["aborted"] and "看不到球" in res["aborted"]
+    last = [t["sent"] for t in ctl.ticks if t.get("sent")][-1]
+    assert not any(last.get(k) for k in ("vx", "vy", "vtheta"))   # the stop was written
