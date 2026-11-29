@@ -154,6 +154,7 @@ class PickMap(rsm.SlowMoves):
         super().__init__(pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=())
         self.toe_line, self.tries = toe_line, tries
         self.far_x = FAR_X_M
+        self.skip_ends = False
         self.side_ok = False   # a ball outside the straight bite's beak is skipped (--side bites it sideways). 2026-11-28:
         #                        the 5 picks told a sideways y gave 0 holds and 3 falls (r05, pickrun 191919, 192144)
         self.records = []
@@ -384,6 +385,8 @@ class PickMap(rsm.SlowMoves):
                     misses_in_row += 1
                     if rec is not None:
                         self.records.append(rec)
+                        if self.skip_ends:   # pickrun: one look, one decision; a skip ends the run with its reason
+                            break
                     if misses_in_row >= PLACE_TRIES:
                         raise Abort(f"连续 {PLACE_TRIES} 次没看到球或跳过")
                     continue
@@ -439,6 +442,7 @@ def main(argv=None):
     p.add_argument("--tries", type=int, default=TRIES)
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     p.add_argument("--far-x", type=float, default=FAR_X_M, help="m, foot frame: no bite beyond this")
+    p.add_argument("--skip-ends", action="store_true", help="a skipped ball ends the run (no new ask)")
     p.add_argument("--side", action="store_true", help="bite a ball outside the beak sideways (fell 3 of 5)")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
@@ -469,7 +473,7 @@ def main(argv=None):
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
     ctl = PickMap(pk, tail.latest, send, lambda: rsm.log_cmds(log_path, a.cmd), time.time, time.sleep,
                   ask=lambda s: input(s + " "), say=say, toe_line=toe_line_fn(kin, say), tries=a.tries)
-    ctl.far_x, ctl.side_ok = a.far_x, a.side
+    ctl.far_x, ctl.side_ok, ctl.skip_ends = a.far_x, a.side, a.skip_ends
     try:
         res = ctl.run()
     finally:

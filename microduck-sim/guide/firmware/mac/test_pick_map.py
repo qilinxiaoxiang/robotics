@@ -328,3 +328,11 @@ def test_a_ball_outside_the_beak_is_skipped_by_default():
     first, second = res["records"]
     assert first["skipped"] and "beak" in first["skipped"] and len(duck.picks) == 1 and second["held"], (res, ctl.lines)
     assert duck.picks[0]["y"] == 0.0
+
+
+def test_skip_ends_stops_after_one_skipped_look():
+    duck = JawDuck(["hold"])
+    ctl = make(duck, [(0.11, 0.09), (0.11, 0.0)], tries=1)
+    ctl.skip_ends = True
+    res = ctl.run()
+    assert len(res["records"]) == 1 and res["records"][0]["skipped"] and duck.picks == [] and res["aborted"] is None, res

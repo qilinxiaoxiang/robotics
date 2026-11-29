@@ -212,7 +212,7 @@ def main(argv=None):
         t0 = time.time()
         print("开始：找球、量位置、叼一次 ...")
         subprocess.run(["ssh", "-o", "LogLevel=ERROR", "-t", "a7z",
-                        f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --out {remote}"
+                        f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --skip-ends --out {remote}"
                         + (" --far-x 0.135" if a.far else "") + (" --side" if a.side else "")], timeout=200)
         dur = time.time() - t0
         for suf in ("", "l"):

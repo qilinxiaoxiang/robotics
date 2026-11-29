@@ -77,3 +77,4 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   down to 50 deg nose up, then rolled onto its right side (102 deg). So a raise at once throws it backward, a ramped
   raise from a drooping neck (r09) let it fall forward. Raise speed is open; Shawn asked for no limit except the
   look-down.
+- pickrun 192321, 192400: the ball measured 3.7 to 4.0 cm past the toes and 7.7 to 7.9 cm left (5 sightings each, steady) is past SIDE_Y_M 0.06; a skip is not a counted try, so pick_map asked again and pickrun's auto-Enter made it look three times (22 to 25 s) before 连续 3 次 stopped it. pickrun now passes --skip-ends: one look, a skip ends the run with its reason. Deployed. 192248: HELD at 5.6 cm, 2.6 cm left.
