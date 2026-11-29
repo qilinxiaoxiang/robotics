@@ -28,3 +28,7 @@ pick_map/SlowMoves write (test `test_head_commands_ramp_at_most_head_rate_betwee
   ~/duck-bak-1128-ramp/seepick.py.b888). The brain was put back into walk mode at zero command (the set's S3 walking
   policy; the set's stand61.onnx slot holds the same file as walk61.onnx, the old stand61 is retired).
 - r06: 6.1 cm ahead, 5.1 cm left (x 0.093, y +0.051), told y 0: HELD, jaw 10.4 deg. Gyro find 0.25, pick 2.48.
+- r07: stopped before any move: pick_map's own loop on the A7Z paused 0.62 s between two ticks (brain log had no gap;
+  A7Z iowait 12 %, load 3), so its 0.5 s stale-state guard fired. Nothing written but the stand command. First time today.
+- r08: 6.7 cm ahead, 4.1 cm right (x 0.095, y -0.041), told y -0.031 (3.1 cm past the beak's right edge): MISS, jaw
+  -1.3 deg, no fall. Gyro find 0.23, pick 4.69 (the sideways bite still swings the trunk hard).
