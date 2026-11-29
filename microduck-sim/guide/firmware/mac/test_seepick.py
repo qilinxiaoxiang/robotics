@@ -899,8 +899,13 @@ def test_the_pick_window_is_centred_on_bite_y_and_the_pick_is_told_y_0():
     assert not ctl.in_window(sp.SPOT[0], sp.BITE_Y + w + 0.001) and not ctl.in_window(sp.SPOT[0], -0.01)
     ctl.obj = dict(x=0.09, y=0.03, size=0.012, t=1.0)
     assert ctl.pick_cmd()["object"]["y"] == 0.0
-    ctl.obj = dict(x=0.09, y=-0.008, size=0.012, t=1.0)  # outside the window, inside the beak width: still y 0
-    assert ctl.pick_cmd()["object"]["y"] == 0.0
+    for y in (sp.BITE_Y - sp.BEAK_HALF_M + 0.001, sp.BITE_Y + sp.BEAK_HALF_M - 0.001, -0.001, 0.051):
+        ctl.obj = dict(x=0.09, y=y, size=0.012, t=1.0)  # the whole ball between the beak plates (the holds' span): y 0
+        assert ctl.pick_cmd()["object"]["y"] == 0.0, y
+    ctl.obj = dict(x=0.085, y=0.059, size=0.012, t=1.0)  # 192020: the ball 3.4 cm left of BITE_Y was bitten straight and
+    assert ctl.pick_cmd()["object"]["y"] > 0.0           # knocked away by the beak's corner; it is no longer told y 0
+    assert sp.BEAK_HALF_M <= 0.0455 - 0.0165             # half the lower beak less the ball's radius
+    assert sp.BITE_Y_RANGE == (round(sp.BITE_Y - sp.BEAK_HALF_M, 4), round(sp.BITE_Y + sp.BEAK_HALF_M, 4))
     ctl.obj = dict(x=0.09, y=-0.054, size=0.012, t=1.0)  # past the beak's edge: only the excess (r05, Shawn 2026-11-28)
     assert math.isclose(ctl.pick_cmd()["object"]["y"], -0.054 - sp.BITE_Y + sp.BEAK_HALF_M, abs_tol=1e-4)
 
