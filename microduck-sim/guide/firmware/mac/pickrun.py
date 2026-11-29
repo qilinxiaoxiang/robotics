@@ -4,6 +4,7 @@
     python3 ~/code/robotics/microduck-sim/guide/firmware/mac/pickrun.py            # one trial
     python3 .../pickrun.py --note "球放在网格 6,左3"                                 # with a note
     python3 .../pickrun.py --list                                                  # all trials so far
+    python3 .../pickrun.py --dry-run                                               # read-only: state and plan, moves nothing
 
 What one run does:
   1. Puts the brain into walk mode at zero command (the S3 walking policy of the set in force) if it is not, waits for
@@ -16,6 +17,10 @@ What one run does:
      ~/code/robotics/microduck-sim/extensions/battery-walk-20261122/near-ball-20261128/robot-20261128/pickrun/<stamp>/.
   4. Classifies it (叼住 / 咬空 / 摔倒 / 没开始 / 中途停), appends one line to pickrun/results.jsonl and prints all trials.
 Nothing is parsed on the A7Z (AGENTS.md: no brain-log parsing there); slices are copied off with tail.
+The last stdout line is always "PICKRUN_RESULT {json}" (the summary plus "record" and "results" paths), read by the phone
+remote's bridge (microduck-simulator/app/a7z-bridge.mjs, POST /api/a7z/pick), which runs this on the Mac mini.
+--dry-run reads the brain state, the command file and its lease over ssh, prints the pick_map command it would run and
+exits: it writes no command, starts nothing on the A7Z and appends no result.
 """
 import argparse
 import json
@@ -189,6 +194,38 @@ def show_all():
     print("合计：" + "，".join(f"{k} {v}" for k, v in counts.items()))
 
 
+def pick_cmd(remote, a):
+    return (f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --skip-ends --out {remote}"
+            + (" --far-x 0.135" if a.far else "") + (" --side" if a.side else "")
+            + (" --handback-early" if a.handback_early else ""))
+
+
+def result_line(e, **extra):
+    print("PICKRUN_RESULT " + json.dumps({**e, **extra}, ensure_ascii=False), flush=True)
+
+
+def dry_run(a):
+    """Read-only: what a run would see and do. No write to the command file, nothing started, no record."""
+    log = brain_log()
+    rows = last_rows(log, 20)
+    r = rows[-1] if rows else {}
+    cmd = ssh(f"cat {CMD} 2>/dev/null; echo; cat {CMD}.driver 2>/dev/null || true").splitlines()
+    state = {"brain_log": log, "mode": r.get("mode"), "torque": r.get("torque"),
+             "tilt_deg": round(tilt_deg(r["gb"]), 1) if "gb" in r else None,
+             "command": cmd[0] if cmd else "", "lease": cmd[1] if len(cmd) > 1 else ""}
+    plan = [] if r.get("mode") == "walk" else [f"write {json.dumps(WALK_ZERO)} to {CMD}"]
+    plan += [f"wait {SETTLE_S:.0f} s, check walk mode, standing, command file unchanged",
+             "ssh a7z " + pick_cmd("~/duck-logs/pickrun_<stamp>.json", a),
+             f"copy record back to {OUT}/<stamp>/, append {OUT / 'results.jsonl'}"]
+    print("dry run, nothing written or started")
+    for k, v in state.items():
+        print(f"  {k}: {v}")
+    for i, step in enumerate(plan, 1):
+        print(f"  plan {i}: {step}")
+    result_line({"result": "dry-run"}, state=state, plan=plan, results=str(OUT / "results.jsonl"))
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="one near-ball bite trial")
     p.add_argument("--note", default="", help="free text saved with the trial (e.g. where you put the ball)")
@@ -197,7 +234,11 @@ def main(argv=None):
     p.add_argument("--far", action="store_true", help="also bite far balls (up to foot-frame x 0.135); they fell 2 of 5")
     p.add_argument("--handback-early", action="store_true",
                    help="pick_map --handback-early: an empty bite hands back once the trunk is quiet after the rise")
+    p.add_argument("--dry-run", action="store_true",
+                   help="read-only: print the brain state and the plan, write no command, record nothing")
     a = p.parse_args(argv)
+    if a.dry_run:
+        return dry_run(a)
     if a.list:
         show_all()
         return 0
@@ -213,10 +254,9 @@ def main(argv=None):
         remote = f"~/duck-logs/pickrun_{stamp}.json"
         t0 = time.time()
         print("开始：找球、量位置、叼一次 ...")
-        subprocess.run(["ssh", "-o", "LogLevel=ERROR", "-t", "a7z",
-                        f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --skip-ends --out {remote}"
-                        + (" --far-x 0.135" if a.far else "") + (" --side" if a.side else "")
-                        + (" --handback-early" if a.handback_early else "")], timeout=200)
+        # -t only from a terminal: under the remote's bridge (launchd, no tty) ssh would warn and allocate none anyway
+        subprocess.run(["ssh", "-o", "LogLevel=ERROR", *(["-t"] if sys.stdin.isatty() else []), "a7z",
+                        pick_cmd(remote, a)], timeout=200)
         dur = time.time() - t0
         for suf in ("", "l"):
             subprocess.run(["scp", "-q", "-o", "LogLevel=ERROR", f"a7z:{remote}{suf}", str(d / f"pick_map.json{suf}")])
@@ -248,6 +288,7 @@ def main(argv=None):
     print("\n这次：" + line(e))
     print(f"记录：{d}\n")
     show_all()
+    result_line(e, record=str(d), results=str(OUT / "results.jsonl"))
     return 0
 
 
