@@ -1031,6 +1031,86 @@
         "status": "confirmed",
         "summary": "the log offload was dead for 16 days because its destination was a dangling link, and its crash happened before its own failure reporting. Fixed 2026-11-21: destination ~/Backups/a7z-duck-logs-local, and a crash outside the recorded part raises a notification. Not built: a free-space refusal in duck-run.sh and a free-space line on the phone remote."
       }
+    },
+    "stand-written-over-running-pick-test": {
+      "symptom": "While a pick test runs (pick_map.py, pickrun.py, seepick.py writing /tmp/duck_cmd.json), the command becomes {\"mode\": \"stand\"} (open-loop fixed stand) although nobody at the test asked for it; the test stops or refuses to start.",
+      "required_recovery": "A running pick test is never stopped by a stand command from an idle or stray remote page; Stop and Torque off from the phone still work at any time.",
+      "evidence_files": [
+        "extensions/battery-walk-20261122/near-ball-20261128/robot-20261128/pick-map/pick_map_1128_r10.json",
+        "extensions/battery-walk-20261122/FETCH-PROBLEMS.json (F06, F12)",
+        "microduck-simulator/app: robot-remote.js:143,501,540, a7z-bridge.mjs:141-159, duck-command.py:138-154",
+        "brain log copy /Users/xiangzheng/duck-logs/a7z-20261128/brain_app1128-184133.jsonl (not in git)"
+      ],
+      "occurrences": [
+        {
+          "when": "2026-11-28 18:47:02.12 EST",
+          "what": "command became stand 2.7 s after a pick command; robot at 0 to 2.6 deg tilt, actions 0.33 to 0.77, so none of the brain's own stops (over 30 deg or an action over 3.0 rad, walk_wired.py:1609-1625) applies; the pick tool overwrote it once at 18:47:02.19",
+          "running": "pick_map try t02, S3 walking policy, seepick61 with fixed offsets"
+        },
+        {
+          "when": "2026-11-28 18:47:03.86 EST",
+          "what": "stand written again 1.0 s after the tool's last command; the test stopped",
+          "running": "pick_map t02/t03"
+        },
+        {
+          "when": "2026-11-28 18:49:04.64 EST",
+          "what": "stand written 6.0 s after a pick command; the test stopped",
+          "running": "pick_map t03b"
+        },
+        {
+          "when": "2026-11-28 19:12:20.97 EST",
+          "what": "stand in force when pick_map r10 started; the tool refused to start",
+          "running": "pick_map r10"
+        }
+      ],
+      "observations": [
+        "The lease on the robot named guest-8hcv (started by app/a7z-bridge.mjs); a lease record stays after a page goes idle, so the name does not prove which tab sent the write.",
+        "Two servers load the same bridge: the Mac mini's port 5180 and a Vite on the MacBook, port 5176, started 14:44.",
+        "Six other switches to stand between 18:41 and 19:30 were the brain's own stop (actions 2.7 to 4.6 or tilt over 30 deg) and are not this fault. The 16:08 e2ec_a2 switch is, by inference, also the brain's action-limit stop (tilt 7.7 to 20.6 deg in 0.1 s before it); that log has no action field to confirm it."
+      ],
+      "hypotheses": [
+        {
+          "id": "H1-remote-page-fixed-stand",
+          "claim": "The write comes from a robot-live page: its only stand write is robot-remote.js:501, reached by the Fixed stand button (:143) or the T key (:540, any keydown on the page outside an input). Blur, hide and close send only a zero walk or a lease release; the 1 s poll only reads. duck-command.py refuses a non-stop command only while another client holds the lease, and the pick tools hold none, so the write passes.",
+          "status": "code path confirmed 2026-11-28; whether a tap or a key, and from which tab, not determined (the bridge keeps no command log)"
+        },
+        {
+          "id": "H2-timer-or-lease-expiry",
+          "claim": "A heartbeat, timer or lease expiry writes stand.",
+          "status": "refuted 2026-11-28: no such path in the page or bridge code, and the gaps from the last pick command (2.7, 1.0, 6.0 s) share no period"
+        }
+      ],
+      "tests": [
+        {
+          "id": "T1-log-and-code-read",
+          "status": "run",
+          "result": "2026-11-28: every mode change to stand between 18:41 and 19:30 classified from the brain log; page and bridge code read on the Mac mini and the MacBook (identical files)"
+        },
+        {
+          "id": "T2-writer-origin",
+          "status": "queued",
+          "blocker": "robot powered off (charging) since 19:32 on 2026-11-28",
+          "what": "the A7Z ssh journal entry for the writer of 18:47:02 names the connecting host (Mac mini or MacBook); the brain's .out file around 18:47:02 must show no 'STOP -> stand' line"
+        },
+        {
+          "id": "T3-induce-after-fix",
+          "status": "queued",
+          "blocker": "the lease change in the pick tools is not written yet (same files as the hand-back change in progress)",
+          "what": "with a pick test running, press Fixed stand on the page: it must be refused (409) and the test must continue; press Stop: the robot must stop"
+        }
+      ],
+      "mitigations": [
+        "pick_map refuses to start while a stand command from the remote page is in force (r10); this protects the robot, it does not keep the test alive"
+      ],
+      "recovery": {
+        "self_recovers": false,
+        "verified_by_induced_fault": false,
+        "note": "after the stand write the test is over; it has to be started again by hand"
+      },
+      "cause": {
+        "status": "partly confirmed",
+        "summary": "A robot-live page's Fixed stand (button or T key) is accepted because the pick tools write the command file without holding the control lease. Fix planned: the pick tools take the lease as their own client and renew it on every write (it drops after 20 s); Fixed stand then gets 409 while Stop and Torque off still pass (is_stop exempts them)."
+      }
     }
   }
 }

@@ -1,0 +1,261 @@
+{
+ "purpose": "Every problem Shawn reported about the fetch (approach, bite, rise, hand-back, end to end) with his words, the cause, one countermeasure and where it stands. Check: python3 fetch_problems_check.py (--zh for the chat list). A problem he states is added in the same turn; reports to him come from this list.",
+ "robot": "MicroDuck, 918 g battery-backpack body; current facts in microduck-sim/CURRENT-STATE.json",
+ "data": "2026-11-28 18:47 to 19:26 EST: 19 bites on the printed grid sheet (5 held, 10 empty, 4 falls); analysis in near-ball-20261128/robot-20261128/analysis-1128/",
+ "problems": [
+  {
+   "id": "F01",
+   "zh": "能叼到球的范围太窄",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "第一是，就可拾取的范围太窄"
+    },
+    {
+     "time": "2026-11-28 19:40",
+     "quote": "现在叼取策略其实是一个可接受的结果，就是感觉现在还是范围窄了一点"
+    }
+   ],
+   "problem": "The ball is held only in a region about 2 cm deep and 5 cm wide.",
+   "cause": "The pickup file on the robot is the old seepick61 (trained on the lighter body) with fixed offsets. Its beak tip follows the commanded ball position only partly (x slope 0.58, y slope 0.44) and stops reaching at about x 0.097 m; a hold needs the tip 1.5 cm past the ball centre and within about 3 cm sideways. Far commands (x 0.111 to 0.115) gave 0 holds and 2 forward falls in 5. Evidence: analysis-1128/region.json.",
+   "countermeasure": "Train a pickup policy on the 918 g body whose beak reaches the commanded ball over a wider region, only after the simulator reproduces tonight's 19 bites (F10).",
+   "countermeasure_zh": "在现在这个 918 g 机身上训练新的叼球模型，让嘴尖真正跟到指令位置；前提是仿真先能复现今晚 19 次叼球（见 F10）",
+   "status": "cause_found",
+   "next": "agent: build the simulator exam from the 19 bites (servo response fitted on logged goal-vs-reading traces); not started"
+  },
+  {
+   "id": "F02",
+   "zh": "叼完抬头站稳后，又往前踉跄几步；交接时身体是前倾的",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "他拾取以后抬起头来，明明已经站稳了，但是最后却会踉跄几下往前"
+    },
+    {
+     "time": "2026-11-28 19:49",
+     "quote": "那为什么用一个前倾的角度去交换呢？不是很奇怪吗？"
+    }
+   ],
+   "problem": "After the rise the robot stands still, then staggers forward when the walking policy takes over.",
+   "cause": "The pickup policy hands control back on a clock (phase 0.9, 4.0 to 4.4 s) with no check of the trunk. At that moment the trunk is still but 9 to 17 deg nose-down (normal stance 0 to 1.6 deg); the walking policy has no memory and answers the tilt with recovery steps within 0.09 to 0.19 s. No stagger at 9.3 to 10.5 deg, stagger at 9.6 to 17.4, falls at 18 to 35. About 3 to 6.5 deg of the tilt comes from the 6.3 deg IMU pitch offset baked into the pickup file (inference from analysis-1128/handback.json). Nobody chose the tilt: the hand-back time was fixed when the rise ended upright on the lighter body, and it was never re-checked after the offsets were added. Checked 2026-11-28 on all 19 picks (analysis-1128/handback_early.json): handing back earlier alone does not remove the stagger, because the quiet stretch right after the rise already sits at 10.5 to 13 deg nose-down on empty-jaw picks; the trunk has to come upright before the hand-back.",
+   "countermeasure": "Fade the baked IMU pitch offset (and, as a separate candidate, the ankle lean) to zero after the rise, as a function of the pick clock, so the pickup policy brings the trunk upright by its own feedback before the hand-back. No training: a rebuilt pickup file, checked offline to be identical to the deployed one before the fade.",
+   "countermeasure_zh": "起身完成后把叼球文件里固定的 6.3 度 IMU 偏置（另做一个候选：脚踝前倾）按时钟退到零，让叼球模型自己把身体回正再交接。不用训练，只重建文件；离线核对退偏置之前的输出和现在机器人上的文件完全一致",
+   "status": "in_progress",
+   "next": "agent: candidate files and offline checks being built (analysis-1128/imufade_*); also reading the 15:00 lean-only runs for the tilt without the offset; then one robot run decides"
+  },
+  {
+   "id": "F03",
+   "zh": "每次合嘴时身体被往左拉；球多落在嘴的右半边、右嘴角",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "他每次闭合嘴巴的时候，身体会有明显的一个往左的牵拉，这是训练的结果吗？"
+    },
+    {
+     "time": "2026-11-28 19:40",
+     "quote": "我看很多咬合点在右嘴角，或者至少偏右部，好像很少看到球出现在嘴的左半部分"
+    }
+   ],
+   "problem": "At every jaw close the trunk twists left and the beak tip ends 3.0 +- 0.5 cm left of where it was, so the ball sits in the right half of the beak.",
+   "cause": "It is the trained policy's own action: it commands a summed hip-yaw goal of +0.73 rad starting 0.08 s before the scripted jaw close; the servos deliver 49 % of it (trunk yaw +19 deg). Training had no mirror symmetry and no term on trunk yaw. Evidence: analysis-1128/leftpull.json. Whether the simulator shows the same twist is not checked.",
+   "countermeasure": "Mirror-symmetry augmentation and a cost on beak-tip drift in the next pickup training (F01); until then the bite window is centred 2.5 cm left of the ball (BITE_Y) so the twist carries the beak onto it.",
+   "countermeasure_zh": "下一版叼球模型训练时加左右对称和嘴尖漂移的惩罚（和 F01 同一次训练）；在那之前用现有补偿：咬合窗口中心放在球左边 2.5 cm",
+   "status": "cause_found",
+   "next": "agent: include in the simulator exam (does the deployed policy twist left in simulation), then in the training terms"
+  },
+  {
+   "id": "F04",
+   "zh": "站起来后又往前栽，用头磕地一两次才站稳",
+   "words": [
+    {
+     "time": "2026-11-28 19:38",
+     "quote": "还有很多次站起来以后还往前栽倒，然后用头磕地两次，最后才站稳"
+    }
+   ],
+   "problem": "After the rise the robot bows again and strikes the floor with its head once or twice.",
+   "cause": "It happens only when the jaw holds nothing (11 of 19 picks): the pickup policy, still in control, bows again once or twice between 2.9 and 4.1 s (8 picks none, 4 once, 7 twice), and the clock hand-back then lands right after, at 20 to 26 deg of tilt. Evidence: analysis-1128/handback.json, handback_timelines.json.",
+   "countermeasure": "On an empty jaw, hand back on measured state right after the first rise (trunk pitch and pitch rate under limits), before a second bow can start; holds keep the clock. Found on tonight's data: such a rule fires 0.22 to 1.04 s before every second bow. It removes the head strikes and the hand-backs at 18 to 35 deg; it does not remove the stagger (F02).",
+   "countermeasure_zh": "嘴里没球时，第一次起身后按实测姿态立刻交接，不等它第二次低头；叼住球时保持原来的定时。它去掉磕头和 18 度以上的交接，但去不掉踉跄（踉跄靠 F02）",
+   "status": "in_progress",
+   "next": "agent: being built behind --handback-early (default off) with tests and a written prediction"
+  },
+  {
+   "id": "F05",
+   "zh": "球放左边时，嘴咬在球的外侧，把球用嘴角踢走",
+   "words": [
+    {
+     "time": "2026-11-28 19:38",
+     "quote": "至少你的嘴要覆盖到那个球才行吧？怎么会在球的外部进行咬合？是因为摄像头标定不准吗？"
+    }
+   ],
+   "problem": "Balls placed to the left were bitten with the ball outside the beak on its left.",
+   "cause": "Not a camera error. The bite is sent straight (PICK_SEND_Y False), so the beak tip lands at y +1.5 to +2.6 cm whatever the ball's position; the rule that decides 'bite straight' accepted balls up to 3.5 cm from the window centre, so a ball at 5 to 6 cm left was bitten with the beak beside it. Every hold had the tip within 2.5 cm of the ball; misses start at 3.0 cm (analysis-1128/region.json, camcheck_centre.py). The recorded sideways position is also about 0.6 cm too wide on each side (F07), which moved balls further out than they were.",
+   "countermeasure": "The straight-bite half-width is 2.7 cm (seepick.py BEAK_HALF_M, commits cdf1e6bd and dd878310); a ball outside it is not bitten straight. Camera error: estimate it from the existing records (toes, known ball size, the holds themselves).",
+   "countermeasure_zh": "直咬的判定宽度从 3.5 cm 收到 2.7 cm（已写好）；摄像头横向误差先用已有记录估算，不让你重测",
+   "status": "coded_not_on_robot",
+   "next": "agent: copy seepick.py to the robot at the next power-on; constants recomputed if the position rule changes (F07)"
+  },
+  {
+   "id": "F06",
+   "zh": "球放在绿色区域边缘，发了命令却拒绝叼",
+   "words": [
+    {
+     "time": "2026-11-28 19:32",
+     "quote": "还有几次实验，我明明发了命令，但它拒绝执行叼球。是，我是把那个球放在绿色区域的边缘"
+    }
+   ],
+   "problem": "Several pick commands were refused or never started.",
+   "cause": "Four different causes. (a) 192321 and 192400: the camera measured the ball 7.7 to 7.8 cm left, outside the tool's own limit of 6 cm, while he had put it on the sheet's green edge. Of that 1.7 cm, about 0.8 cm is the position rule pushing balls outward (F07); the remaining 0.9 cm fits the ball's 0.6 cm radius plus how the sheet lay (inference). (b) 191959, 192129, 192227: a false 'brain not running' refusal, fixed in a88e0987. (c) r10, t02, t03, t03b: a stand command from the phone remote page stopped the test (F12). (d) 192520: no result written, cause unknown.",
+   "countermeasure": "(a) F07's position rule; (b) done; (c) F12; (d) read the tool's output of that run when the robot is on.",
+   "countermeasure_zh": "(a) 修正位置算法（F07）；(b) 已修；(c) 见 F12；(d) 开机后读那次运行的输出",
+   "cause_unknown_test": "(d): the pickrun output file of 1128-192520 on the robot",
+   "status": "in_progress",
+   "next": "agent: (a) with F07; (d) at the next power-on"
+  },
+  {
+   "id": "F07",
+   "zh": "摄像头要不要用标定纸重新标定；为什么已有数据不能用",
+   "words": [
+    {
+     "time": "2026-11-28 19:38",
+     "quote": "那正好按照标定纸，重新标定一下摄像头呗"
+    },
+    {
+     "time": "2026-11-28 19:51",
+     "quote": "我们测了那么多数据，拍了那么多照片，里面又有脚尖又有球，完全可以估算自己站的地方以及球的精准位置，为什么还需要我重新去测试？"
+    }
+   ],
+   "problem": "The camera's ball position has not been checked against a known position on the 918 g body with tonight's head poses.",
+   "cause": "The agent built a separate grid test (camgrid.py, commit 21ec6a43) and was about to ask him to run it without first listing what tonight's records hold. Checked 2026-11-28: the pick tools saved no picture of any of the trials (the camera keeps only its newest frame; pick_map and pickrun never ask for frames to be saved), so there are no photos to use. The recorded pixel boxes and joint angles were still enough to find a real error: approach.py project() pushes the ball's position outward from the trunk origin by its radius, which is the wrong direction near the feet (the camera is ahead of the ball), so recorded |y| is about 0.6 cm (+-0.5) too wide on each side; x is within 0.2 cm. Still open: the same left ball seen at two head yaws reads 0.9 to 1.6 cm apart in x.",
+   "countermeasure": "Fix the position rule (box centre projected at the ball's centre height) and fit the head-yaw dependence from the two-pose sightings already recorded; save one picture per sighting from now on so every later bite on the sheet checks the camera by itself. No separate grid test for him.",
+   "countermeasure_zh": "修正位置算法（用检测框中心投到球心高度），并用已有的“同一个球两个头部角度”的记录拟合头部转角误差；以后每次测量自动存一张照片。不需要你单独做标定纸测试",
+   "status": "in_progress",
+   "next": "agent: position rule and head-yaw fit being done in approach.py with a replay on the 20 trials; picture per sighting in seepick.py measure() after the hand-back change"
+  },
+  {
+   "id": "F08",
+   "zh": "近球位置微调（N1）训练失败，要有解决方案；连仿真都做不好",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "你刚才那个微调调的不行，看有没有什么解决方案呢？你总不能说，啊，因为不行，所以我们就算了"
+    },
+    {
+     "time": "2026-11-28 19:40",
+     "quote": "那个微调位置的东西，连仿真都做不好，那这就是极度让人失望的一个结果"
+    }
+   ],
+   "problem": "The N1 fine-tune never lifted a foot: the walking policy stands still at commands of 0.12 m/s and below.",
+   "cause": "From the code: the goal pose was only in the reward (neither actor nor critic saw it); the reward gained almost nothing for the first centimetres from standing (+0.003 per s per cm at 8 cm); a random heading trim drifted the yaw target; the in-job stop line sat above the do-nothing score; training started from the full parent state with a flat action spread of 0.21.",
+   "countermeasure": "Slow walking as deceleration from an established gait: continue the pre-N1 walker, lower the commanded speed one bin at a time from 0.20, score mean speed over a stride against the command relative to the command, no heading trim, stop line below the standing score. Needed only if the approach cannot stop the ball inside the bite region.",
+   "countermeasure_zh": "改成从已经在走的步态往下减速：从 0.20 m/s 起一档一档降，按相对误差给速度跟踪打分，去掉航向微调，停止线放在站着不动的得分之下。只有 approach 停不进咬合范围时才需要训",
+   "status": "cause_found",
+   "next": "agent: write the N1 route review in TRAIN-CONTRACT.json and the stage sheet; not written yet"
+  },
+  {
+   "id": "F09",
+   "zh": "现在叼球用的是哪个模型；为什么一直在测老模型",
+   "words": [
+    {
+     "time": "2026-11-28 19:40",
+     "quote": "我们现在咬合用的是种子1还是种子2？算是能用还是不能用？后面还要不要再做fine tune？"
+    },
+    {
+     "time": "2026-11-28 19:48",
+     "quote": "我们为什么在用一个老的叼球模型去测试呢？今天不是测过种子一和种子二吗？... 是部署错误还是什么导致的？"
+    }
+   ],
+   "problem": "He believed trained seeds 1 and 2 had been tested on the robot.",
+   "cause": "Not a deployment error. The two files tested on the robot at 15:00 to 15:15 were the old seepick61 with fixed offsets: lean only (held 3 of 5, one backward fall) and lean plus IMU offset (held 3 of 5, no fall); the second has been on the robot since 15:10. The trained corrections (two arms, each seed 1, 590 updates) scored the same as untrained in the simulator replay (29 of 64 against a line of 44) and were kept off the robot. That replay has never been shown to rank pickup policies as the robot does (stages Q0, Q0b, Q0c killed), so the basis for keeping them off is weak, and the agent's reports called the two fixed-offset files by names that read like trained seeds.",
+   "countermeasure": "Name the file on the robot in every report by what it is (old model plus fixed offsets). The trained corrections are not put on the robot blind; the next pickup training waits for the simulator exam (F10).",
+   "countermeasure_zh": "以后每次汇报都写清机器人上跑的是什么（老模型加固定偏置）；训练出的修正不盲目上真机，下一次叼球训练等仿真考试先过（F10）",
+   "status": "answered",
+   "next": "agent: none beyond F10"
+  },
+  {
+   "id": "F10",
+   "zh": "验收：不能摔倒；可以重试但成功率越高越好；仿真和真机要对得上",
+   "words": [
+    {
+     "time": "2026-11-28 19:40",
+     "quote": "一个是不能摔倒，另一个是成功率要求其实不是那么严苛，因为我们可以多试几次 ... 但是最好能做这个成功率高一点。另外仿真和真机要对得上啊"
+    }
+   ],
+   "problem": "4 falls in 19 bites; no simulator measure for the pickup that the robot has confirmed.",
+   "cause": "Falls: 2 on far commands, 3 of 5 sideways bites, and the tilted hand-back (F02, F04); one fall (192144) happened after far and sideways commands were already blocked. Simulator: three attempts to make it rank pickup policies as the robot does failed (servo response under load, gyro noise in the bend).",
+   "countermeasure": "Falls: F02/F04's hand-back. Simulator: fit a simple servo model (position feedback, bounded effort and speed, measured delay) on the logged goal-vs-reading traces of the 19 bites, validate on whole held-out bites, then a blind check that it predicts the direction of the lean-only versus lean-plus-IMU difference.",
+   "countermeasure_zh": "摔倒：靠 F02/F04 的交接修复。仿真：用 19 次叼球记录的舵机指令和实际读数拟合一个简单舵机模型，留出整次叼球做验证，再盲测它能不能预测两个偏置版本的差别方向",
+   "status": "cause_found",
+   "next": "agent: simulator exam, not started; a launch needs a contract stage (line Q or QR)"
+  },
+  {
+   "id": "F11",
+   "zh": "端到端：滤波的 approach 放进去了吗；看主人、把球带回主人面前做好了吗",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "我们接下去要不要试试端到端的执行呢？所有，比如说加上滤波的approach和距离计算方式是不是已经放在里面？然后一开始，比如说它能看主人，最后能把球交还给主人的这一套东西是不是也已经完善了？"
+    }
+   ],
+   "problem": "End-to-end fetch has no robot run with the new pieces.",
+   "cause": "The fused position estimate is in approach.py behind --fusion (default off, offline tests only, not on the robot). Looking at the owner, walking home with the ball and the voice trigger are coded in the voice worktree (127 offline tests, 0 robot runs). By his words of 2026-11-28 the fetch ends with the duck standing in front of him holding the ball; there is no release step. The earlier end-to-end record: 0 holds and 1 fall in 5 runs; the expected first failure is the pick.",
+   "countermeasure": "One end-to-end robot session after the hand-back fix is on the robot: approach with --fusion, bite, walk home; its plan is microduck_rl-voice/cmu/mac/ROBOT-TEST-EDGE.md.",
+   "countermeasure_zh": "交接修复上真机后做一次端到端真机测试：带融合的 approach、叼球、走回主人面前",
+   "status": "coded_not_on_robot",
+   "next": "agent: deploy list for the session (fusion flag, hand-back fix, bite width); the voice worktree belongs to the peer session"
+  },
+  {
+   "id": "F12",
+   "zh": "测试进行中被手机遥控页的“固定站立”指令打断",
+   "words": [
+    {
+     "time": "2026-11-28 19:35",
+     "quote": "found by the agent while reading the refusals he reported (F06)",
+     "found_by_agent": true
+    }
+   ],
+   "problem": "A stand command nobody at the test asked for stopped four pick tests (18:47:02, 18:47:03, 18:49:04, 19:12:20).",
+   "cause": "The phone remote page writes stand from exactly one place (robot-remote.js:501), reached by the Fixed stand button or the T key on the page; the pick tools write the command file without taking the control lease, so the page's write is accepted. Which tab sent it, and whether it was a tap or a key, is not known: the bridge keeps no command log. Registered in microduck-sim/FAULTS.json as stand-written-over-running-pick-test.",
+   "countermeasure": "The pick tools take the control lease while a test runs; the page's Fixed stand is then refused, while Stop and Torque off still pass.",
+   "countermeasure_zh": "叼球工具运行时占住控制权，遥控页的“固定站立”会被拒绝，“停”和“关力矩”仍然有效",
+   "status": "cause_found",
+   "next": "agent: lease in pick_map.py, seepick.py, pickrun.py with tests, being written together with the hand-back change"
+  },
+  {
+   "id": "F13",
+   "zh": "真机数据够不够直接训练下一个叼球模型",
+   "words": [
+    {
+     "time": "2026-11-28 19:28",
+     "quote": "我们是不是这个已经有足够的数据可以训练，真机数据可以训练下一个拾取模型了"
+    }
+   ],
+   "problem": "Whether tonight's robot data can train the next pickup model directly.",
+   "cause": "19 bites with 4 falls cannot say what a different 14-joint action would have done, so they cannot train a policy. They are enough to fit the servo model and to check the simulator (F10), and for one small correction such as a hand-back readiness rule (F02).",
+   "countermeasure": "Use the data for the simulator exam and the hand-back rule; no direct policy training from it.",
+   "countermeasure_zh": "数据用来校准仿真和定交接规则，不直接拿来训模型",
+   "status": "answered",
+   "next": "agent: none beyond F02 and F10"
+  },
+  {
+   "id": "F14",
+   "zh": "我今晚自己犯的低级错误：球的大小说错、拿错照片、没查已有数据就要你重测、时间写错",
+   "words": [
+    {
+     "time": "2026-11-28 19:54",
+     "quote": "你的照片明显用的不对，应该是用我们19次带着标定制测试的照片"
+    },
+    {
+     "time": "2026-11-28 19:55",
+     "quote": "你不要一边把重要问题忘掉、漏掉，一方面又犯，不停的犯低级错误，看看有什么机制可以防止"
+    }
+   ],
+   "problem": "Agent errors on 2026-11-28: (1) stated a 33 mm ball and a 'forgot the ball radius' explanation, the ball is 12 mm; (2) opened contact sheets from 16:30 (no grid sheet) as if they were the 19 grid-sheet bites; (3) built a new grid test for him before listing what the existing records hold; (4) wrote times later than the clock into the contract twice.",
+   "cause": "One pattern: a file name or a field name was taken for its content without opening the source. (1) the field `size` read as a radius without reading the code that writes it; (2) a file called sheetA.jpg in a folder called frames-local opened without reading its date (16:30) or the code that made it; (3) the question 'what is missing from tonight's records' was never asked before designing a test; (4) times typed from the feel of the conversation, not from `date`. And his reported problems lived only in quotes inside the contract, with no list carrying a status for each.",
+   "countermeasure": "This list and its check: every problem has a status, and an entry that asks him for robot work is refused unless it names the existing records that were read and what each lacks. The pick tools save pictures by trial stamp, so 'the pictures of trial X' has one answer.",
+   "countermeasure_zh": "这份清单加检查脚本：每个问题都有状态；任何要你上真机做的事，必须先写明查过哪些已有记录、各缺什么，否则检查不通过。叼球工具按试验编号存照片，以后“某次试验的照片”只有一个答案",
+   "status": "in_progress",
+   "next": "agent: memory pointer so every session reads this list; picture-per-bite change (F07)"
+  }
+ ]
+}
