@@ -183,7 +183,7 @@ GOTO_SIGHT_LOST_S = 0.6    # s: a step with no sighting of the ball for this lon
 # no creep, no step back); outside it makes one planned move (one command component, --goto's closed loop) toward the
 # region's centre and measures again, at most DIRECT_MAX_MOVES in a try, never a backward command.
 BITE_X = (0.078, 0.098)        # m, foot frame (near, far): where the bite takes the ball. From the 19 bites of 2026-11-28
-#                                (analysis-1128/region.json): the holds lay at x 0.080 to 0.096, 2 of 2 at 0.073-0.074
+#                                (analysis-1128/region.json): 4 of the 5 holds lay at x 0.080 to 0.096 (the fifth at 0.127), 2 of 2 at 0.073-0.074
 #                                missed, 0 of 5 at 0.111-0.115 held and 2 of those fell forward. Was (0.057, 0.105), the
 #                                old pick window, until the takeover of 2026-11-28 (FETCH-PROBLEMS.json F18); the
 BITE_Y_RANGE = (-0.002, 0.052)  # m (right, left): BITE_Y -+ BEAK_HALF_M, the span the straight bite covers (the 5 holds of

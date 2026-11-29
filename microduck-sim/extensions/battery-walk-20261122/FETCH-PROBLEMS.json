@@ -25,7 +25,7 @@
    "countermeasure": "Train a pickup policy on the 918 g body whose beak reaches the commanded ball over a wider region, only after the simulator reproduces tonight's 19 bites (F10).",
    "countermeasure_zh": "在现在这个 918 g 机身上训练新的叼球模型，让嘴尖真正跟到指令位置；前提是仿真先能复现今晚 19 次叼球（见 F10）",
    "status": "cause_found",
-   "next": "agent: build the simulator exam from the 19 bites (servo response fitted on logged goal-vs-reading traces); not started"
+   "next": "agent: first the robot session's step 3 (ROBOT-SESSION-NEXT.md): of the 19 bites, 4 of the 5 with the ball inside the narrowed bite region (x 0.078 to 0.098, y -0.002 to 0.052) held and 1 of the 14 outside it (analysis-1128/region.json; the region was drawn from these same bites, so 4 of 5 is optimistic), so whether the press flow lands the ball in that region decides how much a wider-range pick model is still needed. A simulator exam for the pick is a fourth try at what stages Q0, Q0b (servo response fitted to the robot's rises) and Q0c were killed for; it needs the line Q route review written first and a stage Shawn approves. Not started."
   },
   {
    "id": "F02",
@@ -414,7 +414,7 @@
    "said": "2026-11-28 15:11 (previous session): 这个没动，试验结束后再处理",
    "owner": "agent",
    "status": "open",
-   "next": "map dates from 2026-11-22 to battery-v2m5-20261121 and let the ledger job rerun when no near-ball simulation needs the Mac mini"
+   "next": "map dates by microduck_rl/cmu/model/current.json's history (2026-11-22 to 11-23 battery-v2m5-20261121, from 11-23 the current battery-v2m5-w918-20261123) and let the ledger job rerun. Not started by the takeover session (2026-11-28 21:1x): it is the walking scorecard, none of the fetch problems reads it, and the rerun is hours of Mac mini time"
   },
   {
    "item": "The three fixes ChatGPT's review led to (wrong-weights fallback in the Q1 training scripts) are still uncommitted in microduck-sim/microduck_rl-pick918 (cmu/finetune/residual/q1_hb.py, q1_train.sh, src/mjlab_microduck/tasks/__init__.py).",
@@ -441,8 +441,8 @@
    "item": "The printed green region (+-6 cm, 3 to 10.5 cm ahead of the toes) is wider than the code's range.",
    "said": "hand-over section 2 item 13",
    "owner": "agent",
-   "status": "open",
-   "next": "reissue the sheet from the code's constants after F18 is changed"
+   "status": "done",
+   "next": "done 2026-11-28 by the takeover session: near-ball-20261128/robot-20261128/bite_grid.py reads pick_map.py and seepick.py at build time; bite_grid.pdf (second issue) shows the range pick_map bites in (3 to 6.3 cm past the toe line, 6 cm either side) and inside it the region where bites held (5.0 to 6.1 cm past the toe line, 0 to 5.2 cm to the duck's left). The paper Shawn printed at 18:13 is the old one; he reprints only if hand-placed pick tests resume."
   }
  ]
 }
