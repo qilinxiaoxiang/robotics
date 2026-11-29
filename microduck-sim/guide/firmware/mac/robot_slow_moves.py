@@ -1,7 +1,7 @@
 """Stage N0R of the battery-walk training contract (extensions/battery-walk-20261122/TRAIN-CONTRACT.json): does the
 deployed walking policy answer slow commands on the robot the way the simulator read them in N0?
 
-Runs on the A7Z beside walk_wired.py (brain running, walking policy loaded, the robot standing on stand61) with an orange
+Runs on the A7Z beside walk_wired.py (brain running, walking policy loaded, the robot standing in walk mode at zero command (the S3 walking policy of the set in force)) with an orange
 ball on the floor about 12 cm ahead of the toes (20 cm for fwd25). For every move in MOVES, REPEATS times:
   1. the head goes to seepick's look-down pose at the ball (SeePick.look_at, one SeePick.fix_look) and stays there for
      the whole move: every command written carries the head keys (a command without them sends the head home, and that
@@ -69,7 +69,7 @@ LOOK_AHEAD = {"back20": 0.045}  # m: the move's head pose looks this much beyond
 # Looking for the ball: first at the expected place, then seepick's standing look sweep from there outward
 # (seepick.sweep_looks: looks covering the floor from behind the toes to seepick.SWEEP_FAR_X), see find()
 DT = 0.05                       # s: one tick; commands are rewritten every tick, seepick's main-loop rate
-CMD_SAFE_S = 2.0                # s: the brain's last commands this long must all be the zero walk command (stand61)
+CMD_SAFE_S = 2.0                # s: the brain's last commands this long must all be the zero walk command (S3 walking policy)
 MEASURE_N = sp.AIM_N            # standing sightings per ball measurement (median)
 MEASURE_S = 4.0                 # s allowed for them
 SETTLE_MAX_S = 4.0              # s at most waiting for a still head and a quiet gyro before a measurement
@@ -107,7 +107,8 @@ def displacement(start, end):
 
 
 def stand_safe(cmd):
-    """The zero walk command: what runs stand61. "stand" (the open-loop stand) is not safe: the duck fell in it."""
+    """The zero walk command: walk mode at zero command runs the set's S3 walking policy (its stand61.onnx slot holds
+    the same file; the old stand61 is retired). "stand" (the open-loop stand) is not safe: the duck fell in it."""
     return (isinstance(cmd, dict) and cmd.get("mode") == "walk"
             and all(abs(float(cmd.get(k, 0) or 0)) < 1e-6 for k in ("vx", "vy", "vtheta")))
 

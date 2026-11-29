@@ -6,7 +6,7 @@ This routine measures where each hand-placed ball really lies and whether the bi
 the robot may bite directly (Shawn: "框定视野里面的一块区域 从脚尖多远到多远 多左到多右 ... 如果已经在了就直接叼") is
 read from data.
 
-Runs on the A7Z beside walk_wired.py (brain running, walking policy loaded, robot standing on stand61, jaw calibrated).
+Runs on the A7Z beside walk_wired.py (brain running, walking policy loaded, robot standing in walk mode at zero command (the S3 walking policy of the set in force), jaw calibrated).
 Per try (default 15, --tries N):
   1. the person puts the ball anywhere in front of the feet that the robot can see, and presses Enter
   2. standing, the head looks at LOOK_XS in turn (robot_slow_moves' aim and measurement: head still, gyro quiet) until
@@ -14,7 +14,8 @@ Per try (default 15, --tries N):
      MEASURE_N standing sightings: the ball's place in the foot frame
   3. the toe line of this stance: max(DuckKin.toe_front(q, gb)), the front-most sole vertex of the two feet
   4. the pick exactly as seepick starts it for a ball inside its window (SeePick.p_align: attempts, pick_cmd with its y
-     handling, enter "pick"), run by SeePick.p_pick until walk_wired hands back to stand61
+     handling, enter "pick"), run by SeePick.p_pick until walk_wired hands back to zero command (the
+     set's stand61.onnx slot, which holds the same S3 walking policy file as walk61.onnx; the old stand61 is retired)
   5. hold or miss from the jaw angle JAW_READ_S after the beaks meet (the rule of 2026-11-28,
      near-ball-20261128/robot-20261128/bite_skew.py: about 9 to 10 deg with the ball, about -1.2 deg empty)
 A ball nearer than the toe line + NEAR_MARGIN_M, or a robot that is not standing (duck_posture.classify), skips the try.
