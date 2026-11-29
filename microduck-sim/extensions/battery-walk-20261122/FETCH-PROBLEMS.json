@@ -153,8 +153,8 @@
    "cause": "Measured 2026-11-28 by the takeover session from the training record (mac-mini:~/code/microduck-train-aws/bw-n1-near-s1/out/runs/bw-n1-near-s1/metrics.jsonl, iterations 6000 to 6999): nothing was learned. The near position error stayed at 0.056 m from the first to the last row, the near_pose reward at about 1.1 per s, the mean reward went 115 to 108, action std 0.21. Why, from the reward's own arithmetic (near-ball-20261128/n1_slope.py, position term 2.0*exp(-d^2/0.03^2) per s over the bucket's own press draws): standing still pays 0.450 per s, following 30 % of the way 0.657, all of it 2.000, and leaning 2 cm toward the goal without a step 0.814. A lean pays more than a partial step, so from a stand the nearest gain was to lean, not to step. Read from the code by the previous session (not re-read here): the goal pose was only in the reward (neither actor nor critic saw it), a random heading trim drifted the yaw target, the in-job stop line sat above the do-nothing score, training started from the parent's full state with a flat action spread of 0.21. The result refutes this reward design, not slow steps as such. What it leaves broken on the robot: seepick's fine moves (--goto and --direct) command 0.08 m/s forward and 0.07 m/s sideways (GOTO_VX, GOTO_VY), and the deployed walker does not lift a foot under about 0.12 m/s (N0, simulator, 10 of 10 seeds), so those moves do nothing.",
    "countermeasure": "No training first: the deployed walker's own short presses as the near-ball moves. It does step at vx 0.25, vy 0.20 and vtheta 0.3. In the simulator, from a quiet stand with the head held still, a forward press of 0.6, 1.0 and 1.5 s ends 4.5, 8.8 and 13.3 cm ahead with a spread (sd over 10 seeds) of 0.4 to 0.5 cm and a heading spread of about 2.3 deg (near-ball-20261128/moves_read.json, cells fwd06, fwd10, fwd15, read 4 s after the command). So: the approach stops with the ball 13 to 22 cm ahead (not at the toes), the ball is measured standing, one turn or side press centres it, one forward press timed for the gap carries it into the bite band, and it is measured again before the bite. The robot's own numbers for these presses come from the approved robot routine N0R (robot_slow_moves.py) with rows added for the 1.0 s press and the 0.3 rad/s turn. Slow-step training is reopened only if the robot's press spread cannot land in the band.",
    "countermeasure_zh": "先不训练：用现在走路模型自己的“短促一按”当近球挪动。它在前进 0.25、侧移 0.20、转 0.3 时会迈步；仿真里从静止站立、头不动时，按 0.6/1.0/1.5 秒分别前进 4.5/8.8/13.3 cm，落点散布 0.4 到 0.5 cm。做法：approach 停在球前 13 到 22 cm（不贴脚），站着量球，一次转身或侧移对正，再按算好的时长前进一次进咬合区，叼之前再量一次。真机上的实际数值用已批准的真机测量（N0R，约 10 分钟）来定；只有真机散布大到落不进咬合区，才重新考虑训练慢走",
-   "status": "in_progress",
-   "next": "agent: N1 route review in TRAIN-CONTRACT.json; presses into the direct flow (F15); the N0R robot routine with Shawn present",
+   "status": "coded_not_on_robot",
+   "next": "agent: done in code 2026-11-28 (seepick.py --press, commit 6f222674; robot_slow_moves.py --press rows, commit 6c320183; tests pass). Robot, with Shawn present: N0R, then the press rows (their table goes to seepick --press-table), then walk-and-pick trials with --press. Sheet: near-ball-20261128/ROBOT-SESSION-NEXT.md",
    "ask_shawn": {
     "action": "Power the robot on, let it stand on the floor with the orange ball about 12 cm ahead of the toes, and stay beside it for the N0R routine (about 10 minutes; the routine says when the ball must be put back).",
     "existing_data_checked": [
@@ -307,8 +307,8 @@
    "cause": "Three measured facts that do not fit together. (1) The bite holds only with the ball about 5 to 8 cm ahead of the toes (x about 0.080 to 0.097), a band under 2 cm deep (19 bites, analysis-1128/region.json). (2) The walk stops with the ball at x 0.113 to 0.176 (5 arrivals on 2026-11-27, q0-20261127/approach_stops_20261127.json), and where a walk coasts to a stop spreads about +-1.8 cm (approach.py NEAR_COAST_M comment), wider than the band; nearer than about x 0.10 the walking camera no longer shows the ball. (3) The fine moves after the stop either command speeds the walker does not step at (F08) or are step-backs that turned the trunk 11 to 41 deg (2026-11-28 afternoon). --stop-near, which walks the ball in to x 0.087, has never run on the robot and asks the walk's stop for a precision it does not have.",
    "countermeasure": "Stop the walk with the ball 13 to 22 cm ahead, where it is never under the feet and the standing camera sees it, then at most two measured presses (F08) into the band. The stop distance and the presses are set from the robot's N0R numbers.",
    "countermeasure_zh": "approach 停在球前 13 到 22 cm（脚碰不到球、站着能看见球），然后最多两次“量一下、按一下”挪进咬合区（见 F08）；停点和按的时长用真机 N0R 的数来定",
-   "status": "cause_found",
-   "next": "agent: change the stop target and the direct flow's moves in approach.py and seepick.py once the previous session's helpers have released those files; rehearse in the simulator; robot numbers from N0R"
+   "status": "coded_not_on_robot",
+   "next": "agent: done in code 2026-11-28 (seepick --press: the walk stops at 0.20 m, at most two presses, each followed by a standing measurement; commit 6f222674). Robot trials after the press table is measured (ROBOT-SESSION-NEXT.md)"
   },
   {
    "id": "F16",
@@ -364,8 +364,8 @@
    "cause": "BITE_X is the old pick window of seepick61 and was not narrowed after the evening's bites: 2 of 2 nearer than the band missed (x 0.073, 0.074), 0 of 5 beyond it held with 2 forward falls (x 0.111 to 0.115). pick_map's own far limit was lowered to 0.10 that evening; the direct flow's was not.",
    "countermeasure": "BITE_X set from the 19 bites (near edge 0.078, far edge 0.098), in the same change as F15.",
    "countermeasure_zh": "把“直接叼”的前后范围按 19 次实测收到脚尖前约 5 到 7 cm，和 F15 一起改",
-   "status": "cause_found",
-   "next": "agent: with F15, once seepick.py is released"
+   "status": "coded_not_on_robot",
+   "next": "agent: done in code 2026-11-28 (BITE_X 0.078 to 0.098, commit 6f222674); on the robot with the next deploy"
   },
   {
    "id": "F19",
@@ -383,6 +383,26 @@
    "status": "answered",
    "next": "agent: none. If a doubt remains, one reading settles it: feet off the floor in stand mode, step the right hip roll goal by 0.1 rad and read it back (not asked of Shawn now)",
    "cause": "Not a servo fault and not a clamp: load. Offline check of 2026-11-28 (analysis-1128/hiproll_check.py and .json; evening log plus walking logs of 11-23, 11-24 and 11-25): with both feet on the floor both hip rolls follow their goals poorly on every day checked (gain of read on goal over 0.2 s: right 0.05 to 0.08, left -0.05 to 0.13 while walking), the same as FAULTS.json T7 of 11-12. In the 19 bite windows there is no hardware fault row, the supply is 7.0 to 7.4 V, the right servo's current points at its goal in 96 % of rows and it draws the same current per tick of error as the left (0.41 against 0.40 mA); its read is not pinned (0.02 to 0.12 rad, limit +-0.384). On the 11-24 stand it tracked like the left (gain 0.45 against 0.42). The error at the jaw close is a median 0.049 rad, the size of the 0.05 rad stiction band walk_brain.py records for loaded leg joints."
+  },
+  {
+   "id": "F20",
+   "zh": "低头看地太猛，一低头就往前踉跄",
+   "words": [
+    {
+     "time": "2026-11-28 18:55",
+     "quote": "往前低头太猛 导致一低头就失去平衡往前走几步找平衡"
+    },
+    {
+     "time": "2026-11-28 19:10",
+     "quote": "低头变成1s 2s还是慢 除了低头速度 其他都不要限制"
+    }
+   ],
+   "problem": "A look-down command jumps the neck from 0.35 to -0.75 rad in one write and the trunk loses balance.",
+   "cause": "Fixed that evening only in pick_map (robot_slow_moves.HEAD_RATE 1.1 rad/s, lowering only, on the robot since about 19:10). seepick.py and the approach it drives, which the fetch uses, still wrote the look-down in one tick (found by the takeover session reading seepick's aim).",
+   "countermeasure": "The same rule at the one place every walk command of seepick and its approach is written: lowering at most 1.1 rad/s, raising and head yaw at once; after a pick the ramp starts from the joints as they read.",
+   "countermeasure_zh": "在 seepick 和它驱动的 approach 写命令的唯一出口加同一条限速：只限低头（1.1 rad/s，约 1 秒低到位），抬头和左右转头不限",
+   "status": "coded_not_on_robot",
+   "next": "agent: done in code 2026-11-28 (commit 6f222674, tests pass); on the robot with the next deploy"
   }
  ],
  "other_open_items": [
