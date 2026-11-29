@@ -292,3 +292,41 @@ def test_dry_run_prints_the_plan_and_moves_nothing(capsys):
     assert rsm.main(["--dry-run", "--only", "side20"]) == 0
     out = capsys.readouterr().out
     assert "side20" in out and "slow_fwd" not in out
+
+
+# --- the press rows (--press) ---------------------------------------------------------------------------------------
+def test_the_press_rows_run_head_home_and_give_a_table_and_the_route_decision():
+    duck = ResponseDuck((rsm.BALL_FAR_X, 0.0), standstill_steps)
+    ctl = make(duck, moves=list(rsm.PRESS_MOVES))
+    res = ctl.run()
+    assert res["aborted"] is None and res["refused"] is None
+    reps = res["reps"]
+    assert [r["name"] for r in reps] == ["press06h"] * 3 + ["press10h"] * 5 + ["turnL12", "turnR12"] * 3
+    assert [r["rep"] for r in reps if r["name"] == "turnL12"] == [1, 2, 3]
+    assert all(r["head_mode"] == "home" and not r["deciding"] for r in reps)
+    # every press was walked with the head at the walk default, and the ball was measured again after it
+    home = {k: rsm.ap.DEFAULT_HEAD[k] for k in rsm.HEAD_KEYS}
+    moving = [t["sent"] for t in ctl.ticks if t.get("sent") and any(t["sent"].get(k) for k in ("vx", "vy", "vtheta"))]
+    assert moving and all(all(abs(c["head"][k] - home[k]) < 1e-6 for k in home) for c in moving)
+    ps = res["press"]
+    assert ps["rows"]["press10h"]["valid"] == 5 and ps["rows"]["press06h"]["valid"] == 3
+    assert [t[0] for t in ps["table"]] == [0.6, 1.0] and ps["table"][0][1] < ps["table"][1][1]
+    assert ps["decision"] == "press route stands"       # the fake duck repeats itself exactly
+    assert abs(ps["rows"]["turnL12"]["median"] + ps["rows"]["turnR12"]["median"]) < 2.0   # left and right cancel
+    assert any("按一下的路线成立" in line for line in ctl.lines)
+    assert not any("N0R 结论" in line for line in ctl.lines)   # no N0R verdict line for a run without deciding rows
+
+
+def test_the_press_rows_leave_the_n0r_rows_and_verdict_as_they_were():
+    assert [m.name for m in rsm.MOVES] == ["slow_fwd", "slow_side", "slow_turn", "side20", "fwd25", "back10", "back20"]
+    assert all(m.head == "look" for m in rsm.MOVES) and not any(m.deciding for m in rsm.PRESS_MOVES)
+    reps = [dict(name="press10h", valid=True, dx=0.09, dy=0.0, dturn_deg=0.0, seconds=1.0)] * 5
+    assert rsm.verdict(reps)["overall"] == "INCOMPLETE"
+
+
+def test_a_scattered_press_proposes_training_and_a_lost_ball_keeps_the_turn():
+    reps = [dict(name="press10h", valid=True, dx=d, dy=0.0, dturn_deg=0.0, seconds=1.0) for d in (0.06, 0.08, 0.10, 0.09, 0.07)]
+    reps.append(dict(name="turnL12", valid=False, dx=None, dy=None, dturn_deg=18.0, seconds=1.2))
+    ps = rsm.press_summary(reps)
+    assert ps["decision"] == "propose slow-step training" and ps["rows"]["press10h"]["span"] == 4.0
+    assert ps["rows"]["turnL12"]["values"] == [18.0] and ps["table"] == [[1.0, 0.08]]

@@ -47,7 +47,10 @@ ANCHOR_PASS_N = 2            # (b) each anchor in its band in at least this many
 SIM_BACK_CM = {"back10": 0.2, "back20": 9.4}     # read, not deciding: the simulator's retreat for these commands
 
 # --- the move list: (name, vx, vy, vtheta, seconds, repeats, deciding) ------------------------------------------------
-Move = collections.namedtuple("Move", "name vx vy vtheta seconds repeats deciding")
+# head: "look" holds the look-down pose on the ball through the move (the N0R rows); "home" raises the head to the walk
+# default before the move and looks down again after it (the press rows: approach.HEAD_FREE_S, a head-down start does
+# not step reliably)
+Move = collections.namedtuple("Move", "name vx vy vtheta seconds repeats deciding head", defaults=("look",))
 MOVES = (Move("slow_fwd", 0.10, 0.0, 0.0, 2.0, 3, True),
          Move("slow_side", 0.0, 0.10, 0.0, 2.0, 3, True),
          Move("slow_turn", 0.0, 0.0, 0.15, 2.0, 3, True),
@@ -55,11 +58,27 @@ MOVES = (Move("slow_fwd", 0.10, 0.0, 0.0, 2.0, 3, True),
          Move("fwd25", 0.25, 0.0, 0.0, 0.6, 3, True),
          Move("back10", -0.10, 0.0, 0.0, 2.0, 3, False),
          Move("back20", -0.20, 0.0, 0.0, 2.0, 3, False))
+# --- the press rows (--press): read only, never part of the N0R verdict ----------------------------------------------
+# The near-ball moves seepick's direct flow makes with the deployed walker (FETCH-PROBLEMS.json F08, F15; the N1 route
+# review in TRAIN-CONTRACT.json): one forward press at vx 0.25 from a quiet stand with the head at the walk default, and
+# one short turn at 0.3 rad/s. Five repeats of the 1.0 s press carry the review's decision rule (their span 2.0 cm or
+# less: the press route stands; over 3.5 cm: slow-step training is proposed). Left and right turns alternate, so the
+# ball comes back to the middle without the person. The simulator's reading (moves_read.json, 10 seeds): 0.6 s 4.5 cm,
+# 1.0 s 8.8 cm, sd 0.4 to 0.5 cm; it read three logged robot presses low, so it is printed beside, not used.
+_TURN_L, _TURN_R = (Move("turnL12", 0.0, 0.0, 0.3, 1.2, 1, False, "home"),
+                    Move("turnR12", 0.0, 0.0, -0.3, 1.2, 1, False, "home"))
+PRESS_MOVES = (Move("press06h", 0.25, 0.0, 0.0, 0.6, 3, False, "home"),
+               Move("press10h", 0.25, 0.0, 0.0, 1.0, 5, False, "home"),
+               _TURN_L, _TURN_R, _TURN_L, _TURN_R, _TURN_L, _TURN_R)
+PRESS_SIM = {"press06h": ("dx", 4.5), "press10h": ("dx", 8.8), "turnL12": ("dturn_deg", 20.6), "turnR12": ("dturn_deg", -20.6)}
+PRESS_EXPECT_M = {"press06h": 0.045, "press10h": 0.088}   # m: where the ball is looked for after a head-home press
+PRESS_SPAN_OK_CM, PRESS_SPAN_BAD_CM, PRESS_RULE_ROW = 2.0, 3.5, "press10h"   # the N1 route review's decision rule
+HOME_SETTLE_S = 0.6             # s standing with the head at the walk default before a "home" move starts
 
 # --- the routine ------------------------------------------------------------------------------------------------------
 BALL_NEAR_X = 0.175             # m, foot frame (origin on the floor under the trunk): where the ball lies for most rows
 BALL_FAR_X = 0.255              # m, foot frame: for fwd25, which walks toward it
-BALL_X = {"fwd25": BALL_FAR_X}  # rows not named here use BALL_NEAR_X
+BALL_X = {"fwd25": BALL_FAR_X, "press06h": BALL_FAR_X, "press10h": BALL_FAR_X}  # rows not named here use BALL_NEAR_X
 ZONE_X, ZONE_Y = 0.04, 0.06     # m: before a repeat the ball must lie within this of the row's place (x) and of the
 #                                 middle (y); further (the anchors walk it away) the person puts it back first
 LOOK_AHEAD = {"back20": 0.045}  # m: the move's head pose looks this much beyond the ball, so a ball the move carries
@@ -112,6 +131,41 @@ def displacement(start, end):
     dpsi = ap.wrap(end["yaw"] - start["yaw"])
     ex, ey = ap.rotate(end["x"], end["y"], -dpsi)
     return start["x"] - ex, start["y"] - ey, dpsi
+
+
+def press_summary(reps):
+    """Per press row (PRESS_MOVES names): the valid repeats' forward and turn readings with median and span, the
+    simulator's number beside, and the decision of the N1 route review on PRESS_RULE_ROW. table: (seconds, median m)
+    of the forward presses, the calibration seepick's direct flow reads (--press-table)."""
+    names = []
+    for m in PRESS_MOVES:
+        if m.name not in names:
+            names.append(m.name)
+    rows, table = {}, []
+    for name in names:
+        rs = [r for r in reps if r["name"] == name]
+        if not rs:
+            continue
+        key, sim = PRESS_SIM[name]
+        ok = [r for r in rs if r["valid"]]
+        used = ok if key == "dx" else [r for r in rs if r.get("dturn_deg") is not None]   # the turn needs no ball
+        vals = [r[key] * (100.0 if key == "dx" else 1.0) for r in used]
+        row = dict(run=len(rs), valid=len(used), unit="cm" if key == "dx" else "deg", values=[round(v, 2) for v in vals],
+                   sim=sim, seconds=rs[0]["seconds"])
+        if vals:
+            row.update(median=round(float(np.median(vals)), 2), span=round(max(vals) - min(vals), 2),
+                       side_cm=[round(r["dy"] * 100, 2) for r in ok],
+                       turn_deg=[round(r["dturn_deg"], 1) for r in ok],
+                       fwd_cm=[round(r["dx"] * 100, 2) for r in ok])
+            if key == "dx":
+                table.append([rs[0]["seconds"], round(float(np.median(vals)) / 100.0, 4)])
+        rows[name] = row
+    rule = rows.get(PRESS_RULE_ROW)
+    decision = None
+    if rule and rule["valid"] >= 5:
+        decision = ("press route stands" if rule["span"] <= PRESS_SPAN_OK_CM else
+                    "propose slow-step training" if rule["span"] > PRESS_SPAN_BAD_CM else "between the two lines")
+    return dict(rows=rows, table=sorted(table), rule_row=PRESS_RULE_ROW, decision=decision)
 
 
 def stand_safe(cmd):
@@ -384,6 +438,10 @@ class SlowMoves:
             self.ball = self.place(x, f"{m.name} 第{k}次开始前看不到球")
             self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0))
             start = self.measure()
+        if m.head == "home":   # the head is raised at once (only lowering is ramped) and the body stands quiet first
+            self.where = (m.name, k, "raise")
+            self.head = {j: ap.DEFAULT_HEAD[j] for j in HEAD_KEYS}
+            self.stand_until_still(HOME_SETTLE_S, HOME_SETTLE_S + SETTLE_MAX_S)
         self.where = (m.name, k, "move")
         t0 = self.now()
         while self.now() - t0 < m.seconds:
@@ -394,11 +452,16 @@ class SlowMoves:
             self.tick(self.zero_cmd())
         self.stand_until_still(0.0, QUIET_MAX_S)
         self.where = (m.name, k, "end")
-        end = self.measure()
+        if m.head == "home":   # look down again where the ball should now lie, then the sweep from there outward
+            end = self.find(max(start["x"] - PRESS_EXPECT_M.get(m.name, 0.0), sp.SWEEP_XS[0]))
+        else:
+            end = self.measure()
         rep = dict(name=m.name, rep=k, cmd=[m.vx, m.vy, m.vtheta], seconds=m.seconds, deciding=m.deciding,
-                   head=dict(self.head), start=start, end=end, valid=end is not None)
+                   head=dict(self.head), head_mode=m.head, start=start, end=end, valid=end is not None)
         if end is None:
-            rep.update(dx=None, dy=None, dturn_deg=None, why="ball not seen after the move")
+            st = self.state()   # the turn is the IMU's and is kept; the steps need the ball
+            turn = None if st is None or st.get("yaw") is None else math.degrees(ap.wrap(st["yaw"] - start["yaw"]))
+            rep.update(dx=None, dy=None, dturn_deg=turn, why="ball not seen after the move")
             self.reps.append(rep)
             self.ball = None
             self.say(f"{m.name} 第{k}次: 动完后看不到球，这次作废")
@@ -441,8 +504,8 @@ class SlowMoves:
                     warn, warned_back = "（接下来机器人可能会往后退一步）", True
                 if x != self.placed_x or warn:
                     self.ball = self.place(x, f"下一项 {m.name}", warn)
-                for k in range(1, m.repeats + 1):
-                    self.run_rep(m, k)
+                for _ in range(m.repeats):   # the repeat number counts earlier repeats of the same row
+                    self.run_rep(m, 1 + sum(r["name"] == m.name for r in self.reps))
             self.stop()
         except Abort as e:
             self.stop(e.write)
@@ -458,7 +521,12 @@ class SlowMoves:
             self.say(f"停止：程序出错（{e!r}），已写原地站立命令")
         v = verdict(self.reps)
         self.result["verdict"] = v
-        self.say_verdict(v)
+        if any(m.deciding for m in self.moves):
+            self.say_verdict(v)
+        ps = press_summary(self.reps)
+        if ps["rows"]:
+            self.result["press"] = ps
+            self.say_press(ps)
         return self.result
 
     def say_verdict(self, v):
@@ -472,6 +540,20 @@ class SlowMoves:
                 shown = ", ".join("作废" if r is None else f"{r:+.1f}" for r in vals)
                 self.say(f"{n} 后退（只记录）：{shown} cm，模拟器 {SIM_BACK_CM[n]} cm")
         self.say(f"N0R 结论：{v['overall']}")
+
+    def say_press(self, ps):
+        for n, r in ps["rows"].items():
+            if not r["values"]:
+                self.say(f"{n}（{r['seconds']} s，只记录）：{r['valid']}/{r['run']} 次有效")
+                continue
+            shown = ", ".join(f"{v:+.1f}" for v in r["values"])
+            self.say(f"{n}（{r['seconds']} s，只记录）：{shown} {r['unit']}，中位 {r['median']:+.1f}，"
+                     f"最大最小相差 {r['span']:.1f}，模拟器 {r['sim']:+.1f}（{r['valid']}/{r['run']} 次有效）")
+        if ps["decision"]:
+            zh = {"press route stands": f"相差 ≤{PRESS_SPAN_OK_CM} cm：按一下的路线成立",
+                  "propose slow-step training": f"相差 >{PRESS_SPAN_BAD_CM} cm：按一下落点太散，提出慢走训练",
+                  "between the two lines": f"相差在 {PRESS_SPAN_OK_CM} 到 {PRESS_SPAN_BAD_CM} cm 之间：两条线之间，不下结论"}
+            self.say(f"{ps['rule_row']} 五次的结论：{zh[ps['decision']]}")
 
     def trace_rows(self):
         return self.ticks + [dict(r, src="seepick") for r in self.pk.trace]
@@ -507,23 +589,27 @@ def log_cmds(log_path, cmd_path, span=CMD_SAFE_S, tail_bytes=1_000_000):
 
 
 def print_plan(moves, say=print):
-    say("计划（每项 3 次；球的位置按脚坐标 x 给出，开始后按当时站姿的脚尖线换算成“脚尖前多少厘米”再提示）：")
+    say("计划（次数见各行；球的位置按脚坐标 x 给出，开始后按当时站姿的脚尖线换算成“脚尖前多少厘米”再提示）：")
     for m in moves:
         x = BALL_X.get(m.name, BALL_NEAR_X)
         say(f"  {m.name}: vx {m.vx:+.2f} vy {m.vy:+.2f} vtheta {m.vtheta:+.2f}, {m.seconds} s x {m.repeats}，"
-            f"球在脚坐标 x {x * 100:.1f} cm，{'判定' if m.deciding else '只记录'}")
+            f"球在脚坐标 x {x * 100:.1f} cm，{'判定' if m.deciding else '只记录'}{'，动之前抬头' if m.head == 'home' else ''}")
 
 
 def main(argv=None):
     p = argparse.ArgumentParser()
-    p.add_argument("--only", choices=[m.name for m in MOVES], default=None, help="run this one row")
+    p.add_argument("--only", choices=sorted({m.name for m in MOVES + PRESS_MOVES}), default=None, help="run this one row")
+    p.add_argument("--press", action="store_true",
+                   help="the press rows (PRESS_MOVES: forward presses and short turns with the head at the walk "
+                        "default) instead of the N0R rows; read only, no verdict")
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
     p.add_argument("--colour-only", action="store_true", help="the colour filter alone, no learned detector")
     p.add_argument("--out", default=f"/tmp/robot_slow_moves_{time.strftime('%m%d-%H%M%S')}.json")
     a = p.parse_args(argv)
-    moves = [m for m in MOVES if a.only in (None, m.name)]
+    pool = PRESS_MOVES if a.press or (a.only and a.only not in {m.name for m in MOVES}) else MOVES
+    moves = [m for m in pool if a.only in (None, m.name)]
     print_plan(moves)
     if a.dry_run:
         return 0
