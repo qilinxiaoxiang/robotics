@@ -1623,3 +1623,117 @@ def test_a_turn_press_ignores_a_heading_that_jumps_and_ends_on_its_time_limit_if
     run_goto(ctl2, duck2)
     rows = press_rows(ctl2)
     assert rows[0]["kind"] == "turn" and abs(rows[0]["turned_deg"] - math.degrees(rows[0]["planned"])) < 8, rows[0]
+
+
+# --- the pictures behind the measurements (FrameLog; fetch problems F07 / F14) ---------------------------------------
+def run_frames(duck, frames, max_s=120.0):
+    ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                     make_approach=lambda: apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(),
+                                                        duck.send, duck.detect, now=lambda: duck.t, log=lambda s: None),
+                     now=lambda: duck.t, log=lambda s: None, frames=frames)
+    while ctl.phase not in ("done", "failed") and duck.t < max_s:
+        ctl.step()
+        duck.advance()
+    return ctl
+
+
+def index_rows(fl):
+    return [json.loads(ln) for ln in (fl.dir / "index.jsonl").read_text().splitlines() if ln.strip()]
+
+
+def test_every_sighting_the_bite_and_the_result_are_kept_as_pictures(tmp_path):
+    fl = sp.FrameLog(tmp_path / "pick-frames", stamp="run1")
+    ctl = run_frames(PickDuck((0.5, -0.04), ["miss", "hold"]), fl)
+    fl.close()
+    assert ctl.result["ok"], ctl.result
+    rows = index_rows(fl)
+    sights = [r for r in rows if r["kind"] == "sighting"]
+    acc = [r for r in sights if r["accepted"]]
+    assert len(acc) >= sp.AIM_MIN_FRAMES * 2   # two aims, each measured from at least AIM_MIN_FRAMES frames
+    measured = [r["meas"]["frame"] for r in ctl.trace if "meas" in r]
+    assert sorted(r["frame"] for r in acc) == sorted(measured)   # one accepted line per measurement, same frame ids
+    for r in acc:
+        assert r["why"] is None and len(r["bbox"]) == 4 and set(r["head"]) == set(sp.FRAME_HEAD_KEYS)
+        assert isinstance(r["x"], float) and isinstance(r["y"], float) and r["phase"] and r["t_cap"] <= r["t"]
+        data = (fl.dir / r["file"]).read_bytes()
+        assert data[:2] == b"\xff\xd8"
+    assert all(r["why"] for r in sights if not r["accepted"])
+    assert [r["kind"] for r in rows if r["kind"] != "sighting"] == ["bite", "result", "bite", "result"]
+    assert [r["held"] for r in rows if r["kind"] == "result"] == [False, True]
+    assert all((fl.dir / r["file"]).exists() for r in rows if r["kind"] != "sighting")
+    assert fl.failed == 0 and fl.saved == len({r["frame"] for r in rows if r.get("file")})
+    assert "saved" in fl.summary() and str(fl.dir) in fl.summary()
+    assert str(tmp_path) in str(fl.dir)
+
+
+def test_decisions_are_the_same_with_pictures_on_or_off(tmp_path):
+    def one(frames):
+        duck = PickDuck((0.5, -0.04), ["miss", ("slip", 2.0), "hold"])
+        ctl = run_frames(duck, frames)
+        return duck, ctl
+    d_off, c_off = one(None)
+    fl = sp.FrameLog(tmp_path, stamp="on")
+    d_on, c_on = one(fl)
+    assert fl.saved > 0
+    assert c_on.result == c_off.result
+    assert d_on.picks == d_off.picks and d_on.t == d_off.t
+    assert json.dumps(c_on.trace, default=float) == json.dumps(c_off.trace, default=float)
+
+
+def test_a_save_that_raises_never_stops_the_pick(tmp_path, monkeypatch):
+    class Broken:
+        failed = 0
+
+        def sighting(self, *a, **k):
+            raise OSError("disk full")
+
+        def event(self, *a, **k):
+            raise PermissionError("no")
+    c_off = run(PickDuck((0.5, -0.04), ["hold"]))
+    br = Broken()
+    c_br = run_frames(PickDuck((0.5, -0.04), ["hold"]), br)
+    assert c_br.result == c_off.result and br.failed > 0
+    # a real FrameLog whose encoder fails, and one whose folder cannot be made: counted, never raised
+    fl = sp.FrameLog(tmp_path / "a", stamp="r")
+    monkeypatch.setattr(fl, "_jpeg", lambda frame: (_ for _ in ()).throw(OSError("No space left on device")))
+    c_fl = run_frames(PickDuck((0.5, -0.04), ["hold"]), fl)
+    assert c_fl.result == c_off.result and fl.saved == 0 and fl.failed > 0
+    assert "0 saved" in fl.summary()
+    blocker = tmp_path / "not_a_dir"
+    blocker.write_text("x")
+    off = sp.FrameLog(blocker, stamp="r")
+    c_off2 = run_frames(PickDuck((0.5, -0.04), ["hold"]), off)
+    assert c_off2.result == c_off.result and off.why_off and off.failed > 0 and "off" in off.summary()
+    # a missing frame at the bite is counted
+    duck = PickDuck((0.5, -0.04), ["hold"])
+    fl2 = sp.FrameLog(tmp_path / "b", stamp="r")
+    ctl = run_frames(duck, fl2)
+    fails = fl2.failed
+    ctl.latest_frame = lambda: None
+    ctl.frame_event("bite")
+    assert fl2.failed == fails + 1
+
+
+def test_the_size_cap_removes_the_oldest_run_folders(tmp_path):
+    root = tmp_path / "pick-frames"
+    for i, name in enumerate(["old", "mid", "new"]):
+        d = root / name
+        d.mkdir(parents=True)
+        (d / "sight_1.jpg").write_bytes(b"\xff\xd8" + b"0" * 1000)
+        (d / "index.jsonl").write_text("{}\n")
+        os.utime(d, (1000 + i * 100, 1000 + i * 100))
+    keep_out = tmp_path / "outside.jpg"   # beside the tree: never touched
+    keep_out.write_bytes(b"x")
+    # cap 2600 B with 500 B left for this run: the three old runs (about 1003 B each) must come down to two
+    fl = sp.FrameLog(root, stamp="now", cap_bytes=2600, run_bytes=500)
+    assert [p.name for p in fl.removed] == ["old"]
+    assert not (root / "old").exists() and (root / "mid").exists() and (root / "new").exists() and fl.dir.exists()
+    assert keep_out.exists()
+    # this run stops writing at its own share; the tree stays under the cap
+    big = np.full((H, W, 3), 0, np.uint8)
+    big[::2, ::3] = 255   # a picture that does not compress to nothing
+    for k in range(50):
+        fl.event("bite", (big, 0.0, k), 0.0, 1.0)
+    fl.close()
+    total = sum(f.stat().st_size for f in root.rglob("*") if f.is_file())
+    assert fl.bytes <= 500 and total <= 2600, (fl.bytes, total)

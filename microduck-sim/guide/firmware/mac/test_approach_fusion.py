@@ -262,7 +262,8 @@ def test_seepick_main_passes_fusion_with_the_near_stop(monkeypatch, tmp_path, fl
     monkeypatch.setattr(seepick, "SeePick", FakeSeePick)
     log = tmp_path / "wired.jsonl"
     log.write_text("")
-    argv = ["seepick.py", "--colour-only", "--stop-near", "--log", str(log), "--trace", str(tmp_path / "t.jsonl")]
+    argv = ["seepick.py", "--colour-only", "--stop-near", "--log", str(log), "--trace", str(tmp_path / "t.jsonl"),
+            "--frames-dir", str(tmp_path / "pick-frames")]
     monkeypatch.setattr(sys, "argv", argv + (["--fusion"] if flag else []))
     with pytest.raises(Captured):
         seepick.main()

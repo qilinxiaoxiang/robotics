@@ -29,12 +29,20 @@ duck_kin) +-3-4 cm (sim: 80 % at +-3 cm, 71 % at +-5 cm, 31-39 % when the object
         Shawn's flow of 2026-11-28 (constants block, BITE_X): the walk stops with the ball near the bite centre; inside
         the bite region it bites at once, else at most two planned moves (never backward), else the try ends
 Distances printed for the person at the robot are "脚尖前 N cm" from the live toe line (toe_line, DuckKin.toe_front).
+
+Pictures (FrameLog, fetch problems F07 / F14): every frame measure() takes is kept as the JPEG the detector saw, with
+one line per sighting in index.jsonl beside it (phase, frame id, box, head joints, foot-frame x y, accepted or why
+not), plus the newest frame when the bite command goes out and when the result is decided; in
+~/duck-logs/pick-frames/<run stamp>/ (--frames-dir, --no-frames). The tree is held under FRAMES_CAP_BYTES by deleting
+the oldest run folders before a run. A failed save is counted, never raised: positions, timings and decisions are the
+same with pictures on or off.
 """
 import argparse
 import contextlib
 import json
 import math
 import os
+import pathlib
 import sys
 import time
 
@@ -500,7 +508,8 @@ class SeePick:
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
                  now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
-                 direct=False, handback_early=False, press=False, press_table=None):
+                 direct=False, handback_early=False, press=False, press_table=None, frames=None):
+        self.frames = frames               # FrameLog or None: the pictures behind the measurements (record only)
         self.t2 = t2
         self.press = press and not t2      # --press: the direct flow's moves are presses (p_press), not --goto's
         direct = direct or self.press
@@ -580,10 +589,25 @@ class SeePick:
         self.aim_out = False
         if phase == "pick":
             self.hb, self.hb_sent = EarlyHandback(), False
+            o = self.obj or {}
+            self.frame_event("bite", why=why, x=o.get("x"), y=o.get("y"))
         if phase == "back":
             # heading when the step back starts. It was only reset by a tick within 0.05 s of the phase start, which
             # never came: every later step back reported its turn from the first one's start (e2ec: "+24.5", "-41.3")
             self.back_yaw, self.back_seen_t = None, None
+
+    def frame_event(self, kind, **info):
+        """The newest camera frame at a moment of the pick, kept by FrameLog (no wait, never raises)."""
+        if self.frames is None:
+            return
+        try:
+            self.frames.event(kind, self.latest_frame(), self.now(), ap.FRAME_MAX_AGE_S, try_n=self.try_n, **info)
+        except Exception:  # noqa: BLE001: a record, never a reason to stop the pick
+            self.frame_failed()
+
+    def frame_failed(self):
+        with contextlib.suppress(Exception):
+            self.frames.failed += 1
 
     def finish(self, ok, why, stop=True):
         self.result = dict(ok=ok, why=why, tries=self.try_n, attempts=self.attempts)
@@ -604,7 +628,20 @@ class SeePick:
         self.send_fn(cmd)
 
     def measure(self, st, gate=None, gate_m=None):
-        """New frame -> (x, y, width, capture time) of the object centre in the capture-time foot frame, or None."""
+        """New frame -> (x, y, width, capture time) of the object centre in the capture-time foot frame, or None.
+        With a FrameLog every frame taken here is kept with what was made of it (_measure fills rec, nothing else)."""
+        if self.frames is None:
+            return self._measure(st, gate, gate_m, None)
+        rec = {}
+        m = self._measure(st, gate, gate_m, rec)
+        if rec:   # a new frame was taken (not the same frame again, not a stale one)
+            try:
+                self.frames.sighting(rec, m, self.now())
+            except Exception:  # noqa: BLE001: a record, never a reason to stop the pick
+                self.frame_failed()
+        return m
+
+    def _measure(self, st, gate, gate_m, rec):
         fr = self.latest_frame()
         if fr is None:
             return None
@@ -613,11 +650,16 @@ class SeePick:
             return None
         self.last_idx = idx
         sc = self.state_at(t_cap) or st
+        if rec is not None:
+            rec.update(fr=frame, frame=idx, t_cap=float(t_cap), phase=self.phase, try_n=self.try_n,
+                       head=frame_head(sc), why="no box")
         if self.phase in ("aim", "back", "burst", "goto"):
             was = self.state_at(t_cap - HEAD_STILL_DT)
             if was is not None and was is not sc and any(
                     abs(sc["q"][k] - was["q"][k]) > HEAD_STILL_RAD for k in ("neck_pitch", "head_pitch", "head_yaw")):
                 self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, skipped="head moving", t_cap=float(t_cap)))
+                if rec is not None:
+                    rec["why"] = "head moving"
                 return None
         h, w = frame.shape[:2]
         # while the robot moves or bites, only a box from this very frame counts: a background box is about a second old
@@ -628,26 +670,41 @@ class SeePick:
         if det.get("ctx") is not None and det["ctx"] is not sc:
             sc = det["ctx"]
             t_cap = sc["t"]
+            if rec is not None:   # a background detector's box carries the state of ITS frame (maybe an earlier one)
+                with contextlib.suppress(Exception):
+                    rec.update(box_t_cap=float(t_cap), head=frame_head(sc))
             if self.phase == "aim" and t_cap < self.t_phase:
                 # a late box from a frame taken before this aim began, that is before the stop or the turn it follows
                 # (e2ec run 2: one of an aim's five frames was 8.8 s old, from before the turn)
                 self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, skipped="box from before this aim",
                                        t_cap=float(t_cap)))
+                if rec is not None:
+                    rec["why"] = "box from before this aim"
                 return None
         x0, y0, bw, bh = det["bbox"]
+        if rec is not None:
+            rec.update(bbox=[int(v) for v in det["bbox"]], why="projects under the body")
         a = self.kin.pixel_to_ground(x0, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
         b = self.kin.pixel_to_ground(x0 + bw, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
         size = DEFAULT_SIZE if a is None or b is None else float(np.clip(math.dist(a, b), *SIZE_RANGE))
         self.helper.obj_radius = size / 2
         p = self.helper.project(det, sc, w, h)
-        if p is None or p[0] < 0.03:   # the duck's own coloured parts project under the body
+        if rec is not None and p is not None:
+            rec.update(x=float(p[0]), y=float(p[1]), size=size)
+        if p is None:
             return None
+        if p[0] < ap.UNDER_BODY_X and (p[0] < ap.BESIDE_X_MIN or not ap.ball_box(
+                det["bbox"], None if a is None or b is None else math.dist(a, b), w, h)):
+            return None   # the duck's own coloured parts project behind the toe line; a ball-shaped box there is the
+            #               ball (approach.Approach.look, robot 2026-11-28 21:17: the ball between the toes was dropped)
         gate_given = gate_m
         gate_m = TRACK_GATE_HERE if (self.pick_here is not None and self.app is None) else TRACK_GATE
         gate_m = gate_given if gate_given is not None else gate_m
         if self.track_gate is not None:
             gate_m = self.track_gate   # --track-gate; 0 keeps the given estimate and only records what the camera saw
         if gate is not None and math.hypot(p[0] - gate[0], p[1] - gate[1]) > gate_m:
+            if rec is not None:
+                rec.update(why="outside the tracking gate", gate=[float(gate[0]), float(gate[1]), float(gate_m)])
             if self.phase == "pick":
                 self.seen_elsewhere = (float(p[0]), float(p[1]), float(t_cap))   # the bite may have knocked it there
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, gated=[p[0], p[1]], t_cap=float(t_cap),
@@ -658,6 +715,8 @@ class SeePick:
                  u=float(x0 + bw / 2), v=float(y0 + bh / 2), w=float(bw))
         self.trace.append(dict(t=self.now(), phase=self.phase, meas=m))
         self.sight = (m["x"], m["y"])
+        if rec is not None:
+            rec["why"] = None
         return m
 
     def pick_cmd(self):
@@ -1498,6 +1557,7 @@ class SeePick:
         rows = [self.state_at(t) for t in np.linspace(now - VERIFY_S, now, 5)]
         held = sum(bool(r and r.get("jaw_holding")) for r in rows) >= 3
         self.attempts[-1]["holding"] = held
+        self.frame_event("result", held=held, jaw_deg=st.get("jaw_deg"))
         if held:
             self.holding_since, self.lost_since = now, None
             self.enter("hold", "the jaw holds something")
@@ -1528,6 +1588,199 @@ class SeePick:
             self.finish(True, "holding", stop=False)
 
     p_done = p_failed = lambda self, st, now: None
+
+
+FRAMES_ROOT = "~/duck-logs/pick-frames"   # one folder per run (FrameLog)
+FRAMES_CAP_BYTES = 300 * 2 ** 20           # the whole pick-frames tree stays under this (oldest run folders go first)
+FRAMES_RUN_BYTES = 100 * 2 ** 20           # one run writes at most this; old folders are pruned to leave room for it,
+#                                            so the tree (old runs + this one) never passes FRAMES_CAP_BYTES. A 180 s
+#                                            run at the camera's 10 fps and about 30 kB a picture is about 55 MB
+FRAMES_JPEG_Q = 80                         # cv2 JPEG quality for the 640 x 360 BGR frames (a7z_cam publishes raw BGR)
+FRAME_HEAD_KEYS = ("neck_pitch", "head_pitch", "head_yaw")
+
+
+def frame_head(sc):
+    """The head joints of a state, for the frames index (None when they cannot be read)."""
+    try:
+        return {k: (None if sc["q"].get(k) is None else float(sc["q"][k])) for k in FRAME_HEAD_KEYS}
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def prune_frames(root, cap_bytes=FRAMES_CAP_BYTES, keep=None):
+    """Delete the oldest run folders directly under root (by modification time) until the tree is under cap_bytes.
+    Only flat run folders are touched: each file is unlinked by its own path, then the folder; keep (a Path) is never
+    deleted. Returns the list of folders removed. Never raises."""
+    root = pathlib.Path(root)
+    removed = []
+    try:
+        runs = []
+        for d in root.iterdir():
+            if not d.is_dir() or d.is_symlink() or (keep is not None and d == keep):
+                continue
+            files = [f for f in d.iterdir() if f.is_file() and not f.is_symlink()]
+            runs.append((d.stat().st_mtime, d, files, sum(f.stat().st_size for f in files)))
+        total = sum(r[3] for r in runs)
+        for _, d, files, size in sorted(runs, key=lambda r: r[0]):
+            if total < cap_bytes:
+                break
+            for f in files:
+                f.unlink()
+            d.rmdir()            # fails (and stops here) if the folder held anything else
+            total -= size
+            removed.append(d)
+    except OSError:
+        pass
+    return removed
+
+
+class FrameLog:
+    """The pictures behind every measurement (module docstring). sighting() and event() never raise and never wait:
+    a failure is counted (failed) and the pick goes on. The frame is the BGR array measure() handed to the detector;
+    it is JPEG-encoded once per frame id (bytes that already are a JPEG are written as they are)."""
+
+    def __init__(self, root=FRAMES_ROOT, stamp=None, cap_bytes=FRAMES_CAP_BYTES, run_bytes=FRAMES_RUN_BYTES,
+                 quality=FRAMES_JPEG_Q):
+        self.saved, self.failed, self.write_s, self.bytes = 0, 0, 0.0, 0
+        run_bytes = min(run_bytes, cap_bytes)
+        self.cap_bytes, self.quality = run_bytes, quality   # this run's own limit
+        self.files = {}          # frame id -> file name written (one picture per frame id)
+        self.by_tcap = []        # (capture time, file name): a box is filed with the picture it was found on
+        self.index = None
+        self.why_off = None
+        self.cv2 = None
+        try:   # imported here, before the run: a first import inside the loop took about 0.2 s on the Mac
+            import cv2
+            self.cv2 = cv2
+        except Exception:  # noqa: BLE001: no encoder; JPEG bytes are still written as they are
+            pass
+        try:
+            self.root = pathlib.Path(os.path.expanduser(str(root)))
+            self.dir = self.root / (stamp or time.strftime("%Y%m%d-%H%M%S"))
+            self.root.mkdir(parents=True, exist_ok=True)
+            self.removed = prune_frames(self.root, cap_bytes - run_bytes + 1)
+            self.dir.mkdir(exist_ok=True)
+            self.index = open(self.dir / "index.jsonl", "a", buffering=1)
+        except Exception as e:  # noqa: BLE001: pictures are a record, never a reason to stop the pick
+            self.why_off, self.removed = f"{type(e).__name__}: {e}", []
+
+    def _jpeg(self, frame):
+        if isinstance(frame, (bytes, bytearray, memoryview)) and bytes(frame[:2]) == b"\xff\xd8":
+            return bytes(frame)
+        cv2 = self.cv2
+        if cv2 is None:
+            raise ImportError("cv2 not available to encode the frame")
+        ok, buf = cv2.imencode(".jpg", np.asarray(frame), [cv2.IMWRITE_JPEG_QUALITY, self.quality])
+        if not ok:
+            raise ValueError("cv2.imencode failed")
+        return buf.tobytes()
+
+    def _save(self, kind, frame, idx, t_cap):
+        """The picture of frame idx (written once) -> file name, or None (counted as failed)."""
+        if idx in self.files:
+            return self.files[idx]
+        t0 = time.perf_counter()
+        try:
+            if self.index is None:
+                raise OSError(f"frames folder not open ({self.why_off})")
+            if frame is None:
+                raise ValueError("no frame")
+            data = self._jpeg(frame)
+            if self.bytes + len(data) > self.cap_bytes:
+                raise OSError("this run reached the frames cap")
+            name = f"{kind}_{idx}.jpg"
+            with open(self.dir / name, "wb") as f:
+                f.write(data)
+            self.bytes += len(data)
+            self.saved += 1
+            self.files[idx] = name
+            if t_cap is not None:
+                self.by_tcap.append((float(t_cap), name))
+            return name
+        except Exception:  # noqa: BLE001
+            self.failed += 1
+            return None
+        finally:
+            self.write_s += time.perf_counter() - t0
+
+    def file_near(self, t, within=0.05):
+        """The kept picture whose capture time is nearest t (a box's state row is within one 50 Hz tick of its frame's
+        capture; frames are about 0.1 s apart), or None."""
+        near = min(self.by_tcap[-100:], key=lambda c: abs(c[0] - float(t)), default=None)
+        return near[1] if near is not None and abs(near[0] - float(t)) <= within else None
+
+    def _line(self, row):
+        try:
+            if self.index is not None:
+                s = json.dumps(row, default=float) + "\n"
+                if self.bytes + len(s) > self.cap_bytes:
+                    raise OSError("this run reached the frames cap")
+                self.index.write(s)
+                self.bytes += len(s)
+        except Exception:  # noqa: BLE001
+            self.failed += 1
+
+    def sighting(self, rec, m, t):
+        """One frame measure() took. rec: what measure() noted (frame, idx, t_cap, phase, head, bbox, x, y, why);
+        m: its result (None: rejected)."""
+        try:
+            rec = dict(rec)
+            frame = rec.pop("fr", None)
+            name = self._save("sight", frame, rec.get("frame"), rec.get("t_cap"))
+            if rec.get("box_t_cap") is not None:   # the picture the box was found on, if this run kept it
+                rec["box_file"] = self.file_near(rec["box_t_cap"])
+            self._line(dict(t=t, kind="sighting", file=name, accepted=m is not None, **rec))
+        except Exception:  # noqa: BLE001
+            self.failed += 1
+
+    def event(self, kind, fr, t, max_age, **info):
+        """The newest frame at a moment of the pick (bite sent, result decided); no wait for a new one."""
+        try:
+            name, row = None, dict(t=t, kind=kind, **info)
+            if fr is None:
+                row["why"] = "no frame"
+                self.failed += 1
+            else:
+                frame, t_cap, idx = fr
+                row.update(frame=idx, t_cap=float(t_cap), age_s=round(t - float(t_cap), 3))
+                if t - float(t_cap) > max_age:
+                    row["why"] = "newest frame too old"
+                name = self._save(kind, frame, idx, t_cap)
+            self._line(dict(row, file=name))
+        except Exception:  # noqa: BLE001
+            self.failed += 1
+
+    def summary(self):
+        if self.why_off:
+            return f"pick frames: off ({self.why_off}); {self.failed} failed"
+        ms = 1000.0 * self.write_s / max(1, self.saved + self.failed)
+        gone = f"; removed {len(self.removed)} old run folders" if self.removed else ""
+        return (f"pick frames: {self.saved} saved, {self.failed} failed, {self.bytes / 2 ** 20:.1f} MB, "
+                f"{ms:.1f} ms per save, in {self.dir}{gone}")
+
+    def close(self):
+        try:
+            if self.index is not None:
+                self.index.close()
+        except Exception:  # noqa: BLE001
+            pass
+        self.index = None
+
+
+def add_frames_args(p):
+    p.add_argument("--frames-dir", default=FRAMES_ROOT,
+                   help="the pictures behind every measurement go to <this>/<run stamp>/ (FrameLog; the tree is kept "
+                        f"under {FRAMES_CAP_BYTES // 2 ** 20} MB by deleting the oldest run folders)")
+    p.add_argument("--no-frames", action="store_true", help="keep no pictures")
+
+
+def frames_from_args(a, tool):
+    """The FrameLog for a run (None with --no-frames); the stamp names the tool and the start time."""
+    if a.no_frames:
+        return None
+    fl = FrameLog(a.frames_dir, stamp=f"{time.strftime('%Y%m%d-%H%M%S')}_{tool}")
+    print(f"pick frames: {fl.dir}" if not fl.why_off else fl.summary(), flush=True)
+    return fl
 
 
 class SeeTail(ap.LogTail):
@@ -1594,6 +1847,7 @@ def main():
     p.add_argument("--no-lease", action="store_true",
                    help="write commands without the pick-test driver lease (a remote page can then write over the test)")
     p.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/seepick_{time.strftime('%m%d-%H%M%S')}.jsonl"))
+    add_frames_args(p)
     a = p.parse_args()
     if (a.direct or a.press) and a.t2:
         sys.exit("--direct and --press are for the T1 pick (seepick61); T2 keeps its own window")
@@ -1624,9 +1878,10 @@ def main():
     raw_send = ap.send_file(a.cmd)
     lease = pick_lease.PickLease(a.cmd, log=lambda s: print(s, flush=True))
     send = raw_send if a.no_lease else lease.guard(raw_send)   # every command goes out under the pick-test lease
+    frames = frames_from_args(a, "seepick")
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
                   no_back=a.no_back, goto=a.goto, direct=a.direct, handback_early=a.handback_early,
-                  press=a.press, press_table=press_table,
+                  press=a.press, press_table=press_table, frames=frames,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: press_stop(ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
                                                                log=lambda s: print("  approach " + s, flush=True),
@@ -1663,6 +1918,9 @@ def main():
         print(f"stopped: {e}")   # the page's Stop / Torque off / Take over stays in force; nothing more is written
     finally:
         cam.close()
+        if frames is not None:
+            frames.close()
+            print(frames.summary(), flush=True)
     os.makedirs(os.path.dirname(a.trace), exist_ok=True)
     with open(a.trace, "w") as f:
         for row in ctl.trace:

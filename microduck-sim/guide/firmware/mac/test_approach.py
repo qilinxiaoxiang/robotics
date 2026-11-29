@@ -1008,20 +1008,36 @@ def test_the_own_feet_and_the_floor_under_the_body_are_still_never_taken():
         assert seen.result["ok"], (ball, seen.result)
         duck, ctl = drive_1128(ball, honour_accept=True)
         assert ctl.result["why"] == apc.NOT_IN_VIEW and ctl.est is None, (ball, ctl.result)
-    # under the body (behind the toe line, inside the feet's width), with a detector that ignores the box rule
-    duck = FakeDuck1128((0.025, 0.055))
-    boxes = []
-    det0 = duck.detect
-    duck.detect = lambda frame, accept=None: boxes.append(det0(frame, accept)) or boxes[-1]
-    duck.head_pitch_max = 1.42
-    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
-                       now=lambda: duck.t, log=lambda s: None)
-    while ctl.phase not in ("done", "failed") and duck.t < 40:
-        duck.advance()
-        ctl.step()
-    assert any(b is not None for b in boxes)   # the detector boxed it in the lowest look
+    # under the body (behind the toe line, inside the feet's width), with a detector that ignores the box rule: a box
+    # the size of a foot (robot 2026-11-28 21:25: 170 x 151 px, 67 mm wide on the floor) is never taken ...
+    def run(grow):
+        duck = FakeDuck1128((0.025, 0.055))
+        boxes = []
+        det0 = duck.detect
+
+        def detect(frame, accept=None):
+            d = det0(frame, accept)
+            if d is not None and grow:
+                x, y, bw, bh = d["bbox"]
+                d = dict(d, bbox=(max(3, x - 60), max(3, y - 50), bw + 120, bh + 100))
+            boxes.append(d)
+            return d
+        duck.detect = detect
+        duck.head_pitch_max = 1.42
+        ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                           now=lambda: duck.t, log=lambda s: None)
+        while ctl.phase not in ("done", "failed") and duck.t < 40:
+            duck.advance()
+            ctl.step()
+        assert any(b is not None for b in boxes)   # the detector boxed it in the lowest look
+        return ctl
+    ctl = run(grow=True)
     assert ctl.result["why"] == apc.NOT_IN_VIEW and ctl.est is None, ctl.result
-    assert not any("meas" in r for r in ctl.trace)
+    assert not any("meas" in r for r in ctl.trace) and any("under_not_ball" in r for r in ctl.trace)
+    # ... and a ball-shaped box there is the ball (robot 2026-11-28 21:17: the ball between the toes was thrown away
+    # while the duck searched for it; Shawn: "它刚才好好地看着球 就在脚下 你自己在那瞎找")
+    ctl = run(grow=False)
+    assert ctl.result["ok"] and ctl.result["x"] < apc.UNDER_BODY_X, ctl.result
 
 
 def test_a_confirmed_ball_beside_the_feet_is_kept_not_dropped():

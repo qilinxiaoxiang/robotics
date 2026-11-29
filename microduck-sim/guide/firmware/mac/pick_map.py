@@ -357,6 +357,7 @@ class PickMap(rsm.SlowMoves):
         else:
             rec.update(jaw_deg=r["jaw_deg"], jaw_method=f"{JAW_READ_S} s after the beaks met", t_meet=r["t_meet"])
         rec["held"] = rec["jaw_deg"] is not None and rec["jaw_deg"] > HOLD_JAW_DEG
+        self.pk.frame_event("result", held=rec["held"], jaw_deg=rec["jaw_deg"], map_try=n)   # FrameLog; never raises
         jaw_txt = "读不到" if rec["jaw_deg"] is None else f"{rec['jaw_deg']:.1f}°"
         self.say(f"第 {n} 次：{where}，{'叼住' if rec['held'] else '咬空'}（下巴 {jaw_txt}，"
                  f"{'相遇后 1.5 秒' if r else '交还后'}，门限 {HOLD_JAW_DEG}°）")
@@ -456,6 +457,7 @@ def main(argv=None):
                    help="seepick --handback-early: an empty bite hands back once the trunk is quiet after the rise")
     p.add_argument("--no-lease", action="store_true", help="seepick --no-lease: write without the pick-test lease")
     p.add_argument("--out", default=f"/tmp/pick_map_{time.strftime('%m%d-%H%M%S')}.json")
+    sp.add_frames_args(p)   # seepick's FrameLog: the picture behind every sighting, the bite and the result
     a = p.parse_args(argv)
     print_plan(a.tries)
     if a.dry_run:
@@ -479,8 +481,9 @@ def main(argv=None):
     say = lambda s: print(s, flush=True)  # noqa: E731
     lease = pick_lease.PickLease(a.cmd, log=say)
     send = ap.send_file(a.cmd) if a.no_lease else lease.guard(ap.send_file(a.cmd))   # under the pick-test lease
+    frames = sp.frames_from_args(a, "pick_map")
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None,
-                    handback_early=a.handback_early)
+                    handback_early=a.handback_early, frames=frames)
     ctl = PickMap(pk, tail.latest, send, lambda: rsm.log_cmds(log_path, a.cmd), time.time, time.sleep,
                   ask=lambda s: input(s + " "), say=say, toe_line=toe_line_fn(kin, say), tries=a.tries)
     ctl.far_x, ctl.side_ok, ctl.skip_ends = a.far_x, a.side, a.skip_ends
@@ -492,7 +495,10 @@ def main(argv=None):
             res = ctl.run()
     finally:
         cam.close()
-        out = dict(ctl.result or {}, log=log_path, tries=a.tries,
+        if frames is not None:
+            frames.close()
+            print(frames.summary(), flush=True)
+        out = dict(ctl.result or {}, log=log_path, tries=a.tries, frames_dir=str(getattr(frames, "dir", "")) or None,
                    constants=dict(LOOK_XS=LOOK_XS, NEAR_MARGIN_M=NEAR_MARGIN_M, HOLD_JAW_DEG=HOLD_JAW_DEG,
                                   JAW_READ_S=JAW_READ_S, PICK_SEND_Y=sp.PICK_SEND_Y, BITE_Y=sp.BITE_Y,
                                   PICK_WIN=sp.PICK_WIN, TOE_X=sp.TOE_X, FAR_X_M=a.far_x))

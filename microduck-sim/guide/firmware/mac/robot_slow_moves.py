@@ -227,9 +227,10 @@ class SlowMoves:
     commands of the last CMD_SAFE_S as dicts {"mode": row mode, "cmd": command in force} (plus the control file's).
     sleep(dt) waits one tick, ask(prompt) waits for Enter, say(line) prints a line for the person at the robot."""
 
-    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES, self_place=False):
+    def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=MOVES, self_place=False, from_here=False):
         self.pk, self.state, self.raw_send, self.recent_cmds = pk, state, raw_send, recent_cmds
         self.self_place = self_place   # the duck places itself at the ball; nobody is asked (constants block)
+        self.from_here = from_here     # --from-here: every repeat starts with the ball wherever it is seen
         self.placing = []              # the placing moves made, for the result file
         self.now, self.sleep, self.ask, self.say, self.moves = now, sleep, ask, say, tuple(moves)
         self.head = None          # the head pose every command carries
@@ -461,9 +462,11 @@ class SlowMoves:
             rng = math.hypot(b["x"], b["y"])
             self.where = ("self_place", k, "move")
             if abs(b["y"]) > side and abs(bearing) >= SELF_TURN_MIN:
-                s0 = 1.0 if bearing > 0 else -1.0
-                done = self.walk_home(0.0, s0 * sp.PRESS_VTH, angle=bearing)
-                ex, ey = ap.rotate(b["x"], b["y"], done)
+                # always to the left, the long way round for a ball on the right: the right turn in place walks
+                # forward (robot 2026-11-28 21:16: a 2.3 s right turn ended with the ball, 19 cm ahead before it,
+                # between the toes; Shawn 2026-11-21 "右转会朝前走")
+                done = self.walk_home(0.0, sp.PRESS_VTH, angle=bearing if bearing > 0 else 2 * math.pi + bearing)
+                ex, ey = ap.rotate(b["x"], b["y"], ap.wrap(done))
                 kind, arg = "face", math.degrees(bearing)
             elif b["x"] > hi:
                 gap = b["x"] - (x + SELF_ZONE[1] / 2)
@@ -494,6 +497,11 @@ class SlowMoves:
     def place(self, x, why, warn="", m=None):
         """Ask the person to put the ball at foot-frame (x, 0) and find it; Abort after PLACE_TRIES. With --self-place
         the duck goes to the ball instead (place_self)."""
+        if self.from_here:
+            b = self.find(x)
+            if b is None:
+                raise Abort(f"{why}：看不到球（--from-here 不摆位）")
+            return b
         if self.self_place:
             self.placed_x = x
             return self.place_self(x, why, m)
@@ -539,7 +547,7 @@ class SlowMoves:
     def run_rep(self, m, k):
         x = BALL_X.get(m.name, BALL_NEAR_X)
         self.where = (m.name, k, "start")
-        if not self.in_zone(self.ball, x, m):
+        if not self.in_zone(self.ball, x, m) and not (self.from_here and self.ball is not None):
             self.ball = self.place(x, f"{m.name} 第{k}次前球不在位置上" if self.ball else f"{m.name} 第{k}次前没看到球", m=m)
         self.aim(self.ball["x"] + LOOK_AHEAD.get(m.name, 0.0), self.ball["y"] if m.head == "home" else 0.0)
         start = self.measure()
@@ -620,7 +628,8 @@ class SlowMoves:
                 warn = ""
                 if m.vx < 0 and not warned_back:
                     warn, warned_back = "（接下来机器人可能会往后退一步）", True
-                if (x != self.placed_x or warn) and not (self.self_place and self.in_zone(self.ball, x, m)):
+                if (x != self.placed_x or warn) and not (self.self_place and self.in_zone(self.ball, x, m)) \
+                        and not (self.from_here and self.ball is not None):
                     self.ball = self.place(x, f"下一项 {m.name}", warn, m=m)
                 for _ in range(m.repeats):   # the repeat number counts earlier repeats of the same row
                     self.run_rep(m, 1 + sum(r["name"] == m.name for r in self.reps))
@@ -721,6 +730,8 @@ def main(argv=None):
                    help="the press rows (PRESS_MOVES: forward presses and short turns with the head at the walk "
                         "default) instead of the N0R rows; read only, no verdict")
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
+    p.add_argument("--from-here", action="store_true",
+                   help="start every repeat with the ball wherever it is seen now (no placing at all)")
     p.add_argument("--self-place", action="store_true",
                    help="nobody moves the ball: the duck goes to it itself (turns in place and forward presses)")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
@@ -753,7 +764,7 @@ def main(argv=None):
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None)
     ctl = SlowMoves(pk, tail.latest, send, lambda: log_cmds(log_path, a.cmd), time.time, time.sleep,
                     ask=lambda s: input(s + " "), say=lambda s: print(s, flush=True), moves=moves,
-                    self_place=a.self_place)
+                    self_place=a.self_place, from_here=a.from_here)
     try:
         res = ctl.run()
     finally:

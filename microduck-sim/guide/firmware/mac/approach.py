@@ -758,14 +758,20 @@ class Approach:
             return None
         sc = det.get("ctx") or sc   # a box the background detector found belongs to the state of its own frame
         p = self.project(det, sc, w, h)
-        if p is None or under_body(p):  # the duck's own orange parts project under the body; beside it is kept (F16)
+        if p is None or p[0] < BESIDE_X_MIN:
             return None
-        if beside_feet(p):   # kept only when the box looks like the ball: the feet's outer edges project here too
+        if p[0] < UNDER_BODY_X:
+            # behind the toe line the duck's own orange parts project (the feet's pink bodies, their outer edges), so a
+            # box there is kept only when it looks like the ball. Robot 2026-11-28 21:17: the ball lay between the toes
+            # (x 0.022 y 0.013, a whole round 55 px box, 13 mm wide on the floor), every frame had it, and the old rule
+            # (drop everything behind x 0.03) threw it away while the duck searched; Shawn: "它刚才好好地看着球 就在脚下
+            # 你自己在那瞎找". The left foot in the same picture is a 170 x 151 px box 67 mm wide: still dropped.
             x0, y0, bw, bh = det["bbox"]
             a = self.kin.pixel_to_ground(x0, y0 + bh, sc["q"], sc["gb"], w, h)
             b = self.kin.pixel_to_ground(x0 + bw, y0 + bh, sc["q"], sc["gb"], w, h)
             if not ball_box(det["bbox"], None if a is None or b is None else math.dist(a, b), w, h):
-                self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, beside_not_ball=[p[0], p[1]]))
+                key = "beside_not_ball" if beside_feet(p) else "under_not_ball"
+                self.trace.append({"t": self.now(), "phase": self.phase, "frame": idx, key: [p[0], p[1]]})
                 return None
         if self.yw and p[0] < YW_FOOT_CLEAR_X:   # the feet (a background pass may return a box accept never saw)
             return None

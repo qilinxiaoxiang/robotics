@@ -226,6 +226,9 @@ def main(argv=None):
             res = json.loads((d / "pick_map.json").read_text())
         except (OSError, ValueError):
             res = {"aborted": "pick_map 没有写出结果"}
+        if res.get("frames_dir"):   # seepick.FrameLog's pictures of this try (sightings, bite, result) beside the record
+            subprocess.run(["scp", "-q", "-r", "-o", "LogLevel=ERROR", f"a7z:{res['frames_dir']}",
+                            str(d / "frames")])
         ticks = []
         if (d / "pick_map.jsonl").exists():
             ticks = [json.loads(l) for l in (d / "pick_map.jsonl").read_text().splitlines() if l.strip()]
