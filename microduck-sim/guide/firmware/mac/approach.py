@@ -553,15 +553,13 @@ class Approach:
         if self.est == self._fus_est:
             return
         if self.est is None:
-            # BallFusion has no clear(); an empty state is what a new filter starts with (m None: the first sighting seeds)
-            self.bf.m = self.bf.P = self.bf.last_update_t = None
-            self.bf.rejected.clear()
+            self.bf.clear()
         else:
             self.bf.reset(self.est, FUSION_EXT_SD)
         self._fus_est = self.est
 
     def fusion_read(self, st):
-        e = self.bf.estimate(st["t"]) if self.bf.m is not None else None
+        e = self.bf.estimate(st["t"])   # None while there is no track
         if e is not None:
             self.est = (e[0], e[1])
         self.est_t, self.est_yaw = st["t"], st["yaw"]
