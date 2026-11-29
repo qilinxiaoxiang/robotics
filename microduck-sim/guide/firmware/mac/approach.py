@@ -152,7 +152,16 @@ AIM_V = 0.55       # standing: aim the object at this fraction of the image heig
 # or ahead at the next one; without them a scan takes 3 x (SETTLE_S + SCAN_DWELL_S) = 6.6 s per direction (was 15.4 s).
 # 2026-11-27 voice fetch (Shawn): it looked down at its own feet first on every call while the ball lay 1 m ahead in
 # plain view; far first now, the lowest look last (a ball at the feet is still found, a few seconds later).
-SCAN = tuple({"head_pitch": p, "head_yaw": 0.0} for p in (0.5, 0.9)) + (dict(NEAR_HEAD),)
+SCAN_FAR = tuple({"head_pitch": p, "head_yaw": 0.0} for p in (0.5, 0.9))
+# F16 (FETCH-PROBLEMS.json, 2026-11-28 e2eb: "它的视野肯定掠过球了 但是它没看到"): the three looks above leave the floor
+# between the lowest look's far edge (x 0.07) and the 0.9 look's near edge (x 0.13 to 0.16 as the neck reads) unseen,
+# where a ball near the feet lies. Two looks with the neck down fill it, from far to near so the head only goes down.
+# Their stretches on the robot, from the e2ec recording (e2ec-diag/a1.jsonl, a2.jsonl, neck command -0.75, standing):
+# head 0.37 to 0.49 shows x 0.11-0.12 to 0.23-0.25, head 0.88 to 0.96 shows x 0.05 to 0.15, the lowest look x -0.04 to
+# 0.07 (analysis-1128/search_cover_robot.json); a scan now takes 5 x (SETTLE_S + SCAN_DWELL_S) = 11 s per direction.
+SCAN_NEAR_PITCH = (0.4, 0.9)   # rad head pitch with the neck at NEAR_HEAD's: the e2ec stretches above, 2-4 cm overlap
+SCAN_NEAR = tuple({"neck_pitch": NEAR_HEAD["neck_pitch"], "head_pitch": p, "head_yaw": 0.0} for p in SCAN_NEAR_PITCH)
+SCAN = SCAN_FAR + SCAN_NEAR + (dict(NEAR_HEAD),)
 SCAN_DWELL_S = 1.0
 SCAN_ROCK_MAX_S = 3.0   # s at most that one scan pose waits for a rocking body to calm down
 SCAN_HOLD_S = 4.0   # s more on a scan pose while the detector has an unruled candidate in the picture
@@ -247,7 +256,7 @@ YW_MEASURE_HEAD_R = 0.40   # m: an estimate this near is measured in YW_MEASURE_
 # straight ahead about 1.5-2 m out; pitch 0.5 shows floor only to about 1 m and all seven passes saw bare floor, while
 # at pitch 0.2 dr.onnx boxed the ball (11 x 12 px) with score 0.976 on the A7Z (Shawn: "它抬头的时候能看到的呀").
 YW_FAR_LOOK = {"head_pitch": 0.2, "head_yaw": 0.0}
-YW_SCAN = (dict(YW_FAR_LOOK),) + tuple(p for p in SCAN if p["head_pitch"] <= YW_HEAD_PITCH_MAX)
+YW_SCAN = (dict(YW_FAR_LOOK),) + tuple(p for p in SCAN_FAR if p["head_pitch"] <= YW_HEAD_PITCH_MAX)
 # and the near floor to each side: robot 2026-11-27 17:21 (voice_fetch_1127-172144) the ball lay about 0.25 m off at
 # bearing -30 deg after the previous stop and the straight-ahead scan ended "no orange object in front".
 YW_SCAN += tuple({"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": yv} for yv in (-0.5, 0.5))
@@ -331,6 +340,39 @@ def below_horizon(kin, st, w, h, foot_clear=False):
 # ended "lost at the feet" with the ball elsewhere; S3 stands with the feet further forward than walk61 did.
 OWN_FOOT_X = 0.085
 OWN_FOOT_Y = (0.015, 0.07)
+# Under the body: behind the toe line and within the feet's width. look() used to drop every box behind x 0.03, which also
+# dropped a confirmed ball lying beside the feet (F16, 2026-11-28). A ball beside them (|y| at least OWN_FOOT_Y[1]) is kept
+# and handed on with its bearing (p_measure arrives with it at the feet; seepick steps back, then turns, TURN_CLEAR_X).
+UNDER_BODY_X = 0.03     # m: the toe line, the old cut (toes at x 0.02 to 0.03 in the 2026-11-28 stance, FINDINGS item 3)
+BESIDE_X_MIN = -0.045   # m: further back than the lowest look's bottom edge (-0.042, camera_floor_view_standing) is not floor
+#                         the standing camera shows ahead or beside: still dropped
+# The feet reach past |y| 0.07 behind the toes: in the e2ec lowest looks 20 colour/learned boxes on the outer edges of the
+# feet projected to x -0.036 to 0.001, |y| 0.089 to 0.111 on both sides (analysis-1128/search_cover_check.json). None was
+# ball-shaped (tall slivers, edge-cut or 2-73 mm wide), so a box beside the feet must look like the ball to be kept: the
+# test of seepick.near_accept, copied here because seepick imports approach.
+BESIDE_BALL_W_M = (0.010, 0.024)   # m: floor width of a ball box (seepick.BALL_W_M: 13 to 17 mm on the robot 2026-11-28)
+BESIDE_ROUND = (0.75, 1.33)        # box width / height of a whole ball (seepick.near_accept)
+
+
+def under_body(p):
+    """A floor point (x, y) under the body or on the feet: behind the toe line and inside the feet's width, or behind
+    BESIDE_X_MIN. A point beside the feet is not."""
+    if p[0] >= UNDER_BODY_X:
+        return False
+    return abs(p[1]) < OWN_FOOT_Y[1] or p[0] < BESIDE_X_MIN
+
+
+def beside_feet(p):
+    """Behind the toe line, outside the feet's inner width: a ball, or the outer edge of a foot (ball_box decides)."""
+    return p[0] < UNDER_BODY_X and not under_body(p)
+
+
+def ball_box(bbox, floor_w, w, h):
+    """A box that is whole in the picture, round and as wide on the floor as the ball (seepick.near_accept's test)."""
+    x, y, bw, bh = bbox
+    whole = x > 2 and y > 2 and x + bw < w - 2 and y + bh < h - 2
+    return (whole and bh > 0 and BESIDE_ROUND[0] <= bw / float(bh) <= BESIDE_ROUND[1]
+            and floor_w is not None and BESIDE_BALL_W_M[0] <= floor_w <= BESIDE_BALL_W_M[1])
 
 
 def wrap(a):
@@ -716,8 +758,15 @@ class Approach:
             return None
         sc = det.get("ctx") or sc   # a box the background detector found belongs to the state of its own frame
         p = self.project(det, sc, w, h)
-        if p is None or p[0] < 0.03:  # the duck's own orange parts project under the body
+        if p is None or under_body(p):  # the duck's own orange parts project under the body; beside it is kept (F16)
             return None
+        if beside_feet(p):   # kept only when the box looks like the ball: the feet's outer edges project here too
+            x0, y0, bw, bh = det["bbox"]
+            a = self.kin.pixel_to_ground(x0, y0 + bh, sc["q"], sc["gb"], w, h)
+            b = self.kin.pixel_to_ground(x0 + bw, y0 + bh, sc["q"], sc["gb"], w, h)
+            if not ball_box(det["bbox"], None if a is None or b is None else math.dist(a, b), w, h):
+                self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, beside_not_ball=[p[0], p[1]]))
+                return None
         if self.yw and p[0] < YW_FOOT_CLEAR_X:   # the feet (a background pass may return a box accept never saw)
             return None
         if self.bf is not None:
@@ -875,8 +924,10 @@ class Approach:
                 # found at the feet with the head down: keep looking at it and measure. Robot 2026-11-12
                 # (seepick_1112e): the scan saw the ball at x 0.08 y -0.02, "ready" lifted the head after 0.8 s to
                 # turn in place 25 deg, and the ball was not in the picture when the head came down again (Shawn:
-                # "一低头都能看到球了 还在找", "每次都是只快速低一下").
-                self.head = dict(NEAR_HEAD)
+                # "一低头都能看到球了 还在找", "每次都是只快速低一下"). A neck-down scan look (SCAN_NEAR) that found it stays:
+                # the lowest look ends at x 0.07 and would not show a ball the 0.9 look found at x 0.10 (F16)
+                pose = self.scan[min(self.scan_i, len(self.scan) - 1)]
+                self.head = dict(pose) if pose in SCAN_NEAR else dict(NEAR_HEAD)
                 self.meas = []
                 self.enter("settle", f"object at the feet x {self.est[0]:.2f} y {self.est[1]:.2f}: keep the head down, measure")
                 self.t_phase -= SETTLE_S

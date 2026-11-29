@@ -3,6 +3,7 @@ detection placed where the object's base projects. Runs anywhere with numpy (no 
 
     python3 -m pytest -q test_approach.py
 """
+import json
 import math
 import os
 import sys
@@ -414,14 +415,15 @@ def test_an_object_inside_the_arrival_range_is_measured_not_walked_at():
 def test_the_scan_looks_far_first_and_never_turns_the_head():
     """seepick turns the body 50 deg between scans and the picture shows +-35 deg, so head-yaw poses only look again at
     a direction another scan covers. The scan looks far first and ends with the lowest look (Shawn 2026-11-27: it looked at
-    its own feet first while the ball lay 1 m ahead); 6.6 s per direction."""
+    its own feet first while the ball lay 1 m ahead). 11 s per direction since the two neck-down looks of F16 (was 6.6 s
+    with three looks, which left x 0.07 to 0.13-0.16 unseen)."""
     assert apc.SCAN[-1] == apc.NEAR_HEAD and apc.SCAN[0]["head_pitch"] == 0.5
     assert all(p["head_yaw"] == 0.0 for p in apc.SCAN)
     duck = FakeDuck((0.5, 0.0))
     duck.detect = lambda frame, accept=None: None
     ctl = drive(duck)
     assert ctl.result["why"] == apc.NOT_IN_VIEW
-    assert duck.t <= len(apc.SCAN) * (apc.SETTLE_S + apc.SCAN_DWELL_S) + 0.3 <= 7.0, duck.t
+    assert duck.t <= len(apc.SCAN) * (apc.SETTLE_S + apc.SCAN_DWELL_S) + 0.3 <= 11.3, duck.t
     first_head = next(c["head"] for _, c in duck.sent if c.get("head", {}).get("head_pitch") != apc.DEFAULT_HEAD["head_pitch"])
     assert first_head["head_pitch"] == apc.SCAN[0]["head_pitch"]
 
@@ -872,3 +874,219 @@ def test_a_box_cut_by_the_picture_bottom_keeps_the_edge_rule():
     det = dict(bbox=(300.0, H - 30.0, 30.0, 30.0), cx=315.0, base_cx=315.0)
     assert project_with(apc.POS_CENTRE, det, LOOK_NEAR) == project_with(apc.POS_EDGE, det, LOOK_NEAR)
     assert project_with(apc.POS_CENTRE, det, LOOK_NEAR)[2]
+
+
+# --- F16: the search's looks cover the floor ahead of the toes; a ball beside the feet is kept ---------------------------
+# Joints as they read standing on the robot 2026-11-28 (e2ec-diag/a1.jsonl, a2.jsonl: medians per commanded look, rows
+# 1.2 s or more into the look): neck command -0.75 reads -0.45 to -0.60 (median -0.52, seepick.AIM_NECK_READ) with the head
+# reading its command +0.0 to +0.12 (0.37->0.46, 0.49->0.50, 0.88->0.89, 0.96->0.96, 1.02->1.06) up to 1.42 (command 1.45);
+# with no neck command (the far looks) the neck reads 0.16 at head 0.5 and -0.04 at head 0.9 (0.16 kept: it shows further
+# out, the side a gap would open). FakeDuck's own neck model is the 2026-11-12 robot (-0.75 read 0.04).
+TOE_LINE_X = 0.03       # m: the toes in the 2026-11-28 stance (CURRENT-STATE camera_floor_view_standing, FINDINGS item 3)
+BALL_D = 0.012          # m: the narrowest ball (task brief; BALL_W_M in seepick starts at 0.010)
+
+
+def read_1128(head):
+    """(neck_pitch, head_pitch) as the robot read them on 2026-11-28 for a commanded head dict (see above)."""
+    hp = float(head.get("head_pitch", STAND["head_pitch"]))
+    if head.get("neck_pitch") is not None and float(head["neck_pitch"]) <= -0.5:
+        return -0.52, min(hp + 0.06, 1.42)
+    return 0.16, hp
+
+
+def ball_det(q, ball, width=0.015):
+    """Detection of a ball at foot-frame (x, y) as the picture shows it with joints q: a square box as wide on the floor
+    as the ball (15 mm, seepick.BALL_W_M), its bottom edge on the ball's base. None when the base is not in the picture."""
+    x, y = ball
+    r = math.hypot(x, y)
+    bx, by = x * (r - 0.02) / r, y * (r - 0.02) / r   # the base edge, obj_radius nearer than the centre
+    uv = KIN.ground_to_pixel(bx, by, q, duck_kin.UPRIGHT)
+    if uv is None or not (0 <= uv[0] < W and 0 <= uv[1] < H):
+        return None
+    wpx = 4.0   # widen along the box's bottom row until its two corners lie `width` apart on the floor
+    while wpx < 200:
+        a = KIN.pixel_to_ground(uv[0] - wpx / 2, uv[1], q, duck_kin.UPRIGHT, W, H)
+        b = KIN.pixel_to_ground(uv[0] + wpx / 2, uv[1], q, duck_kin.UPRIGHT, W, H)
+        if a is not None and b is not None and math.dist(a, b) >= width:
+            break
+        wpx += 1.0
+    return dict(cx=uv[0], cy=uv[1] - wpx / 2, base_cx=uv[0], bbox=(uv[0] - wpx / 2, uv[1] - wpx, wpx, wpx),
+                area=int(wpx * wpx))
+
+
+class FakeDuck1128(FakeDuck):
+    """FakeDuck with the head joints read as on 2026-11-28 (read_1128) and ball-sized boxes (ball_det)."""
+    honour_accept = False
+
+    def advance(self, dt=0.05):
+        super().advance(dt)
+        if self.cmd.get("mode") == "walk":
+            self.q["neck_pitch"], self.q["head_pitch"] = read_1128(self.cmd.get("head") or {})
+
+    def detect(self, frame, accept=None):
+        x, y = self.obj_robot()
+        if math.hypot(x, y) < 0.05:
+            return None
+        det = ball_det(self.q, (x, y))
+        if det is not None and self.honour_accept and accept is not None and not accept(*det["bbox"]):
+            return None
+        return det
+
+
+def look_stretch(head):
+    """Foot-frame x range of the floor the picture's centre column shows in this look (STAND legs, joints read_1128)."""
+    nk, hp = read_1128(head)
+    q = dict(STAND, neck_pitch=nk, head_pitch=hp, head_yaw=head.get("head_yaw", 0.0))
+    xs = [p[0] for v in range(H - 1, -1, -1)
+          for p in [KIN.pixel_to_ground(W / 2.0, v, q, duck_kin.UPRIGHT, W, H)] if p is not None and p[0] < 3.0]
+    return min(xs), max(xs)
+
+
+def worst_gap(stretches, lo, hi):
+    """Widest floor strip within [lo, hi] that no stretch covers (0 when covered), and where it is."""
+    at, gap, worst = lo, 0.0, (0.0, None)
+    for a, b in sorted(stretches):
+        if a > at and a - at > worst[0]:
+            worst = (min(a, hi) - at, at)
+        at = max(at, b)
+        if at >= hi:
+            break
+    if at < hi and hi - at > worst[0]:
+        worst = (hi - at, at)
+    return worst
+
+
+def test_the_scan_covers_the_floor_from_the_toes_to_25_cm_without_a_ball_wide_gap():
+    new = [look_stretch(p) for p in apc.SCAN]
+    gap, at = worst_gap(new, TOE_LINE_X, 0.25)
+    assert gap <= BALL_D, (gap, at, new)
+    old = [look_stretch(p) for p in apc.SCAN_FAR + (apc.NEAR_HEAD,)]   # the committed scan (before F16)
+    gap_old, at_old = worst_gap(old, TOE_LINE_X, 0.25)
+    assert gap_old > 0.05 and 0.06 < at_old < 0.08, (gap_old, at_old, old)
+    # the neck-down looks go from far to near, so the head only goes down after the far looks
+    pitches = [p["head_pitch"] for p in apc.SCAN if p.get("neck_pitch") == apc.NEAR_HEAD["neck_pitch"]]
+    assert pitches == sorted(pitches) and apc.SCAN[-1] == apc.NEAR_HEAD
+    assert all(p not in apc.YW_SCAN for p in apc.SCAN_NEAR)   # YOLO-World alone keeps its scan
+
+
+def drive_1128(ball, scan=None, honour_accept=False, max_s=40.0):
+    duck = FakeDuck1128(ball)
+    duck.head_pitch_max = 1.42   # the head reads up to 1.42 for the 1.45 command (2026-11-28)
+    duck.honour_accept = honour_accept
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                       now=lambda: duck.t, log=lambda s: None)
+    if scan is not None:
+        ctl.scan = scan
+    while ctl.phase not in ("done", "failed") and duck.t < max_s:
+        duck.advance()
+        ctl.step()
+    return duck, ctl
+
+
+def test_a_ball_near_the_feet_is_found_by_the_search_and_measured_where_it_was_seen():
+    for ball in ((0.10, 0.04), (0.13, -0.05)):
+        duck, ctl = drive_1128(ball)
+        assert ctl.result["ok"] and ctl.result["why"] == "arrived", (ball, ctl.result)
+        assert math.hypot(ctl.result["x"] - ball[0], ctl.result["y"] - ball[1]) < 0.02, (ball, ctl.result)
+        assert not walk_cmds(duck), (ball, walk_cmds(duck)[:2])   # measured standing: no walk, no turn this near
+        # the committed scan (two far looks and the lowest look) swept past it
+        _, old = drive_1128(ball, scan=apc.SCAN_FAR + (dict(apc.NEAR_HEAD),))
+        assert old.result["why"] == apc.NOT_IN_VIEW, (ball, old.result)
+
+
+def test_under_body_drops_the_body_and_feet_and_keeps_beside():
+    assert apc.under_body((0.02, 0.0)) and apc.under_body((0.0, 0.05)) and apc.under_body((0.029, -0.069))
+    assert apc.under_body((-0.06, 0.12))                  # behind what the standing camera shows
+    assert not apc.under_body((0.02, 0.12)) and not apc.under_body((0.01, -0.09))   # beside the feet
+    assert not apc.under_body((0.03, 0.0)) and not apc.under_body((0.10, 0.04))
+
+
+def test_the_own_feet_and_the_floor_under_the_body_are_still_never_taken():
+    # own-foot zone (x under OWN_FOOT_X, |y| in OWN_FOOT_Y): below_horizon's rule drops it before look() sees it
+    for ball in ((0.06, 0.04), (0.07, -0.045)):
+        _, seen = drive_1128(ball)   # a detector that ignores the box rule: the ball is in a look
+        assert seen.result["ok"], (ball, seen.result)
+        duck, ctl = drive_1128(ball, honour_accept=True)
+        assert ctl.result["why"] == apc.NOT_IN_VIEW and ctl.est is None, (ball, ctl.result)
+    # under the body (behind the toe line, inside the feet's width), with a detector that ignores the box rule
+    duck = FakeDuck1128((0.025, 0.055))
+    boxes = []
+    det0 = duck.detect
+    duck.detect = lambda frame, accept=None: boxes.append(det0(frame, accept)) or boxes[-1]
+    duck.head_pitch_max = 1.42
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
+                       now=lambda: duck.t, log=lambda s: None)
+    while ctl.phase not in ("done", "failed") and duck.t < 40:
+        duck.advance()
+        ctl.step()
+    assert any(b is not None for b in boxes)   # the detector boxed it in the lowest look
+    assert ctl.result["why"] == apc.NOT_IN_VIEW and ctl.est is None, ctl.result
+    assert not any("meas" in r for r in ctl.trace)
+
+
+def test_a_confirmed_ball_beside_the_feet_is_kept_not_dropped():
+    # straight ahead the picture is about 25 cm wide at the toes, so a ball at y 0.12 beside them is seen with the head
+    # turned (seepick's aim turns the head up to AIM_YAW_MAX 0.6): look() keeps it with its bearing
+    q = dict(STAND, neck_pitch=-0.52, head_pitch=1.42, head_yaw=0.6)
+    st = dict(t=1.0, mode="walk", torque=True, gb=duck_kin.UPRIGHT, q=q, yaw=0.0, ok=True)
+    ball = (0.02, 0.12)
+    det = ball_det(q, ball)
+    assert det is not None
+    frame = (np.zeros((H, W, 3), np.uint8), 0.95, 1)
+    ctl = apc.Approach(KIN, lambda: frame, lambda: st, lambda t: st, lambda c: None, lambda f, accept=None: det,
+                       now=lambda: 1.0, log=lambda s: None)
+    m = ctl.look(st)
+    assert m is not None and math.hypot(m["x"] - ball[0], m["y"] - ball[1]) < 0.01, m
+    assert ctl.est is not None and math.degrees(math.atan2(*ctl.est[::-1])) > 75
+    # the box rule keeps it too (beside the feet is outside the own-foot zone)
+    acc = apc.below_horizon(KIN, st, W, H)
+    assert acc(*det["bbox"])
+    # in the search, straight ahead: a ball beside the toes in the lowest look is measured and handed on with its bearing
+    # x under 0.03: the committed rule (p[0] < 0.03) dropped every sighting of it
+    duck, ctl = drive_1128((0.02, 0.10))
+    assert ctl.result["ok"] and ctl.result["why"] == "arrived" and ctl.result["bearing_deg"] > 60, ctl.result
+    assert ctl.result["x"] < 0.03 and abs(ctl.result["y"]) >= apc.OWN_FOOT_Y[1], ctl.result
+    # the same place with a box that is not ball-shaped (a tall sliver, as the feet's outer edges give): dropped
+    x0, y0, bw, bh = det["bbox"]
+    sliver = dict(det, bbox=(x0, y0 - bh, bw, 2 * bh))
+    ctl2 = apc.Approach(KIN, lambda: frame, lambda: st, lambda t: st, lambda c: None, lambda f, accept=None: sliver,
+                        now=lambda: 1.0, log=lambda s: None)
+    assert ctl2.look(st) is None and ctl2.est is None
+
+
+E2EC = os.path.join(HERE, "..", "..", "..", "extensions", "battery-walk-20261122", "near-ball-20261128", "robot-20261128",
+                    "e2ec-diag")
+
+
+def e2ec_boxes():
+    """Every recorded box of the e2ec runs (2026-11-28 16:06-16:09) that passes below_horizon, with look()'s position
+    (its floor point pushed out by obj_radius 0.02, project()'s POS_EDGE rule) and its floor width."""
+    out = []
+    for fn in ("a1.jsonl", "a2.jsonl"):
+        for line in open(os.path.join(E2EC, fn)):
+            r = json.loads(line)
+            for kind in ("colour", "learned"):
+                for b in r.get(kind) or []:
+                    if b.get("floor") is None or not b.get("below_h") or b.get("s", 1.0) < apc.YOLOE_CONF:
+                        continue
+                    gx, gy = b["floor"]
+                    rr = math.hypot(gx, gy) or 1e-9
+                    out.append(dict(kind=kind, box=b["box"], wmm=b.get("wmm"), t=r["t"],
+                                    p=(gx * (rr + 0.02) / rr, gy * (rr + 0.02) / rr)))
+    return out
+
+
+def test_the_recorded_foot_edges_beside_the_feet_are_still_dropped():
+    """The e2ec lowest looks boxed the outer edges of both feet at x -0.04 to 0.00, |y| 0.09 to 0.11: beside the feet
+    by position, so only the ball-shape test keeps the robot from taking its own feet for the ball."""
+    boxes = e2ec_boxes()
+    beside = [b for b in boxes if apc.beside_feet(b["p"])]
+    assert len(beside) >= 15, len(beside)
+    for b in beside:
+        wm = None if b["wmm"] is None else b["wmm"] / 1000.0
+        if b["kind"] == "learned":   # the diag keeps no floor width for learned boxes: the widest it could be
+            wm = 0.020
+        assert not apc.ball_box(b["box"], wm, 640, 360), b
+    # the old rule dropped them all (x < 0.03); every box the new rule drops the old one dropped too
+    assert all(b["p"][0] < 0.03 for b in beside)
+    assert all(b["p"][0] < 0.03 for b in boxes if apc.under_body(b["p"]))
