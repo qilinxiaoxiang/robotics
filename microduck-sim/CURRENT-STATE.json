@@ -829,11 +829,21 @@
    "measure": "AWS: 150 minus the Cost Explorer records with RECORD_TYPE Credit, and `aws service-quotas` for the G on-demand and spot vCPU limits, both through the CLI token on the MacBook (never by asking Shawn to sign in). Kaggle: the GPU quota figure on the account's settings page or the sum of this week's kernel run times."
   },
   "walk_speed_vx025": {
-   "value": "about 0.15 m/s ground speed at vx 0.25 once stepping (0.14-0.19 from the object's pixel area 0.43 -> 0.20 m over 1.7 s and 1.0 -> 0.20 m over 4.3 s); the as-built sim walks 0.10-0.12 m/s. approach.py V_REAL uses 0.15, approach_sim.py the sim's 0.11",
-   "verified_at": "2026-10-24",
-   "source": "robot approach run approach_1024-224735 (A7Z ~/duck-logs, brain run cc1024-v3): non-cut detections, area-scaled from the 0.43 m projection at 5.5 s; the projection itself jumps 1.0 -> 0.43 m beyond 0.5 m while walking, the area is continuous",
+   "value": "S3 walking policy (bw-s3-wh2-skills walk61.onnx sha256 fae3bfae017a852f, also the walking file of bw-q-lean-imu), 918 g body, vx 0.25: steady stepping about 0.14 m/s (0.13-0.15); averaged over a whole 2.3 s burst 0.114 m/s (0.109-0.122, n 4); averaged over the short near-ball moves (0.37-1.4 s) 0.099 +- 0.049 m/s (n 3). The averages are lower because the first foot lift comes 0.36-0.58 s after the command (median 0.40, n 16). vx -0.4 does not retreat: -0.005 +- 0.015 m/s (n 7, 1 of 7 step backs moved). Turning in place at vtheta 0.3 walks forward about 0.028 m/s (n 2). Consumers: ball_fusion.py SPEED_FWD/BACK/TURN use the per-move averages (ball-fusion-20261128/speed_fit.json); approach.py V_REAL 0.15 is the top of the steady range and with its half-speed first second overestimates short moves",
+   "meaning": "Distance a timed walk command covers. Use the steady value for long walks and the per-move average with its spread for moves under about 1.5 s.",
+   "verified_at": "2026-11-28",
+   "source": "Steady and 2.3 s burst values: S3 runs voice_fetch_1127-163750, -164623, -170125 (extensions/battery-walk-20261122/q0-20261127/, brain log duck_wired_log_app1127-155256), camera-to-ball range standing before and after each burst (0.79->0.52, 0.52->0.27, 0.74->0.49, 0.74->0.455 m), steady value with approach.py's onset model and a 1.5 cm coast; in-walk range slope of voice_fetch_1127-160551/-160751/-162638 gave 0.094-0.131 m/s (measurement agent of session 790b4d5b, 2026-11-28). Short-move values: guide/firmware/mac/ball-fusion-20261128/fit_speed.py -> speed_fit.json from near-ball-20261128/robot-20261128/move-scatter/moves_final.json (ball seen standing before and after each move) and FINDINGS.md section 1",
    "max_age_days": 14,
-   "measure": "a timed straight walk at vx 0.25 over a tape-measured distance (start to stop marks, 4 s hold), or the area/near-projection rate in an approach trace"
+   "measure": "a timed straight walk at vx 0.25 over a tape-measured distance (start to stop marks, 4 s hold), or the area/near-projection rate in an approach trace",
+   "superseded": [
+    {
+     "value": "about 0.15 m/s ground speed at vx 0.25 once stepping (0.14-0.19 from the object's pixel area 0.43 -> 0.20 m over 1.7 s and 1.0 -> 0.20 m over 4.3 s); the as-built sim walks 0.10-0.12 m/s. approach.py V_REAL uses 0.15, approach_sim.py the sim's 0.11",
+     "verified_at": "2026-10-24",
+     "source": "robot approach run approach_1024-224735 (A7Z ~/duck-logs, brain run cc1024-v3): non-cut detections, area-scaled from the 0.43 m projection at 5.5 s; the projection itself jumps 1.0 -> 0.43 m beyond 0.5 m while walking, the area is continuous",
+     "until": "2026-11-28",
+     "why": "measured on the 918 g battery-backpack body with the S3 walking policy; the 2026-10-24 number was the old body and policy, area-scaled"
+    }
+   ]
   },
   "parts_a7z_extensions": {
    "value": {
