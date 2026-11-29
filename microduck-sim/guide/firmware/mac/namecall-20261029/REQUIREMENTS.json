@@ -373,11 +373,22 @@
         "2026-11-03: 回到叫它的人面前，等人从嘴里取走",
         "2026-11-28 (chat, edge-features session): 叼着球走路不存在不稳的问题 球的重量忽略不计 只要夹紧也不可能掉下来 就正常走就行 根本不存在不稳的问题"
       ],
-      "acceptance": "In the same physical fetch attempt, return to the person who called, stop with balance maintained, keep the ball held while waiting, and allow that person to take it. Returning to an empty start point, dropping it on the floor, or merely closing an empty jaw does not establish handover. Numeric distance/duration and the sensing/trigger for release remain proposed engineering parameters until agreed.",
-      "tests": [],
+      "acceptance": "In the same physical fetch attempt, return to the person who called, stop with balance maintained, keep the ball held while waiting, and allow that person to take it. Returning to an empty start point, dropping it on the floor, or merely closing an empty jaw does not establish handover. Numeric distance/duration and the sensing/trigger for release remain proposed engineering parameters until agreed. Release trigger, proposed by agent, Shawn to confirm (2026-11-28, handover.py, run after fetch_home.py --go-home): a tug on the ball read from the jaw servo ID15 in the brain log rows: the opening (jaw_deg) leaves its held seat (median over the first 0.5 s) by more than 1.5 deg, either way, for 3 consecutive rows with a reading (60 ms); then the jaw goes to jaw_ctl \"open\" (20 deg under the jaw_limits pose caps) for 3 s and back to the 2 deg closed rest. No tug within 60 s: it keeps holding and writes nothing (never drops on its own). The app's Stop, another command, the brain leaving walk mode or torque off end it; the jaw ends closed (on the ball before a tug, at the rest after one). Present current is not used: held it spans -68 to -145 mA against the 150 mA limit.",
+      "tests": [
+        "test_tug_opens_waits_and_closes",
+        "test_pry_open_counts_too",
+        "test_no_tug_holds_through_timeout_without_writing",
+        "test_read_drops_are_not_a_tug",
+        "test_app_stop_before_tug_keeps_ball_closed",
+        "test_app_stop_while_open_closes_jaw_and_keeps_stop_motion",
+        "test_interrupt_while_open_closes_jaw",
+        "test_no_ball_writes_nothing",
+        "test_brain_leaving_walk_ends_without_opening",
+        "test_walking_command_refused"
+      ],
       "evidence": [],
       "status": "gap",
-      "gap": "No original-caller reacquisition or human-take release behavior yet; needs a reliable pick and rise, caller identity (R19) and a measured handover trigger before full-chain acceptance. Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
+      "gap": "Release trigger built offline (handover.py, 10 tests) and replayed on the six recorded holds on the Mac (11-01 t2-chain, 11-06 seepick-fall, 11-28 brain_app1128-184133; about 200 s held, walking included): no false tug while held (held spread within 1.0 deg of the seat, 99 % of tick steps at most 0.1 deg), and every recorded end of a hold (the ball pulled out by hand between runs, jaw to the -1.3 deg stop in about 0.15 s) fires about 0.1 s after the last held row. Not shown on the robot: no log has a person pulling against the grip before the ball comes out, so whether a gentle tug is felt before the ball leaves, and the 1.5 deg threshold for it, need a robot trial (handover.py after a held pick, Shawn pulls the ball). Not wired into the voice fetch yet. Still needs a reliable pick and rise and caller identity (R19) before full-chain acceptance. Walking with the ball held is ordinary walking (Shawn 2026-11-28: the ball's weight is negligible and a closed jaw cannot drop it); it is not a gap and needs no separate training. The 11-01 fall came 0.9 s after the stand61 hand-back out of the bow (the rise), not during a walk, and line QR 'retention' is about the jaw keeping the ball through the rise."
     },
     {
       "id": "R16",
