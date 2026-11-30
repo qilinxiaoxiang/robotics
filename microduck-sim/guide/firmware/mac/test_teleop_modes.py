@@ -154,9 +154,15 @@ class Teleop(unittest.TestCase):
         self.assertEqual(last_log["cmd"], WALK0)
 
     def test_phone_find_keeps_ankle_support_under_normal_floor_load(self):
+        self.check_stationary_head_support({"find_head_balance": True})
+
+    def test_untagged_stationary_head_command_uses_ankle_support(self):
+        self.check_stationary_head_support({})
+
+    def check_stationary_head_support(self, options):
         brain = wb.Brain(os.path.join(wb.WHOLE, "runtime-overlay", "models"))
         pos = [wb.to_tick(n, wb.STAND[n]) for n in wb.NAMES]
-        cmd = dict(WALK0, find_head_balance=True, head={"neck_pitch": -0.75, "head_pitch": 0.73},
+        cmd = dict(WALK0, **options, head={"neck_pitch": -0.75, "head_pitch": 0.73},
                    hold={"s": 1.0, "kp": None})
         upright = wb.qmul(wb.qmul(wb.IMU_PITCH_TRIM, conj(wb.IMU_MOUNT_QUAT)), conj(wb.MOUNT_FIX))
 

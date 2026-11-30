@@ -937,7 +937,10 @@ class Brain:
         full_leg_authority = float((want.get("hold") or {}).get("s", 1.0)) >= 1.0
         stationary_find_mode = (want.get("mode") == "walk" and full_leg_authority
                                 and all(not want.get(k, 0) for k in ("vx", "vy", "vtheta")))
-        find = stationary_find_mode and want.get("find_head_balance") is True
+        head = want.get("head") or {}
+        lowering = any(head.get(joint) is not None and sign * (float(head[joint]) - self.default[joint]) > 0
+                       for joint, sign in (("neck_pitch", -1), ("head_pitch", 1)))
+        find = stationary_find_mode and want.get("find_head_balance", lowering) is True
         if not find:
             self.find_start_q = None
         if not stationary_find_mode:
