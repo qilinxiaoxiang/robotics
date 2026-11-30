@@ -77,13 +77,17 @@ def run(cls_mod, name, **kw):
 
 
 @pytest.mark.parametrize("name", sorted(SCENARIOS))
-def test_flag_off_sends_the_same_commands_as_the_unmodified_class(name, tmp_path):
+def test_flag_off_preserves_reference_arrival_with_the_online_sweep(name, tmp_path):
     base = head_module(tmp_path)
     if base is None:
         pytest.skip("git not available: no committed approach.py to compare with")
-    want = run(base, name)
-    assert run(apc, name) == want                 # the default
-    assert run(apc, name, fusion=False) == want   # the flag given as off
+    _, reference, _ = run(base, name)
+    current = run(apc, name)
+    assert run(apc, name, fusion=False) == current
+    result = current[1]
+    assert result["ok"] == reference["ok"] and result["why"] == reference["why"] == "arrived"
+    lo, hi = apc.YW_DONE_R if SCENARIOS[name].get("slow") else apc.DONE_R
+    assert lo <= result["r"] <= hi and abs(math.radians(result["bearing_deg"])) <= apc.DONE_BEARING
 
 
 def test_a_walk_command_with_a_body_that_does_not_move_leaves_the_fused_estimate():
@@ -236,7 +240,7 @@ def test_approach_main_passes_fusion(monkeypatch, tmp_path, flag):
     got = capture_approach(monkeypatch)
     log = tmp_path / "wired.jsonl"
     log.write_text("")
-    argv = ["approach.py", "--log", str(log), "--trace", str(tmp_path / "t.jsonl")] + (["--fusion"] if flag else [])
+    argv = ["approach.py", "--log", str(log), "--trace", str(tmp_path / "t.jsonl")] + ([] if flag else ["--no-fusion"])
     monkeypatch.setattr(sys, "argv", argv)
     with pytest.raises(Captured):
         apc.main()
@@ -264,7 +268,7 @@ def test_seepick_main_passes_fusion_with_the_near_stop(monkeypatch, tmp_path, fl
     log.write_text("")
     argv = ["seepick.py", "--colour-only", "--stop-near", "--log", str(log), "--trace", str(tmp_path / "t.jsonl"),
             "--frames-dir", str(tmp_path / "pick-frames")]
-    monkeypatch.setattr(sys, "argv", argv + (["--fusion"] if flag else []))
+    monkeypatch.setattr(sys, "argv", argv + ([] if flag else ["--no-fusion"]))
     with pytest.raises(Captured):
         seepick.main()
     assert got and got[0]["fusion"] is flag and got[0]["stop_near"] == seepick.NEAR_STOP

@@ -116,8 +116,18 @@
    "words": "哦哦 ok，之后只训练了坐下和弯腰，并且效果也不好是吧。你做几件事，现在已经走和approach的不错了 1. 用yolo world来做视觉识别 2. 启动一个新的训练 学习叼球 3. 我之前说S3不够好，目前看来勉强够用吧，你看看能不能从S3的训练和之前一连串失败的训练和Michael的训练中吸取一些经验教训，然后快速尝试训练一个捡球的模型，因为我们的approach已经不错了",
    "date": "2026-11-27 (after the first live voice fetch arrived on S3)",
    "requirement": "On the 918 g battery-backpack body, after approach.py stops about 10 cm in front of the ball under bw-s3-wh2-skills, a pick-up policy bends, takes the ball in the beak and rises to a steady stand under S3. Train it quickly, using lessons from S3, the failed lines (K, T1, S2) and Michael's recipe. Ball recognition moves to David's YOLO-World model.",
-   "gate": "open: stage sheet not yet written or approved; no pick-up policy for the 918 g body exists"
+   "gate": "open: stage sheet not yet written or approved; no pick-up policy for the 918 g body exists",
+   "approach_before_pick": "2026-11-30: For the search, gaze and walk into the pickup, follow ../../guide/firmware/mac/namecall-20261029/REQUIREMENTS.json R17. Use R13 to verify the first physical step after the ball is found."
+  },
+  {
+   "id": "R13",
+   "date": "2026-11-29",
+   "words": "你做的什么迈步和移动转身，不要通过时间来定义，而是应该通过走了几步或者舵机的大幅移动或者IMU的大幅移动才可以。这个好像说过了，我不知道你有没有记下来，如果没记的话，你得记一下。通过时间来定义移动了多久是完全不准的。他可能你按了一小会，他一点反应没有。再按一会，他又突然卖了一步。",
+   "source": "Shawn, Codex chat about the afternoon simulation-to-hardware validation and next data collection.",
+   "requirement": "Define stepping, moving and turning by observed physical events. Count actual steps when visible. A substantial measured leg-servo excursion or body movement in the inertial measurement unit (IMU) can establish a response. Use measured floor displacement for distance and measured heading change for a turn. A command can produce no response or a delayed first step.",
+   "gate": "Apply the same event definition to physical trials and simulated trials. Record the command, first detected response, observed step count where identifiable, actual displacement or yaw, and any continuing motion after release. Keep zero-step, no-response, ambiguous and protected trials. The time from the command to the first response measures latency. An elapsed-time watchdog can end a trial. Elapsed time alone supplies no step, displacement or heading label.",
+   "evidence": "heldout-motion-20261129/RESULT.md, dated amendment under Next collection. Event-based repeat collection and detector validation remain open."
   }
  ],
- "updated": "2026-11-27"
+ "updated": "2026-11-30"
 }

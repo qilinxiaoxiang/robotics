@@ -38,6 +38,9 @@ class BallDetect:
         self.pending = False     # a colour candidate is in the picture and no confirmed sighting covers it yet
         self.error = None        # the last exception of a learned pass
         self.stats = dict(colour=0, tracked=0, learned=0, learned_hits=0, rejected=0)
+        self.done_ctx = None     # pose of the most recently evaluated image (hits and misses)
+        self.done_caps = []      # capture time of each image the learned worker actually evaluated
+        self.sweep_period = 1.0  # used only while scanning; tracked colour remains a camera-rate observation
         self._cv = threading.Condition()
         self._job = None         # newest (frame, accept, ctx, had_colour) for the worker
         self._res = None         # a finished pass the caller has not taken yet: (hit or None, ctx, had_colour)
@@ -71,6 +74,13 @@ class BallDetect:
         """Book a finished pass; its box (with the ctx of its frame) when it found the ball."""
         y, ctx, had_colour = res
         self.stats["learned"] += 1
+        cap = ctx.get("t_cap") if isinstance(ctx, dict) else None
+        if cap is not None and self.done_caps and self.done_caps[-1] is not None:
+            delta = cap - self.done_caps[-1]
+            if delta > 0:
+                self.sweep_period = 0.7 * self.sweep_period + 0.3 * delta
+        self.done_ctx = ctx
+        self.done_caps.append(cap)
         if y is None:
             self.stats["rejected"] += bool(had_colour)
             return None
@@ -130,6 +140,7 @@ class LearnedDetect:
         self._job = None   # newest (frame, accept, ctx) for the worker
         self._res = None   # finished (hit or None, ctx) not yet taken
         self._n = 0        # passes finished (the worker's count; period starts from the first)
+        self.done_ctx = None     # pose of the most recently evaluated image (hits and misses)
         self.done_caps = []   # t_cap of each finished pass's frame, in the order they were taken
         self._stop = False
         self._thread = None
@@ -173,6 +184,7 @@ class LearnedDetect:
         y, ctx = res
         self.stats["learned"] += 1
         # capture time of every finished pass's frame: the scan counts passes on frames taken after a head move
+        self.done_ctx = ctx
         self.done_caps.append((ctx or {}).get("t_cap") if isinstance(ctx, dict) else None)
         if y is None:
             return None

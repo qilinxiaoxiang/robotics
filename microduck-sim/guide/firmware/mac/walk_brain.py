@@ -153,6 +153,10 @@ def seepick_jaw(phase):
 HEAD_JOINTS = ("neck_pitch", "head_pitch", "head_yaw", "head_roll")
 HEAD_RANGE = (1.10, 1.10, 1.40, 0.31)
 HEAD_ALPHA = 0.2
+# P-button find: pitch rose 2.0–3.8 deg during the 14:48, 14:49 and 14:51 scans on 2026-11-30.
+# Trial cap is half the smallest rise; positive left and negative right ankle lean the trunk back (pi/stand_pose.py).
+FIND_ANKLE_MAX = math.radians(1.0)
+FIND_ANKLE_RATE = math.radians(2.0)  # rad/s, limits engagement, release and IMU changes
 # One-shot kick (kick_left61/kick_right61 = Pollen ball_kick_left/right.onnx): robotd runs a kick skill for a fixed
 # 0.5 s window with an all-zero command, head and body slots zero-padded, then hands straight back; the browser
 # simulator does the same with KICK_STEPS 25 (game.js triggerKick). KICK_MAX_S ends a kick whose policy ticks were
@@ -417,6 +421,13 @@ BREAKAWAY_STUCK_TICKS = 0.5  # moved less than this per tick toward the goal cou
 BREAKAWAY_JOINTS = frozenset(n for n in NAMES if "hip" in n or "knee" in n or "ankle" in n)
 
 
+# WALKFWD (Shawn 2026-11-30: "forward还是用S3 转向和后退用新种子"): with walkfwd61.onnx in the models directory, forward
+# commands run it and backward / in-place turns run walk61. TB2 a1 walked 0.26 m/s at vx 0.25 and overshot the ball
+# twice in fetch (e2e_1130c/d); S3 walks 0.099 m/s forward but hardly backs or turns. The switch waits for this long at
+# a zero command, so a stride never changes policy mid-step (stand61 catching a mid-stride state threw 1.93 rad).
+WALKFWD_ZERO_S = 0.6
+WALKFWD_REST_S = 1.2   # s at zero after a TB2 move (its coast is about 1 s): S3 takes the stance
+
 class Breakaway:
     """Per-joint stiction push. Starts at BREAKAWAY_PWM when a joint is outside the deadzone, grows by
     BREAKAWAY_RAMP_PWM every tick the joint fails to move toward its goal (loaded knees and ankles need far more than
@@ -544,7 +555,7 @@ class Brain:
         self.fall_for = 0.0  # s the fall prediction has held (debounce)
         self.lying_for = 0.0  # s the trunk has read lying (FALLEN_Z)
         self.fall_t = None  # time of the last detector tick
-        names = ["walk", "stand"] + [k for k in ("groundpick", "seepick", "seepickpix", *PICK_REVISIONS.values(),
+        names = ["walk", "stand"] + [k for k in ("walkfwd", "groundpick", "seepick", "seepickpix", *PICK_REVISIONS.values(),
                                                  "sitstand", "kick_left", "kick_right")
                                      if os.path.exists(os.path.join(models, k + "61.onnx"))]
         self.sessions = {k: ort.InferenceSession(os.path.join(models, k + "61.onnx"), session_options()) for k in names}
@@ -586,6 +597,7 @@ class Brain:
         self.hand_blend = None
         self.sp_yaw_off = 0.0
         self.sp_policy = "seepick"  # "seepickpix" when the pick started with a picture object (u, v, w), fixed per pick
+        self.find_back = 0.0
         self.head_cmd = np.zeros(4, dtype=np.float32)  # smoothed head pose deltas handed to walk61/stand61
         self.base_want = {"mode": "monitor"}  # the command in force outside a kick (the last one accepted)
         self.kick = None  # running kick: {"foot", "id", "ticks", "t0"}
@@ -661,6 +673,29 @@ class Brain:
                 want = dict(want, mode="walk")
             want = dict(want, vx=0.0, vy=0.0, vtheta=0.0)
         return want
+
+    def pick_walk_slot(self, now, vx, vy, vth):
+        """WALKFWD note: forward commands run walkfwd61 (S3), backward and in-place turns walk61 (TB2). The slot
+        changes only when a new move starts after the commanded zero has held WALKFWD_ZERO_S, so a stride never
+        changes policy mid-step; a zero command stays on the slot that walked (it brings its own stride to rest)."""
+        zero = math.hypot(vx, vy, vth) <= 1e-3
+        if zero:
+            if getattr(self, "_zero_since", None) is None:
+                self._zero_since = now
+            elif now - self._zero_since >= WALKFWD_REST_S and getattr(self, "_walk_slot", None) != "walkfwd":
+                # S3 holds the stance between moves, so every forward move starts from S3's own stance
+                print(f"walk slot {self._walk_slot} -> walkfwd (standing {now - self._zero_since:.1f} s)", flush=True)
+                self._walk_slot = "walkfwd"
+        else:
+            settled = getattr(self, "_zero_since", None) is not None and now - self._zero_since >= WALKFWD_ZERO_S
+            want = "walkfwd" if vx > 1e-3 else "walk"
+            if getattr(self, "_walk_slot", None) is None or (settled and want != self._walk_slot):
+                if getattr(self, "_walk_slot", None) != want:
+                    print(f"walk slot {getattr(self, '_walk_slot', None)} -> {want} (vx {vx:+.2f} vtheta {vth:+.2f})",
+                          flush=True)
+                self._walk_slot = want
+            self._zero_since = None
+        return getattr(self, "_walk_slot", None) or "walk"
 
     def imu_blocks_policy(self):
         """True while a stall has not yet seen IMU_RESUME_S of valid samples."""
@@ -896,6 +931,12 @@ class Brain:
         q = {n: to_model(n, t) for n, t in zip(NAMES, pos_t)}
         self.q = q
         dq = {n: v * VEL_UNIT * SIGN[n] for n, v in zip(NAMES, vel_t)}
+        # walk_wired includes hold={s: 1.0, ...} under full floor load even when no hand supports the duck.
+        full_leg_authority = float((want.get("hold") or {}).get("s", 1.0)) >= 1.0
+        stationary_find_mode = (want.get("mode") == "walk" and full_leg_authority
+                                and all(not want.get(k, 0) for k in ("vx", "vy", "vtheta")))
+        if not stationary_find_mode:
+            self.find_back = 0.0
         q_body = body_quat(quat)
         grav_body = apply_inverse(q_body, [0.0, 0.0, -1.0])  # upright -> [0, 0, -1]; what the 61-input policy sees
         gyro = tuple(apply_inverse(MOUNT_FIX, gyro))
@@ -1117,6 +1158,17 @@ class Brain:
                     info["sit_up"] = up
             else:
                 vx, vy, vth = float(want.get("vx", 0)), float(want.get("vy", 0)), float(want.get("vtheta", 0))
+                if "walkfwd" in self.sessions and math.hypot(vx, vy, vth) > 1e-3:
+                    selected = getattr(self, "_walk_slot", None)
+                    requested = "walkfwd" if vx > 1e-3 else "walk"
+                    zero_since = getattr(self, "_zero_since", None)
+                    still_requested = want.get("_walk_target_slot", requested) == requested
+                    if (selected and requested != selected
+                            and (not still_requested or zero_since is None or now - zero_since < WALKFWD_ZERO_S)):
+                        # Decelerate on the old model. Re-evaluate the current key every tick so a released
+                        # key cannot produce a delayed step and TB2 never executes a forward command.
+                        vx = vy = vth = 0.0
+                        info["waiting_walk_slot"] = requested
                 self._spin_gain_want, spin_vx = 1.0, 0.0  # set by a turn in place below (spin boost)
                 dt = 0.02 if self.turn_t is None else min(0.1, max(0.0, now - self.turn_t))
                 self.turn_t = now
@@ -1168,6 +1220,8 @@ class Brain:
                 # does the same); stand61 catching a mid-stride state hit 1.64 rad in sim and 1.93 on the robot
                 self.stepped = self.stepped or math.hypot(vx, vy, turn) > 1e-3
                 policy = "walk" if self.stepped else "stand"
+                if "walkfwd" in self.sessions and self.stepped:
+                    policy = self.pick_walk_slot(now, vx, vy, vth)
                 if np.any(head != 0):
                     info["head_cmd"] = np.round(head, 3).tolist()
             body = self.sp_body if self.mode == "seepick" else np.zeros(6)
@@ -1213,6 +1267,12 @@ class Brain:
                 self._off_s = s
                 self.goal = clamp_goal({n: v + s * GOAL_OFFSET.get(n, 0.0) for n, v in self.goal.items()})
                 info["goal_offset_deg"] = {n: round(s * math.degrees(v), 2) for n, v in GOAL_OFFSET.items()}
+            find = want.get("find_head_balance") is True
+            if self.mode == "walk" and stationary_find_mode and (find or self.find_back):
+                self.find_back = find_ankle_back(self.find_back, dt, self.head_cmd, grav_body[0], find)
+                self.goal = clamp_goal(dict(self.goal, right_ankle=self.goal["right_ankle"] - self.find_back,
+                                            left_ankle=self.goal["left_ankle"] + self.find_back))
+                info["find_ankle_back_deg"] = round(math.degrees(self.find_back), 3)
             if yaw_off:
                 self.goal = clamp_goal(dict(self.goal, head_yaw=self.goal["head_yaw"] + yaw_off))
                 info["sp_yaw_off"] = round(yaw_off, 3)
@@ -1275,6 +1335,22 @@ def seepickpix_body(prev, obj, holding, now):
         out[3] = min(SP_AGE_MAX, float(out[3]) + 0.02)
     out[4] = 1.0 if holding else 0.0
     return out
+
+
+def walk_target_slot(vx, vy, vth):
+    if math.hypot(vx, vy, vth) <= 1e-3:
+        return None
+    return "walkfwd" if vx > 1e-3 else "walk"
+
+
+def find_ankle_back(previous, dt, head, gravity_x, enabled):
+    """Paired ankle bias (rad) while standing to find the ball. The head slots are smoothed policy deltas."""
+    depth = min(1.0, max(0.0, -float(head[0]) / HEAD_RANGE[0], float(head[1]) / HEAD_RANGE[1]))
+    # Taper to zero when already pitching back; body-frame gravity x is positive nose-down.
+    margin = min(1.0, max(0.0, 1.0 + gravity_x / math.sin(FIND_ANKLE_MAX)))
+    target = FIND_ANKLE_MAX * depth * margin if enabled else 0.0
+    step = FIND_ANKLE_RATE * min(0.05, max(0.0, dt))
+    return previous + max(-step, min(step, target - previous))
 
 
 def clamp_goal(goal):

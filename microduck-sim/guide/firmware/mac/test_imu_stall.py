@@ -50,6 +50,33 @@ class BrainStall(unittest.TestCase):
             ran += self.run_for(WALK, 0.02, age=0.01 + 0.02 * (k + 1))
         return ran
 
+    def test_forward_model_waits_for_zero_and_does_not_start_on_a_released_key(self):
+        from walk_wired import smooth_walk_cmd
+        self.b.sessions["walkfwd"] = self.b.sessions["walk"]  # run_policy records the slot and its real input
+        smooth = [0.0, 0.0, 0.0]
+
+        def apply(vx, seconds):
+            nonlocal smooth
+            calls = []
+            for _ in range(round(seconds / 0.02)):
+                raw = dict(WALK, vx=vx)
+                smooth = smooth_walk_cmd(smooth, raw, False)
+                target = wb.walk_target_slot(vx, 0, 0)
+                cmd = dict(raw, vx=smooth[0], vy=smooth[1], vtheta=smooth[2], _walk_target_slot=target)
+                self.run_for(cmd, 0.02)
+                calls.append(self.calls[-1][:2])
+            return calls
+
+        reverse = apply(-0.4, 0.4)
+        assert all(name == "walk" and cmd[0] < 0 for name, cmd in reverse)
+        short_forward = apply(0.25, 0.35)
+        release = apply(0.0, 1.4)
+        assert all(cmd[0] <= 0.001 for _, cmd in short_forward + release)
+        apply(-0.4, 1.0)
+        sustained = apply(0.25, 1.5)
+        assert all(name == "walkfwd" for name, cmd in sustained if cmd[0] > 0.001)
+        assert sustained[-1][0] == "walkfwd" and sustained[-1][1][0] > 0.2
+
     def test_policy_skipped_while_blind_and_for_the_resume_wait(self):
         self.run_for(WALK, 1.0)
         self.assertTrue(self.calls)

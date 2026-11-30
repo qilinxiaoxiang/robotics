@@ -196,8 +196,22 @@ BITE_X = (0.078, 0.098)        # m, foot frame (near, far): where the bite takes
 #                                old pick window, until the takeover of 2026-11-28 (FETCH-PROBLEMS.json F18); the
 BITE_Y_RANGE = (-0.002, 0.052)  # m (right, left): BITE_Y -+ BEAK_HALF_M, the span the straight bite covers (the 5 holds of
 #                                 2026-11-28 evening lay at y -0.001 to +0.051; was (-0.005, 0.055) until then)
-DIRECT_MAX_MOVES = 2
+DIRECT_MAX_MOVES = 4           # moves between two step backs. Was 2: on 2026-11-29 14:52 the second press left the ball
+#                                1.6 cm too far and the try ended without a bite.
+DIRECT_BACKS = 5               # step backs a try may make (one is about 4 cm, BACK_STEP_M; a ball at the toes needs
+#                                about 4 to reach direct_back_x, 0.20 m with the S3 table) when no move brings the ball in (too near, a gap under the
+#                                shortest press, or DIRECT_MAX_MOVES used); after them the next try walks to it again
+DIRECT_BACK_MARGIN = 0.01      # m: the step back ends this far beyond the shortest press's reach
 NEAR_STOP = (SPOT[0], BITE_Y)  # m, foot frame: where --stop-near means the ball to rest after the stop's coast
+PRESS_TABLE_S3 = os.path.join(os.path.dirname(os.path.abspath(__file__)), "press-table-s3.json")
+#                                the S3 forward press on the robot (fetch-fusion-retest-1129: a 1.15 s press moved the
+#                                ball 15.4 cm planned, 13.9 cm measured); --direct uses it when no --press-table is given
+
+
+def direct_back_x(table):
+    """Foot-frame x the direct flow steps back to: the far edge of the bite region plus the shortest press's distance
+    plus DIRECT_BACK_MARGIN, so the next move is a forward press that ends inside the region."""
+    return BITE_X[1] + press_distance(PRESS_S[0], table) + DIRECT_BACK_MARGIN
 # --press (with --direct): the moves of the direct flow are the deployed walker's own presses (FETCH-PROBLEMS.json F08,
 # F15; the N1 route review in battery-walk-20261122/TRAIN-CONTRACT.json). --goto's moves command 0.08 m/s forward and
 # 0.07 m/s sideways (GOTO_VX, GOTO_VY) and turn as slowly as 0.15 rad/s; bw-s3-wh-2 lifts no foot under about 0.12 m/s
@@ -210,6 +224,13 @@ NEAR_STOP = (SPOT[0], BITE_Y)  # m, foot frame: where --stop-near means the ball
 # again standing before anything else is decided. The walk to the ball stops further out (PRESS_STOP_R) so that the gap
 # is one mid-table press, never a ball at the toes.
 PRESS_VX, PRESS_VTH = 0.25, 0.3    # m/s, rad/s: the commands the walker steps at (robot-tested: CURRENT-STATE walking facts)
+PRESS_LARGE_TURN_VTH = 0.45       # S3 turned both ways at this command on smooth tile; 0.30 stalled on long left turns
+PRESS_START_TIMEOUT_S = 1.1
+PRESS_STEP_CHANGE_RAD = 0.12
+PRESS_TURN_START_RAD = math.radians(3.0)
+PRESS_TURN_START_MAX_S = 3.0       # s: a turn may take this long to start turning (TB walkers, 2026-11-30)
+PRESS_STEP_JOINTS = ("right_knee", "left_knee", "right_hip_pitch", "left_hip_pitch",
+                     "right_ankle", "left_ankle")
 PRESS_TABLE_SIM = dict(source="simulator (near-ball-20261128/moves_read.json, 10 seeds, head at the walk default); NOT "
                               "the robot: it read three logged robot presses low",
                        fwd=[[0.6, 0.0446], [1.0, 0.0880], [1.5, 0.1327]])   # [seconds at PRESS_VX, m walked], rising
@@ -237,6 +258,14 @@ PRESS_YAW_JUMP = 0.35              # rad: a heading this far from the last tick'
 #                                    quaternion reads yaw 0.0, approach.LogTail); the turn then keeps the last heading
 PRESS_TURN_REAL = 0.25             # rad/s: what a turn at PRESS_VTH really turns at from a stand (a 3.5 s spin keeps about
 #                                    50 deg on the robot, LOOK_TURN_S); the turn's time limit is 1.3 x angle / this + 1 s
+
+
+def press_readback(kind, planned, turned_deg, motion_started):
+    """Classify observed motion. A changed leg angle alone cannot establish travel."""
+    if kind == "turn":
+        error = abs(math.degrees(planned) - turned_deg)
+        return "heading reached" if error <= math.degrees(PRESS_TURN_LEAD) else "heading missed"
+    return "leg motion detected; travel unverified" if motion_started else "no leg motion detected"
 
 
 def load_press_table(path):
@@ -302,6 +331,18 @@ def toe_text(x, y, toe):
 
 def bite_inside(x, y):
     return BITE_X[0] <= x <= BITE_X[1] and BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1]
+
+
+WALK_TO_TOL = 0.012     # m: --walk-to bites a ball this near the bite region too ("走到差不多位置，然后就尝试去叼取")
+WALK_TO_BACK_X = 0.25   # m: not near enough: step back until the ball is this far, then the next try walks to it
+WALK_TO_BACKS = 1       # one continuous step back per try (p_back_walk_to), then the next try walks again
+WALK_TO_BACK_MAX_S = 6.0   # s: the longest continuous step back (BACK_VX -0.4 stepped for 1.5-2 s runs on the robot,
+#                            2026-11-12; about 4 cm per 1.2 s, so a ball at the toes reaches 0.25 m in about 5 s)
+
+
+def bite_near(x, y, tol=WALK_TO_TOL):
+    return (BITE_X[0] - tol <= x <= BITE_X[1] + tol
+            and BITE_Y_RANGE[0] - tol <= y <= BITE_Y_RANGE[1] + tol)
 
 
 BEAK_HALF_M = 0.027   # m: the ball centre may lie this far either side of BITE_Y and still be bitten straight.
@@ -408,6 +449,14 @@ SLIP_S = 0.2
 HOLD_WATCH_S = 10.0        # watch for a slip this long after a pick, then done
 DEFAULT_SIZE = 0.013       # m, the training mean width (BODY_SLOT_MEAN)
 SIZE_RANGE = (0.008, 0.03)
+BALL_WIDTH_OK = (0.009, 0.03)   # m, raw floor width of a box that can be the 12 mm ball; outside it the box is refused
+#                                 (robot record: real ball boxes 12-19 mm; the two 8 mm "balls" of 2026-11-30 were carpet)
+
+
+def ball_width_ok(a, b):
+    """True when the box's bottom corners a, b (floor points, m) lie a ball's width apart, or cannot be projected."""
+    return a is None or b is None or BALL_WIDTH_OK[0] <= math.dist(a, b) <= BALL_WIDTH_OK[1]
+
 # OpenCV HSV (H 0-180). Orange is approach.py's tested range; the others are starting points to check on real frames
 # (orange_target.py --hist on a snapshot).
 # orange: robot 2026-11-12 (seepick_1112b, office light) the 12 mm ball read H 1-5, S 67-115 (median 90) at about 0.4 m, so S >= 120
@@ -517,12 +566,15 @@ class SeePick:
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
                  now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
-                 direct=False, handback_early=False, press=False, press_table=None, frames=None):
+                 direct=False, handback_early=False, press=False, press_table=None, frames=None, fusion=False):
         self.frames = frames               # FrameLog or None: the pictures behind the measurements (record only)
         self.t2 = t2
         self.press = press and not t2      # --press: the direct flow's moves are presses (p_press), not --goto's
         direct = direct or self.press
         self.press_table = press_table or PRESS_TABLE_SIM
+        self.unstarted_pass_at = None       # last close pass with no measured leg motion
+        self.no_direct_back = False         # True: a too-near ball gets the old "past" press instead of a step back
+        self.walk_to = False                # --walk-to: bite near the region at once, else step back and walk again
         self.pr = None                     # the press in progress
         self.handback_early = handback_early   # EarlyHandback on an empty bite (HB_*); off: the brain's clock only
         self.hb, self.hb_sent = EarlyHandback(), False
@@ -540,7 +592,9 @@ class SeePick:
         #                              approach, aims there, sweeps when that look is empty, and picks on this estimate
         #                              when the whole sweep shows nothing (a person's word that it is there)
         self.helper = ap.Approach(kin, latest_frame, state, state_at, send, detect, now=now, log=lambda s: None,
-                                  obj_radius=DEFAULT_SIZE / 2)   # its projection and head aiming, never stepped
+                                  obj_radius=DEFAULT_SIZE / 2, fusion=fusion)
+        self.localizer = self.helper if fusion else None
+        self.last_command = None
         self.phase, self.t_phase, self.result = "start", now(), None
         self.app, self.try_n, self.align_n = None, 0, 0
         self.obj, self.meas, self.last_idx = None, [], None   # obj: dict x, y, size, t (capture time)
@@ -552,8 +606,10 @@ class SeePick:
         self.blind_ok, self.blind_pick, self.last_y = False, False, 0.0   # T2: the creep ended this near; pick unseen; side it was last on
         self.aim_gate = None      # T2: the last sighting of the creep, which the next aim is gated on
         self.look_n = 0           # body turns made while looking for the object
+        self.look_direction = None
         self.sight = None         # (x, y) of the last sighting (measure, or the approach's arrival) since the last search
         self.backs = 0            # step-back bursts made in this try (BACK_BURSTS)
+        self.back_to = SPOT[0]    # m: the step back ends once the ball is measured this far out (p_back)
         self.back_yaw = None      # IMU heading at the start of the step back in progress
         self.sweep = None         # the sweep looks still to take (foot-frame x of their middles) once the aim's first
         #                           look showed nothing; None: no sweep under way
@@ -588,6 +644,7 @@ class SeePick:
             else:   # the pick moves the head itself and hands it back at the walk default: the next look-down is
                 self.head_sent, self.head_sent_t = None, None   # ramped from the joints as they then read
             _raw(cmd)
+            self.last_command = cmd
         self.send_fn = send_keep
 
     # --- helpers -----------------------------------------------------------------------------------------------
@@ -636,9 +693,32 @@ class SeePick:
             cmd["head"] = {k: v for k, v in head.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}
         self.send_fn(cmd)
 
+    def new_approach(self):
+        app = self.make_approach()
+        self._approach_trace_index = 0
+        if self.localizer is not None:
+            # A body turn or a new approach must keep the pose history and last ball observation.
+            app.bf, app.legs = self.localizer.bf, self.localizer.legs
+            app.fusion_read({"t": app.bf.t, "yaw": self.localizer.est_yaw})
+            self.localizer = app
+        return app
+
+    def fused_position(self, st):
+        if self.localizer is None:
+            return None
+        e = self.localizer.bf.estimate(st["t"])
+        return None if e is None else e[:2]
+
+    def update_localization(self, st):
+        loc = self.localizer
+        if loc is not None and st.get("ok", True) and (loc.bf.t is None or st["t"] > loc.bf.t):
+            loc.cmd = st.get("cmd", self.last_command)
+            loc.fusion_predict(st)
+
     def measure(self, st, gate=None, gate_m=None):
-        """New frame -> (x, y, width, capture time) of the object centre in the capture-time foot frame, or None.
+        """Return a new sighting, using the current foot frame with fusion and the capture-time frame otherwise.
         With a FrameLog every frame taken here is kept with what was made of it (_measure fills rec, nothing else)."""
+        self.update_localization(st)
         if self.frames is None:
             return self._measure(st, gate, gate_m, None)
         rec = {}
@@ -695,6 +775,12 @@ class SeePick:
             rec.update(bbox=[int(v) for v in det["bbox"]], why="projects under the body")
         a = self.kin.pixel_to_ground(x0, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
         b = self.kin.pixel_to_ground(x0 + bw, y0 + bh, sc["q"], sc["gb"], w, h, z=0.0)
+        if not ball_width_ok(a, b):
+            # robot 2026-11-30 12:43 (e2e_1130c): YOLOE boxed an 11 x 14 px carpet tuft at the frame's top edge, about
+            # 7 mm wide on the floor; it was clipped to 8 mm and taken as the ball 16 cm ahead while the ball lay behind
+            if rec is not None:
+                rec["why"] = f"width {math.dist(a, b) * 1000:.0f} mm is not the 12 mm ball"
+            return None
         size = DEFAULT_SIZE if a is None or b is None else float(np.clip(math.dist(a, b), *SIZE_RANGE))
         self.helper.obj_radius = size / 2
         p = self.helper.project(det, sc, w, h)
@@ -712,7 +798,8 @@ class SeePick:
         gate_m = gate_given if gate_given is not None else gate_m
         if self.track_gate is not None:
             gate_m = self.track_gate   # --track-gate; 0 keeps the given estimate and only records what the camera saw
-        if gate is not None and math.hypot(p[0] - gate[0], p[1] - gate[1]) > gate_m:
+        if ((self.localizer is None or self.track_gate is not None) and gate is not None
+                and math.hypot(p[0] - gate[0], p[1] - gate[1]) > gate_m):
             if rec is not None:
                 rec.update(why="outside the tracking gate", gate=[float(gate[0]), float(gate[1]), float(gate_m)])
             if self.phase == "pick":
@@ -721,7 +808,28 @@ class SeePick:
                                    bbox=[int(v) for v in det["bbox"]], u=float(det.get("base_cx", det["cx"])),
                                    v=float(y0 + bh), w=w, h=h, q=sc["q"], gb=list(sc["gb"])))  # cam_calib obs row
             return None
-        m = dict(x=float(p[0]), y=float(p[1]), size=size, t=float(t_cap), cut=bool(p[2]), frame=idx,
+        xy = p[:2]
+        if self.localizer is not None:
+            loc = self.localizer
+            if loc.bf.t is None:
+                return None
+            t_cap = float(sc["t_cap"] if sc.get("t_cap") is not None else t_cap)
+            gyro = sc.get("gyro")
+            quality = dict(cut=bool(p[2]), walking=self.phase in ("press", "goto", "back", "burst"),
+                           head_rate=loc.head_rate(sc, t_cap),
+                           gyro=None if gyro is None else float(np.linalg.norm(gyro)))
+            update = loc.bf.update(t_cap, xy, quality)
+            loc.fusion_read(st)
+            status = loc.bf.status(st["t"])
+            self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, t_cap=t_cap,
+                                   projected=list(xy), fusion=update, estimate=loc.est,
+                                   sigma_m=status["sigma"], sight_age_s=status["age"]))
+            if not update["accepted"]:
+                if rec is not None:
+                    rec["why"] = str(update["why"])
+                return None
+            xy = loc.est
+        m = dict(x=float(xy[0]), y=float(xy[1]), size=size, t=float(t_cap), cut=bool(p[2]), frame=idx,
                  u=float(x0 + bw / 2), v=float(y0 + bh / 2), w=float(bw))
         self.trace.append(dict(t=self.now(), phase=self.phase, meas=m))
         self.sight = (m["x"], m["y"])
@@ -763,6 +871,8 @@ class SeePick:
             # robot to the policy again (2026-11-06: aim kept writing walk to a duck lying at 50 deg)
             self.finish(False, f"walk_wired is in {st['mode']} mode (a guard trip or a manual command)", stop=False)
             return
+        if self.phase not in ("approach", "done", "failed"):
+            self.update_localization(st)
         dt, self.step_t = (now - self.step_t if self.step_t is not None else 0.0), now
         w = math.sqrt(sum(g * g for g in st["gyro"])) if st.get("gyro") is not None else 0.0
         if w > ap.STILL_GYRO:
@@ -817,7 +927,7 @@ class SeePick:
         self.sight = None
         self.sweep_reset()
         self.carry = None
-        self.app = self.make_approach()
+        self.app = self.new_approach()
         self.enter("approach", f"try {self.try_n}: {why}")
 
     def time_limit(self, why):
@@ -834,6 +944,9 @@ class SeePick:
 
     def p_approach(self, st, now):
         self.app.step()
+        if self.localizer is not None:
+            self.trace.extend(self.app.trace[self._approach_trace_index:])
+            self._approach_trace_index = len(self.app.trace)
         if self.app.phase == "done":
             self.meas = []
             if self.app.result.get("x") is not None:
@@ -859,6 +972,8 @@ class SeePick:
                 self.enter("aim", "approach stopped near the ball without a sighting: aim and sweep")
                 return
             if why == ap.NOT_IN_VIEW and self.look_n < len(LOOK_TURNS):   # looking around does not use up a pick try
+                estimate = self.fused_position(st)
+                self.look_direction = None if estimate is None else (1 if estimate[1] >= 0 else -1)
                 self.enter("look", f"nothing in view: body turn {self.look_n + 1} of {len(LOOK_TURNS)}")
             else:
                 self.next_try(f"approach: {why}")
@@ -870,10 +985,11 @@ class SeePick:
         if now - self.t_phase >= LOOK_SETTLE_S + LOOK_TURN_S:
             self.stand()
             self.look_n += 1
-            self.app = self.make_approach()
+            self.app = self.new_approach()
             self.enter("approach", "scan again")
             return
-        self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": LOOK_TURNS[self.look_n] * (-1 if self.last_y > 0 else 1) * TURN_RATE,
+        direction = self.look_direction or LOOK_TURNS[self.look_n] * (-1 if self.last_y > 0 else 1)
+        self.send_fn({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": direction * TURN_RATE,
                       "for_s": ap.CMD_FOR_S})
 
     def p_aim(self, st, now):
@@ -883,7 +999,7 @@ class SeePick:
             # step backs (est_now); robot 2026-11-28 e2eb: arrived at x 0.153 y 0.071 and looked straight down at the
             # toes twice (Shawn: "approach之后 球就在它左前方 结果它一直看直线")
             self.aim_key, self.aim_fixed, self.aim_from = self.t_phase, False, SETTLE_S
-            est = (self.obj["x"], self.obj["y"]) if self.obj else self.est_now(st)
+            est = self.est_now(st) if self.localizer is not None or self.obj is None else (self.obj["x"], self.obj["y"])
             if est is None:
                 est = (self.app.est if self.app else None) or self.pick_here or SPOT
             if self.sweep_x is not None:   # a sweep look: the middle of its stretch, at the estimate's side
@@ -908,7 +1024,7 @@ class SeePick:
                 self.log(f"  look corrected from the joints as they read: head {self.head}")
                 return
         m = self.measure(st, gate=self.aim_gate, gate_m=AIM_GATE_M) if self.aim_gate else self.measure(st)
-        if m is not None:
+        if m is not None and (self.localizer is None or not m["cut"]):
             self.meas.append(m)
         if len(self.meas) >= AIM_N or (now - self.t_phase > self.aim_from + AIM_S and len(self.meas) >= AIM_MIN_FRAMES):
             med = {k: float(np.median([q[k] for q in self.meas])) for k in ("x", "y", "size")}
@@ -991,6 +1107,8 @@ class SeePick:
         """The remembered ball position in the foot frame as it stands now: turned by the IMU heading change since it
         was kept (the heading is good to about 1.5 deg on the robot; the legs' own step count is 3-4 cm off and is not
         used). A step back adds its own shift when it ends (p_back)."""
+        if self.localizer is not None:
+            return self.fused_position(st)
         if self.carry is None:
             return None
         return ap.rotate(self.carry[0], self.carry[1], ap.wrap(st.get("yaw", 0.0) - self.carry[2]))
@@ -1070,6 +1188,15 @@ class SeePick:
         self.enter("pick", why)
 
     def p_align(self, st, now):
+        if self.localizer is not None:
+            status = self.localizer.bf.status(st["t"])
+            if status["blind"] or status["uncertain"]:
+                self.obj, self.meas = None, []
+                self.blind_pick = False
+                self.sweep_reset()
+                self.enter("aim", "ball position needs a fresh camera measurement")
+                return
+            self.obj["x"], self.obj["y"] = self.fused_position(st)
         if self.direct:
             self.p_direct(st, now)
             return
@@ -1142,6 +1269,8 @@ class SeePick:
         command component, or None when no forward, sideways or turning move can bring it in (nearer than the region:
         this flow never steps back; aside and too near for a turn). Sideways first, forward last, as plan_goto."""
         cx, cy = bite_centre()
+        if self.press and self.localizer is not None:
+            return self.plan_press(x, y)
         if x < BITE_X[0]:
             return None
         if self.press:
@@ -1168,6 +1297,14 @@ class SeePick:
         if x > BITE_X[1]:
             t = press_seconds(x - cx, self.press_table)
             return None if t is None else ("fwd", t, round(x - cx, 4))
+        if self.localizer is not None and 0.0 <= x < BITE_X[0] and abs(y) <= GOTO_SIDE_MAX and self.no_direct_back:
+            # A stopped pass with unchanged ball geometry calls for the existing step-back/reapproach path.
+            if self.unstarted_pass_at is not None and math.dist((x, y), self.unstarted_pass_at) < PRESS_LAND_TOL:
+                return None
+            # S3 hardly backs up. Pass to one side, then measure where a single turn should end.
+            return ("past", PRESS_S[1], -GOTO_VTH_MIN if y >= 0.0 else GOTO_VTH_MIN)
+        # A ball nearer than the region: no press, p_direct steps back (BACK_VX, robot-tested). The pass above left a
+        # ball at the toes where it was twice on 2026-11-30 00:29 (seepick_1130-002943, 0.24 s of leg onset in 1.5 s).
         return None
 
     def where_text(self, x, y, toe):
@@ -1196,21 +1333,53 @@ class SeePick:
         x, y = self.obj["x"], self.obj["y"]
         toe = toe_line(self.kin, st)
         inside = bite_inside(x, y) or self.blind_pick
+        if self.walk_to:
+            # Shawn 2026-11-30: walk to about the right place and bite; no fine moves near the ball (S3's shortest step
+            # is about 9 cm). Near enough: bite. Otherwise step back to WALK_TO_BACK_X and walk to it again.
+            inside = inside or bite_near(x, y)
+            if not inside:
+                line = self.where_text(x, y, toe)
+                self.trace.append(dict(t=now, phase="direct", x=float(x), y=float(y), toe=float(toe), inside=False,
+                                       moves=self.align_n, decision="walk again", move=None, distance_fallback=False))
+                if x < WALK_TO_BACK_X and self.backs < WALK_TO_BACKS:
+                    self.backs += 1
+                    self.back_to = WALK_TO_BACK_X
+                    self.head = dict(ap.NEAR_HEAD)
+                    self.log(f"  {line}：没走到位，后退（第 {self.backs} 次）再走过去")
+                    self.enter("back", f"walk-to: step back {self.backs} of {WALK_TO_BACKS} to x {WALK_TO_BACK_X}")
+                    return
+                self.log(f"  {line}：重新走过去")
+                self.next_try(f"walk-to: not at the bite place; {line}")
+                return
         seg = None if inside or self.align_n >= DIRECT_MAX_MOVES else self.plan_direct(x, y)
-        decision = "bite" if inside else ("move" if seg else "end")
+        distance_fallback = (self.localizer is not None and seg is None and x > BITE_X[1]
+                             and BITE_Y_RANGE[0] <= y <= BITE_Y_RANGE[1])
+        decision = "bite" if inside or distance_fallback else ("move" if seg else "end")
         self.trace.append(dict(t=now, phase="direct", x=float(x), y=float(y), toe=float(toe), inside=bool(inside),
-                               moves=self.align_n, decision=decision, move=list(seg) if seg else None))
-        if inside:
+                               moves=self.align_n, decision=decision, move=list(seg) if seg else None,
+                               distance_fallback=distance_fallback))
+        if inside or distance_fallback:
             self.blind_pick = False
-            self.log(f"  {toe_text(x, y, toe)}：在咬合区内，直接叼")
-            self.start_pick(now, f"inside the bite region after {self.align_n} moves (x {x:.3f} y {y:.3f}, toe {toe:.3f})")
+            reason = "distance fallback" if distance_fallback else "inside the bite region"
+            self.log(f"  {toe_text(x, y, toe)}：{'微调结束，按实测球位叼' if distance_fallback else '直接叼'}")
+            self.start_pick(now, f"{reason} after {self.align_n} moves (x {x:.3f} y {y:.3f}, toe {toe:.3f})")
             return
         line = self.where_text(x, y, toe)
         if seg is None:
             why = (f"挪了 {self.align_n} 次还不在咬合区" if self.align_n >= DIRECT_MAX_MOVES
                    else "离咬合区太近，没有这么短的一步" if self.press and x > BITE_X[1]
                    else "不后退就挪不进咬合区")
-            self.log(f"  {line}；{why}，这次不叼")
+            if self.backs < DIRECT_BACKS:
+                # Shawn 2026-11-30: "该后退就后退，该转身就转身，该重新走就重新走". Step back until one forward press
+                # (at least its shortest, PRESS_S[0]) lands the ball in the region, then measure and plan again.
+                self.backs += 1
+                self.align_n = 0
+                self.back_to = direct_back_x(self.press_table)
+                self.head = dict(ap.NEAR_HEAD)
+                self.log(f"  {line}；{why}，后退重来（第 {self.backs} 次，退到球在 {self.back_to * 100:.0f} cm）")
+                self.enter("back", f"direct: {why}; step back {self.backs} of {DIRECT_BACKS} to x {self.back_to:.3f}")
+                return
+            self.log(f"  {line}；{why}，退了 {self.backs} 次还不行，重新走过去")
             self.next_try(f"direct: {why}; {line}")
             return
         self.align_n += 1
@@ -1226,8 +1395,12 @@ class SeePick:
         self.head = dict(HB_HEAD)   # the walk default; raising is not ramped
         self.pr = dict(seg=seg, sub="raise", t_sub=now, ball=(x, y), yaw0=st["yaw"])
         self.keep(x, y, st)
-        what = (f"turn {math.degrees(seg[1]):+.1f} deg" if seg[0] == "turn"
-                else f"forward {seg[1]:.2f} s for a gap of {seg[2] * 100:.1f} cm")
+        if seg[0] == "turn":
+            what = f"turn {math.degrees(seg[1]):+.1f} deg"
+        elif seg[0] == "past":
+            what = f"pass to one side for up to {seg[1]:.2f} s"
+        else:
+            what = f"forward {seg[1]:.2f} s for a gap of {seg[2] * 100:.1f} cm"
         self.enter("press", f"ball x {x:.3f} y {y:.3f}: {what} (table: {self.press_table['source'][:40]})")
 
     def press_cmd(self, vx=0.0, vth=0.0, for_s=None):
@@ -1248,22 +1421,50 @@ class SeePick:
             rocking = now - self.rock_t < ap.STILL_S
             if el < PRESS_HOME_S or (rocking and el < PRESS_HOME_S + PRESS_QUIET_MAX_S):
                 return
-            p.update(sub="move", t_sub=now, yaw0=st["yaw"], yaw=st["yaw"])
+            p.update(sub="move", t_sub=now, yaw0=st["yaw"], yaw=st["yaw"],
+                     start_joints={key: st["q"].get(key) for key in PRESS_STEP_JOINTS},
+                     started_at=None, heading_reached=False)
             el = 0.0
         if abs(ap.wrap(st["yaw"] - p.get("yaw", st["yaw"]))) <= PRESS_YAW_JUMP and st.get("ok", True):
             p["yaw"] = st["yaw"]            # the heading the press works with: the last believable reading
         if p["sub"] == "move":
-            if kind == "fwd":
+            heading_change = ap.wrap(p["yaw"] - p["yaw0"])
+            leg_motion = max((abs(st["q"][key] - q0) for key, q0 in p["start_joints"].items()
+                              if q0 is not None and st["q"].get(key) is not None), default=0.0)
+            if p["started_at"] is None and (leg_motion >= PRESS_STEP_CHANGE_RAD or
+                    (kind == "turn" and abs(heading_change) >= PRESS_TURN_START_RAD)):
+                p["started_at"] = now
+            if kind in ("fwd", "past"):
                 left = p["seg"][1] - el
+                if self.localizer is not None:
+                    if p["started_at"] is None:
+                        left = max(0.0, PRESS_START_TIMEOUT_S - el)
+                    else:
+                        left = p["seg"][1] - (now - p["started_at"])
+                    self.measure(st)
+                    estimate = self.fused_position(st)
+                    target_x = -GOTO_TURN_CLEAR if kind == "past" else self.goto_target()[0]
+                    if estimate is None or estimate[0] <= target_x or self.localizer.bf.status(st["t"])["stop_and_look"]:
+                        left = 0.0
                 if left > 0:
-                    self.press_cmd(vx=PRESS_VX, for_s=min(left, ap.CMD_FOR_S))
+                    self.press_cmd(vx=PRESS_VX, vth=p["seg"][2] if kind == "past" else 0.0,
+                                   for_s=min(left, ap.CMD_FOR_S))
                     return
             else:
                 turn = p["seg"][1]
                 s0 = 1.0 if turn >= 0 else -1.0
-                left = (turn - ap.wrap(p["yaw"] - p["yaw0"])) * s0
-                if left > PRESS_TURN_LEAD and el < abs(turn) / PRESS_TURN_REAL * 1.3 + 1.0:
-                    self.press_cmd(vth=s0 * PRESS_VTH, for_s=ap.CMD_FOR_S)
+                left = (turn - heading_change) * s0
+                p["heading_reached"] = left <= PRESS_TURN_LEAD
+                # time limit from when the trunk really started turning (Shawn 2026-11-30: judge by the turn made, not
+                # the command's length; the TB walkers start turns slowly); before that PRESS_TURN_START_MAX_S
+                limit_ok = (el < PRESS_TURN_START_MAX_S if p["started_at"] is None
+                            else now - p["started_at"] < abs(turn) / PRESS_TURN_REAL * 1.3 + 1.0)
+                if left > PRESS_TURN_LEAD and limit_ok:
+                    if self.localizer is not None and (abs(turn) > ap.FACE_START or
+                            el >= PRESS_START_TIMEOUT_S and s0 * heading_change < PRESS_TURN_START_RAD):
+                        p["turn_boost"] = True
+                    speed = PRESS_LARGE_TURN_VTH if p.get("turn_boost") else PRESS_VTH
+                    self.press_cmd(vth=s0 * speed, for_s=ap.CMD_FOR_S)
                     return
             p.update(sub="post", t_sub=now, moved_s=el)
             self.press_cmd()
@@ -1272,16 +1473,30 @@ class SeePick:
         if el < PRESS_POST_S:
             return
         dyaw = ap.wrap(p.get("yaw", st["yaw"]) - p["yaw0"])
-        bx, by = p["ball"]
-        if kind == "fwd":
-            bx -= press_distance(p["seg"][1], self.press_table)
-        bx, by = ap.rotate(bx, by, dyaw)   # where the ball should lie now: only where the aim looks first
+        motion_started = p["started_at"] is not None
+        outcome = press_readback(kind, p["seg"][1], math.degrees(dyaw), motion_started)
+        if kind == "past":
+            self.unstarted_pass_at = None if motion_started else p["ball"]
+        if self.localizer is not None:
+            estimate = self.fused_position(st)
+            bx, by = estimate if estimate is not None else p["ball"]
+        else:
+            bx, by = p["ball"]
+            if kind == "fwd" and motion_started:
+                bx -= press_distance(p["seg"][1], self.press_table)
+            bx, by = ap.rotate(bx, by, dyaw)   # where the ball should lie now: only where the aim looks first
         self.carry = (float(bx), float(by), p.get("yaw", st["yaw"]))
         self.obj, self.meas = None, []
         self.sweep_reset()
         self.trace.append(dict(t=now, phase="press", kind=kind, planned=p["seg"][1], moved_s=p.get("moved_s"),
-                               turned_deg=math.degrees(dyaw), ball_before=list(p["ball"]), expect=[float(bx), float(by)]))
-        self.log(f"  press {kind} done: heading {math.degrees(dyaw):+.1f} deg, ball expected at x {bx:.3f} y {by:.3f}")
+                               turned_deg=math.degrees(dyaw), ball_before=list(p["ball"]), expect=[float(bx), float(by)],
+                               motion_started=motion_started, outcome=outcome,
+                               heading_reached=(outcome == "heading reached") if kind == "turn" else None))
+        self.log(f"  press {kind}: {outcome}; heading {math.degrees(dyaw):+.1f} deg, ball expected at x {bx:.3f} y {by:.3f}")
+        if kind == "past" and motion_started and bx < 0.0 and math.hypot(bx, by) >= GOTO_TURN_CLEAR:
+            self.obj = dict(x=bx, y=by)
+            self.start_press(st, now, ("turn", math.atan2(by, bx)))
+            return
         self.enter("aim", f"after the press ({kind})")
 
     # --- moves to a target pose (--goto) -----------------------------------------------------------------------
@@ -1346,12 +1561,18 @@ class SeePick:
         dyaw, g["yaw_prev"] = ap.wrap(st["yaw"] - g["yaw_prev"]), st["yaw"]
         g["yaw_f"] = ap.wrap(g["yaw_f"] + dt / (GOTO_YAW_TAU + dt) * ap.wrap(st["yaw"] - g["yaw_f"]))
         # the ball in the foot frame: shifted by the delivered step command, turned by the IMU heading
-        bx, by = ap.rotate(g["ball"][0] - g["v"][0] * dt, g["ball"][1] - g["v"][1] * dt, dyaw)
+        if self.localizer is not None:
+            bx, by = self.fused_position(st)
+        else:
+            bx, by = ap.rotate(g["ball"][0] - g["v"][0] * dt, g["ball"][1] - g["v"][1] * dt, dyaw)
         m = self.measure(st, gate=(bx, by), gate_m=GOTO_GATE_M)
         if m is not None:
             lag = max(0.0, now - m["t"])
-            bx += GOTO_CAM_GAIN * (m["x"] - g["v"][0] * lag - bx)
-            by += GOTO_CAM_GAIN * (m["y"] - g["v"][1] * lag - by)
+            if self.localizer is None:
+                bx += GOTO_CAM_GAIN * (m["x"] - g["v"][0] * lag - bx)
+                by += GOTO_CAM_GAIN * (m["y"] - g["v"][1] * lag - by)
+            else:
+                bx, by = self.fused_position(st)
             g["seen"] += 1
             g["seen_t"] = now
         g["ball"] = (bx, by)
@@ -1396,11 +1617,17 @@ class SeePick:
         else:
             err = (by if kind == "side" else bx) - target        # + : the body still has to move forward / left
             tol, speed, stop_at = GOTO_TOL, g["speed"], 0.0
-        ahead = err - g["v"][axis] * GOTO_CMD_TAU                # what is left once the delivered command has decayed
+        speed_now = g["v"][axis]
+        if self.localizer is not None and kind != "turn":
+            velocity = self.localizer.bf.speed()
+            speed_now = velocity[axis] if velocity is not None else 0.0
+        ahead = err - speed_now * GOTO_CMD_TAU
         s0 = 1.0 if g["err0"] >= 0 else -1.0
         timed = now - g["t_sub"] > g["limit"]
         # a step is never walked at a ball the camera does not show: the carried position is then only the command
         lost = kind != "turn" and now - max(g["seen_t"], g["t_sub"]) > GOTO_SIGHT_LOST_S
+        if kind != "turn" and self.localizer is not None:
+            lost = lost or self.localizer.bf.status(st["t"])["stop_and_look"]
         if ahead * s0 <= stop_at or timed or lost:
             shown = f"{math.degrees(ahead):+.1f} deg" if kind == "turn" else f"{ahead * 100:+.1f} cm"
             inside = abs(ahead) <= tol and not lost
@@ -1432,14 +1659,18 @@ class SeePick:
         the feet has no position to gate on: the first sighting is taken as it comes."""
         if self.back_yaw is None:
             self.back_yaw = st["yaw"]   # heading when the step back starts (the IMU's; the legs' own count is 3-4 cm off)
+        if self.walk_to:
+            self.p_back_walk_to(st, now)
+            return
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]), gate_m=BACK_GATE_M) if self.obj else self.measure(st)
         if m is not None:
             self.obj = m
             self.keep(m["x"], m["y"], st)
             self.back_seen_t = now
             self.track_head(m)
-        if (m is not None and m["x"] >= SPOT[0]) or now - self.t_phase >= BACK_MAX_S:
-            why = f"object at x {m['x']:.3f}" if m is not None and m["x"] >= SPOT[0] else f"{BACK_MAX_S} s"
+        if (m is not None and m["x"] >= self.back_to) or now - self.t_phase >= BACK_MAX_S:
+            why = f"object at x {m['x']:.3f}" if m is not None and m["x"] >= self.back_to else f"{BACK_MAX_S} s"
+            self.back_to = SPOT[0]
             self.stand(self.head)
             self.obj, self.meas = None, []
             self.sweep_reset()
@@ -1455,6 +1686,35 @@ class SeePick:
             return
         self.send_fn({"mode": "walk", "vx": BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": ap.CMD_FOR_S,
                       "head": {k: v for k, v in self.head.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}})
+
+    def p_back_walk_to(self, st, now):
+        """--walk-to: one continuous step back (Shawn 2026-11-30: "后退也要用IMU和其他方式来估计自己和球的相对距离，退到足够
+        远再重新approach。不要退了两步就又在那里找来找去"). The fused estimate (camera, IMU, command, legs) gives the
+        ball's place every tick; the back ends when it is WALK_TO_BACK_X out (or WALK_TO_BACK_MAX_S), and the next try
+        walks to the ball straight away with no aim or sweep in between."""
+        m = self.measure(st, gate=(self.obj["x"], self.obj["y"]), gate_m=BACK_GATE_M) if self.obj else self.measure(st)
+        if m is not None:
+            self.obj = m
+            self.keep(m["x"], m["y"], st)
+            self.back_seen_t = now
+            self.track_head(m)
+        e = self.est_now(st)
+        far = e is not None and e[0] >= self.back_to
+        if far or now - self.t_phase >= WALK_TO_BACK_MAX_S:
+            why = (f"ball at x {e[0]:.3f}" if far else f"{WALK_TO_BACK_MAX_S} s") + \
+                  ("" if e is None else f" (fused, y {e[1]:.3f})")
+            self.back_to = SPOT[0]
+            self.stand(self.head)
+            self.obj, self.meas = None, []
+            self.sweep_reset()
+            self.log(f"  后退完：{why}，重新走过去")
+            self.trace.append(dict(t=now, phase="back", why=f"walk-to step back done: {why}"))
+            self.next_try(f"walk-to: stepped back, {why}")
+            return
+        # robot 2026-11-30 13:17 (e2e_1130h): a step back with the head held down and turned (the aim's look) tipped
+        # over 30 deg within 1.6 s; the walk-to back runs on the fused estimate, so the head stays at the walk default
+        self.send_fn({"mode": "walk", "vx": BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": ap.CMD_FOR_S,
+                      "head": {k: v for k, v in ap.DEFAULT_HEAD.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}})
 
     def p_turning(self, st, now):
         if now - self.t_phase < LOOK_SETTLE_S:   # head to the default pose first: it must not move during the spin (approach.walk)
@@ -1833,6 +2093,10 @@ def main():
                    help="the walk to the ball goes on until the ball should rest, after the stop's coast, at NEAR_STOP "
                         "(x SPOT 0.087, y BITE_Y), steering it to BITE_Y on the way (approach.Approach stop_near); "
                         "a ball the stop's look does not show is handed to the aim and its look sweep")
+    p.add_argument("--walk-to", action="store_true",
+                   help="Shawn's flow of 2026-11-30: walk straight to the bite place with the fused estimate (implies "
+                        "--stop-near --direct --fusion), bite when near it (bite_near), else step back to "
+                        "WALK_TO_BACK_X and walk again; no presses or fine moves near the ball")
     p.add_argument("--direct", action="store_true",
                    help="bite at once when the ball measured on arrival is inside the bite region (BITE_X, BITE_Y_RANGE), "
                         "else at most two planned moves toward it, never backward (implies --goto and --no-back; meant "
@@ -1847,9 +2111,9 @@ def main():
     p.add_argument("--press-sim-table", action="store_true",
                    help="--press with the simulator's press table (PRESS_TABLE_SIM), which read three robot presses low")
     p.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
-    p.add_argument("--fusion", action="store_true",
-                   help="the walk to the ball (approach.Approach) carries its estimate between frames with ball_fusion "
-                        "instead of the V_REAL dead reckoning (default off)")
+    p.add_argument("--fusion", action=argparse.BooleanOptionalAction, default=None,
+                   help="share camera/IMU/leg ball localization through approach, alignment and bite "
+                        "(on for autonomous fetch; opt in for a manually supplied --pick-here target)")
     p.add_argument("--max-s", type=float, default=180.0)
     p.add_argument("--pick-here", nargs=2, type=float, metavar=("X", "Y"),
                    help="m, foot frame: the object is already at the feet; skip the approach and pick there")
@@ -1863,6 +2127,8 @@ def main():
     p.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/seepick_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     add_frames_args(p)
     a = p.parse_args()
+    if a.fusion is None:
+        a.fusion = a.pick_here is None
     if (a.direct or a.press) and a.t2:
         sys.exit("--direct and --press are for the T1 pick (seepick61); T2 keeps its own window")
     if a.press and a.stop_near:
@@ -1870,6 +2136,14 @@ def main():
     if a.press and not a.press_table and not a.press_sim_table:
         sys.exit("--press needs --press-table FILE (robot_slow_moves.py --press writes one); --press-sim-table runs it "
                  "on the simulator's numbers, which are not the robot's")
+    # --direct moves with presses: the S3 walker does not step at --goto's small commands (robot 2026-11-30 00:27:
+    # vy 0.07 for 2 s moved the legs no more than standing, the ball stayed at x 0.134 y 0.070 and the try ended)
+    if a.walk_to:
+        a.direct, a.fusion = True, True
+        a.stop_near = True
+    press_moves = a.press or (a.direct and not a.t2 and not a.walk_to)
+    if press_moves and not a.press_table and not a.press_sim_table:
+        a.press_table = PRESS_TABLE_S3
     press_table = load_press_table(a.press_table) if a.press_table else None
     import orange_target
     from duck_kin import DuckKin
@@ -1898,15 +2172,16 @@ def main():
     frames = frames_from_args(a, "seepick")
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
                   no_back=a.no_back, goto=a.goto, direct=a.direct, handback_early=a.handback_early,
-                  press=a.press, press_table=press_table, frames=frames,
+                  press=press_moves, press_table=press_table, frames=frames, fusion=a.fusion,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
                   make_approach=lambda: press_stop(ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
                                                                log=lambda s: print("  approach " + s, flush=True),
                                                                fusion=a.fusion, **near_stop_kw(a.stop_near)), a.press),
                   log=lambda s: print(s, flush=True))
+    ctl.walk_to = a.walk_to
     if a.press:
         print(f"press table: {ctl.press_table['source']}: {ctl.press_table['fwd']}; walk stops at {PRESS_STOP_R} m", flush=True)
-    print("approach " + ap.estimate_line(a.fusion), flush=True)
+    print(ap.estimate_line(a.fusion), flush=True)
     print(f"log {log_path}, colour {a.color} HSV {lo}..{hi}, tries {a.tries}{', dry run' if a.dry else ''}", flush=True)
     try:
         if a.observe is not None:

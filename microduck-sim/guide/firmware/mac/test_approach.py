@@ -91,9 +91,9 @@ class FakeDuck:
         return dict(cx=uv[0], cy=uv[1] - 10, base_cx=uv[0], bbox=(uv[0] - 10, uv[1] - 20, 20, 20), area=400)
 
 
-def drive(duck, max_s=60.0):
+def drive(duck, max_s=60.0, *, stop_near=None):
     ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
-                       now=lambda: duck.t, log=lambda s: None)
+                       now=lambda: duck.t, log=lambda s: None, stop_near=stop_near)
     while ctl.phase not in ("done", "failed") and duck.t < max_s:
         duck.advance()
         ctl.step()
@@ -118,14 +118,29 @@ def test_walks_and_arcs_to_a_front_right_object():
     assert all(abs(c.get("head", {}).get("head_yaw", 0.0)) <= apc.HEAD_YAW_WALK + 1e-9 for c in walks)
 
 
-def test_head_stays_default_when_a_walk_starts():
+def test_first_forward_steps_keep_the_ball_in_view():
     duck = FakeDuck((0.8, 0.0))
     drive(duck)
     t0 = next(t for t, c in duck.sent if c.get("vx"))
     early = [c for t, c in duck.sent if c.get("vx") and t < t0 + apc.HEAD_FREE_S - 0.06]
     late = [c for t, c in duck.sent if c.get("vx") and t > t0 + apc.HEAD_FREE_S + 0.1]
-    assert early and all("head" not in c for c in early)
+    assert early and all(c.get("head", {}).get("head_yaw") == 0.0 for c in early)
+    for c in early:
+        neck, pitch = read_1128(c["head"])
+        uv = KIN.ground_to_pixel(0.78, 0.0, dict(STAND, neck_pitch=neck, head_pitch=pitch), duck_kin.UPRIGHT)
+        assert uv is not None and 0 < uv[0] < W and 0 < uv[1] < H, (c, uv)
     assert late and all("head" in c and c["head"]["head_pitch"] <= apc.HEAD_PITCH_WALK[1] + 1e-9 for c in late)
+
+
+def test_near_walk_start_keeps_the_pitch_that_saw_the_ball():
+    duck = FakeDuck((0.26, 0.075))
+    drive(duck, stop_near=(0.087, 0.025))
+    t0 = next(t for t, cmd in duck.sent if cmd.get("vx"))
+    prior = [cmd for t, cmd in duck.sent if t < t0 and "head" in cmd][-1]
+    first = next(cmd for _, cmd in duck.sent if cmd.get("vx"))
+    assert first["head"]["head_pitch"] == prior["head"]["head_pitch"]
+    assert first["head"]["head_pitch"] != apc.DEFAULT_HEAD["head_pitch"]
+    assert first["head"]["head_yaw"] == 0.0
 
 
 def test_object_beside_turns_in_place_then_arrives():
@@ -366,9 +381,9 @@ def scan_result(confirm_s):
 def test_the_scan_waits_on_a_candidate_the_detector_has_not_confirmed_yet():
     """Robot 2026-11-12 (seepick_1112m), Shawn: "球都出现在视野里面了，还是不看球": the scan left each head pose on its
     timer although the ball was in the picture and the learned detector needs about a second per look."""
-    assert scan_result(0.0).phase == "ready"          # the ball is in view of one scan pose
-    ctl = scan_result(apc.SETTLE_S + apc.SCAN_DWELL_S + 1.5)
-    assert ctl.phase == "ready", ctl.result
+    for confirm_s in (0.0, 1.5):
+        ctl = scan_result(confirm_s)
+        assert ctl.phase in ("ready", "approach"), ctl.result
 
 
 def test_a_turn_in_place_from_standing_keeps_the_head_command():
@@ -412,37 +427,15 @@ def test_an_object_inside_the_arrival_range_is_measured_not_walked_at():
     assert abs(ctl.result["x"] - 0.19) < 0.02
 
 
-def test_the_scan_looks_far_first_and_never_turns_the_head():
-    """seepick turns the body 50 deg between scans and the picture shows +-35 deg, so head-yaw poses only look again at
-    a direction another scan covers. The scan looks far first and ends with the lowest look (Shawn 2026-11-27: it looked at
-    its own feet first while the ball lay 1 m ahead). 11 s per direction since the two neck-down looks of F16 (was 6.6 s
-    with three looks, which left x 0.07 to 0.13-0.16 unseen)."""
-    assert apc.SCAN[-1] == apc.NEAR_HEAD and apc.SCAN[0]["head_pitch"] == 0.5
-    assert all(p["head_yaw"] == 0.0 for p in apc.SCAN)
-    duck = FakeDuck((0.5, 0.0))
-    duck.detect = lambda frame, accept=None: None
-    ctl = drive(duck)
+def test_continuous_sweep_with_colour_detector_covers_near_floor():
+    duck = FakeDuck1128((-1.0, 0.0))
+    ctl = drive(duck, max_s=90)
     assert ctl.result["why"] == apc.NOT_IN_VIEW
-    assert duck.t <= len(apc.SCAN) * (apc.SETTLE_S + apc.SCAN_DWELL_S) + 0.3 <= 11.3, duck.t
-    first_head = next(c["head"] for _, c in duck.sent if c.get("head", {}).get("head_pitch") != apc.DEFAULT_HEAD["head_pitch"])
-    assert first_head["head_pitch"] == apc.SCAN[0]["head_pitch"]
-
-
-def test_the_first_scan_pose_waits_for_a_calm_body():
-    """stand() holds the head still while the body rocks (after a body turn): the first scan pose gets its full time
-    once the body is calm instead of passing early."""
-    duck = FakeDuck((0.5, 0.0))
-    duck.detect = lambda frame, accept=None: None
-    base, calm_t = duck.state, 2.0
-    duck.state = lambda: dict(base(), gyro=(0.0, 1.0 if duck.t < calm_t else 0.05, 0.0))
-    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
-                       now=lambda: duck.t, log=lambda s: None)
-    while ctl.scan_i == 0 and duck.t < 20:
-        duck.advance()
-        ctl.step()
-    down = [t for t, c in duck.sent if c.get("head", {}).get("head_pitch") == apc.SCAN[0]["head_pitch"]]
-    assert down and down[0] >= calm_t + apc.STILL_S - 0.06, down[:1]
-    assert duck.t - down[0] >= apc.SETTLE_S + apc.SCAN_DWELL_S - 0.06, (duck.t, down[0])
+    assert not walk_cmds(duck)
+    heads = [cmd["head"] for _, cmd in duck.sent if "head" in cmd]
+    assert heads[0]["head_pitch"] < 0.5
+    assert max(h["head_pitch"] for h in heads) > 1.3
+    assert len({round(h["head_pitch"], 2) for h in heads}) > 16
 
 
 # --- YOLO-World alone (--detector yoloworld): one slow pass at a time, every box one pass late -----------------------
@@ -455,11 +448,15 @@ class SlowLearned:
         self.duck, self.period = duck, period_s
         self.job = None     # (done_t, det or None, ctx)
         self.n = 0
+        self.done_caps = []
+        self.done_ctx = None
 
     def __call__(self, frame, accept=None, ctx=None, late_ok=True):
         out = None
         if self.job is not None and self.duck.t >= self.job[0]:
             _, det, jctx = self.job
+            self.done_caps.append(jctx["t_cap"])
+            self.done_ctx = jctx
             self.job = None
             out = None if det is None else dict(det, ctx=jctx)
         if self.job is None:
@@ -548,12 +545,11 @@ def test_yoloworld_stops_at_about_22_cm_and_measures_standing_at_pitch_0_9():
         assert all(c.get("head", {}).get("neck_pitch") != apc.NEAR_HEAD["neck_pitch"] for _, c in duck.sent)
 
 
-def test_yoloworld_scan_has_no_lowest_look_and_colour_keeps_it():
-    assert apc.NEAR_HEAD not in apc.YW_SCAN and all(p["head_pitch"] <= apc.YW_HEAD_PITCH_MAX for p in apc.YW_SCAN)
+def test_colour_detector_preserves_its_approach_range():
     duck = FakeDuck((0.5, 0.0))
     fast = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                         now=lambda: duck.t, log=lambda s: None)
-    assert not fast.yw and fast.scan is apc.SCAN and fast.stop_r == apc.STOP_R and fast.done_r == apc.DONE_R
+    assert not fast.yw and fast.stop_r == apc.STOP_R and fast.done_r == apc.DONE_R
 
 
 def test_yoloworld_rejects_the_own_foot_box_of_the_robot_photo():
@@ -746,7 +742,7 @@ def test_every_learned_alone_detector_gets_the_learned_stop_and_foot_clear():
 
 
 def low_look_run(gyro_at):
-    """The lowest look alone in the scan, nothing detected; gyro_at(t, t_low) gives |trunk gyro| (t_low: when the low
+    """Request the lowest look continuously. gyro_at(t, t_low) gives |trunk gyro| (t_low: when the low
     pose first went out, None before). Returns (t_low, the commands sent after it)."""
     duck = FakeDuck((0.5, 0.0))
     duck.detect = lambda frame, accept=None: None
@@ -758,12 +754,19 @@ def low_look_run(gyro_at):
     duck.state = state
     ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                        now=lambda: duck.t, log=lambda s: None)
-    ctl.scan = (dict(apc.NEAR_HEAD),)
-    while ctl.phase in ("start", "search") and duck.t < 20:
+    # Exercise the rocking guard directly, independently of the continuously changing search trajectory.
+    while duck.t < 6:
         duck.advance()
-        ctl.step()
+        st = duck.state()
+        w = abs(st["gyro"][1])
+        if w > apc.STILL_GYRO:
+            ctl.rock_t = duck.t
+        if w > apc.HEAD_SWING_GYRO:
+            ctl.rock_hard_t = duck.t
+        ctl.stand(apc.NEAR_HEAD)
         if seen["t_low"] is None and duck.cmd.get("head", {}).get("head_pitch") == apc.NEAR_HEAD["head_pitch"]:
             seen["t_low"] = duck.t
+
     after = [c for t, c in duck.sent if seen["t_low"] is not None and t >= seen["t_low"]]
     return seen["t_low"], after
 
@@ -894,12 +897,12 @@ def read_1128(head):
     return 0.16, hp
 
 
-def ball_det(q, ball, width=0.015):
+def ball_det(q, ball, width=0.015, radius=0.02):
     """Detection of a ball at foot-frame (x, y) as the picture shows it with joints q: a square box as wide on the floor
     as the ball (15 mm, seepick.BALL_W_M), its bottom edge on the ball's base. None when the base is not in the picture."""
     x, y = ball
     r = math.hypot(x, y)
-    bx, by = x * (r - 0.02) / r, y * (r - 0.02) / r   # the base edge, obj_radius nearer than the centre
+    bx, by = x * (r - radius) / r, y * (r - radius) / r   # the base edge, obj_radius nearer than the centre
     uv = KIN.ground_to_pixel(bx, by, q, duck_kin.UPRIGHT)
     if uv is None or not (0 <= uv[0] < W and 0 <= uv[1] < H):
         return None
@@ -917,6 +920,12 @@ def ball_det(q, ball, width=0.015):
 class FakeDuck1128(FakeDuck):
     """FakeDuck with the head joints read as on 2026-11-28 (read_1128) and ball-sized boxes (ball_det)."""
     honour_accept = False
+
+    def __init__(self, obj):
+        super().__init__(obj)
+        # ball_det renders from this tick's joints. Timestamp the frame at those joints;
+        # SlowLearned adds actual inference latency and returns the original capture context.
+        self.frame_age = 0.0
 
     def advance(self, dt=0.05):
         super().advance(dt)
@@ -956,27 +965,22 @@ def worst_gap(stretches, lo, hi):
     return worst
 
 
-def test_the_scan_covers_the_floor_from_the_toes_to_25_cm_without_a_ball_wide_gap():
-    new = [look_stretch(p) for p in apc.SCAN]
-    gap, at = worst_gap(new, TOE_LINE_X, 0.25)
-    assert gap <= BALL_D, (gap, at, new)
-    old = [look_stretch(p) for p in apc.SCAN_FAR + (apc.NEAR_HEAD,)]   # the committed scan (before F16)
-    gap_old, at_old = worst_gap(old, TOE_LINE_X, 0.25)
-    assert gap_old > 0.05 and 0.06 < at_old < 0.08, (gap_old, at_old, old)
-    # the neck-down looks go from far to near, so the head only goes down after the far looks
-    pitches = [p["head_pitch"] for p in apc.SCAN if p.get("neck_pitch") == apc.NEAR_HEAD["neck_pitch"]]
-    assert pitches == sorted(pitches) and apc.SCAN[-1] == apc.NEAR_HEAD
-    assert all(p not in apc.YW_SCAN for p in apc.SCAN_NEAR)   # YOLO-World alone keeps its scan
+def test_swept_floor_extends_from_the_toes_to_25_cm():
+    duck, ctl, _ = drive_search((-1.0, 0.0))
+    assert ctl.result["why"] == apc.NOT_IN_VIEW
+    # Sample the path actually commanded; project each image from the measured standing joint response.
+    heads = [c["head"] for _, c in duck.sent if "head" in c]
+    stretches = [look_stretch(h) for h in heads[::4]]
+    gap, at = worst_gap(stretches, TOE_LINE_X, 0.25)
+    assert gap <= BALL_D, (gap, at)
 
 
-def drive_1128(ball, scan=None, honour_accept=False, max_s=40.0):
+def drive_1128(ball, honour_accept=False, max_s=90.0):
     duck = FakeDuck1128(ball)
     duck.head_pitch_max = 1.42   # the head reads up to 1.42 for the 1.45 command (2026-11-28)
     duck.honour_accept = honour_accept
     ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                        now=lambda: duck.t, log=lambda s: None)
-    if scan is not None:
-        ctl.scan = scan
     while ctl.phase not in ("done", "failed") and duck.t < max_s:
         duck.advance()
         ctl.step()
@@ -989,9 +993,6 @@ def test_a_ball_near_the_feet_is_found_by_the_search_and_measured_where_it_was_s
         assert ctl.result["ok"] and ctl.result["why"] == "arrived", (ball, ctl.result)
         assert math.hypot(ctl.result["x"] - ball[0], ctl.result["y"] - ball[1]) < 0.02, (ball, ctl.result)
         assert not walk_cmds(duck), (ball, walk_cmds(duck)[:2])   # measured standing: no walk, no turn this near
-        # the committed scan (two far looks and the lowest look) swept past it
-        _, old = drive_1128(ball, scan=apc.SCAN_FAR + (dict(apc.NEAR_HEAD),))
-        assert old.result["why"] == apc.NOT_IN_VIEW, (ball, old.result)
 
 
 def test_under_body_drops_the_body_and_feet_and_keeps_beside():
@@ -1106,3 +1107,126 @@ def test_the_recorded_foot_edges_beside_the_feet_are_still_dropped():
     # the old rule dropped them all (x < 0.03); every box the new rule drops the old one dropped too
     assert all(b["p"][0] < 0.03 for b in beside)
     assert all(b["p"][0] < 0.03 for b in boxes if apc.under_body(b["p"]))
+
+
+# --- Online search with capture-time detector results, including the ball at either toe -----------------------
+def drive_search(ball, period_s=0.74, max_s=120.0, *, fusion=False):
+    """The robot's set-up: the learned detector alone at the A7Z's YOLOE pass time (late boxes), the head joints read as
+    on 2026-11-28, and the detector honouring the accept rule (horizon, own feet) as learned_target.detect does. Runs
+    until the search hands over or the controller ends; returns the duck, controller and logs."""
+    duck = FakeDuck1128(ball)
+    duck.head_pitch_max = 1.42
+    duck.honour_accept = True
+    det = SlowLearned(duck, period_s)
+    logs = []
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       now=lambda: duck.t, log=logs.append, fusion=fusion)
+    assert ctl.yw
+    while duck.t < max_s and ctl.phase not in ("done", "failed") and (ctl.phase in ("start", "search")):
+        duck.advance()
+        ctl.step()
+    return duck, ctl, logs
+
+
+def test_empty_floor_is_swept_continuously_before_reporting_absence():
+    duck, ctl, logs = drive_search((-1.0, 0.0))
+    assert ctl.result["why"] == apc.NOT_IN_VIEW, (ctl.result, logs[-4:])
+    assert not walk_cmds(duck)
+    heads = [c["head"] for _, c in duck.sent if "head" in c]
+    yaw = [h.get("head_yaw", 0.0) for h in heads]
+    pitch = [h["head_pitch"] for h in heads]
+    assert min(yaw) < -0.35 and max(yaw) > 0.35
+    assert max(pitch) > 1.3 and pitch[0] < 0.5
+    assert len({round(v, 2) for v in yaw}) > 16
+    assert max(abs(a - b) for a, b in zip(yaw, yaw[1:])) < 0.20
+    assert max(abs(a - b) for a, b in zip(pitch, pitch[1:])) < 0.20
+
+
+def test_a_ball_in_each_forward_stretch_interrupts_the_sweep():
+    for ball in ((1.3, 0.0), (1.1, 0.35), (0.35, 0.0), (0.20, -0.06), (0.13, -0.05), (0.10, 0.04)):
+        duck, ctl, logs = drive_search(ball)
+        assert ctl.phase not in ("start", "search", "failed"), (ball, ctl.phase, ctl.result, logs[-4:])
+        assert ctl.est is not None and math.dist(ctl.est, ball) < 0.06 * max(1.0, ball[0] / 0.3), (ball, ctl.est)
+        first_hit = next(r["t"] for r in ctl.trace if "meas" in r)
+        assert duck.t - first_hit <= 0.051, (ball, duck.t, first_hit)
+        if ball[0] > 1.0:
+            assert duck.t < 4.0, (ball, duck.t)
+
+
+def test_no_camera_frames_cannot_authorize_a_body_turn():
+    duck = FakeDuck((-1.0, 0.0))
+    ctl = apc.Approach(KIN, lambda: None, duck.state, lambda t: duck.state(), duck.send, SlowLearned(duck, 0.74),
+                       now=lambda: duck.t, log=lambda s: None)
+    for _ in range(1800):
+        duck.advance()
+        ctl.step()
+    assert not walk_cmds(duck)
+    assert (ctl.result or {}).get("why") != apc.NOT_IN_VIEW  # this result would authorize a body turn in seepick
+
+
+def test_learned_sweep_with_fusion_tracks_and_starts_on_a_fresh_sighting():
+    duck, ctl, _ = drive_search((0.80, -0.10), fusion=True)
+    assert ctl.bf is not None
+    acquired = duck.t
+    while duck.t < acquired + 3.0 and not any(c.get("vx") for c in walk_cmds(duck)):
+        duck.advance()
+        ctl.step()
+    first = next(((t, c) for t, c in duck.sent if c.get("vx")), None)
+    assert first is not None, (ctl.phase, ctl.result)
+    t, cmd = first
+    assert t - acquired <= 2.0
+    assert cmd["head"]["head_yaw"] == 0
+    assert 0 <= t - ctl.seen_cap_t < 2 * ctl.detect.period
+    nk, hp = read_1128(cmd["head"])
+    uv = KIN.ground_to_pixel(0.78, -0.10, dict(STAND, neck_pitch=nk, head_pitch=hp), duck_kin.UPRIGHT)
+    assert uv is not None and 0 < uv[0] < W and 0 < uv[1] < H, (cmd, uv)
+
+
+def test_previous_ball_estimate_without_any_new_sighting_cannot_restart_walk():
+    duck = FakeDuck((0.6, 0.0))
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send,
+                       SlowLearned(duck, 0.74), now=lambda: duck.t, log=lambda s: None)
+    duck.t = 10
+    ctl.est, ctl.seen_cap_t, ctl.real_seen_t, ctl.seen_t = (0.6, 0.0), 2.0, 3.0, 3.0
+    ctl.est_t, ctl.est_yaw = 3.0, 0.0
+    ctl.enter("ready", "lost between search and first step")
+    duck.obj = (-1.0, 0.0)
+    for _ in range(120):
+        duck.advance()
+        ctl.step()
+    assert not walk_cmds(duck)
+
+
+def test_lateral_target_is_held_on_acquisition_and_reobserved_after_turning_before_forward_walk():
+    for b in ((0.62, 0.54), (0.62, -0.54)):
+        duck, ctl, logs = drive_search(b, fusion=True)
+        assert abs(math.degrees(math.atan2(b[1], b[0]))) > 40
+        assert ctl.phase == "ready"
+        assert duck.q["head_yaw"] * b[1] > 0 and duck.detect(None) is not None
+        while duck.t < 30 and not any(cmd.get("vx") for cmd in walk_cmds(duck)):
+            prev_frame = duck.frame_i
+            duck.advance()
+            ctl.step()
+            if duck.frame_i != prev_frame:
+                assert duck.detect(None) is not None, (b, ctl.phase, duck.t)
+        moves = walk_cmds(duck)
+        assert moves and moves[0]["vx"] == 0 and moves[0]["vtheta"] * b[1] > 0, logs
+        assert moves[-1]["vx"] > 0 and moves[-1]["head"]["head_yaw"] == 0, logs
+        assert ctl.seen_cap_t >= ctl.stop_t and duck.detect(None) is not None
+        assert abs(math.atan2(*duck.obj_robot()[::-1])) < apc.FACE_START
+
+
+def test_camera_passes_with_immobile_head_cannot_authorize_turn():
+    duck = FakeDuck1128((-1.0, 0.0))
+    fixed = dict(duck.q)
+
+    def state():
+        return dict(duck.state(), q=fixed)
+
+    ctl = apc.Approach(KIN, lambda: duck.frame, state, lambda t: state(), duck.send,
+                       SlowLearned(duck, 0.74), now=lambda: duck.t, log=lambda s: None)
+    while duck.t < 80 and ctl.phase not in ("done", "failed"):
+        duck.advance()
+        ctl.step()
+    assert not walk_cmds(duck)
+    assert ctl.phase == "failed" and ctl.result["why"] != apc.NOT_IN_VIEW

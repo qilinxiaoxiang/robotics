@@ -31,9 +31,9 @@ follows (Shawn, 2026-10-24): out of the bottom (head pitch 1.1 sees the floor fr
 dead reckoning to STOP_R; out of a side, the robot arcs that way with the head turned that way until it is back in view
 (at most SIDE_TURN_MAX, then it stops and looks). At STOP_R it stops (the stride coasts 4-5 cm), so the object ends about 10 cm ahead of the foot-frame origin (the beak tip is at
 x 0.07, the toes at -0.045); standing, the head looks down and MEASURE_N detections give the position.
-With --detector yoloe or yoloworld (a learned model alone; yoloe is the fetch's since 2026-11-28) the walk stops at YW_STOP_R (about 0.22 m standing), the head never
-pitches below 0.9 (no lowest look: the model boxed the robot's own foot there, 2026-11-27), boxes at the feet are
-rejected, and the result is the standing measurement at about 0.22 m for the pick stage to creep the rest.
+While standing the head sweeps continuously from the far floor down to the toes. Each accepted ball interrupts the
+sweep. With --detector yoloe or yoloworld, walking pitch is limited to 0.9 and the walk stops at YW_STOP_R. The
+standing toe search checks a near box's shape and physical width to distinguish the ball from the feet.
 
 The head camera is the U20CAM (D-023); duck_kin projects with u20cam_intrinsics.json and u20cam_mount.json. The run
 refuses to start while the intrinsics are the datasheet default or the mount has no fit (cam_calib.py, CAMERA.md).
@@ -87,6 +87,7 @@ FACE_SPRING = math.radians(12)   # an in-place turn springs back when it stops. 
 FACE_MEAN_S = 0.5                # the bearing that ends a turn is averaged over this: the gait sways the body +-10 deg
 FACE_MAX_TURN = math.radians(150)
 FACE_MAX_S = 10.0
+SLOT_SWITCH_S = 0.75  # s at zero before a turn/back after a forward walk: walk_brain WALKFWD_ZERO_S 0.6 plus a margin
 FACE_REST_S = 1.0    # standing after a turn in place before walking: the in-place turn coasts (sim, 2026-10-24)
 MAX_WALK_BEARING = math.radians(60)  # object further to the side while walking: stop and turn in place
 STOP_R = 0.145       # m from the foot-frame origin: stop here; the stride coasts 4-5 cm further (object ~0.10 ahead)
@@ -137,6 +138,7 @@ HEAD_YAW_WALK = 0.0  # rad: no head yaw while walking or before a walk. Sim with
                      # head pitch 1.0: head yaw 0 -> -65 deg in 6 s, -0.15 (toward the right) -47, +0.15 -73, +0.3 -82;
                      # looking toward the turn eats it, so the body turns and the head only pitches
 HEAD_PITCH_WALK = (0.5, 1.1)  # head pitch range while walking (0.5 sees from 0.32 m, 1.1 from 0.13 m)
+NEAR_START_PITCH = 0.65  # use the shallow walking pose when it still keeps the ball clear of the frame edge
 AIM_PERIOD_S = 0.25  # head aim recomputed at most this often (A7Z CPU)
 NEAR_HEAD = {"neck_pitch": -0.75, "head_pitch": 1.45, "head_yaw": 0.0}  # the lowest look the brain accepts (both at the
 # walk_brain HEAD_RANGE clip, default 0.35 -+ 1.10). What it shows standing is the fact camera_floor_view_standing in
@@ -145,26 +147,27 @@ NEAR_HEAD = {"neck_pitch": -0.75, "head_pitch": 1.45, "head_yaw": 0.0}  # the lo
 # was taken with the neck up and does not describe the present robot; the policy follows neck_pitch only loosely.
 NEAR_KEEP_R = 0.17   # m: an object found this near stays in the lowest look until it is measured (no head lift, no turn)
 AIM_V = 0.55       # standing: aim the object at this fraction of the image height
-# standing scan, head straight: pitch 0.5, pitch 0.9 and the lowest look (which shows the floor from behind the toes,
-# camera_floor_view_standing; the further poses' near edges depend on the neck as read). Each shows about +-35 deg of floor
-# (duck_kin projection), and seepick turns the body about 50 deg between scans, so neighbouring directions overlap
-# 20 deg without head yaw. The head-yaw poses (+-0.6, four of seven) only looked again at the direction just scanned
-# or ahead at the next one; without them a scan takes 3 x (SETTLE_S + SCAN_DWELL_S) = 6.6 s per direction (was 15.4 s).
-# 2026-11-27 voice fetch (Shawn): it looked down at its own feet first on every call while the ball lay 1 m ahead in
-# plain view; far first now, the lowest look last (a ball at the feet is still found, a few seconds later).
-SCAN_FAR = tuple({"head_pitch": p, "head_yaw": 0.0} for p in (0.5, 0.9))
-# F16 (FETCH-PROBLEMS.json, 2026-11-28 e2eb: "它的视野肯定掠过球了 但是它没看到"): the three looks above leave the floor
-# between the lowest look's far edge (x 0.07) and the 0.9 look's near edge (x 0.13 to 0.16 as the neck reads) unseen,
-# where a ball near the feet lies. Two looks with the neck down fill it, from far to near so the head only goes down.
-# Their stretches on the robot, from the e2ec recording (e2ec-diag/a1.jsonl, a2.jsonl, neck command -0.75, standing):
-# head 0.37 to 0.49 shows x 0.11-0.12 to 0.23-0.25, head 0.88 to 0.96 shows x 0.05 to 0.15, the lowest look x -0.04 to
-# 0.07 (analysis-1128/search_cover_robot.json); a scan now takes 5 x (SETTLE_S + SCAN_DWELL_S) = 11 s per direction.
-SCAN_NEAR_PITCH = (0.4, 0.9)   # rad head pitch with the neck at NEAR_HEAD's: the e2ec stretches above, 2-4 cm overlap
-SCAN_NEAR = tuple({"neck_pitch": NEAR_HEAD["neck_pitch"], "head_pitch": p, "head_yaw": 0.0} for p in SCAN_NEAR_PITCH)
-SCAN = SCAN_FAR + SCAN_NEAR + (dict(NEAR_HEAD),)
-SCAN_DWELL_S = 1.0
-SCAN_ROCK_MAX_S = 3.0   # s at most that one scan pose waits for a rocking body to calm down
-SCAN_HOLD_S = 4.0   # s more on a scan pose while the detector has an unruled candidate in the picture
+# Continuous far-to-toe raster. The corners bound the motion; the controller sends an interpolated
+# command on every update. Low-neck bands follow the real floor projections in search_cover_robot.json.
+# Coordinates: neck pitch, head pitch, head yaw (rad). Adjacent sweeps reverse at opposite edges.
+UP_NECK = DEFAULT_HEAD["neck_pitch"]
+LOW_NECK = NEAR_HEAD["neck_pitch"]
+SWEEP_PATH = (
+    (UP_NECK, 0.20, 0.0), (UP_NECK, 0.20, 0.50), (UP_NECK, 0.20, -0.50),
+    (UP_NECK, 0.90, -0.50), (UP_NECK, 0.90, 0.50),
+    (LOW_NECK, 0.40, 0.40), (LOW_NECK, 0.40, -0.40),
+    (LOW_NECK, 0.90, -0.40), (LOW_NECK, 0.90, 0.40),
+    (LOW_NECK, NEAR_HEAD["head_pitch"], 0.40), (LOW_NECK, NEAR_HEAD["head_pitch"], -0.40),
+)
+SWEEP_SPEED = 0.55          # maximum rad/s of the fastest moving joint
+SWEEP_PER_FRAME = 0.25      # radians per completed detection pass, below half the calibrated vertical field
+SWEEP_STALL_S = 10.0        # persistent observation or stability loss ends the search without a body turn
+
+# dockpick's separate stationary inspection still imports its dwell and candidate-hold times.
+SCAN_DWELL_S, SCAN_HOLD_S = 1.0, 4.0
+SWEEP_TRACK_ERROR = 0.23    # rad, head pitch/yaw feedback allowance for servo lag
+SWEEP_SIDES = frozenset(("far left", "far right", "toes left", "toes right"))
+
 LOST_S = 1.5         # no detection this long while walking: stop and look
 NEAR_BLIND_R = 0.30  # m: with the estimate this near, the walk stops after NEAR_BLIND_S without a real sighting, whatever
 NEAR_BLIND_S = 0.5   # the reason (blur, left the picture, a turn). Robot 2026-11-12 (seepick_1112i, recorded frames): the
@@ -215,10 +218,12 @@ MIN_AREA = 60
 # again. The arrival is measured only from frames taken standing.
 CAM_PERIOD_S = 0.1
 SLOW_PERIOD_S = 0.3   # a detector slower than this is "slow": the burst walk applies
-LOST_PERIODS, NEAR_BLIND_PERIODS, READY_SEE_PERIODS, DWELL_PERIODS, MEASURE_PERIODS = 4, 2, 4, 2, 3
+LOST_PERIODS, NEAR_BLIND_PERIODS, READY_SEE_PERIODS, MEASURE_PERIODS = 4, 2, 4, 3
 BURST_M = 0.25        # m walked (dead reckoning, V_REAL) per burst
 BURST_MAX_S = 2.5     # s: a burst never lasts longer (0.25 m at 0.15 m/s after the half-speed onset is about 2 s)
 BURST_TURN = math.radians(20)   # rad turned in place per burst (IMU)
+BURST_START_S = 3.0  # s: a burst turn may take this long to start turning (TB walkers start turns slowly, 2026-11-30)
+TURN_MOVED_RAD = math.radians(3)   # a turn has started once the IMU heading moved this much
 STOP_SETTLE_S = 0.5   # s after a stop before a frame counts as taken standing
 YOLOWORLD_MODEL = os.environ.get("YOLOWORLD_MODEL") or os.path.expanduser("~/rt/models/dr.onnx")   # David's DR export
 YOLOWORLD_PROMPTS = ("orange ball",)
@@ -249,23 +254,23 @@ FOOT_GREEN_HSV = ((25, 80, 80), (45, 255, 255))
 # look; the result is that standing measurement, and the pick stage creeps the rest blind.
 YW_STOP_R = 0.26      # m: stop here; the stride coasts 4-5 cm (STOP_R), so the robot stands about 0.22 m from the ball
 YW_DONE_R = (0.12, 0.28)   # measured range accepted as arrived (the 0.9 look sees the floor from about 0.17 m)
-YW_HEAD_PITCH_MAX = 0.9    # head pitch ceiling with YOLO-World alone: standing, walking and in the scan
+YW_HEAD_PITCH_MAX = 0.9    # head pitch ceiling during the walking approach with YOLO-World alone
 YW_MEASURE_HEAD = {"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": 0.0}
 YW_MEASURE_HEAD_R = 0.40   # m: an estimate this near is measured in YW_MEASURE_HEAD (no aiming lower)
-# The scan without the lowest look, and a far look first. Robot 2026-11-27 16:57 (voice_fetch_1127-165657): the ball lay
-# straight ahead about 1.5-2 m out; pitch 0.5 shows floor only to about 1 m and all seven passes saw bare floor, while
-# at pitch 0.2 dr.onnx boxed the ball (11 x 12 px) with score 0.976 on the A7Z (Shawn: "它抬头的时候能看到的呀").
-YW_FAR_LOOK = {"head_pitch": 0.2, "head_yaw": 0.0}
-YW_SCAN = (dict(YW_FAR_LOOK),) + tuple(p for p in SCAN_FAR if p["head_pitch"] <= YW_HEAD_PITCH_MAX)
-# and the near floor to each side: robot 2026-11-27 17:21 (voice_fetch_1127-172144) the ball lay about 0.25 m off at
-# bearing -30 deg after the previous stop and the straight-ahead scan ended "no orange object in front".
-YW_SCAN += tuple({"head_pitch": YW_HEAD_PITCH_MAX, "head_yaw": yv} for yv in (-0.5, 0.5))
 # Sight range with YOLO-World: MAX_SEE_R (1 m) was set for the colour filter, which took orange things 2.8-5.9 m away
 # for the ball (2026-11-01). The learned "orange ball" class scored 0.976 on the real ball at about 1.5-2 m.
 YW_MAX_SEE_R = 2.5   # m
 # A far ball takes many 0.25 m bursts at about 6 s each (a 2.8 s pass, settle, look): a burst walks half the remaining
 # distance to the stop, at least BURST_M and at most BURST_M_MAX.
 BURST_M_MAX = 0.6
+# The walking policy's own coast after the command ends, beyond what STOP_R / NEAR_COAST_M already hold (they were fitted on
+# S3 and walk61): ~/duck-speed-prior.json "coast_m". TB2 a1 robot 2026-11-30: legs read 12 cm (e2e_1130d burst 1, 52 cm
+# walked for a 25 cm burst) and 6-23 cm after other moves (exam logs median 9 cm); the burst and the stop end that early.
+try:
+    with open(os.path.expanduser("~/duck-speed-prior.json")) as _f:
+        POLICY_COAST_M = float(json.load(_f).get("coast_m", 0.0))
+except (OSError, ValueError):
+    POLICY_COAST_M = 0.0
 # YW_NEAR_COLOUR: standing at the stop, YOLO-World loses the near ball. Robot 2026-11-27 17:06 (voice_fetch_1127-170639):
 # stood at about 0.25 m with the ball 40 px in the picture centre; dr.onnx scored 0.855, 0.364, none, none, 0.095 on still
 # frames and the run ended "lost at the feet" (16:37 likewise, plus a box on the own foot). The colour filter measured
@@ -282,6 +287,11 @@ YW_LOOK_GATE_M = 0.15
 # The feet in the low looks: a YOLO-World box whose ground point is nearer than YW_FOOT_CLEAR_X, or whose bottom edge is
 # below the picture row of the line x = YW_FOOT_CLEAR_X (across |y| up to YW_FOOT_ROW_Y), is the robot's own foot. The
 # 11-27 false box projects to about x 0.10 y 0.02 (outside OWN_FOOT_*); the ball beside it to about x 0.14.
+# A box there that looks like the ball (ball_box: whole, round, 10-24 mm wide on the floor) is kept: the neck-down scan
+# looks cover x -0.04 to 0.25 to find the ball at the toes (Shawn 2026-11-30 "球就在左脚前", "你说球就在眼前，还在那转身"),
+# and dropping every learned box under x 0.12 threw away exactly that ball, so the scan ended empty and seepick turned.
+# The 11-27 foot box is 4 mm wide on the floor (14 px at x 0.10) and is still dropped; YOLOE's own foot boxes also go at
+# FOOT_GREEN_SHARE before the threshold.
 YW_FOOT_CLEAR_X = 0.12
 YW_FOOT_ROW_Y = (-0.10, 0.0, 0.10)
 
@@ -320,13 +330,16 @@ def below_horizon(kin, st, w, h, foot_clear=False):
         v = kin.horizon_v(x + bw / 2.0, st["q"], st["gb"], w, h)
         if not (v is None or y > v):
             return False
-        if v_feet is not None and y + bh >= v_feet:
+        ball_like = foot_clear and ball_box((x, y, bw, bh), box_floor_width(kin, (x, y, bw, bh), st, w, h), w, h)
+        if v_feet is not None and y + bh >= v_feet and not ball_like:
             return False   # the box reaches the rows of the robot's own feet (YOLO-World boxed a foot, 2026-11-27)
         # a 12 mm ball is seen to about 0.6 m. Runs 12 and 13 took orange 2.8-5.9 m away for it and walked over the real ball toward it (robot 2026-11-01)
         p = kin.pixel_to_ground(x + bw / 2.0, y + bh, st["q"], st["gb"], w, h)
-        if p is not None and p[0] < OWN_FOOT_X and OWN_FOOT_Y[0] < abs(p[1]) < OWN_FOOT_Y[1]:
-            return False   # the robot's own foot
-        if foot_clear and p is not None and p[0] < YW_FOOT_CLEAR_X:
+        if p is not None and p[0] < OWN_FOOT_X and OWN_FOOT_Y[0] < abs(p[1]) < OWN_FOOT_Y[1] and not ball_like:
+            # the robot's own foot. With the learned detector a ball-shaped box here is the ball just ahead of a toe:
+            # a ball centred at x 0.10 y 0.04 has its base edge at x 0.08 y 0.03, inside this zone ("球就在左脚前")
+            return False
+        if foot_clear and p is not None and p[0] < YW_FOOT_CLEAR_X and not ball_like:
             return False
         return p is None or math.hypot(*p) <= (YW_MAX_SEE_R if foot_clear else MAX_SEE_R)
     return accept
@@ -365,6 +378,14 @@ def under_body(p):
 def beside_feet(p):
     """Behind the toe line, outside the feet's inner width: a ball, or the outer edge of a foot (ball_box decides)."""
     return p[0] < UNDER_BODY_X and not under_body(p)
+
+
+def box_floor_width(kin, bbox, st, w, h):
+    """Floor width (m) of a box's bottom edge with the joints of st; None when a corner is above the horizon."""
+    x, y, bw, bh = bbox
+    a = kin.pixel_to_ground(x, y + bh, st["q"], st["gb"], w, h)
+    b = kin.pixel_to_ground(x + bw, y + bh, st["q"], st["gb"], w, h)
+    return None if a is None or b is None else math.dist(a[:2], b[:2])
 
 
 def ball_box(bbox, floor_w, w, h):
@@ -423,12 +444,13 @@ class Approach:
         self.face_b0 = None
         self.spin_head = None      # head command held through a spin: the one in force when it began (a walk's or the
         #                            stand before it); None: no head was commanded (the default pose) and none is sent
-        self.scan_i, self.approaches, self.meas = 0, 0, []
-        self.scan_rock_s = 0.0     # how long the current scan pose has waited for the body to calm down
+        self.approaches, self.meas = 0, []
         self.head = dict(DEFAULT_HEAD)
+        self.head_sent = None      # the head stand() last sent (its wanted pose, or that pose held up on a rocking body)
         self.turn = 0              # arc in force: -1 right, 0 straight, +1 left
         self.turn_t0 = None
         self.face_yaw0 = None      # IMU yaw when a turn in place began
+        self.face_move_t0 = None   # when that turn had really started (TURN_MOVED_RAD turned)
         self.rest_until = 0.0      # p_ready stands until then
         self.rock_t = -1e9         # last time the trunk gyro was over STILL_GYRO
         self.rock_hard_t = -1e9    # last time the trunk gyro was over HEAD_SWING_GYRO
@@ -436,6 +458,7 @@ class Approach:
         self.faces = 0             # in-place turns started in this approach (FACE_REFACE, FACE_MAX_N)
         self.yaws = collections.deque(maxlen=200)   # (t, unwrapped yaw) while walking
         self.face_dir, self.face_bs = None, collections.deque()   # the turn in place: its direction, recent bearings
+        self.search_heads = collections.deque(maxlen=128)  # issued head commands, keyed by camera clock
         self.head_qs = collections.deque()          # (t, neck/head pitch/yaw) for head_still
         self.walked, self.walk_budget = 0.0, None
         self.stale_t = None
@@ -453,11 +476,10 @@ class Approach:
         # YOLO-World alone (ball_detect.LearnedDetect: every box one pass late): the far stop, the 0.9 look and the
         # foot filter (YW_*); colour and colour+yoloworld keep the close stop and the lowest look
         self.yw = bool(getattr(detect, "late_always", False))
-        self.scan = YW_SCAN if self.yw else SCAN
         self.stop_r = YW_STOP_R if self.yw else STOP_R
         self.done_r = YW_DONE_R if self.yw else DONE_R
         if self.yw:
-            self.stop_near = None   # a learned detector alone never looks low (the own-foot boxes, YW_*)
+            self.stop_near = None   # learned-only walking uses its measured arrival band (YW_DONE_R)
 
     # --- detector timing ---------------------------------------------------------------------------------------
     def det_period(self):
@@ -480,6 +502,11 @@ class Approach:
         self.log(f"[{self.now():.1f}] {self.phase} -> {phase}{': ' + why if why else ''}")
         self.phase, self.t_phase = phase, self.now()
         self.burst_w0 = self.burst_t0 = None
+        if phase == "search":
+            self.sweep_leg, self.sweep_fraction = 0, 0.0
+            self.sweep_tick = self.sweep_progress_t = self.t_phase
+            self.sweep_end_t = self.sweep_seen_cap = None
+            self.sweep_views = set()
         if phase not in ("ready", "face"):
             self.face_burst = False
 
@@ -502,9 +529,16 @@ class Approach:
             self.cmd, self.cmd_t = cmd, now
 
     def walk(self, vx, vth, st=None):
-        """Hold-to-walk (vx VX or 0 = in place); head default for HEAD_FREE_S, then pitching to follow the object
-        (the last aim is kept while it is not seen)."""
+        """Hold-to-walk. Near starts keep the pitch that just saw the ball until active pitch tracking takes over."""
         now = self.now()
+        if vx > 0:
+            self.fwd_t = now
+        elif now - getattr(self, "fwd_t", -1e9) < SLOT_SWITCH_S:
+            # a turn or step back straight after a forward walk: walk_brain moves from the forward slot (S3) to the
+            # turn/back slot only after WALKFWD_ZERO_S at zero, so hold zero until then. Robot 2026-11-30 e2e_1130i:
+            # the face turn came 0.04 s after the forward burst, ran on S3 and stumbled (gyro 2.3 rad/s, tilt 8.5 deg)
+            self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "for_s": CMD_FOR_S})
+            return
         self.low_out = False   # the stop after a walk is checked at STILL_GYRO again
         if self.walk_t0 is None:
             self.walk_t0 = now
@@ -523,6 +557,14 @@ class Approach:
             if st is not None and self.est is not None and now - getattr(self, "aim_t", -1.0) >= AIM_PERIOD_S:
                 self.head, self.aim_t = self.aim_head(st, *self.est, walking=True), now
             cmd["head"] = {k: self.head[k] for k in ("head_pitch", "head_yaw") if k in self.head}
+        elif (self.stop_near is not None and self.est is not None and math.hypot(*self.est) <= NEAR_BLIND_R):
+            # Ready already aimed and verified a real sighting here. Dropping that pitch would lift
+            # the camera for longer than the near vision watchdog allows.
+            cmd["head"] = {"head_pitch": self.head["head_pitch"], "head_yaw": HEAD_YAW_WALK}
+        elif st is not None and self.est is not None:
+            # Keep a shallow gaze through the first step; deep head-down starts prevent the forward gait from stepping.
+            cmd["head"] = {"head_pitch": min(self.head.get("head_pitch", DEFAULT_HEAD["head_pitch"]), NEAR_START_PITCH),
+                           "head_yaw": HEAD_YAW_WALK}
         self.send(cmd)
 
     def stand(self, head):
@@ -542,7 +584,26 @@ class Approach:
             sent, self.low_out = up, False
         else:
             self.low_out = low
+        self.head_sent = sent
         self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=stop)
+
+        if self.phase == "search" and self.cmd and "head" in self.cmd:
+            if not self.search_heads or self.cmd_t != self.search_heads[-1][0]:
+                self.search_heads.append((self.cmd_t, dict(self.cmd["head"])))
+
+    def acquire_sweep_target(self, st, now):
+        """Interrupt the sweep on a confirmed frame. A toe sighting keeps its capture pose for measurement."""
+        x, y = self.est
+        if x > 0 and math.hypot(x, y) <= NEAR_KEEP_R:
+            pose = next((h for t, h in reversed(self.search_heads) if t <= self.seen_cap_t), None)
+            if pose is None:
+                pose = {k: st["q"][k] for k in ("neck_pitch", "head_pitch", "head_yaw")}
+            self.stand(pose)
+            self.meas = []
+            self.enter("measure", f"tracking ball at the feet x {x:.2f} y {y:.2f}")
+            return
+        self.enter("ready", f"tracking ball x {x:.2f} y {y:.2f}")
+        self.p_ready(st, now, None)
 
     def face_limit(self, base):
         """Bearing beyond which an in-place turn starts: base before the first turn, FACE_REFACE after it (the turn
@@ -642,7 +703,8 @@ class Approach:
             except (KeyError, TypeError, ValueError, IndexError):
                 odo = None   # a row without the full joint set: no leg reading this tick
         p0 = self.bf.pose[:2].copy()
-        self.bf.predict(st["t"], st["yaw"], gyro=st.get("gyro"), cmd=self.cmd, acc_h=acc_h, odo_dxy=odo)
+        self.bf.predict(st["t"], st["yaw"], gyro=st.get("gyro"), cmd=st.get("cmd", self.cmd),
+                        acc_h=acc_h, odo_dxy=odo)
         d = self.bf.pose[:2] - p0
         psi = float(self.bf.pose[2])
         self.walked += max(0.0, float(d[0] * math.cos(psi) + d[1] * math.sin(psi)))
@@ -661,7 +723,9 @@ class Approach:
     def fusion_look(self, det, p, sc, st, idx, w, h, t_cap):
         """A projected sighting into the filter, stamped at its frame's capture time; a gated one is traced with the
         filter's reason and moves nothing. Returns look()'s measurement dict or None."""
-        t_seen = sc.get("t_cap", t_cap)
+        t_seen = sc.get("t_cap")
+        if t_seen is None:
+            t_seen = t_cap
         g = sc.get("gyro")
         qual = dict(cut=bool(p[2]), walking=self.walk_t0 is not None, head_rate=self.head_rate(sc, t_seen),
                     gyro=None if g is None else float(np.linalg.norm(g)))
@@ -773,8 +837,9 @@ class Approach:
                 key = "beside_not_ball" if beside_feet(p) else "under_not_ball"
                 self.trace.append({"t": self.now(), "phase": self.phase, "frame": idx, key: [p[0], p[1]]})
                 return None
-        if self.yw and p[0] < YW_FOOT_CLEAR_X:   # the feet (a background pass may return a box accept never saw)
-            return None
+        if self.yw and p[0] < YW_FOOT_CLEAR_X and not ball_box(det["bbox"], box_floor_width(self.kin, det["bbox"], sc, w, h),
+                                                               w, h):
+            return None   # the feet (a background pass may return a box accept never saw); a ball-shaped box is the ball
         if self.bf is not None:
             return self.fusion_look(det, p, sc, st, idx, w, h, t_cap)
         x, y = rotate(p[0], p[1], wrap(st["yaw"] - sc["yaw"]))  # capture frame -> current heading
@@ -824,14 +889,16 @@ class Approach:
         self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, est=list(self.est)))
         return m
 
-    def aim_head(self, st, x, y, walking=False):
+    def aim_head(self, st, x, y, walking=False, yaw=None):
         """Head pitch that puts the object at AIM_V of the image height, head yaw toward it (within HEAD_YAW_WALK
         while walking; standing too, so a walk never starts with the head far round); the near pose when closer."""
-        yaw = round(max(-HEAD_YAW_WALK, min(HEAD_YAW_WALK, math.atan2(y, x))), 3)
+        if yaw is None:
+            yaw = round(max(-HEAD_YAW_WALK, min(HEAD_YAW_WALK, math.atan2(y, x))), 3)
         lo, hi = HEAD_PITCH_WALK if walking else (0.35, NEAR_HEAD["head_pitch"])
         if walking and self.stop_near is not None and math.hypot(x, y) <= NEAR_WALK_R:
             hi = NEAR_HEAD_PITCH_WALK   # the near stop keeps the ball in the picture to about x 0.10
         if self.yw:
+            lo = min(lo, SWEEP_PATH[0][1])
             hi = min(hi, YW_HEAD_PITCH_MAX)
         best, q = None, dict(st["q"], head_yaw=yaw, neck_pitch=DEFAULT_HEAD["neck_pitch"])
         H = self.kin.K.height
@@ -917,67 +984,102 @@ class Approach:
     def p_start(self, st, now, m):
         if st["torque"] and st["mode"] == "walk":
             self.enter("search")
-            self.scan_i = 0
             return
         self.stand(dict(DEFAULT_HEAD))
         if now - self.t_phase > 6.0:
             self.finish(False, "walk_wired did not reach walk mode with torque on")
 
+    def record_sweep_view(self, cap):
+        """Mark the floor actually sampled, from the joints of a frame evaluated by the detector."""
+        if cap == self.sweep_seen_cap:
+            return
+        self.sweep_seen_cap = cap
+        sc = getattr(self.detect, "done_ctx", None)
+        if sc is None or sc.get("t_cap") != cap:
+            sc = self.state_at(cap)
+        if not sc or not sc.get("ok", True):
+            return
+        q = sc["q"]
+        yaw = q["head_yaw"]
+        if abs(yaw) < 0.22:
+            return
+        side = "left" if yaw > 0 else "right"
+        if q["head_pitch"] < 0.45 and q["neck_pitch"] >= 0.0:
+            self.sweep_views.add("far " + side)
+        elif q["head_pitch"] > 1.0:
+            # A neck that stayed high can hide the toes even at the head pitch limit. Check where
+            # this image actually meets the floor (CURRENT-STATE camera_floor_view_standing).
+            K = self.kin.K
+            bottom = self.kin.pixel_to_ground(K.width / 2, K.height, q, sc["gb"])
+            if bottom is not None and bottom[0] <= UNDER_BODY_X:
+                self.sweep_views.add("toes " + side)
+
     def p_search(self, st, now, m):
-        """Standing scan, no stepping; then the head back to straight ahead before any walk."""
-        if self.est is not None and self.seen_t is not None and now - self.seen_t < 0.5:
-            if not self.yw and self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R:
-                # found at the feet with the head down: keep looking at it and measure. Robot 2026-11-12
-                # (seepick_1112e): the scan saw the ball at x 0.08 y -0.02, "ready" lifted the head after 0.8 s to
-                # turn in place 25 deg, and the ball was not in the picture when the head came down again (Shawn:
-                # "一低头都能看到球了 还在找", "每次都是只快速低一下"). A neck-down scan look (SCAN_NEAR) that found it stays:
-                # the lowest look ends at x 0.07 and would not show a ball the 0.9 look found at x 0.10 (F16)
-                pose = self.scan[min(self.scan_i, len(self.scan) - 1)]
-                self.head = dict(pose) if pose in SCAN_NEAR else dict(NEAR_HEAD)
-                self.meas = []
-                self.enter("settle", f"object at the feet x {self.est[0]:.2f} y {self.est[1]:.2f}: keep the head down, measure")
-                self.t_phase -= SETTLE_S
-                return
-            self.enter("ready", f"object at x {self.est[0]:.2f} y {self.est[1]:.2f}")
+        """Sweep the head while the detector works on time-stamped images. No body motion until acquisition."""
+        period = max(self.det_period(), getattr(self.detect, "sweep_period", 0.0))
+        max_age = FRAME_MAX_AGE_S + 2 * period
+        if (m is not None and self.est is not None and self.t_phase <= m["t_cap"] <= now
+                and now - m["t_cap"] <= max_age):
+            self.acquire_sweep_target(st, now)
             return
-        self.stand(dict(self.scan[self.scan_i]))
-        # stand() holds the head up on a rocking body (after a body turn): the pose's time starts once it is calm, or the
-        # lowest look, first in the scan, would pass without a look down. Waited for at most SCAN_ROCK_MAX_S per pose:
-        # a calm stand reads gyro up to 0.4 rad/s against the 0.5 limit, so "rocking" can come back at any time.
-        if self.rocking() and self.scan_rock_s < SCAN_ROCK_MAX_S:
-            self.scan_rock_s += now - self.t_phase
-            self.t_phase = now
-            return
-        dwell = self.wait(SCAN_DWELL_S, DWELL_PERIODS)   # a slow detector rules on at least two still frames
-        if now - self.t_phase < SETTLE_S + dwell:
-            return
+        start, end = SWEEP_PATH[self.sweep_leg:self.sweep_leg + 2]
+        joints = ("neck_pitch", "head_pitch", "head_yaw")
+        head = {k: a + (b - a) * self.sweep_fraction for k, a, b in zip(joints, start, end)}
+        self.stand(head)
+        dt = max(0.0, min(0.2, now - self.sweep_tick))
+        self.sweep_tick = now
         caps = getattr(self.detect, "done_caps", None)
-        if self.slow() and caps is not None:
-            # a slow detector rules on frames taken in THIS pose: DWELL_PERIODS finished passes whose frame was taken
-            # SETTLE_S after the pose began. Robot 2026-11-27 16:53 (voice_fetch_1127-165325): the timer, still on the
-            # 1 s first guess, left the head-up look after 3.2 s; its only pass used a frame from before the head
-            # lifted, all three passes saw the floor at pitch 0.9 and the ball in front was never looked at (Shawn:
-            # "它抬头的时候能看到的呀").
-            n = sum(1 for c in caps if c is not None and c >= self.t_phase + SETTLE_S)
-            if n < DWELL_PERIODS and now - self.t_phase < SETTLE_S + (DWELL_PERIODS + 2) * max(self.det_period(), 1.0) + 3.0:
-                return
-        # A candidate in the picture that the learned detector has not confirmed yet: stay on this pose until it has
-        # ruled on still frames. Robot 2026-11-12 (seepick_1112m, Shawn watching): "最后一次转头已经看到球了，结果还是
-        # 一样，完全不看": the scan left the pose on its timer while one learned pass takes a second.
-        if getattr(self.detect, "pending", False) and now - self.t_phase < SETTLE_S + dwell + SCAN_HOLD_S:
+        cap = (caps[-1] if caps else None) if caps is not None else self._t_cap
+        if getattr(self.detect, "error", None):
+            self.finish(False, f"head sweep detector error: {self.detect.error}")
             return
-        self.scan_i += 1
-        self.scan_rock_s = 0.0
-        self.t_phase = now
-        if self.scan_i >= len(self.scan):
-            self.finish(False, NOT_IN_VIEW)
+        observed = cap is not None and cap >= self.t_phase and 0 <= now - cap <= max_age
+        if observed:
+            self.record_sweep_view(cap)
+        following = all(abs(st["q"][k] - head[k]) <= SWEEP_TRACK_ERROR for k in ("head_pitch", "head_yaw"))
+        if not observed or self.head_sent != head or not following:
+            if now - self.sweep_progress_t > max(SWEEP_STALL_S, 3 * period):
+                self.finish(False, "head sweep interrupted: camera, head motion or body stability did not recover")
+            return
+        self.sweep_progress_t = now
+        if self.sweep_end_t is not None:
+            # Let the final image come back from the worker before seepick may turn the body.
+            if cap >= self.sweep_end_t:
+                missing = sorted(SWEEP_SIDES - self.sweep_views)
+                reason = "head sweep incomplete: no observed " + ", ".join(missing) if missing else NOT_IN_VIEW
+                self.finish(False, reason)
+            return
+        span = max(abs(b - a) for a, b in zip(start, end))
+        speed = min(SWEEP_SPEED, SWEEP_PER_FRAME / period)
+        self.sweep_fraction = min(1.0, self.sweep_fraction + dt * speed / span)
+        if self.sweep_fraction >= 1.0:
+            if self.sweep_leg + 2 < len(SWEEP_PATH):
+                self.sweep_leg += 1
+                self.sweep_fraction = 0.0
+            else:
+                # This tick sent the penultimate command; allow one camera period for the final one.
+                self.sweep_end_t = now + CMD_PERIOD_S + CAM_PERIOD_S
 
     def p_ready(self, st, now, m):
         """Standing, the head on the estimate with no head yaw (a walk never starts with the head round); the walk
         starts only once a frame shows the object there."""
         head = dict(DEFAULT_HEAD)
         if self.est is not None:
-            head["head_pitch"] = self.aim_head(st, self.est[0], self.est[1], walking=True)["head_pitch"]
+            x, y = self.est
+            bearing = math.atan2(y, x)
+            near = math.hypot(x, y) <= self.done_r[1]
+            turn_threshold = FACE_DONE + FACE_SPRING if self.face_burst else self.face_limit(FACE_NEAR if near else FACE_START)
+            # For a lateral acquisition keep the ball in the image as the body starts to face it.
+            # Hold that head steady through the spin. Once aligned, the forward gait tracks pitch with yaw neutral.
+            if abs(bearing) > turn_threshold:
+                head["head_yaw"] = round(max(-0.5, min(0.5, bearing / 2)), 3)
+            head["head_pitch"] = self.aim_head(st, x, y, walking=True, yaw=head["head_yaw"])["head_pitch"]
+            if (self.stop_near is not None and math.hypot(*self.est) <= NEAR_BLIND_R
+                    and head["head_pitch"] > NEAR_START_PITCH):
+                start_q = dict(st["q"], head_pitch=NEAR_START_PITCH, head_yaw=HEAD_YAW_WALK)
+                uv = self.kin.ground_to_pixel(*self.est, start_q, st["gb"])
+                if uv is not None and 0 <= uv[0] < self.kin.K.width and 0 <= uv[1] < self.kin.K.height * (1 - EDGE):
+                    head["head_pitch"] = NEAR_START_PITCH
         self.stand(head)
         if now < self.rest_until:
             return
@@ -987,8 +1089,15 @@ class Approach:
                 return
             unseen = (not self.standing_frame(self.seen_cap_t)) if self.slow() else \
                 now - (self.real_seen_t or 0) > self.wait(NEAR_BLIND_S, NEAR_BLIND_PERIODS)
+            unseen = unseen or self.seen_cap_t is None or now - self.seen_cap_t > self.wait(FRAME_MAX_AGE_S, 2)
             if unseen:
                 if now - self.t_phase > self.wait(READY_SEE_S, READY_SEE_PERIODS):
+                    if math.hypot(*self.est) <= NEAR_BLIND_R:
+                        # robot 2026-11-30 12:54 (e2e_1130d): the first burst already passed the ball (Shawn); the
+                        # estimate still put it near, a search then took something at 0.49 m, walked 40 cm and kicked
+                        # the ball away. Near and unseen hands the estimate on (seepick aims and sweeps low there).
+                        self.finish(False, LOST_AT_FEET, x=round(self.est[0], 3), y=round(self.est[1], 3))
+                        return
                     self.est = None
                     self.enter("search", "not seen before the walk: look for it")
                 return
@@ -1008,7 +1117,7 @@ class Approach:
                 # a turn burst that has not reached the bearing goes on: the same turn, not a new one
                 self.faces += 0 if self.face_burst else 1
                 self.enter("face", f"bearing {math.degrees(b):+.0f} deg: turn in place first")
-                self.face_yaw0, self.face_dir = st["yaw"], None
+                self.face_yaw0, self.face_dir, self.face_move_t0 = st["yaw"], None, None
                 # the turn carries the head command the robot stands with, so the head does not move as it starts (all
                 # three spin falls of 2026-11-01 began with the head moving; walk_brain eases a missing head to default)
                 self.spin_head = dict((self.cmd or {}).get("head") or head)
@@ -1023,16 +1132,24 @@ class Approach:
             if why:
                 self.finish(False, why)
                 return
-        if self.slow():
+        if self.slow() and self.bf is None:
             # burst: turn at most BURST_TURN (or the bearing less the spring-back), stand, and let "ready" decide again
             # on a frame taken standing
             if self.face_dir is None:
                 b = math.atan2(self.est[1], self.est[0]) if self.est is not None else 0.0
                 self.face_dir, self.face_b0 = (1 if b > 0 else -1), b
             goal = min(max(abs(self.face_b0) - FACE_SPRING, FACE_DONE), BURST_TURN)
-            if self.face_dir * wrap(st["yaw"] - self.face_yaw0) >= goal or now - self.t_phase > BURST_MAX_S:
+            # the burst's clock runs from the moment the trunk has really started turning (Shawn 2026-11-30: the TB
+            # walkers start a turn slowly, so judge the turn by what it did, not by how long it was commanded);
+            # before that, BURST_START_S at most
+            turned_now = self.face_dir * wrap(st["yaw"] - self.face_yaw0)
+            if self.face_move_t0 is None and abs(turned_now) >= TURN_MOVED_RAD:
+                self.face_move_t0 = now
+            timed_out = (now - self.t_phase > BURST_START_S if self.face_move_t0 is None
+                         else now - self.face_move_t0 > BURST_MAX_S)
+            if turned_now >= goal or timed_out:
                 turned = math.degrees(wrap(st["yaw"] - self.face_yaw0))
-                self.face_dir, self.face_b0, self.face_burst = None, None, True
+                self.face_dir, self.face_b0, self.face_burst, self.face_move_t0 = None, None, True, None
                 self.stand(self.head)
                 self.rest_until = now + FACE_REST_S
                 self.enter("ready", f"turn burst {turned:+.0f} deg: stand and look")
@@ -1092,14 +1209,14 @@ class Approach:
             self.stand(self.head)
             return
         if self.stop_near is not None:
-            if x - NEAR_COAST_M <= self.stop_near[0] and x > 0:
+            if x - NEAR_COAST_M - POLICY_COAST_M <= self.stop_near[0] and x > 0:
                 self.enter("settle", f"estimate x {x:.3f} y {y:.3f}: near stop (the coast of about {NEAR_COAST_M * 100:.1f} "
                                      f"cm ends at x {self.stop_near[0]:.3f})")
                 self.stand(self.head)
                 return
             # the bearing that leaves the ball at the target's y, as seepick's align turn
             b = math.atan2(y, x) - math.atan2(self.stop_near[1], max(x, self.stop_near[0]))
-        elif r <= self.stop_r:
+        elif r - POLICY_COAST_M <= self.stop_r:
             self.enter("settle", f"estimate x {x:.2f} y {y:.2f} (r {r:.2f}): stop")
             self.stand(self.head)
             return
@@ -1108,7 +1225,8 @@ class Approach:
                 self.burst_w0, self.burst_t0 = self.walked, now
                 self.burst_len = min(BURST_M_MAX, max(BURST_M, 0.5 * (r - self.stop_r)))
             blen = getattr(self, "burst_len", BURST_M)
-            if self.walked - self.burst_w0 >= blen or now - self.burst_t0 >= BURST_MAX_S * blen / BURST_M:
+            if self.walked - self.burst_w0 >= max(0.05, blen - POLICY_COAST_M) \
+                    or now - self.burst_t0 >= BURST_MAX_S * blen / BURST_M:
                 self.log(f"  burst done: walked {self.walked - self.burst_w0:.2f} m, estimate r {r:.2f} "
                          f"b {math.degrees(b):+.0f} deg; stand and look (detector period {self.det_period():.1f} s)")
                 self.stand(self.head)
@@ -1201,7 +1319,7 @@ class Approach:
             self.est, self.est_t, self.est_yaw = (x, y), st["t"], st["yaw"]
             self.log(f"  measured x {x:.3f} y {y:.3f} (r {r:.3f}, bearing {math.degrees(b):+.0f} deg) from {len(self.meas)}")
             self.look_yaws = self.look_yaw = None
-            if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (not self.yw and x > 0 and r <= NEAR_KEEP_R)):
+            if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (x > 0 and r <= NEAR_KEEP_R)):
                 # at the feet the bearing is large for a small side offset (3 cm at 7 cm is 23 deg) and a turn in
                 # place moves the feet over the ball: the pick's own align step handles the side offset
                 extra = dict(measured="standing", head_pitch=self.head.get("head_pitch"), detector=getattr(self.detect, "kind", "yoloworld")) \
@@ -1251,7 +1369,6 @@ class Approach:
                 self.finish(False, LOST_AT_FEET, x=round(self.est[0], 3), y=round(self.est[1], 3))
                 return
             self.est = None
-            self.scan_i = 0
             self.enter("search", "not seen at the stop")
 
 
@@ -1345,6 +1462,8 @@ def parse_state(row):
              yaw=yaw_of(body_quat(row["quat"])) if row.get("quat") else 0.0, ok=ok)
     if row.get("acc") is not None and row.get("quat"):   # raw BNO085 accel and quaternion, for --fusion's still/stepping
         s.update(acc=row["acc"], quat_raw=row["quat"])
+    if isinstance(row.get("cmd"), dict):
+        s["cmd"] = row["cmd"]
     return s
 
 
@@ -1464,9 +1583,9 @@ def main():
     ap.add_argument("--obj-radius", type=float, default=0.02)
     ap.add_argument("--observe", type=float, default=None, help="s; print detections only, no motion")
     ap.add_argument("--max-s", type=float, default=90.0)
-    ap.add_argument("--fusion", action="store_true",
+    ap.add_argument("--fusion", action=argparse.BooleanOptionalAction, default=True,
                     help="estimate between frames from ball_fusion (IMU, command, accelerometer, legs, gated camera) "
-                         "instead of the V_REAL dead reckoning (default off)")
+                         "instead of the V_REAL dead reckoning")
     ap.add_argument("--trace", default=os.path.expanduser(f"~/duck-logs/approach_{time.strftime('%m%d-%H%M%S')}.jsonl"))
     args = ap.parse_args()
     import orange_target

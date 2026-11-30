@@ -1,6 +1,6 @@
 {
   "about": "Shawn's requirements for the duck answering to its name (namecall.py). One entry per requirement with his words (local time, America/New_York), the acceptance that decides it, the sim tests that guard it and the live evidence. Add a requirement here in the same turn he states or changes one; report progress and the next task from this file (requirements_check.py prints the gaps). status: met (sim tests and a live readback agree), built (code and sim tests pass, no live readback yet), partial (some live evidence, a known failing case), gap (fails live or not built).",
-  "updated": "2026-11-28",
+  "updated": "2026-11-30",
   "requirements": [
     {
       "id": "R1",
@@ -413,9 +413,10 @@
       "title": "Voice-driven ball finding (Mochi, fetch) walks on the S3 walking policy",
       "shawn": [
         "2026-11-26: 先改吧，然后语音驱动找球可能也从这个模型出发找球。",
-        "2026-11-28 (chat, edge-features session): 行进过程中，喊他的时候，它不会看主人，而是叫唤，对吗 ... 我说stop，它应该stop下来对吗，不管是在微调位置还是approach"
+        "2026-11-28 (chat, edge-features session): 行进过程中，喊他的时候，它不会看主人，而是叫唤，对吗 ... 我说stop，它应该stop下来对吗，不管是在微调位置还是approach",
+        "2026-11-30: 嗯 改成持续在线扫视 扫到就盯着球开始前进 不要16个look一个一给骚 开始吧"
       ],
-      "acceptance": "On the robot with bw-s3-wh2-skills loaded: 'Mochi, fetch the ball' from a standing duck finds the orange ball with approach.py (camera loop over the running brain), walks to it and stops about 10 cm in front without a fall; 'Mochi, stop' stops it; hard floor, surface named in the record.",
+      "acceptance": "On the robot with bw-s3-wh2-skills loaded: 'Mochi, fetch the ball' from a standing duck finds the orange ball with approach.py (camera loop over the running brain), walks to it and stops about 10 cm in front without a fall; 'Mochi, stop' stops it; hard floor, surface named in the record. While the ball is missing, the head sweeps across the forward view, including the floor at the toes, with detection running throughout. Put the ball in view partway through a sweep. On a confirmed sighting, interrupt the sweep, track the ball with the head and begin approaching while it is ahead and outside stopping range. Record the head commands, detection frames and first physical step. Fixed-pose dwell and a count of completed looks are superseded.",
       "tests": [],
       "evidence": [
         "2026-11-25 branch voice/mochi-s3-live (worktree microduck-sim/microduck_rl-voice, commits 20818535..a157f97e, not on the remote): voice_mochi.py + voice_actor.py run approach.py over the running brain, so the walking policy is whatever set is loaded (S3 since 2026-11-25 13:24). Wake 16/16 recorded calls; 'fetch the ball' 2/2, bare 'fetch' 0/2; on the A7Z in monitor only: fetch refused (not standing), stop wrote nothing.",
@@ -423,7 +424,7 @@
         "2026-11-27 live on the robot, hard floor, bw-s3-wh2-skills, Shawn calling: wake + quack on the name works; fetches 15:59-16:02 failed (own right foot taken for the ball at x 0.07 y -0.06; then 'no orange object in front' x3 with the ball 1 m ahead in view: it read hue 0-6 sat 70-129, outside the 5-22/120 colour range). Fixed in approach.py (own-foot zone to x 0.085, colour 170-22/60/80, scan far first and the lowest look last) and voice (3 s window, 'ball' after a wake = fetch, fetch from stand, quack on the name). 16:05:02 'That's the ball' -> fetch: seen at 0.25 m at once, walked, stopped at r 0.150 bearing -8 deg, 'arrived', no fall (voice_fetch_1127-160502 on the A7Z). One success, ball 25 cm away; a far-ball walk and 'Mochi, stop' mid-walk not yet seen."
       ],
       "status": "partial",
-      "gap": "one live success only, with the ball 25 cm away; no far-ball (about 1 m) walk yet; voice stop during a walk not shown; no head turn on the name on S3 (namecall's turn is off since 11-21 and untested on S3)"
+      "gap": "one live success only, with the ball 25 cm away; no far-ball (about 1 m) walk yet; voice stop during a walk not shown; no head turn on the name on S3 (namecall's turn is off since 11-21 and untested on S3) A live sweep interrupted by a sighting, followed by gaze tracking and forward travel, still needs observation."
     },
     {
       "id": "R18",

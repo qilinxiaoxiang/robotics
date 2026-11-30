@@ -8,13 +8,15 @@ near-ball-20261128/robot-20261128/out_summary.txt).
 import math
 import os
 import sys
+from types import SimpleNamespace
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import pick_map as pm
+import pickrun
 import robot_slow_moves as rsm  # noqa: E402
 import seepick as sp  # noqa: E402
-from test_approach import KIN  # noqa: E402
+from test_approach import KIN, ball_det  # noqa: E402
 from test_seepick import GotoDuck  # noqa: E402
 
 ZERO = [dict(mode="walk", cmd={"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0})]
@@ -28,6 +30,13 @@ class JawDuck(GotoDuck):
         super().__init__((0.6, 0.4), outcomes)
         self.mode_at, self.jaw, self.rest = mode_at, jaw, EMPTY_DEG
         self.pick_sent_t = None
+
+    def detect(self, frame, accept=None):
+        if self.in_beak:
+            return None
+        # The detector's floor-width gate is live in this suite. Render a 15 mm ball
+        # at its physical size even as the head and the camera-to-ball distance change.
+        return ball_det(self.q, self.obj_robot(), width=0.015, radius=0.0075)
 
     def send(self, cmd):
         if cmd.get("mode") == "seepick" and self.pick_t is None and self.mode != "seepick":
@@ -86,7 +95,7 @@ class NoToeKin:
 
 
 def make(duck, places, tries=2, cmds=ZERO, kin=None, far_x=0.135, side_ok=True):
-    """far_x 0.135: the --far envelope these placements were written for; the default FAR_X_M is tested on its own."""
+    """far_x 0.135: the historical experiment envelope these placements were written for."""
     """places: foot-frame (x, y) the person puts the ball at, one per ask."""
     pk = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                     make_approach=None, now=lambda: duck.t, log=lambda s: None)
@@ -159,13 +168,13 @@ def test_a_ball_beyond_the_tried_envelope_is_skipped_without_a_bite():
     assert res["aborted"] is None, (res, ctl.lines)
     first, second = res["records"]
     assert first["skipped"] and first["held"] is None and first["x"] > ctl.far_x
-    assert any("跳过：球太远或太偏" in ln for ln in ctl.lines)
+    assert any("超出本次试验指定的最远距离" in ln for ln in ctl.lines)
     assert len(duck.picks) == 1 and second["held"] is False and second["try"] == 1
 
 
 def test_a_ball_too_near_the_toes_is_skipped_without_a_bite():
     duck = JawDuck(["miss"])
-    ctl = make(duck, [(0.11, 0.0), (0.14, 0.0)], tries=1, kin=ToeKin(0.073, 0.075))
+    ctl = make(duck, [(0.101, 0.0), (0.12, 0.0)], tries=1, kin=ToeKin(0.073, 0.075))
     res = ctl.run()
     assert res["aborted"] is None, (res, ctl.lines)
     first, second = res["records"]
@@ -310,14 +319,12 @@ def test_raising_the_head_is_not_ramped_only_lowering_is():
     assert abs(out["head_pitch"] - (pm.HOME_HEAD["head_pitch"] + step)) < 1e-3
 
 
-def test_the_default_far_edge_skips_a_ball_at_x_0_11():
-    """2026-11-28: x 0.111 to 0.115 gave 0 holds in 5 and 2 forward falls; the default edge is FAR_X_M 0.10."""
-    assert pm.FAR_X_M == 0.10
-    duck = JawDuck(["hold"])
-    ctl = make(duck, [(0.125, 0.0), (0.11, 0.0)], tries=1, far_x=pm.FAR_X_M)   # the fake camera reads 0.125 past 0.10
+def test_the_default_attempts_a_bite_beyond_the_old_far_edge():
+    duck = JawDuck(["miss"])
+    ctl = make(duck, [(0.12, 0.015)], tries=1, far_x=None, side_ok=False, kin=ToeKin(0.040, 0.039))
     res = ctl.run()
-    first, second = res["records"]
-    assert first["skipped"] and len(duck.picks) == 1 and second["held"] is True, (res, ctl.lines)
+    record, = res["records"]
+    assert record["x"] > 0.10 and len(duck.picks) == 1 and record["held"] is False, (res, ctl.lines)
 
 
 def test_a_ball_outside_the_beak_is_skipped_by_default():
@@ -336,3 +343,64 @@ def test_skip_ends_stops_after_one_skipped_look():
     ctl.skip_ends = True
     res = ctl.run()
     assert len(res["records"]) == 1 and res["records"][0]["skipped"] and duck.picks == [] and res["aborted"] is None, res
+    assert all(abs(duck.sent[-1][1]["head"][k] - pm.HOME_HEAD[k]) < 1e-3 for k in pm.HEAD_KEYS)
+
+
+def test_operator_p_bites_once_with_only_the_excess_side_offset_on_the_recorded_ball():
+    opts = SimpleNamespace(far=False, side=False, handback_early=False, michael_kneel=False)
+    cmd = pickrun.pick_cmd("/tmp/test-pick-result.json", opts)
+    assert "--operator-pick" in cmd and "--tries 1" in cmd and "--skip-ends" in cmd
+    duck = JawDuck(["miss"])
+    ctl = make(duck, [(0.1180885, -0.008475)], tries=1, far_x=None, side_ok=False)
+    ctl.operator_pick = ctl.skip_ends = True
+    result = ctl.run()
+    assert not result["aborted"] and not result["refused"], result
+    rec, = result["records"]
+    bite, = duck.picks
+    assert rec["n_sightings"] >= rsm.MEASURE_N
+    assert abs(rec["x"] - 0.1180885) < 0.001 and abs(rec["y"] + 0.008475) < 0.001
+    balanced = [cmd for _, cmd in duck.sent if cmd.get("find_head_balance")]
+    assert balanced and all(cmd["mode"] == "walk" and not any(cmd.get(k) for k in ("vx", "vy", "vtheta")) for cmd in balanced)
+    assert bite["x"] == 0.1181 and bite["y"] == -0.0065
+    assert abs(bite["y"]) <= abs(rec["y"]) and bite["y"] == sp.bite_send_y(rec["y"])
+    assert pickrun.classify(result, ctl.ticks, [])["result"] == "咬空"
+
+
+def test_operator_p_reports_no_sighting_and_sends_no_bite():
+    duck = JawDuck([])
+    ctl = make(duck, [(0.6, 0.4)], tries=1, far_x=None, side_ok=False)
+    ctl.operator_pick = ctl.skip_ends = True
+    result = ctl.run()
+    assert not result["aborted"] and not result["refused"], result
+    assert len(ctl.asks) == 1 and not duck.picks
+    assert any("没有定位到球" in msg for msg in ctl.lines)
+    summary = pickrun.classify(result, ctl.ticks, [])
+    assert summary["why"] == "ball not found in scan"
+
+def test_find_ankle_compensation_is_limited_and_releases_when_disabled_or_already_leaning_back():
+    from walk_brain import FIND_ANKLE_MAX, FIND_ANKLE_RATE, find_ankle_back
+    downward_head = [-1.1, 1.1, 0, 0]
+    dt, bias = 0.02, 0.0
+    for _ in range(80):
+        updated = find_ankle_back(bias, dt, downward_head, 0.0, True)
+        assert 0 <= updated - bias <= FIND_ANKLE_RATE * dt + 1e-9
+        bias = updated
+    assert math.isclose(bias, math.radians(1.0)) and bias == FIND_ANKLE_MAX
+    for enabled, gravity_x in ((False, 0.0), (True, -0.03)):
+        released = bias
+        for _ in range(80):
+            updated = find_ankle_back(released, dt, downward_head, gravity_x, enabled)
+            assert 0 <= released - updated <= FIND_ANKLE_RATE * dt + 1e-9
+            released = updated
+        assert released == 0.0
+
+
+def test_stationary_history_requires_fresh_contiguous_quiet_evidence():
+    rows = [dict(t=i / 50, mode="walk", torque=True, fresh=True, imu_valid=True, gb=[0, 0, -1],
+                 gyro_body=[0, 0, 0], cmd={"mode": "walk", "vx": 0}) for i in range(106)]
+    assert pickrun.stationary(rows)
+    assert not pickrun.stationary(rows[-90:])
+    assert not pickrun.stationary(rows[:20] + rows[30:])
+    for change in (dict(gyro_body=[0.6, 0, 0]), dict(fresh=False), dict(imu_valid=False),
+                   dict(cmd={"mode": "walk", "vx": 0.25})):
+        assert not pickrun.stationary([*rows[:-1], dict(rows[-1], **change)])

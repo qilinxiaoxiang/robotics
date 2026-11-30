@@ -1198,7 +1198,9 @@ def main():
                 last_cmd, cmd_since = read_cmd(args.cmd, None), time.time()
         if want.get("mode") == "walk":
             cmd_s = smooth_walk_cmd(cmd_s, want, not imu_valid or imu_age > walk_brain.IMU_STALE_S)
-            want_b = dict(want, vx=cmd_s[0], vy=cmd_s[1], vtheta=cmd_s[2])
+            # Keep the unsmoothed request: a released key can otherwise switch models on a residual velocity.
+            want_b = dict(want, vx=cmd_s[0], vy=cmd_s[1], vtheta=cmd_s[2],
+                          _walk_target_slot=walk_brain.walk_target_slot(*(float(want.get(k, 0)) for k in ("vx", "vy", "vtheta"))))
             if any(cmd_s) or any(float(want.get(k, 0)) for k in ("vx", "vy", "vtheta")):
                 zero_t = None
             elif zero_t is None:

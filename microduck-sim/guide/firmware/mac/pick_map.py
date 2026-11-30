@@ -54,11 +54,6 @@ LOOK_XS = tuple(sp.sweep_looks(sp.SPOT[0]))   # m, foot frame: the looks tried i
 NEAR_MARGIN_M = 0.03      # m: a ball nearer than the toe line plus this is not bitten. Robot 2026-11-28 (Q0r lean a5): a
 #                           pick moved to x 0.0395, 1 to 1.5 cm ahead of the toes, ended in a backward fall; the nearest
 #                           bites without a fall were at x 0.063 (2026-11-01) and 0.070 (2026-11-28), 3.5 cm and more ahead
-FAR_X_M = 0.10            # m, foot frame: no bite beyond this (--far-x overrides). 2026-11-28 evening, 918 g body, set
-#                           bw-q-lean-imu: x 0.111 to 0.115 gave 0 holds in 5 (3 misses, 2 forward falls during the bite:
-#                           r09, pickrun 1128-191919); the far bow stays shallow (neck -1.51, hip pitch about 1.0 against
-#                           -1.57, 1.2 to 1.3 in the holds at x 0.080 to 0.096). Was 0.135 (bites to x 0.133 without a fall)
-#                           (2026-10-30, empty); nothing further has been tried and a longer reach may tip the robot
 SIDE_Y_M = 0.06           # m: no bite further to either side (the record reaches y +0.049, empty, no fall)
 HOLD_JAW_DEG = 4.0        # deg: jaw opening JAW_READ_S after the beaks meet above this = held. 2026-11-28: holds read 9.1 to
 #                           10.1, empty bites -1.2 to -1.3 (out_summary.txt); bite_skew.py line 88 uses the same 4.0
@@ -155,7 +150,8 @@ class PickMap(rsm.SlowMoves):
     def __init__(self, pk, state, raw_send, recent_cmds, now, sleep, ask, say, toe_line, tries=TRIES):
         super().__init__(pk, state, raw_send, recent_cmds, now, sleep, ask, say, moves=())
         self.toe_line, self.tries = toe_line, tries
-        self.far_x = FAR_X_M
+        self.far_x = None  # only set for experiments that explicitly request a maximum foot-frame x
+        self.operator_pick = False
         self.skip_ends = False
         self.side_ok = False   # a ball outside the straight bite's beak is skipped (--side bites it sideways). 2026-11-28:
         #                        the 5 picks told a sideways y gave 0 holds and 3 falls (r05, pickrun 191919, 192144)
@@ -164,6 +160,12 @@ class PickMap(rsm.SlowMoves):
         pk.send_fn = self.pk_send    # SeePick's own writes (the pick command, its finish) go through the guard
 
     # --- commands --------------------------------------------------------------------------------------------------
+    def send(self, cmd):
+        if (self.operator_pick and self.where[-1] == "find" and cmd.get("mode") == "walk"
+                and all(not cmd.get(k, 0) for k in ("vx", "vy", "vtheta"))):
+            cmd = dict(cmd, find_head_balance=True)
+        super().send(cmd)
+
     def pk_send(self, cmd):
         """SeePick's writes: its seeing-pick command as it is; a walk command gets the head pose in force."""
         if cmd.get("mode") == "seepick":
@@ -200,7 +202,7 @@ class PickMap(rsm.SlowMoves):
             if st is not None:
                 yaws.append(st.get("yaw", 0.0))
                 m = pk.measure(st)
-                if m is not None:
+                if m is not None and not m.get("cut"):
                     meas.append(m)
                     last = st
             self.send(self.zero_cmd())
@@ -231,6 +233,9 @@ class PickMap(rsm.SlowMoves):
             self.aim(x)
             b = self.measure()
             if b is not None:
+                if self.operator_pick:
+                    # measure() already confirmed the ball on distinct frames with the head and body quiet.
+                    return dict(b, measured_in="operator pick: standing sightings")
                 self.aim_at(b["x"], b["y"])
                 f = self.measure()
                 if f is None:
@@ -302,6 +307,9 @@ class PickMap(rsm.SlowMoves):
         self.where = ("try", n, "find")
         b = self.find_any()
         if b is None:
+            if self.skip_ends:
+                self.say(f"第 {n} 次：扫描没有定位到球")
+                return dict(try_n=n, skipped="ball not found in scan", held=None)
             self.say(f"第 {n} 次：没看到球（这次不算），请再放一次")
             return None
         st = b.pop("st") or self.state()
@@ -319,15 +327,19 @@ class PickMap(rsm.SlowMoves):
             rec.update(skipped=f"not standing ({label})", held=None)
             self.say(f"第 {n} 次跳过：机器人没有站着（{label}，倾斜 {nums['tilt_deg']}°），{where}")
             return rec
-        if b["x"] < toe_x + NEAR_MARGIN_M:
+        if not self.operator_pick and b["x"] < toe_x + NEAR_MARGIN_M:
             rec.update(skipped=f"nearer than the toe line + {NEAR_MARGIN_M * 100:.0f} cm", held=None)
             self.say(f"第 {n} 次跳过：球离脚尖太近（要至少 {NEAR_MARGIN_M * 100:.0f} cm），{where}")
             return rec
-        if b["x"] > self.far_x or abs(b["y"]) > SIDE_Y_M:
-            rec.update(skipped=f"outside the tried envelope (x over {self.far_x} m or |y| over {SIDE_Y_M} m)", held=None)
-            self.say(f"第 {n} 次跳过：球太远或太偏（脚尖前约 {(self.far_x - toe_x) * 100:.1f} cm、左右 {SIDE_Y_M * 100:.0f} cm 以内才叼），{where}")
+        if self.far_x is not None and b["x"] > self.far_x:
+            rec.update(skipped=f"outside the requested experiment range (x over {self.far_x} m)", held=None)
+            self.say(f"第 {n} 次跳过：球超出本次试验指定的最远距离（脚尖前约 {(self.far_x - toe_x) * 100:.1f} cm），{where}")
             return rec
-        if not self.side_ok and sp.bite_send_y(b["y"]) != 0.0:
+        if not self.operator_pick and abs(b["y"]) > SIDE_Y_M:
+            rec.update(skipped=f"outside the lateral range (|y| over {SIDE_Y_M} m)", held=None)
+            self.say(f"第 {n} 次跳过：球左右偏移超过 {SIDE_Y_M * 100:.0f} cm，{where}")
+            return rec
+        if not self.operator_pick and not self.side_ok and sp.bite_send_y(b["y"]) != 0.0:
             lo, hi = sp.BITE_Y - sp.BEAK_HALF_M, sp.BITE_Y + sp.BEAK_HALF_M
             rec.update(skipped=f"outside the straight bite's beak (y {lo:+.3f} to {hi:+.3f} m)", held=None)
             self.say(f"第 {n} 次跳过：球在嘴宽以外（直着叼只盖住偏右 {-lo * 100:.0f} cm 到偏左 {hi * 100:.0f} cm；"
@@ -399,6 +411,7 @@ class PickMap(rsm.SlowMoves):
                 n += 1
             if after_hold:
                 self.say("最后一次叼住了：请把球从嘴里取出来")
+            self.head = dict(HOME_HEAD)
             self.head_home()
             self.stop()
         except Abort as e:
@@ -447,8 +460,9 @@ def main(argv=None):
     p = argparse.ArgumentParser()
     p.add_argument("--tries", type=int, default=TRIES)
     p.add_argument("--dry-run", action="store_true", help="print the plan and exit")
-    p.add_argument("--far-x", type=float, default=FAR_X_M, help="m, foot frame: no bite beyond this")
+    p.add_argument("--far-x", type=float, help="optional maximum x in metres in the foot frame, for experiments")
     p.add_argument("--skip-ends", action="store_true", help="a skipped ball ends the run (no new ask)")
+    p.add_argument("--operator-pick", action="store_true", help="attempt one user-requested bite at the measured ball")
     p.add_argument("--side", action="store_true", help="bite a ball outside the beak sideways (fell 3 of 5)")
     p.add_argument("--cmd", default="/tmp/duck_cmd.json")
     p.add_argument("--log", default=None, help="walk_wired log (default: the --log of the running walk_wired)")
@@ -483,9 +497,10 @@ def main(argv=None):
     send = ap.send_file(a.cmd) if a.no_lease else lease.guard(ap.send_file(a.cmd))   # under the pick-test lease
     frames = sp.frames_from_args(a, "pick_map")
     pk = sp.SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, make_approach=None, log=lambda s: None,
-                    handback_early=a.handback_early, frames=frames)
+                    handback_early=a.handback_early, frames=frames, fusion=True)
     ctl = PickMap(pk, tail.latest, send, lambda: rsm.log_cmds(log_path, a.cmd), time.time, time.sleep,
                   ask=lambda s: input(s + " "), say=say, toe_line=toe_line_fn(kin, say), tries=a.tries)
+    ctl.operator_pick = a.operator_pick
     ctl.far_x, ctl.side_ok, ctl.skip_ends = a.far_x, a.side, a.skip_ends
     res = None
     try:

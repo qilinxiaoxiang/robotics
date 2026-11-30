@@ -32,6 +32,8 @@ on blind, so approach can stop and look in place of the BLIND_MAX_M / PATH_SLACK
 Pure numpy except LegOdometry (duck_kin, numpy). Angles rad, time s, lengths m.
 """
 import collections
+import json
+import os
 import math
 
 import numpy as np
@@ -41,6 +43,20 @@ import numpy as np
 SPEED_FWD = (0.099, 0.049)       # m/s at vx 0.25 (scaled by vx / 0.25): 3.4 cm / 0.37 s, 11.9 / 0.79, 7.5 / 1.4
 SPEED_BACK = (-0.0045, 0.015)    # vx < 0 (vx -0.4 on this policy hardly retreats: 1 of 7 step backs moved)
 SPEED_TURN = (0.0275, 0.015)     # vx 0, vtheta != 0: "turning in place" walks forward (5.7 cm / 2.66 s, ~10 / 2.98)
+# Per walking policy: the speeds above are S3's (bw-s3-wh-2). Another walker on the robot puts its own in
+# ~/duck-speed-prior.json {"policy": ..., "fwd": [m, sd], "back": [m, sd], "turn": [m, sd], "source": ...}; the file is
+# read once at import. 2026-11-30: the TB2 walkers back about 20 times faster than S3 (leg odometry of their robot
+# logs scaled by S3's forward truth), and with S3's -0.0045 the gated camera was refused while the robot backed far.
+_sp = {}
+try:
+    with open(os.path.expanduser("~/duck-speed-prior.json")) as _f:
+        _sp = json.load(_f)
+    SPEED_FWD = tuple(_sp.get("fwd", SPEED_FWD))
+    SPEED_BACK = tuple(_sp.get("back", SPEED_BACK))
+    SPEED_TURN = tuple(_sp.get("turn", SPEED_TURN))
+    SPEED_PRIOR_SOURCE = _sp.get("policy", "file")
+except (OSError, ValueError):
+    SPEED_PRIOR_SOURCE = "S3 constants"
 SIDE_SD_STEP = 0.015             # sideways speed sd during a move
 STAND_SD = 0.003
 COAST_SD = 0.04                  # stepping seen by the accelerometer after the command ended
@@ -77,15 +93,20 @@ ACC_BIAS_SD = 0.1                # m/s^2 bias left after the still-spell estimat
 ACC_BIAS_ALPHA = 0.02            # bias EMA per still tick
 
 # --- leg odometry (the five camera-truth moves: errors 1.4-3.3 cm per move whatever its length, FINDINGS section 2)
-LEG_SD = 0.025                   # m/s (forward and turning moves: errors 1.0-2.4 cm per move)
-LEG_SD_BACK = 0.05               # m/s under a backward command: the legs read 0.0 for a 3.4 cm step back (truth move
+LEG_SD = 0.015                   # m/s: the legs lead (2026-11-30 replay of e2e_1130c/d/e/i: estimate errors 30.2/26.1/6.0/5.0 cm
+#                                  -> 1.6/1.5/2.6/2.1 cm with 0.015/0.03/0.2 s; the prior then barely matters). Was 0.025
+LEG_SD_BACK = 0.03               # m/s (was 0.05; check the first back move at power-on: g back 1 legs read 6.6 cm over the camera) under a backward command: the legs read 0.0 for a 3.4 cm step back (truth move
 #                                  k 2) and +2 to +3 cm forward where the camera saw the body 3-4 cm further from the
 #                                  ball (e2ec a1 84.4 s, a2 13.7 s replay windows): the stance sole slides backward
 LEG_BACK_COAST_S = 1.5           # the slide sd holds this long after the last backward command: in e2ec a1 176.0-177.0 s
 #                                  the coast after a -0.4 step back read +3 cm/s forward
-LEG_INFO_S = 1.0
+LEG_INFO_S = 0.2                 # s (was 1.0): 2026-11-30 replay above
 LEG_MAX_V = 0.3                  # m/s: a per-tick leg reading above this is a stance-switch jump, dropped (replay ticks:
 #                                  walking median 0.005, p99 0.26, p99.9 0.46 m/s, 0.5 % above 0.3; body speed <= 0.15)
+# Per walking policy (~/duck-speed-prior.json "leg_max_v"): 0.3 was S3's. TB2 a1 walks at 0.26 m/s under vx 0.25 and its
+# real gait ticks reach 0.72 m/s (standing ticks never above 0.3): robot 2026-11-30 12:43 e2e_1130c, the 0.3 cut dropped
+# 60 of 171 walking ticks, the legs read 11.7 cm, the robot walked about 63 cm and overshot the ball 20 cm; uncut 61.2 cm.
+LEG_MAX_V = float(_sp.get("leg_max_v", LEG_MAX_V))
 
 # --- camera (u20cam_mount.json fit: rms 8 mm near, 15.8 mm held out at 0.7 m; FINDINGS: walking readings ~1.5 cm off)
 CAM_H = 0.20
@@ -527,6 +548,36 @@ class BallFusion:
         """(x, y, cov 2x2) of the ball in the foot frame at time t (default: the last predict); None before a sighting."""
         m, P = self._propagate(t)
         return None if m is None else (float(m[0]), float(m[1]), P[:2, :2].copy())
+
+    def observe_ground_displacement(self, start_t, end_t, world_delta, sd):
+        """Reconcile motion already elapsed with a trusted floor registration."""
+        if end_t <= start_t:
+            return False
+        start, end = self._pose_at(start_t), self._pose_at(end_t)
+        if start is None or end is None:
+            return False
+        residual = np.asarray(world_delta, float) - (end[:2] - start[:2])
+        self.pose[:2] += residual
+        duration = end_t - start_t
+        if self.m is not None:
+            last_seen = start_t if self.last_update_t is None else max(start_t, self.last_update_t)
+            fraction = max(0.0, (end_t - last_seen) / duration)
+            self.m[:2] -= rot(-self.yaw) @ residual * fraction
+            self.P[:2, :2] += np.eye(2) * (sd * fraction) ** 2
+        for i, (t, x, y, yaw, path_sd) in enumerate(self.hist):
+            if t > start_t:
+                fraction = min(1.0, (t - start_t) / duration)
+                self.hist[i] = (t, x + fraction * residual[0], y + fraction * residual[1], yaw, path_sd)
+        return True
+
+    def observe_ground_velocity(self, velocity, sd):
+        """Use a measured floor-relative velocity in the current body frame."""
+        if self.m is None:
+            return False
+        H = np.zeros((2, 4))
+        H[0, 2] = H[1, 3] = 1.0
+        self._kalman(np.asarray(velocity, float) - self.m[2:], H, np.eye(2) * sd ** 2)
+        return True
 
     def speed(self):
         """(u, w, cov 2x2): the robot's forward and sideways ground speed as the filter sees it."""

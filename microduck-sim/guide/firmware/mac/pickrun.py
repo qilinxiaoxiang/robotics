@@ -23,6 +23,7 @@ remote's bridge (microduck-simulator/app/a7z-bridge.mjs, POST /api/a7z/pick), wh
 exits: it writes no command, starts nothing on the A7Z and appends no result.
 """
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import math
 import pathlib
@@ -38,14 +39,15 @@ PY = "~/.venvs/duck-policy/bin/python"
 CMD = "/tmp/duck_cmd.json"
 WALK_ZERO = {"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0,
              "head": {"head_pitch": 0.3497, "head_yaw": 0.0, "neck_pitch": 0.3497}}
-SETTLE_S = 4.0          # s standing in walk mode before the trial (pick_map wants 2 s of zero commands)
+SETTLE_S = 4.0          # after switching modes, let the walking policy settle
+ZERO_S, QUIET_S = 2.0, 0.5  # pick_map command history and approach's still-gyro window (s)
 FALL_TILT_DEG = 30.0    # trunk tilt after the bite that counts as a fall
 TOE_GUESS_X = 0.03      # m: toe line in the foot frame when the trial left no record (2026-11-28 stance 0.02 to 0.033)
 SLICE_ROWS_PER_S = 55   # brain log rows per second (50 Hz plus event lines)
 
 
-def ssh(cmd, check=True, capture=True, timeout=60):
-    r = subprocess.run(["ssh", "-o", "ConnectTimeout=5", "-o", "LogLevel=ERROR", "a7z", cmd],
+def ssh(cmd, check=True, capture=True, timeout=60, compress=False):
+    r = subprocess.run(["ssh", *(["-C"] if compress else []), "-o", "ConnectTimeout=5", "-o", "LogLevel=ERROR", "a7z", cmd],
                        capture_output=capture, text=True, timeout=timeout)
     if check and r.returncode != 0:
         raise SystemExit(f"ssh a7z 失败：{cmd}\n{(r.stderr or '').strip()}")
@@ -62,8 +64,12 @@ def brain_log():
 
 
 def last_rows(log, n):
+    return parse_rows(ssh(f"tail -n {int(n)} {shlex.quote(log)}").splitlines())
+
+
+def parse_rows(lines):
     rows = []
-    for line in ssh(f"tail -n {int(n)} {shlex.quote(log)}").splitlines():
+    for line in lines:
         try:
             r = json.loads(line)
         except ValueError:
@@ -84,7 +90,8 @@ def why_en(why):
                     (r"^舵机没上力", "servo torque is off"),
                     (r"^鸭子没站着（倾斜 (\d+)°）", r"the duck is not standing (tilt \1 deg); set it upright"),
                     (r"^大脑没进走路模式（现在 (.*)）", r"the brain did not enter walk mode (now \1)"),
-                    (r"^命令文件又被改成 .*写入者：(.*?)。", r"another writer changed the command file (\1); close the other remote page"),
+                    (r"^命令文件又被改成 .*写入者：(.*?)。", r"the command file is not at zero walk (writer: \1); stop before picking"),
+                    (r"^没有连续 2 秒", "waiting for two seconds at zero velocity and half a second of steady gyro readings"),
                     (r"^走路模式下倾斜 (\d+)°", r"tilted \1 deg in walk mode; not standing steady")):
         m = re.match(pat, why or "")
         if m:
@@ -92,36 +99,119 @@ def why_en(why):
     return None
 
 
-def ready(log):
-    """Walk mode at zero command, standing, the command file still ours. Returns None or the reason it is not."""
-    rows = last_rows(log, 20)
-    if not rows:
-        return "读不到大脑状态"
-    r = rows[-1]
-    if r.get("torque") is False:
-        return "舵机没上力"
-    t = tilt_deg(r["gb"])
-    if t > 20:
-        return f"鸭子没站着（倾斜 {t:.0f}°），先扶正"
-    if r["mode"] != "walk":
-        ssh(f"printf '%s' {shlex.quote(json.dumps(WALK_ZERO))} > {CMD}.tmp && mv {CMD}.tmp {CMD}")
-        print("切到走路模式零速度，等它站稳 ...")
-    time.sleep(SETTLE_S)
-    cmd = ssh(f"cat {CMD}; echo; cat {CMD}.driver 2>/dev/null || true").splitlines()
-    rows = last_rows(log, 20)
-    if not rows or rows[-1]["mode"] != "walk":
-        return f"大脑没进走路模式（现在 {rows[-1]['mode'] if rows else '?'}）"
+def ready_snapshot(log):
+    # Take the clock, current command and 2+ seconds of history in one round trip. Only tail runs on the A7Z.
+    cmd = (f"cat {CMD} 2>/dev/null; echo; cat {CMD}.driver 2>/dev/null; echo; "
+           f"echo PICKRUN_ROWS; tail -n 128 {shlex.quote(log)}; date +%s.%N")
+    raw = ssh(cmd).splitlines()
+    boundary = raw.index("PICKRUN_ROWS")
+    header = [v for v in raw[:boundary] if v.strip()]
     try:
-        c = json.loads(cmd[0])
+        current = json.loads(header[0])
     except (ValueError, IndexError):
-        c = {}
-    if c.get("mode") != "walk":
-        who = cmd[1] if len(cmd) > 1 and cmd[1].strip() else "未知"
-        return f"命令文件又被改成 {c}，写入者：{who}。手机遥控页面开着的话先关掉"
-    t = tilt_deg(rows[-1]["gb"])
-    if t > 15:
-        return f"走路模式下倾斜 {t:.0f}°，没站稳"
-    return None
+        current = {}
+    return parse_rows(raw[boundary + 1:-1]), current, (header[1] if len(header) > 1 else "未知"), float(raw[-1])
+
+
+def zero_walk(cmd):
+    return (isinstance(cmd, dict) and cmd.get("mode") == "walk"
+            and all(isinstance(cmd.get(k, 0), (int, float)) and abs(cmd.get(k, 0)) < 1e-6
+                    for k in ("vx", "vy", "vtheta")))
+
+
+def stationary(rows):
+    """Two seconds of uninterrupted zero walk, with fresh quiet gyro and valid tilt through the last half second."""
+    end = rows[-1]["t"]
+    prior = next((i for i in range(len(rows) - 1, -1, -1) if rows[i]["t"] <= end - ZERO_S), None)
+    if prior is None:
+        return False
+    window = rows[prior:]
+    if any(not 0 < b["t"] - a["t"] <= 0.15 for a, b in zip(window, window[1:])):
+        return False
+    for r in window:
+        if r.get("mode") != "walk" or not r.get("torque") or not zero_walk(r.get("cmd")):
+            return False
+        if r["t"] >= end - QUIET_S:
+            gyro = r.get("gyro_body")
+            if (not r.get("imu_valid") or not r.get("fresh") or not gyro or len(gyro) != 3
+                    or not math.hypot(*gyro) <= 0.5 or tilt_deg(r["gb"]) > 15):
+                return False
+    return True
+
+
+def ready(log):
+    """Use observed standing time immediately; retain the full settling interval after a mode change."""
+    deadline = time.monotonic() + SETTLE_S
+    first_sample = True
+    while True:
+        rows, cmd, who, board_now = ready_snapshot(log)
+        if not rows or not 0 <= board_now - rows[-1]["t"] <= 0.5:
+            return "读不到大脑状态（最近半秒没有新记录）"
+        r = rows[-1]
+        if not r.get("torque"):
+            return "舵机没上力"
+        t = tilt_deg(r["gb"])
+        if t > 20:
+            return f"鸭子没站着（倾斜 {t:.0f}°），先扶正"
+        if r["mode"] != "walk":
+            if not first_sample:
+                return f"大脑没进走路模式（现在 {r['mode']}）"
+            ssh(f"printf '%s' {shlex.quote(json.dumps(WALK_ZERO))} > {CMD}.tmp && mv {CMD}.tmp {CMD}")
+            print("切到走路模式零速度，等它站稳 ...")
+            first_sample = False
+            time.sleep(SETTLE_S)
+            continue
+        if not zero_walk(cmd):
+            return f"命令文件又被改成 {cmd}，写入者：{who}。先停稳再捡球"
+        if stationary(rows):
+            return None
+        if time.monotonic() >= deadline:
+            if t > 15:
+                return f"走路模式下倾斜 {t:.0f}°，没站稳"
+            return "没有连续 2 秒零速度记录或最近半秒身体仍在晃动"
+        first_sample = False
+        time.sleep(0.20)
+
+
+def collect_trial(d, remote, log, rows):
+    """Copy both result files in one connection; transfer the camera directory and brain slice concurrently."""
+    # remote is a local trial name under ~/duck-logs. The two JSON documents cannot contain a literal line
+    # consisting of the delimiter (their string values escape newlines).
+    marker = "\nPICKRUN_TRACE_BEGIN\n"
+    files = ssh(f"cat {remote} 2>/dev/null; printf '%s' {shlex.quote(marker)}; cat {remote}l 2>/dev/null || true")
+    record, sep, trace = files.partition(marker)
+    if not sep:
+        raise RuntimeError("unreadable pick recording")
+    if record:
+        (d / "pick_map.json").write_text(record)
+    if trace:
+        (d / "pick_map.jsonl").write_text(trace)
+    try:
+        res = json.loads(record)
+    except ValueError:
+        res = {"aborted": "pick_map 没有写出结果"}
+
+    ticks = [json.loads(line) for line in trace.splitlines() if line.strip()]
+    print("\nPICKRUN_RECORDED " + json.dumps(classify(res, ticks, []), ensure_ascii=False), flush=True)
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        photos = None
+        if res.get("frames_dir"):
+            # Stream every photo in one session while reading the brain slice on a separate connection.
+            photos = pool.submit(subprocess.run, ["rsync", "-rt", "-e", "ssh -o ConnectTimeout=5 -o LogLevel=ERROR",
+                                 "--", f"a7z:{res['frames_dir']}/", str(d / "frames") + "/"], check=True, timeout=120)
+        raw = ssh(f"tail -n {int(rows)} {shlex.quote(log)}", compress=True)
+        (d / "brain_slice.jsonl").write_text(raw)
+        t_start = ticks[0]["t"] if ticks else 0
+        brain = [r for r in parse_rows(raw.splitlines()) if r["t"] >= t_start - 1]
+        result = classify(res, ticks, brain)
+        # pick_map has exited and the post-handback telemetry is captured. Only the read-only photo copy remains.
+        print("PICKRUN_ARCHIVING " + json.dumps(result, ensure_ascii=False), flush=True)
+        if photos is not None:
+            try:
+                photos.result()
+            except (OSError, subprocess.SubprocessError) as exc:
+                result["archive_error"] = f"camera archive incomplete: {exc}"
+    return result
 
 
 def classify(res, ticks, brain):
@@ -161,6 +251,13 @@ def classify(res, ticks, brain):
         out["result"], out["why"] = "中途停", ab
     elif rec.get("skipped"):
         out["result"], out["why"] = "跳过", rec["skipped"]
+        far_x = (res.get("constants") or {}).get("FAR_X_M")
+        if (rec["skipped"].startswith(("outside the tried envelope", "outside the requested experiment range")) and far_x is not None
+                and rec.get("toe_x") is not None and rec.get("x", 0.0) > far_x):
+            max_ahead_cm = (far_x - rec["toe_x"]) * 100
+            out["why_en"] = f"ball too far to bite from this stance; maximum {max_ahead_cm:.1f} cm ahead of the toes"
+    elif rec.get("pick_failed"):
+        out["result"], out["why"] = "中途停", rec["pick_failed"]
     elif rec.get("held"):
         out["result"] = "叼住"
     elif recs:
@@ -212,7 +309,8 @@ def show_all():
 def pick_cmd(remote, a):
     return (f"cd {RT} && yes '' | timeout 150 {PY} pick_map.py --tries 1 --skip-ends --out {remote}"
             + (" --far-x 0.135" if a.far else "") + (" --side" if a.side else "")
-            + (" --handback-early" if a.handback_early else ""))
+            + (" --handback-early" if a.handback_early else "")
+            + (" --operator-pick" if not (a.far or a.side) else ""))
 
 
 def result_line(e, **extra):
@@ -229,7 +327,7 @@ def dry_run(a):
              "tilt_deg": round(tilt_deg(r["gb"]), 1) if "gb" in r else None,
              "command": cmd[0] if cmd else "", "lease": cmd[1] if len(cmd) > 1 else ""}
     plan = [] if r.get("mode") == "walk" else [f"write {json.dumps(WALK_ZERO)} to {CMD}"]
-    plan += [f"wait {SETTLE_S:.0f} s, check walk mode, standing, command file unchanged",
+    plan += [f"verify 2 s at zero walk and 0.5 s of quiet gyro; wait {SETTLE_S:.0f} s after switching modes",
              "ssh a7z " + pick_cmd("~/duck-logs/pickrun_<stamp>.json", a),
              f"copy record back to {OUT}/<stamp>/, append {OUT / 'results.jsonl'}"]
     print("dry run, nothing written or started")
@@ -246,7 +344,7 @@ def main(argv=None):
     p.add_argument("--note", default="", help="free text saved with the trial (e.g. where you put the ball)")
     p.add_argument("--list", action="store_true", help="print every trial so far and exit")
     p.add_argument("--side", action="store_true", help="also bite balls outside the beak sideways; they fell 3 of 5")
-    p.add_argument("--far", action="store_true", help="also bite far balls (up to foot-frame x 0.135); they fell 2 of 5")
+    p.add_argument("--far", action="store_true", help="use the historical 0.135 m foot-frame cap for experiment comparisons")
     p.add_argument("--handback-early", action="store_true",
                    help="pick_map --handback-early: an empty bite hands back once the trunk is quiet after the rise")
     p.add_argument("--dry-run", action="store_true",
@@ -273,30 +371,7 @@ def main(argv=None):
         subprocess.run(["ssh", "-o", "LogLevel=ERROR", *(["-t"] if sys.stdin.isatty() else []), "a7z",
                         pick_cmd(remote, a)], timeout=200)
         dur = time.time() - t0
-        for suf in ("", "l"):
-            subprocess.run(["scp", "-q", "-o", "LogLevel=ERROR", f"a7z:{remote}{suf}", str(d / f"pick_map.json{suf}")])
-        raw = ssh(f"tail -n {int((dur + 8) * SLICE_ROWS_PER_S)} {shlex.quote(log)}")
-        (d / "brain_slice.jsonl").write_text(raw)
-        try:
-            res = json.loads((d / "pick_map.json").read_text())
-        except (OSError, ValueError):
-            res = {"aborted": "pick_map 没有写出结果"}
-        if res.get("frames_dir"):   # seepick.FrameLog's pictures of this try (sightings, bite, result) beside the record
-            subprocess.run(["scp", "-q", "-r", "-o", "LogLevel=ERROR", f"a7z:{res['frames_dir']}",
-                            str(d / "frames")])
-        ticks = []
-        if (d / "pick_map.jsonl").exists():
-            ticks = [json.loads(l) for l in (d / "pick_map.jsonl").read_text().splitlines() if l.strip()]
-        t_start = ticks[0]["t"] if ticks else 0
-        brain = []
-        for l in raw.splitlines():
-            try:
-                r = json.loads(l)
-            except ValueError:
-                continue
-            if "t" in r and "mode" in r and r["t"] >= t_start - 1:
-                brain.append(r)
-        e = dict(stamp=stamp, note=a.note, **classify(res, ticks, brain))
+        e = dict(stamp=stamp, note=a.note, **collect_trial(d, remote, log, (dur + 8) * SLICE_ROWS_PER_S))
     (d / "summary.json").write_text(json.dumps(e, ensure_ascii=False, indent=1))
     with (OUT / "results.jsonl").open("a") as f:
         f.write(json.dumps(e, ensure_ascii=False) + "\n")

@@ -13,7 +13,27 @@ sys.path.insert(0, HERE)
 import approach as apc  # noqa: E402
 import seepick as sp  # noqa: E402
 import numpy as np  # noqa: E402
-from test_approach import KIN, STAND, W, H, FakeDuck  # noqa: E402
+from test_approach import KIN, STAND, W, H, FakeDuck, ball_det, read_1128  # noqa: E402
+import duck_kin  # noqa: E402
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _fake_boxes_have_no_physical_width(monkeypatch):
+    # FakeDuck boxes are a fixed 20 px whatever the distance, so their floor width is not a ball's; the width gate has
+    # its own test (test_width_gate_refuses_a_carpet_tuft_and_keeps_the_ball) with boxes sized on the floor
+    monkeypatch.setattr(sp, "BALL_WIDTH_OK", (0.0, 9.0))
+
+
+def test_width_gate_refuses_a_carpet_tuft_and_keeps_the_ball():
+    sp.BALL_WIDTH_OK = (0.009, 0.03)
+    q = dict(STAND)
+    for width, ok in ((0.007, False), (0.012, True), (0.019, True), (0.05, False)):
+        det = ball_det(q, (0.6, 0.0), width=width)
+        x0, y0, bw, bh = det["bbox"]
+        a = KIN.pixel_to_ground(x0, y0 + bh, q, duck_kin.UPRIGHT, W, H, z=0.0)
+        b = KIN.pixel_to_ground(x0 + bw, y0 + bh, q, duck_kin.UPRIGHT, W, H, z=0.0)
+        assert sp.ball_width_ok(a, b) is ok, (width, math.dist(a, b))
 
 PICK_S = 3.6
 
@@ -62,15 +82,74 @@ class PickDuck(FakeDuck):
         return None if self.in_beak else super().detect(frame, accept)
 
 
-def run(duck, tries=3, dry=False, max_s=120.0):
+def run(duck, tries=3, dry=False, max_s=120.0, fusion=False):
     ctl = sp.SeePick(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, duck.detect,
                      make_approach=lambda: apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(),
                                                         duck.send, duck.detect, now=lambda: duck.t, log=lambda s: None),
-                     tries=tries, dry=dry, now=lambda: duck.t, log=lambda s: None)
+                     tries=tries, dry=dry, now=lambda: duck.t, log=lambda s: None, fusion=fusion)
     while ctl.phase not in ("done", "failed") and duck.t < max_s:
         ctl.step()
         duck.advance()
     return ctl
+
+
+def test_fused_sightings_continue_from_approach_into_the_bite(monkeypatch):
+    # FakeDuck's legs never move while its body walks, so the leg-led fusion (2026-11-30) would read a standstill;
+    # this test checks the sighting handover, so it runs with the leg weights of before
+    import ball_fusion
+    monkeypatch.setattr(ball_fusion, "LEG_SD", 0.025)
+    monkeypatch.setattr(ball_fusion, "LEG_INFO_S", 1.0)
+
+    class CaptureWithoutContextTime(PickDuck):
+        def state(self):
+            return dict(super().state(), t_cap=None)
+
+    duck = CaptureWithoutContextTime((0.13, 0.024), ["hold"])
+    ctl = run(duck, fusion=True)
+    assert ctl.result["ok"], ctl.result
+    tracker = ctl.localizer.bf
+    assert tracker is ctl.app.bf is ctl.helper.bf
+    accepted = {row["phase"] for row in ctl.trace if "sigma_m" in row and row["fusion"]["accepted"]}
+    assert {"aim", "pick"} <= accepted
+    assert len(duck.picks) == 1
+
+
+def test_fused_alignment_obtains_a_fresh_sighting_before_a_bite():
+    duck = PickDuck((0.09, 0.024), [])
+    ctl = run(duck, max_s=0, fusion=True)
+    st = duck.state()
+    ctl.localizer.fusion_predict(st)
+    tracker = ctl.localizer.bf
+    assert tracker.update(st["t"], (0.09, 0.024))["accepted"]
+    ctl.obj = {"x": 0.09, "y": 0.024, "size": 0.015, "t": st["t"]}
+    st["t"] += 2.0
+    ctl.p_align(st, st["t"])
+    assert ctl.phase == "aim"
+    assert not duck.picks
+
+
+def test_fused_direct_bites_a_fresh_ball_beyond_the_alignment_range():
+    duck = PickDuck((0.115, 0.008), ["hold"])
+    ctl = run(duck, max_s=0, fusion=True)
+    ctl.direct = True
+    ctl.align_n = sp.DIRECT_MAX_MOVES
+    st = duck.state()
+    ctl.update_localization(st)
+    assert ctl.localizer.bf.update(st["t"], (0.115, 0.008))["accepted"]
+    ctl.obj = {"x": 0.115, "y": 0.008, "size": 0.015, "t": st["t"]}
+    ctl.p_align(st, st["t"])
+    assert ctl.phase == "pick"
+    assert duck.picks[0]["x"] == 0.115
+    assert ctl.trace[-2]["distance_fallback"]
+
+
+def test_fused_press_turns_toward_a_ball_to_the_side_before_passing():
+    ctl = run(PickDuck((0.04, 0.15), []), max_s=0, fusion=True)
+    ctl.press = True
+    assert ctl.plan_direct(0.04, 0.15)[0] == "turn"
+    assert ctl.plan_direct(0.04, 0.01) is None          # 2026-11-30: too near steps back (p_direct)
+    ctl.no_direct_back = True
+    assert ctl.plan_direct(0.04, 0.01)[0] == "past"     # the old pass, opt-in
 
 
 def test_walks_aligns_and_picks_once():
@@ -151,15 +230,23 @@ def test_an_object_to_the_side_and_near_steps_back_before_any_turn():
     assert not any(c.get("vtheta") for _, c in duck.sent)
 
 
+class FloorScanPickDuck(PickDuck):
+    """Measured neck travel that allows the camera to sample the floor at the toes before a turn."""
+    def advance(self, dt=0.05):
+        super().advance(dt)
+        if self.cmd.get("mode") == "walk":
+            self.q["neck_pitch"], self.q["head_pitch"] = read_1128(self.cmd.get("head") or {})
+
+
 def test_an_object_out_of_view_is_found_by_turning_the_body():
-    duck = PickDuck((-0.1, -0.5), ["hold"])   # behind the right shoulder: outside every head pose of the scan
+    duck = FloorScanPickDuck((-0.1, -0.5), ["hold"])   # behind the right shoulder: outside every head pose of the scan
     ctl = run(duck, max_s=240.0)
     assert ctl.look_n >= 1 and duck.picks and ctl.try_n == 1, ctl.result
     assert ctl.result["ok"], ctl.result
 
 
 def test_nothing_anywhere_gives_up_after_the_body_turns():
-    duck = PickDuck((0.6, 0.0), [])
+    duck = FloorScanPickDuck((0.6, 0.0), [])
     duck.detect = lambda frame, accept=None: None
     ctl = run(duck, max_s=400.0)
     assert ctl.phase == "failed" and ctl.look_n == len(sp.LOOK_TURNS) and not duck.picks
@@ -1157,6 +1244,12 @@ def direct_rows(ctl):
     return [r for r in ctl.trace if r.get("phase") == "direct"]
 
 
+def only_step_backs(duck):
+    """Every backward command is the step back's BACK_VX (the S3 walker does not step back slower)."""
+    return all(float(c.get("vx", 0) or 0) in (0.0, sp.BACK_VX) or float(c.get("vx", 0) or 0) > 0
+               for _, c in duck.sent if c.get("mode") == "walk")
+
+
 def no_backward(duck):
     return all(float(c.get("vx", 0) or 0) >= 0 for _, c in duck.sent if c.get("mode") == "walk")
 
@@ -1195,24 +1288,27 @@ def test_direct_a_ball_still_outside_after_two_moves_ends_the_try_without_a_bite
     duck = GotoDuck((0.17, 0.025), ["hold"], gain=0.0)   # a walker that does not move for these commands
     lines = []
     ctl = direct_ctl(duck, 0.17, 0.025, log=lines.append)
-    run_goto(ctl, duck, until=120.0)
+    run_goto(ctl, duck, until=400.0)
     rows = direct_rows(ctl)
-    assert [r["decision"] for r in rows] == ["move", "move", "end"], rows
+    decisions = [r["decision"] for r in rows]
+    # moves, then a step back and moves again (Shawn 2026-11-30: "该后退就后退"), DIRECT_BACKS times, then the try ends
+    assert decisions[-1] == "end" and decisions.count("end") == sp.DIRECT_BACKS + 1, decisions
+    assert decisions.count("move") == sp.DIRECT_MAX_MOVES * (sp.DIRECT_BACKS + 1), decisions
     assert not duck.picks and ctl.phase == "failed", ctl.phase
-    assert sum(1 for r in ctl.trace if r.get("phase") == "goto" and "why" in r) == sp.DIRECT_MAX_MOVES
+    assert sum(1 for r in ctl.trace if r.get("phase") == "back" and "why" in r) == sp.DIRECT_BACKS
     assert any("太远" in s and "咬合区" in s and "脚尖前" in s for s in lines), lines
-    assert no_backward(duck)
+    assert only_step_backs(duck)
 
 
-def test_direct_a_ball_nearer_than_the_region_is_never_stepped_back_from():
+def test_direct_a_ball_nearer_than_the_region_is_stepped_back_from():
     duck = GotoDuck((0.05, 0.02), ["hold"])
     ctl = direct_ctl(duck, 0.05, 0.02)
     ctl.obj = dict(x=0.045, y=0.02, size=0.013, t=0.0)
     ctl.enter("align")
     ctl.step()
-    assert ctl.phase == "failed" and not duck.picks and not moves_sent(duck), ctl.result
-    assert direct_rows(ctl)[-1]["decision"] == "end"
-    assert no_backward(duck)
+    assert ctl.phase == "back" and not duck.picks, (ctl.phase, ctl.result)
+    assert direct_rows(ctl)[-1]["decision"] == "end" and ctl.backs == 1
+    assert abs(ctl.back_to - sp.direct_back_x(ctl.press_table)) < 1e-9
 
 
 def test_direct_side_offset_is_one_sideways_move():
@@ -1382,12 +1478,14 @@ def test_a_ball_at_0045_missed_by_the_first_look_is_found_by_the_sweep_with_no_s
         run_aim(duck, ctl)
         m = sweep_found(ctl)
         assert m is not None and abs(m["x"] - 0.045) < 0.015, (kw, m, [r.get("why") for r in ctl.trace])
-        assert not back_cmds(duck), (kw, back_cmds(duck)[:2])
-        assert "back" not in [r.get("phase") for r in ctl.trace if "meas" not in r], kw
         assert not any("lost at the feet" in r.get("why", "") for r in ctl.trace), kw
-        assert not duck.picks and ctl.phase == "failed", (kw, ctl.result)
-        if kw.get("direct"):
-            assert any("不后退就挪不进咬合区" in s for s in logs), logs[-5:]
+        if kw.get("direct"):   # 2026-11-30: too near steps back (BACK_VX) after the measurement, never before it
+            assert any("不后退就挪不进咬合区" in s and "后退重来" in s for s in logs), logs[-5:]
+            assert all(c["vx"] == sp.BACK_VX for c in back_cmds(duck)), back_cmds(duck)[:2]
+        else:
+            assert not back_cmds(duck), (kw, back_cmds(duck)[:2])
+            assert "back" not in [r.get("phase") for r in ctl.trace if "meas" not in r], kw
+            assert not duck.picks and ctl.phase == "failed", (kw, ctl.result)
 
 
 def test_a_ball_at_015_after_a_lowest_first_look_is_found_by_the_sweep():
@@ -1405,12 +1503,12 @@ def test_a_ball_at_015_after_a_lowest_first_look_is_found_by_the_sweep():
             assert not back_cmds(duck), back_cmds(duck)[:2]
 
 
-def test_direct_never_sends_a_backward_command_in_these_cases():
+def test_direct_backward_commands_are_only_step_backs_in_these_cases():
     for ball, est in (((0.045, 0.0), (0.153, 0.0)), ((0.15, 0.0), (0.03, 0.0)), ((0.09, 0.02), (0.21, 0.02)),
                       ((0.03, 0.0), (0.12, 0.0))):
         duck, ctl = now_view_aim(ball, est, direct=True)
         run_aim(duck, ctl)
-        assert not [c for _, c in duck.sent if c.get("vx", 0) < 0], (ball, est)
+        assert only_step_backs(duck), (ball, est)
 
 
 def test_without_flags_a_ball_the_sweep_finds_inside_the_window_is_picked_with_no_step_back():
@@ -1501,8 +1599,9 @@ def test_the_slow_goto_moves_do_nothing_on_a_walker_that_does_not_step_slowly():
     """The defect --press answers: --direct's moves command 0.08 m/s, and this walker stands still under 0.2."""
     duck = PressDuck((0.175, 0.025), ["hold"])
     ctl = run_goto(direct_ctl(duck, 0.16, 0.025), duck)
-    assert not duck.picks and ctl.phase == "failed"
-    assert moves_sent(duck) and all(abs(c.get("vx") or 0) < 0.2 for c in moves_sent(duck))
+    assert not duck.picks
+    fwd = [c for c in moves_sent(duck) if (c.get("vx") or 0) >= 0]
+    assert fwd and all(abs(c.get("vx") or 0) < 0.2 for c in fwd)
 
 
 def test_press_one_forward_press_brings_the_ball_in_and_bites():
@@ -1528,20 +1627,21 @@ def test_press_a_ball_off_to_the_side_is_turned_to_then_pressed_to():
                for c in moves_sent(duck))
 
 
-def test_press_a_gap_under_the_shortest_press_ends_the_try_without_a_move_or_a_bite():
+def test_press_a_gap_under_the_shortest_press_steps_back_then_presses_in():
     duck = PressDuck((0.122, 0.025), ["hold"])
     lines = []
     ctl = run_goto(press_ctl(duck, 0.107, 0.025, log=lines.append), duck)
-    assert not duck.picks and not moves_sent(duck) and ctl.phase == "failed"
-    assert direct_rows(ctl)[-1]["decision"] == "end" and any("没有这么短的一步" in s for s in lines)
+    assert any("没有这么短的一步" in s and "后退重来" in s for s in lines), lines
+    assert [c["vx"] for c in moves_sent(duck) if c["vx"] < 0] and only_step_backs(duck)
+    assert any(c["vx"] == sp.PRESS_VX for c in moves_sent(duck))
 
 
-def test_press_never_sends_a_backward_or_a_slow_command():
+def test_press_never_sends_a_slow_command_and_backs_only_by_step_backs():
     for ball in ((0.205, 0.025), (0.20, -0.07), (0.07, 0.02), (0.24, 0.06)):
         duck = PressDuck(ball, ["hold"])
         run_goto(press_ctl(duck, ball[0] - 0.015, ball[1]), duck)
         for c in moves_sent(duck):
-            assert (c.get("vx") or 0) in (0.0, sp.PRESS_VX) and not c.get("vy"), c
+            assert (c.get("vx") or 0) in (0.0, sp.PRESS_VX, sp.BACK_VX) and not c.get("vy"), c
             assert abs(c.get("vtheta") or 0) in (0.0, sp.PRESS_VTH), c
 
 
@@ -1585,6 +1685,33 @@ def test_a_head_write_without_a_neck_does_not_let_the_next_look_down_jump():
     sent = duck.sent[-1][1]["head"]["neck_pitch"]
     assert neck0 - sent <= sp.HEAD_LOWER_RATE * sp.HEAD_RAMP_DT_MAX + 1e-6 and sent > sp.ap.NEAR_HEAD["neck_pitch"] + 0.5
     assert ctl.head_lowering()
+
+
+def test_close_pass_without_leg_motion_reports_stall_and_changes_the_next_plan():
+    # 2026-11-30, 00:29:43: 0.244 s of a requested 1.5 s pass, no leg onset, yaw -1.25 deg.
+    duck = PressDuck((0.035, 0.006), ["hold"])
+    lines = []
+    ctl = press_ctl(duck, 0.035, 0.006, log=lines.append)
+    ctl.localizer = object()
+    ctl.fused_position = lambda st: (0.029, 0.007)
+    ctl.no_direct_back = True
+    ctl.head = dict(sp.HB_HEAD)
+    ctl.pr = dict(seg=("past", 1.5, -sp.GOTO_VTH_MIN), sub="post", t_sub=0.0, yaw0=0.0,
+                  ball=(0.035, 0.006), started_at=None, moved_s=0.244)
+    ctl.p_press(dict(yaw=math.radians(-1.25)), sp.PRESS_POST_S)
+    row = press_rows(ctl)[0]
+    assert row["outcome"] == "no leg motion detected" and not row["motion_started"]
+    assert "no leg motion detected" in "\n".join(lines) and ctl.phase == "aim"
+    assert ctl.plan_press(0.034, 0.007) is None  # next aim measured essentially the same ball
+    assert ctl.plan_press(0.057, 0.007)[0] == "past"  # different placement still uses the pass
+
+
+def test_turn_outcome_uses_settled_heading_and_preserves_signed_direction():
+    planned = math.radians(16.5)
+    assert sp.press_readback("turn", planned, 5.08, True) == "heading missed"
+    assert sp.press_readback("turn", planned, -16.5, True) == "heading missed"
+    assert sp.press_readback("turn", -planned, -15.0, True) == "heading reached"
+    assert sp.press_readback("fwd", 0.4, 14.2, True) == "leg motion detected; travel unverified"
 
 
 def test_a_turn_press_ignores_a_heading_that_jumps_and_ends_on_its_time_limit_if_the_heading_stalls():
@@ -1749,3 +1876,54 @@ def test_the_learned_detector_alone_decides_a_standing_box_and_the_colour_filter
     assert not sp.learned_decides(alone, "pick")     # the body moves in the bite: a blurred frame may box a foot
     assert not sp.learned_decides(both, "aim")       # colour boxes keep the rule behind the toe line
     assert not sp.learned_decides(lambda f, accept=None: None, "aim")
+
+
+# --- --walk-to: walk to the bite place and bite; no fine moves (Shawn 2026-11-30) ------------------------------------
+def test_walk_to_bites_a_ball_near_the_region_without_moving():
+    duck = GotoDuck((0.105, 0.03), ["hold"])
+    ctl = direct_ctl(duck, 0.105, 0.03)
+    ctl.walk_to = True
+    run_goto(ctl, duck)
+    assert len(duck.picks) == 1 and not moves_sent(duck), (ctl.phase, direct_rows(ctl))
+
+
+def test_walk_to_steps_back_from_a_too_near_ball_then_walks_again():
+    duck = GotoDuck((0.04, 0.02), ["hold"])
+    lines = []
+    ctl = direct_ctl(duck, 0.04, 0.02, log=lines.append, tries=2)
+    ctl.walk_to = True
+    ctl.obj = dict(x=0.04, y=0.02, size=0.013, t=0.0)
+    ctl.enter("align")
+    ctl.step()
+    assert ctl.phase == "back" and ctl.back_to == sp.WALK_TO_BACK_X, ctl.phase
+    assert any("后退" in s for s in lines)
+
+
+def test_walk_to_never_makes_a_fine_move():
+    for ball in ((0.13, 0.07), (0.16, 0.025), (0.10, -0.04)):
+        duck = GotoDuck(ball, ["hold"])
+        ctl = direct_ctl(duck, *ball)
+        ctl.walk_to = True
+        ctl.obj = dict(x=ball[0], y=ball[1], size=0.013, t=0.0)
+        ctl.enter("align")
+        ctl.step()
+        assert ctl.phase in ("back", "approach", "pick", "failed"), (ball, ctl.phase)
+        assert not any(r.get("decision") == "move" for r in direct_rows(ctl)), ball
+
+
+def test_walk_to_step_back_is_one_continuous_back_then_a_new_approach():
+    duck = GotoDuck((0.04, 0.02), ["hold"])
+    ctl = direct_ctl(duck, 0.04, 0.02, tries=3)
+    ctl.walk_to = True
+    approaches = []
+    ctl.make_approach = lambda: approaches.append(1) or type("A", (), {"phase": "search", "step": lambda s: None,
+                                                                         "trace": [], "result": {}})()
+    ctl.obj = dict(x=0.04, y=0.02, size=0.013, t=0.0)
+    ctl.est_now = lambda st: (0.30, 0.02)      # the fused estimate says the ball is far enough
+    ctl.enter("align")
+    ctl.step()
+    assert ctl.phase == "back"
+    duck.advance()
+    ctl.step()
+    assert ctl.phase == "approach" and approaches, ctl.phase
+    assert not any(r.get("phase") == "aim" and "sweep" in (r.get("why") or "") for r in ctl.trace)
