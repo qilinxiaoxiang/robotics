@@ -334,10 +334,10 @@ def bite_inside(x, y):
 
 
 WALK_TO_TOL = 0.012     # m: --walk-to bites a ball this near the bite region too ("走到差不多位置，然后就尝试去叼取")
-WALK_TO_BACK_X = 0.25   # m: not near enough: step back until the ball is this far, then the next try walks to it
-WALK_TO_BACKS = 1       # one continuous step back per try (p_back_walk_to), then the next try walks again
-WALK_TO_BACK_MAX_S = 6.0   # s: the longest continuous step back (BACK_VX -0.4 stepped for 1.5-2 s runs on the robot,
-#                            2026-11-12; about 4 cm per 1.2 s, so a ball at the toes reaches 0.25 m in about 5 s)
+WALK_TO_BACK_X = SPOT[0]   # stop as soon as the ball reaches the bite region
+WALK_TO_BACKS = 1
+WALK_TO_BACK_MAX_S = 0.35  # cap reverse on the brain clock even if the vision loop stalls
+WALK_TO_BACK_VX = -0.2
 
 
 def bite_near(x, y, tol=WALK_TO_TOL):
@@ -971,6 +971,9 @@ class SeePick:
                 self.sweep_reset()
                 self.enter("aim", "approach stopped near the ball without a sighting: aim and sweep")
                 return
+            if why.startswith("head sweep") or (why == ap.NOT_IN_VIEW and self.look_n >= len(LOOK_TURNS)):
+                self.finish(False, why)
+                return
             if why == ap.NOT_IN_VIEW and self.look_n < len(LOOK_TURNS):   # looking around does not use up a pick try
                 estimate = self.fused_position(st)
                 self.look_direction = None if estimate is None else (1 if estimate[1] >= 0 else -1)
@@ -1341,7 +1344,14 @@ class SeePick:
                 line = self.where_text(x, y, toe)
                 self.trace.append(dict(t=now, phase="direct", x=float(x), y=float(y), toe=float(toe), inside=False,
                                        moves=self.align_n, decision="walk again", move=None, distance_fallback=False))
-                if x < WALK_TO_BACK_X and self.backs < WALK_TO_BACKS:
+                if (x > BITE_X[1] and BITE_Y_RANGE[0] - WALK_TO_TOL <= y <= BITE_Y_RANGE[1] + WALK_TO_TOL
+                        and self.align_n < DIRECT_MAX_MOVES):
+                    self.align_n += 1
+                    self.burst_m = self.obj
+                    self.head = dict(self.head or self.helper.aim_head(st, x, y), head_yaw=0.0)
+                    self.enter("burst", f"walk-to: advance toward measured ball x {x:.3f} y {y:.3f}")
+                    return
+                if x < BITE_X[0] and self.backs < WALK_TO_BACKS:
                     self.backs += 1
                     self.back_to = WALK_TO_BACK_X
                     self.head = dict(ap.NEAR_HEAD)
@@ -1688,10 +1698,7 @@ class SeePick:
                       "head": {k: v for k, v in self.head.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}})
 
     def p_back_walk_to(self, st, now):
-        """--walk-to: one continuous step back (Shawn 2026-11-30: "后退也要用IMU和其他方式来估计自己和球的相对距离，退到足够
-        远再重新approach。不要退了两步就又在那里找来找去"). The fused estimate (camera, IMU, command, legs) gives the
-        ball's place every tick; the back ends when it is WALK_TO_BACK_X out (or WALK_TO_BACK_MAX_S), and the next try
-        walks to the ball straight away with no aim or sweep in between."""
+        """Back briefly, stop, and measure before choosing another move."""
         m = self.measure(st, gate=(self.obj["x"], self.obj["y"]), gate_m=BACK_GATE_M) if self.obj else self.measure(st)
         if m is not None:
             self.obj = m
@@ -1700,20 +1707,18 @@ class SeePick:
             self.track_head(m)
         e = self.est_now(st)
         far = e is not None and e[0] >= self.back_to
-        if far or now - self.t_phase >= WALK_TO_BACK_MAX_S:
+        if (m is not None and m["x"] >= self.back_to) or far or now - self.t_phase >= WALK_TO_BACK_MAX_S:
             why = (f"ball at x {e[0]:.3f}" if far else f"{WALK_TO_BACK_MAX_S} s") + \
                   ("" if e is None else f" (fused, y {e[1]:.3f})")
             self.back_to = SPOT[0]
             self.stand(self.head)
             self.obj, self.meas = None, []
             self.sweep_reset()
-            self.log(f"  后退完：{why}，重新走过去")
-            self.trace.append(dict(t=now, phase="back", why=f"walk-to step back done: {why}"))
-            self.next_try(f"walk-to: stepped back, {why}")
+            self.enter("aim", f"walk-to: stopped reverse; remeasure ({why})")
             return
         # robot 2026-11-30 13:17 (e2e_1130h): a step back with the head held down and turned (the aim's look) tipped
         # over 30 deg within 1.6 s; the walk-to back runs on the fused estimate, so the head stays at the walk default
-        self.send_fn({"mode": "walk", "vx": BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": ap.CMD_FOR_S,
+        self.send_fn({"mode": "walk", "vx": WALK_TO_BACK_VX, "vy": 0.0, "vtheta": 0.0, "for_s": min(ap.CMD_FOR_S, WALK_TO_BACK_MAX_S - (now - self.t_phase)),
                       "head": {k: v for k, v in ap.DEFAULT_HEAD.items() if k in ("head_pitch", "head_yaw", "neck_pitch")}})
 
     def p_turning(self, st, now):

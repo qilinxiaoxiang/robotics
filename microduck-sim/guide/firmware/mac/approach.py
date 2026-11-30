@@ -153,7 +153,7 @@ AIM_V = 0.55       # standing: aim the object at this fraction of the image heig
 UP_NECK = DEFAULT_HEAD["neck_pitch"]
 LOW_NECK = NEAR_HEAD["neck_pitch"]
 SWEEP_PATH = (
-    (UP_NECK, 0.20, 0.0), (UP_NECK, 0.20, 0.50), (UP_NECK, 0.20, -0.50),
+    (UP_NECK, 0.20, 0.50), (UP_NECK, 0.20, -0.50),
     (UP_NECK, 0.90, -0.50), (UP_NECK, 0.90, 0.50),
     (LOW_NECK, 0.40, 0.40), (LOW_NECK, 0.40, -0.40),
     (LOW_NECK, 0.90, -0.40), (LOW_NECK, 0.90, 0.40),
@@ -585,7 +585,7 @@ class Approach:
         else:
             self.low_out = low
         self.head_sent = sent
-        self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=stop)
+        self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=stop or (self.rocking() and self.cmd and self.cmd.get("head") != sent))
 
         if self.phase == "search" and self.cmd and "head" in self.cmd:
             if not self.search_heads or self.cmd_t != self.search_heads[-1][0]:
@@ -1004,7 +1004,8 @@ class Approach:
         if abs(yaw) < 0.22:
             return
         side = "left" if yaw > 0 else "right"
-        if q["head_pitch"] < 0.45 and q["neck_pitch"] >= 0.0:
+        top = self.kin.pixel_to_ground(self.kin.K.width / 2, 0, q, sc["gb"])
+        if q["head_pitch"] < 0.45 and (top is None or top[0] >= 0.50):
             self.sweep_views.add("far " + side)
         elif q["head_pitch"] > 1.0:
             # A neck that stayed high can hide the toes even at the head pitch limit. Check where
@@ -1025,6 +1026,11 @@ class Approach:
         start, end = SWEEP_PATH[self.sweep_leg:self.sweep_leg + 2]
         joints = ("neck_pitch", "head_pitch", "head_yaw")
         head = {k: a + (b - a) * self.sweep_fraction for k, a, b in zip(joints, start, end)}
+        # A lower measured neck points the camera down at the same pitch command.
+        # Apply the measured difference to the upper bands, fading it as the neck lowers.
+        upper = (head["neck_pitch"] - LOW_NECK) / (UP_NECK - LOW_NECK)
+        bias = min(0.0, max(-0.65, st["q"]["neck_pitch"] - 0.16))
+        head["head_pitch"] += round(upper * bias, 2)
         self.stand(head)
         dt = max(0.0, min(0.2, now - self.sweep_tick))
         self.sweep_tick = now

@@ -1899,15 +1899,18 @@ def test_walk_to_steps_back_from_a_too_near_ball_then_walks_again():
     assert any("后退" in s for s in lines)
 
 
-def test_walk_to_never_makes_a_fine_move():
-    for ball in ((0.13, 0.07), (0.16, 0.025), (0.10, -0.04)):
+def test_walk_to_reapproaches_or_advances_by_ball_position():
+    for ball in ((0.13, 0.07), (0.16, 0.025), (0.172, -0.007), (0.10, -0.04)):
         duck = GotoDuck(ball, ["hold"])
         ctl = direct_ctl(duck, *ball)
         ctl.walk_to = True
         ctl.obj = dict(x=ball[0], y=ball[1], size=0.013, t=0.0)
         ctl.enter("align")
         ctl.step()
-        assert ctl.phase in ("back", "approach", "pick", "failed"), (ball, ctl.phase)
+        if ball in ((0.16, 0.025), (0.172, -0.007)):
+            assert ctl.phase == "burst", (ball, ctl.phase)
+        else:
+            assert ctl.phase in ("approach", "pick", "failed"), (ball, ctl.phase)
         assert not any(r.get("decision") == "move" for r in direct_rows(ctl)), ball
 
 
@@ -1925,5 +1928,5 @@ def test_walk_to_step_back_is_one_continuous_back_then_a_new_approach():
     assert ctl.phase == "back"
     duck.advance()
     ctl.step()
-    assert ctl.phase == "approach" and approaches, ctl.phase
+    assert ctl.phase == "aim" and not approaches, ctl.phase
     assert not any(r.get("phase") == "aim" and "sweep" in (r.get("why") or "") for r in ctl.trace)
