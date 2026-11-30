@@ -11,3 +11,5 @@ Source records: pickrun_1130-145746.json and duck_wired_log_pfind1130-145615.jso
 ## S3 startup readback
 
 At 15:05:18 EST the A7Z started the controller with the battery supply and the pure S3 set `bw-q-lean-imu`. Its startup record lists the same SHA-256 prefix, `fae3bfae017a852f`, for both `walk61.onnx` and `stand61.onnx`. It lists no `walkfwd61.onnx` slot. The visual-pick model `seepick61.onnx` has prefix `3eb59064d044d5fa`. The startup record is `duck_wired_log_deploy1130-150515.meta.jsonl` on the A7Z. This readback identifies the files loaded after the pickup trial.
+
+At 15:08 EST the original **bw-s3-wh2-skills** bundle replaced **bw-q-lean-imu**. Both have the same S3-WH-2 model_5999 gait in stand61 and walk61 (fae3bfae017a852f). The original bundle has seepick61 26a16fcffdbcdc20 versus 3eb59064d044d5fa in the Q bundle. The new brain metadata (duck_wired_log_deploy1130-150825.meta.jsonl) and the remote controller model endpoint both returned bw-s3-wh2-skills. The 14:57 pickup used Q. Shawn requests direct model changes without a sit/rise sequence.
