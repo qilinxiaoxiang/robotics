@@ -355,6 +355,9 @@ def test_operator_p_bites_once_with_only_the_excess_side_offset_on_the_recorded_
     ctl.operator_pick = ctl.skip_ends = True
     result = ctl.run()
     assert not result["aborted"] and not result["refused"], result
+    first_ball = next(r["meas"] for r in ctl.pk.trace if "meas" in r)
+    lock, = [r for r in ctl.ticks if "locked_frame" in r]
+    assert lock["locked_frame"] == first_ball["frame"]
     rec, = result["records"]
     bite, = duck.picks
     assert rec["n_sightings"] >= rsm.MEASURE_N

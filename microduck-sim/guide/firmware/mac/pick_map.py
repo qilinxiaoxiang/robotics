@@ -227,15 +227,46 @@ class PickMap(rsm.SlowMoves):
             self.head = dict(self.pk.head)
             self.stand_until_still(sp.AIM_FIX_SETTLE_S, sp.AIM_FIX_SETTLE_S + rsm.SETTLE_MAX_S)
 
+    def find_for_operator(self):
+        """Aim at the bite spot first; the first accepted ball locks the gaze for the stationary measurement."""
+        pk = self.pk
+        pk.phase, pk.t_phase = "aim", self.now()
+        for x in [sp.SPOT[0], *sp.sweep_looks(sp.SPOT[0], skip_x=sp.SPOT[0])]:
+            st = self.state()
+            self.check(st)
+            if st is None:
+                return None
+            self.head = pk.head = dict(pk.look_at(st, x, 0.0))
+            settled_at = None
+            deadline = self.now() + rsm.SETTLE_MAX_S + rsm.MEASURE_S
+            while self.now() < deadline:
+                st = self.state()
+                self.check(st)
+                m = pk.measure(st) if st is not None else None
+                # A stationary P scans the floor at the feet. Frames from the descent can show
+                # a ball far across the room, which this routine cannot walk to.
+                if m is not None and not m.get("cut") and m["x"] <= sp.SWEEP_FAR_X:
+                    self.ticks.append(dict(t=self.now(), where=list(self.where), locked_frame=m["frame"],
+                                           x=m["x"], y=m["y"]))
+                    self.aim_at(m["x"], m["y"])
+                    ball = self.measure()
+                    return dict(ball, measured_in="operator pick: locked sighting") if ball is not None else None
+                self.send(self.zero_cmd())
+                if not self.head_ramping():
+                    settled_at = self.now() if settled_at is None else settled_at
+                    if self.now() - settled_at >= rsm.MEASURE_S:
+                        break
+                self.sleep(DT)
+        return None
+
     def find_any(self):
         """The ball wherever it lies ahead: LOOK_XS in turn (yaw 0), then seepick's look at it and the final measurement."""
+        if self.operator_pick:
+            return self.find_for_operator()
         for x in LOOK_XS:
             self.aim(x)
             b = self.measure()
             if b is not None:
-                if self.operator_pick:
-                    # measure() already confirmed the ball on distinct frames with the head and body quiet.
-                    return dict(b, measured_in="operator pick: standing sightings")
                 self.aim_at(b["x"], b["y"])
                 f = self.measure()
                 if f is None:

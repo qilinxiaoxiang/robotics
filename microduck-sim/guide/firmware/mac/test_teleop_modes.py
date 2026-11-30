@@ -153,6 +153,28 @@ class Teleop(unittest.TestCase):
         self.assertEqual(last_log["policy"], "stand")
         self.assertEqual(last_log["cmd"], WALK0)
 
+    def test_pick_entry_starts_at_the_loaded_standing_goals(self):
+        brain = wb.Brain(os.path.join(wb.WHOLE, "runtime-overlay", "models"))
+        pos = [wb.to_tick(n, wb.STAND[n]) for n in wb.NAMES]
+        pos[wb.NAMES.index("neck_pitch")] = wb.to_tick("neck_pitch", -0.6)
+        upright = wb.qmul(wb.qmul(wb.IMU_PITCH_TRIM, conj(wb.IMU_MOUNT_QUAT)), conj(wb.MOUNT_FIX))
+
+        def tick(i, cmd):
+            return brain.tick(cmd, 10.0 + i * 0.02, pos, [0] * 14, upright, (0., 0., 0.), True, 0.015, 0.02)
+
+        for i in range(10):
+            previous, _, _ = tick(i, dict(WALK0, head={"neck_pitch": -0.75, "head_pitch": 0.82}))
+        cmd = {"mode": "seepick", "phase": 1., "object": {"x": .094, "y": .008, "size": .014, "t": 10.2}}
+        for i in range(10, 22):
+            goal, _, info = tick(i, cmd)
+            if i == 10:
+                self.assertEqual(goal, previous)
+            elif i < 20:
+                self.assertAlmostEqual(info["policy_handoff_fraction"], (i - 10) / 10)
+            self.assertEqual(info["policy"], "seepick")
+        self.assertNotIn("policy_handoff_fraction", info)
+        self.assertIsNone(brain.hand_blend)
+
     def test_phone_find_keeps_ankle_support_under_normal_floor_load(self):
         self.check_stationary_head_support({"find_head_balance": True})
 

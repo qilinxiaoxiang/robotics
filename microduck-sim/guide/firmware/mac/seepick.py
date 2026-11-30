@@ -514,6 +514,7 @@ def learned_decides(detect, phase):
 
 def configure_approach(app, press, orange_ball):
     """Apply pickup geometry to the walking approach before its first frame."""
+    app.sweep_path = ap.PICKUP_SWEEP_PATH
     if orange_ball and app.yw:
         # YW_STOP_R and YW_DONE_R were recorded with 20 mm added to the box's
         # radial floor projection. Translate those readings to the ball radius

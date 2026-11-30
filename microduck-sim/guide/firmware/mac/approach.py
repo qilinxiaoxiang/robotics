@@ -159,6 +159,9 @@ SWEEP_PATH = (
     (LOW_NECK, 0.90, -0.40), (LOW_NECK, 0.90, 0.40),
     (LOW_NECK, NEAR_HEAD["head_pitch"], 0.40), (LOW_NECK, NEAR_HEAD["head_pitch"], -0.40),
 )
+# The pickup starts with the centred bite area. If it is empty, sweep from toes outward.
+PICKUP_FIRST_LOOK = (LOW_NECK, 0.82, 0.0)
+PICKUP_SWEEP_PATH = (PICKUP_FIRST_LOOK, *reversed(SWEEP_PATH))
 SWEEP_SPEED = 0.55          # maximum rad/s of the fastest moving joint
 SWEEP_PER_FRAME = 0.25      # radians per completed detection pass, below half the calibrated vertical field
 SWEEP_STALL_S = 10.0        # persistent observation or stability loss ends the search without a body turn
@@ -461,6 +464,7 @@ class Approach:
         self.faces = 0             # in-place turns started in this approach (FACE_REFACE, FACE_MAX_N)
         self.yaws = collections.deque(maxlen=200)   # (t, unwrapped yaw) while walking
         self.face_dir, self.face_bs = None, collections.deque()   # the turn in place: its direction, recent bearings
+        self.sweep_path = SWEEP_PATH
         self.search_heads = collections.deque(maxlen=128)  # issued head commands, keyed by camera clock
         self.head_qs = collections.deque()          # (t, neck/head pitch/yaw) for head_still
         self.walked, self.walk_budget = 0.0, None
@@ -510,6 +514,7 @@ class Approach:
             self.sweep_tick = self.sweep_progress_t = self.t_phase
             self.sweep_end_t = self.sweep_seen_cap = None
             self.sweep_views = set()
+            self.await_toe_image = self.sweep_path is PICKUP_SWEEP_PATH
         if phase not in ("ready", "face"):
             self.face_burst = False
 
@@ -570,7 +575,7 @@ class Approach:
                            "head_yaw": HEAD_YAW_WALK}
         self.send(cmd)
 
-    def stand(self, head):
+    def stand(self, head, *, force=False):
         """Zero command: the first one after a walk always goes out at once (the rate limit never delays a stop)."""
         stop = self.walk_t0 is not None or bool((self.cmd or {}).get("vtheta") or (self.cmd or {}).get("vx"))
         if stop:
@@ -588,7 +593,7 @@ class Approach:
         else:
             self.low_out = low
         self.head_sent = sent
-        self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=stop or (self.rocking() and self.cmd and self.cmd.get("head") != sent))
+        self.send({"mode": "walk", "vx": 0.0, "vy": 0.0, "vtheta": 0.0, "head": sent}, force=force or stop or (self.rocking() and self.cmd and self.cmd.get("head") != sent))
 
         if self.phase == "search" and self.cmd and "head" in self.cmd:
             if not self.search_heads or self.cmd_t != self.search_heads[-1][0]:
@@ -597,16 +602,16 @@ class Approach:
     def acquire_sweep_target(self, st, now):
         """Interrupt the sweep on a confirmed frame. A toe sighting keeps its capture pose for measurement."""
         x, y = self.est
-        if x > 0 and math.hypot(x, y) <= NEAR_KEEP_R:
+        if self.at_pickup_handoff(x, y) or (x > 0 and math.hypot(x, y) <= NEAR_KEEP_R):
             pose = next((h for t, h in reversed(self.search_heads) if t <= self.seen_cap_t), None)
             if pose is None:
                 pose = {k: st["q"][k] for k in ("neck_pitch", "head_pitch", "head_yaw")}
-            self.stand(pose)
+            self.stand(pose, force=True)
             self.meas = []
             self.enter("measure", f"tracking ball at the feet x {x:.2f} y {y:.2f}")
             return
         self.enter("ready", f"tracking ball x {x:.2f} y {y:.2f}")
-        self.p_ready(st, now, None)
+        self.p_ready(st, now, None, force_head=True)
 
     def at_pickup_handoff(self, x, y):
         """The close front region belongs to stationary pickup alignment, even with learned-only vision."""
@@ -1046,7 +1051,7 @@ class Approach:
                 and now - m["t_cap"] <= max_age):
             self.acquire_sweep_target(st, now)
             return
-        start, end = SWEEP_PATH[self.sweep_leg:self.sweep_leg + 2]
+        start, end = self.sweep_path[self.sweep_leg:self.sweep_leg + 2]
         joints = ("neck_pitch", "head_pitch", "head_yaw")
         head = {k: a + (b - a) * self.sweep_fraction for k, a, b in zip(joints, start, end)}
         # A lower measured neck points the camera down at the same pitch command.
@@ -1066,7 +1071,14 @@ class Approach:
         if observed:
             self.record_sweep_view(cap)
         following = all(abs(st["q"][k] - head[k]) <= SWEEP_TRACK_ERROR for k in ("head_pitch", "head_yaw"))
-        if not observed or self.head_sent != head or not following:
+        if self.await_toe_image and observed and following:
+            sampled = getattr(self.detect, "done_ctx", None) or self.state_at(cap)
+            if sampled:
+                K = self.kin.K
+                uv = self.kin.ground_to_pixel(0.094, 0.0, sampled["q"], sampled["gb"])
+                if uv is not None and 0 <= uv[0] < K.width and 0 <= uv[1] < K.height:
+                    self.await_toe_image = False
+        if not observed or self.head_sent != head or not following or self.await_toe_image:
             if now - self.sweep_progress_t > max(SWEEP_STALL_S, 3 * period):
                 self.finish(False, "head sweep interrupted: camera, head motion or body stability did not recover")
             return
@@ -1082,14 +1094,14 @@ class Approach:
         speed = min(SWEEP_SPEED, SWEEP_PER_FRAME / period)
         self.sweep_fraction = min(1.0, self.sweep_fraction + dt * speed / span)
         if self.sweep_fraction >= 1.0:
-            if self.sweep_leg + 2 < len(SWEEP_PATH):
+            if self.sweep_leg + 2 < len(self.sweep_path):
                 self.sweep_leg += 1
                 self.sweep_fraction = 0.0
             else:
                 # This tick sent the penultimate command; allow one camera period for the final one.
                 self.sweep_end_t = now + CMD_PERIOD_S + CAM_PERIOD_S
 
-    def p_ready(self, st, now, m):
+    def p_ready(self, st, now, m, *, force_head=False):
         """Standing, the head on the estimate with no head yaw (a walk never starts with the head round); the walk
         starts only once a frame shows the object there."""
         head = dict(DEFAULT_HEAD)
@@ -1109,7 +1121,7 @@ class Approach:
                 uv = self.kin.ground_to_pixel(*self.est, start_q, st["gb"])
                 if uv is not None and 0 <= uv[0] < self.kin.K.width and 0 <= uv[1] < self.kin.K.height * (1 - EDGE):
                     head["head_pitch"] = NEAR_START_PITCH
-        self.stand(head)
+        self.stand(head, force=force_head)
         if now < self.rest_until:
             return
         if self.head_arrived(st, head) or now - self.t_phase > 2.5:

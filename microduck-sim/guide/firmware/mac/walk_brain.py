@@ -120,6 +120,7 @@ GP_REST_PHASE = 0.80
 # (training: 0.1-0.3 s camera delay, 10 fps, capped at SP_AGE_MAX), and 1 while the jaw holds something. The mouth is
 # scripted on the phase in training (MouthScheduleAction: open from 0.02 to 0.10 to 0.386 rad = 22 deg, closed over
 # 0.34-0.40); here the same timeline in jaw_ctl degrees, "grip" once closed (current-limited squeeze).
+SP_ENTRY_BLEND_S = 0.20  # ten policy ticks; hand off the loaded standing goals before the bend
 SP_PERIOD = 4.0
 SP_AGE_MAX = 2.0
 # T2 with the holding bit keeps the neck bowed (-1.14 rad on the robot, stand61's default +0.35) and stand61 threw it back and
@@ -1011,6 +1012,8 @@ class Brain:
             elif self.mode == "seepick":
                 # as groundpick: the trained start is standing on stand61, phase 0
                 self.ramp, self.goal = None, dict(start)
+                if prev_mode == "walk":
+                    self.hand_blend = ("seepick", now, SP_ENTRY_BLEND_S, dict(start))
                 self.sp_phase, self.sp_body[:] = 0.0, 0.0
                 # T2 (seepickpix61.onnx): the object comes as the tracker's picture box; the form at the switch picks
                 # the policy for the whole pick
@@ -1046,7 +1049,7 @@ class Brain:
                 if not was_policy:
                     self.last_action[:] = 0
                 if prev_mode == "seepick" and self.sp_blend_s:
-                    self.hand_blend = (now, self.sp_blend_s, dict(self.goal))
+                    self.hand_blend = ("walk", now, self.sp_blend_s, dict(self.goal))
                 self.head_cmd[:] = 0
                 if self.walk_ramp > 0:
                     # legacy open-loop ramp to the policy pose: tips the real robot forward before the policy
@@ -1288,11 +1291,13 @@ class Brain:
                 self.goal = clamp_goal(dict(self.goal, head_yaw=self.goal["head_yaw"] + yaw_off))
                 info["sp_yaw_off"] = round(yaw_off, 3)
             if self.hand_blend is not None:
-                w = (now - self.hand_blend[0]) / self.hand_blend[1]
-                if self.mode != "walk" or w >= 1.0:
+                mode, began, duration, old_goal = self.hand_blend
+                w = (now - began) / duration
+                if self.mode != mode or w >= 1.0:
                     self.hand_blend = None
                 else:
-                    self.goal = {n: self.hand_blend[2][n] + w * (self.goal[n] - self.hand_blend[2][n]) for n in self.goal}
+                    info["policy_handoff_fraction"] = round(w, 4)
+                    self.goal = {n: old_goal[n] + w * (self.goal[n] - old_goal[n]) for n in self.goal}
             info["action"] = action.round(4).tolist()
             if self.mode == "kick":
                 self.kick["ticks"] += 1

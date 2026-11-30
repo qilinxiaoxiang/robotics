@@ -1945,3 +1945,26 @@ def test_walk_to_step_back_is_one_continuous_back_then_a_new_approach():
     ctl.step()
     assert ctl.phase == "aim" and not approaches, ctl.phase
     assert not any(r.get("phase") == "aim" and "sweep" in (r.get("why") or "") for r in ctl.trace)
+
+
+def test_pickup_looks_at_toes_first_and_freezes_on_first_detector_result():
+    from test_approach import FakeDuck1128, SlowLearned
+    for ball in ((0.094, 0.008), (-1.0, 0.0)):
+        duck = FakeDuck1128(ball)
+        detector = SlowLearned(duck, 0.74)
+        ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send,
+                           detector, fusion=True, now=lambda: duck.t, log=lambda s: None)
+        sp.configure_approach(ctl, press=False, orange_ball=True)
+        while duck.t < 90 and ctl.phase in ("start", "search"):
+            duck.advance()
+            ctl.step()
+        first = next(cmd["head"] for _, cmd in duck.sent if cmd.get("head"))
+        assert (first["neck_pitch"], first["head_pitch"], first["head_yaw"]) == apc.PICKUP_FIRST_LOOK
+        if ball[0] > 0:
+            hit = next(row for row in ctl.trace if "meas" in row)
+            assert ctl.phase == "measure" and ctl.t_phase == hit["t"]
+            assert duck.t < 4 and duck.sent[-1][0] == round(ctl.t_phase, 2)
+            assert duck.sent[-1][1]["head"]["head_yaw"] == 0
+        else:
+            assert ctl.result["why"] == apc.NOT_IN_VIEW
+            assert ctl.sweep_views == apc.SWEEP_SIDES
