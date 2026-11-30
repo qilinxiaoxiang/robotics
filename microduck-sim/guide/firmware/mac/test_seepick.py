@@ -93,6 +93,20 @@ def run(duck, tries=3, dry=False, max_s=120.0, fusion=False):
     return ctl
 
 
+def test_walk_and_pick_use_the_same_orange_ball_radius_and_preserve_stopping_distance():
+    from test_approach import SlowLearned
+    duck = PickDuck((0.25, 0.0), [])
+    detector = SlowLearned(duck, 0.7)
+    walk = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, detector)
+    before = (walk.obj_radius, walk.stop_r, walk.done_r)
+    sp.configure_approach(walk, press=False, orange_ball=True)
+    pickup = run(duck, max_s=0)
+    assert walk.obj_radius == pickup.helper.obj_radius == sp.DEFAULT_SIZE / 2
+    # All three transition boundaries use the same radial floor contact before and after the change.
+    for old, new in zip((before[1], *before[2]), (walk.stop_r, *walk.done_r)):
+        assert new - walk.obj_radius == pytest.approx(old - before[0])
+
+
 def test_fused_sightings_continue_from_approach_into_the_bite(monkeypatch):
     # FakeDuck's legs never move while its body walks, so the leg-led fusion (2026-11-30) would read a standstill;
     # this test checks the sighting handover, so it runs with the leg weights of before
@@ -1785,7 +1799,8 @@ def test_every_sighting_the_bite_and_the_result_are_kept_as_pictures(tmp_path):
         data = (fl.dir / r["file"]).read_bytes()
         assert data[:2] == b"\xff\xd8"
     assert all(r["why"] for r in sights if not r["accepted"])
-    assert [r["kind"] for r in rows if r["kind"] != "sighting"] == ["bite", "result", "bite", "result"]
+    assert any(r["kind"] == "approach_box" and r["projected"] and len(r["bbox"]) == 4 for r in rows)
+    assert [r["kind"] for r in rows if r["kind"] not in ("sighting", "approach_box")] == ["bite", "result", "bite", "result"]
     assert [r["held"] for r in rows if r["kind"] == "result"] == [False, True]
     assert all((fl.dir / r["file"]).exists() for r in rows if r["kind"] != "sighting")
     assert fl.failed == 0 and fl.saved == len({r["frame"] for r in rows if r.get("file")})

@@ -211,6 +211,10 @@ class LegOdometry:
             from duck_kin import DuckKin
             kin = DuckKin()
         self.kin, self.names = kin, names
+        self.soles = []
+        for g in kin.feet:
+            vertices = g["v"] @ g["R"].T + g["p"]
+            self.soles.append((g["body"], vertices, vertices.mean(axis=0)))
         self.stance = self.anchor = None
         self.pos = np.zeros(2)
         self.last = None
@@ -219,9 +223,11 @@ class LegOdometry:
         qd = q if isinstance(q, dict) else {n: q[i] for i, n in enumerate(self.names)}
         Rs, ps = self.kin.place(qd, gb)
         out = []
-        for g in self.kin.feet:
-            w = (g["v"] @ g["R"].T + g["p"]) @ Rs[g["body"]].T + ps[g["body"]]
-            out.append((w.mean(0)[:2], float(w[:, 2].min())))
+        for body, vertices, centre in self.soles:
+            R, p = Rs[body], ps[body]
+            xy = R[:2] @ centre + p[:2]
+            lowest = float((vertices @ R[2]).min() + p[2])
+            out.append((xy, lowest))
         return out
 
     def step(self, q, gb, yaw):

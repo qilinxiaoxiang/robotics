@@ -1111,6 +1111,39 @@
         "status": "partly confirmed",
         "summary": "A robot-live page's Fixed stand (button or T key) is accepted because the pick tools write the command file without holding the control lease. Fix planned: the pick tools take the lease as their own client and renew it on every write (it drops after 20 s); Fixed stand then gets 409 while Stop and Torque off still pass (is_stop exempts them)."
       }
+    },
+    "fetch-range-during-final-approach": {
+      "symptom": "The duck continues maneuvering with a ball at the toes. The predicted ball range can disagree with the observer at the robot.",
+      "occurrences": [
+        {
+          "when": "2026-11-30 12:54",
+          "what": "e2e_1130d: the observer reported the first burst passed the ball. The ready/search path picked up a farther target after losing the near sighting."
+        },
+        {
+          "when": "2026-11-30 15:37",
+          "what": "seepick_1130-153738: the approach entered face at estimated range 0.26 m and bearing -22 degrees. Shawn observed at most 0.06 m ahead of the duck. The last accepted image at the decision had been captured about 1.7 s earlier, before forward motion. No synchronized external range or source image survives at the turn."
+        }
+      ],
+      "cause": {
+        "status": "partial",
+        "finding": "The async detector refreshed observation age on delivery. The learned-only detector also cleared the close-stop target, disabling pickup-specific turn protection. The motion filter sampled only the newest state per camera-loop poll. The size of the physical range error is unresolved."
+      },
+      "tests": [
+        {
+          "id": "offline-capture-age-and-close-handoff",
+          "status": "run",
+          "result": "At the incident range and bearing, the old code enters face. The regression requires a stop and a fresh standing measurement before handing off to pickup."
+        },
+        {
+          "id": "floor-referenced-final-approach",
+          "status": "queued",
+          "blocker": "Physical retest reserved for teammates. Compare the source image and logged projection/estimate with the toe-to-ball distance on the floor at the same instant; verify stop, bite, and hold through rise."
+        }
+      ],
+      "recovery": {
+        "self_recovers": false,
+        "verified_by_induced_fault": false
+      }
     }
   }
 }

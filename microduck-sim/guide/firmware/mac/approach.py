@@ -416,8 +416,10 @@ class Approach:
     missing = ok)."""
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, now=time.time, log=print, obj_radius=0.02,
-                 near_colour=None, stop_near=None, stand_accept=None, fusion=False, position_rule=None):
+                 near_colour=None, stop_near=None, stand_accept=None, fusion=False, position_rule=None, states_since=None):
         # position_rule: POS_EDGE or POS_CENTRE for project(); None reads POSITION_RULE at each call
+        self.on_projected_box = None
+        self.states_since = states_since
         self.position_rule = position_rule
         # fusion: the between-frame estimate from ball_fusion (FUSION_EXT_SD block); False keeps the V_REAL carry
         self.bf = self.legs = self._fus_est = None
@@ -426,6 +428,7 @@ class Approach:
             self.bf = ball_fusion.BallFusion()
             if hasattr(kin, "place") and getattr(kin, "feet", None):   # the real DuckKin; fakes have no leg model
                 self.legs = ball_fusion.LegOdometry(kin=kin)
+        self.pickup_approach = stop_near is not None
         self.stop_near = stop_near      # (x, y) foot frame: the near stop (NEAR_COAST_M, NEAR_HEAD_PITCH_WALK); None: STOP_R
         self.stand_accept = stand_accept  # (kin, st, w, h) -> accept: the box rule for frames taken standing (None: below_horizon)
         self.near_colour = near_colour   # YOLO-World runs: colour detect(frame, accept) for the standing measure (YW_NEAR_COLOUR)
@@ -605,6 +608,10 @@ class Approach:
         self.enter("ready", f"tracking ball x {x:.2f} y {y:.2f}")
         self.p_ready(st, now, None)
 
+    def at_pickup_handoff(self, x, y):
+        """The close front region belongs to stationary pickup alignment, even with learned-only vision."""
+        return self.pickup_approach and x > 0 and math.hypot(x, y) <= self.done_r[1]
+
     def face_limit(self, base):
         """Bearing beyond which an in-place turn starts: base before the first turn, FACE_REFACE after it (the turn
         overshoots; the arcs take the rest), MAX_WALK_BEARING once FACE_MAX_N turns are used."""
@@ -686,13 +693,22 @@ class Approach:
         self._fus_est = self.est
 
     def fusion_predict(self, st):
+        """Integrate valid brain ticks in time order, independently of the camera loop's cadence."""
+        self.fusion_sync()
+        since = self.bf.t
+        rows = self.states_since(since, st["t"]) if self.states_since is not None and since is not None else (st,)
+        for row in rows:
+            if row.get("ok", True) and (self.bf.t is None or row["t"] > self.bf.t):
+                self.fusion_tick(row)
+        self.fusion_read(st)
+
+    def fusion_tick(self, st):
         """One control tick into the filter with what the state row carries: IMU yaw, gyro, the command in force, the
         accelerometer and quaternion (only when the row has them: parse_state's acc, quat_raw) and the legs (only
         with the real kinematics). self.walked grows by the filter's own forward travel (its dead-reckoned body pose,
         the step projected on the heading, backward and sideways not counted, as the old carry counted only forward
         walking), never command time x V_REAL."""
         import ball_fusion
-        self.fusion_sync()
         acc_h = None
         if st.get("acc") is not None and st.get("quat_raw") is not None:
             acc_h = ball_fusion.linear_accel_heading(st["acc"], st["quat_raw"], st["yaw"])
@@ -708,7 +724,6 @@ class Approach:
         d = self.bf.pose[:2] - p0
         psi = float(self.bf.pose[2])
         self.walked += max(0.0, float(d[0] * math.cos(psi) + d[1] * math.sin(psi)))
-        self.fusion_read(st)
 
     def head_rate(self, sc, t_seen):
         """|rad/s| of the head joints around a frame's capture (the camera's head-motion noise term)."""
@@ -738,12 +753,12 @@ class Approach:
             x, y = float(z[0]), float(z[1])
         if not r["accepted"]:
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, rejected=[x, y], cut=bool(p[2]),
-                                   d2=r["d2"], why=r["why"], est=list(self.est) if self.est else None))
+                                   t_cap=t_seen, projected=list(p[:2]), d2=r["d2"], why=r["why"], est=list(self.est) if self.est else None))
             return None
         self.fusion_read(st)
         self.pending = None
-        self.seen_t = self.now()
-        self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
+        self.seen_t = t_seen
+        self.real_seen_t = self.seen_cap_t = t_seen
         self.seen_walked = self.walked
         fus = dict(d2=None if r["d2"] is None else round(r["d2"], 2), why=r["why"])
         if p[2] and had_track:
@@ -759,17 +774,20 @@ class Approach:
                  lag=round(self.now() - t_cap, 3), t_cap=t_seen)
         if det.get("source"):
             m["source"] = det["source"]
-        self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, est=list(self.est), fusion=fus))
+        self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, meas=m, projected=list(p[:2]), est=list(self.est), fusion=fus))
         return m
 
-    def detect_at(self, frame, sc, w, h, late_ok=True, accept=None):
+    def detect_at(self, frame, sc, w, h, *, t_cap, idx, late_ok=True, accept=None):
         """Run the detector on a frame taken in state sc. A detector that works in the background (ball_detect) gets
         the state with the frame and hands it back with a box it found later; a plain function gets the frame only.
         accept: the caller's own box rule in place of below_horizon (seepick's aim at the feet)."""
         accept = accept or below_horizon(self.kin, sc, w, h, foot_clear=self.yw)
         if hasattr(self.detect, "pending"):
             # the ctx carries the frame's capture time and the distance walked by then, so a late box is aged and moved
-            return self.detect(frame, accept, ctx=dict(sc, t_cap=self._t_cap, walked=self.walked), late_ok=late_ok)
+            ctx = dict(sc, t_cap=t_cap, frame_idx=idx, walked=self.walked)
+            if self.on_projected_box is not None:
+                ctx["source_image"] = frame
+            return self.detect(frame, accept, ctx=ctx, late_ok=late_ok)
         return self.detect(frame, accept)
 
     def colour_near(self, frame, sc, w, h):
@@ -810,7 +828,7 @@ class Approach:
         # a slow detector's every box is one pass late: it is taken while walking too, moved by the walk since its frame
         late_ok = self.walk_t0 is None or getattr(self.detect, "late_always", False)
         acc = self.stand_accept(self.kin, sc, w, h) if self.stand_accept is not None and self.walk_t0 is None else None
-        det = self.detect_at(frame, sc, w, h, late_ok=late_ok, accept=acc)
+        det = self.detect_at(frame, sc, w, h, t_cap=t_cap, idx=idx, late_ok=late_ok, accept=acc)
         if det is not None and self.yw:
             self.last_yw_c = (det["cx"], det["cy"])
         elif det is None and self.near_colour is not None and (self.last_yw_c is not None or self.look_yaw is not None) \
@@ -821,7 +839,12 @@ class Approach:
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, det=None))
             return None
         sc = det.get("ctx") or sc   # a box the background detector found belongs to the state of its own frame
+        idx = sc.get("frame_idx", idx)
+        if sc.get("t_cap") is not None:
+            t_cap = sc["t_cap"]
         p = self.project(det, sc, w, h)
+        if self.on_projected_box is not None:
+            self.on_projected_box(self.phase, (sc.get("source_image", frame), t_cap, idx), det["bbox"], p)
         if p is None or p[0] < BESIDE_X_MIN:
             return None
         if p[0] < UNDER_BODY_X:
@@ -852,8 +875,8 @@ class Approach:
             r = min(math.hypot(*self.est), math.hypot(x, y))
             b = math.atan2(y, x)
             self.est, self.est_t, self.est_yaw = (r * math.cos(b), r * math.sin(b)), st["t"], st["yaw"]
-            self.seen_t, self.seen_walked = self.now(), self.walked
-            self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
+            self.seen_t, self.seen_walked = t_seen, self.walked
+            self.real_seen_t = self.seen_cap_t = t_seen
             self.trace.append(dict(t=self.now(), phase=self.phase, frame=idx, cut=[x, y], est=list(self.est)))
             if self.walk_t0 is not None:
                 return None
@@ -878,8 +901,8 @@ class Approach:
         else:
             a = ALPHA_WALK if self.walk_t0 is not None else ALPHA_STAND
             self.est = (self.est[0] + a * (x - self.est[0]), self.est[1] + a * (y - self.est[1]))
-        self.est_t, self.est_yaw, self.seen_t = st["t"], st["yaw"], self.now()
-        self.real_seen_t, self.seen_cap_t = self.seen_t, t_seen
+        self.est_t, self.est_yaw, self.seen_t = st["t"], st["yaw"], t_seen
+        self.real_seen_t = self.seen_cap_t = t_seen
         self.seen_walked = self.walked
         self.last_box = tuple(det["bbox"]) + (w, h)   # where it was in the picture, for where it leaves it
         m = dict(x=x, y=y, cut=bool(p[2]), area=int(det["area"]), cx=det["cx"], cy=det["cy"], frame=idx,
@@ -1112,7 +1135,7 @@ class Approach:
             self.seen_t = now
             b = math.atan2(self.est[1], self.est[0])
             near = math.hypot(*self.est) <= self.done_r[1]
-            if near and (abs(b) <= DONE_BEARING or (not self.yw and self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R)):
+            if self.at_pickup_handoff(*self.est) or near and (abs(b) <= DONE_BEARING or (not self.yw and self.est[0] > 0 and math.hypot(*self.est) <= NEAR_KEEP_R)):
                 # the range p_measure accepts as arrived: measured from here, no walk and no turn. A walk coasts 4-5 cm
                 # (the second walk from 0.174 m ran into the blind zone, 2026-10-30) and a turn in place this near moves
                 # the feet over the ball
@@ -1133,6 +1156,10 @@ class Approach:
 
     def p_face(self, st, now, m):
         """Turn in place until the object is straight ahead, then stand and walk."""
+        if self.est is not None and self.at_pickup_handoff(*self.est):
+            self.stand(self.head)
+            self.enter("settle", "ball within pickup range while turning: measure standing")
+            return
         if self.walk_t0 is not None:
             why = self.turn_check(st, now)
             if why:
@@ -1213,6 +1240,10 @@ class Approach:
         if r <= NEAR_BLIND_R and now - (self.real_seen_t or 0) > near_blind_s:
             self.enter("settle", f"not seen for {near_blind_s:.1f} s at r {r:.2f}: no blind walk near the object")
             self.stand(self.head)
+            return
+        if self.yw and self.at_pickup_handoff(x, y):
+            self.stand(self.head)
+            self.enter("settle", "ball within learned pickup handoff range: measure standing")
             return
         if self.stop_near is not None:
             if x - NEAR_COAST_M - POLICY_COAST_M <= self.stop_near[0] and x > 0:
@@ -1314,7 +1345,7 @@ class Approach:
         # sends it here (robot 2026-11-28 seepick_q0r_dry_1128: a measurement ran with the head at the default pose)
         self.stand(self.head)
         still = self.head_still(st)
-        if self.slow() and m is not None and not self.standing_frame(m.get("t_cap")):
+        if (self.slow() or self.pickup_approach) and m is not None and not self.standing_frame(m.get("t_cap")):
             m = None   # a late box from a frame taken while moving: the arrival is measured standing only
         if m is not None and (self.head_arrived(st, self.head) or still):
             self.meas.append((m["x"], m["y"]))
@@ -1325,7 +1356,8 @@ class Approach:
             self.est, self.est_t, self.est_yaw = (x, y), st["t"], st["yaw"]
             self.log(f"  measured x {x:.3f} y {y:.3f} (r {r:.3f}, bearing {math.degrees(b):+.0f} deg) from {len(self.meas)}")
             self.look_yaws = self.look_yaw = None
-            if self.done_r[0] <= r <= self.done_r[1] and (abs(b) <= DONE_BEARING or (x > 0 and r <= NEAR_KEEP_R)):
+            if self.at_pickup_handoff(x, y) or (self.done_r[0] <= r <= self.done_r[1]
+                    and (abs(b) <= DONE_BEARING or (x > 0 and r <= NEAR_KEEP_R))):
                 # at the feet the bearing is large for a small side offset (3 cm at 7 cm is 23 deg) and a turn in
                 # place moves the feet over the ball: the pick's own align step handles the side offset
                 extra = dict(measured="standing", head_pitch=self.head.get("head_pitch"), detector=getattr(self.detect, "kind", "yoloworld")) \
@@ -1349,7 +1381,7 @@ class Approach:
             self.enter("ready", "again")
             return
         if now - self.t_phase > measure_s:
-            if self.stop_near is not None and self.est is not None and math.hypot(*self.est) < NEAR_BLIND_R:
+            if self.pickup_approach and self.est is not None and math.hypot(*self.est) < NEAR_BLIND_R:
                 # the near stop and its look shows nothing: one look covers about 10 cm of floor and the ball lies
                 # nearer or further (camera_floor_view_standing). Hand over to seepick's aim and its look sweep at the
                 # walk's estimate; no "lost at the feet", no scan or turn from here
@@ -1453,6 +1485,10 @@ class LogTail:
     def latest(self):
         self.poll()
         return self.rows[-1] if self.rows else None
+
+    def since(self, after, through):
+        """Rows already polled by latest(), after the last prediction through the current state."""
+        return (row for row in self.rows if after < row["t"] <= through)
 
     def at(self, t):
         return min(self.rows, key=lambda r: abs(r["t"] - t)) if self.rows else None
@@ -1563,8 +1599,12 @@ def make_detector(kind, lo, hi, model=None, conf=None, threads=2, period0=1.0, t
 
 def estimate_line(fusion):
     """The start line that says which between-frame estimate the run uses."""
-    return ("estimate: ball_fusion EKF (--fusion: IMU heading, command speed, accelerometer, legs, gated camera)"
-            if fusion else f"estimate: dead reckoning (V_REAL {V_REAL} m/s carry, JUMP_M gate)")
+    if not fusion:
+        return f"estimate: dead reckoning (V_REAL {V_REAL} m/s carry, JUMP_M gate)"
+    import ball_fusion as bf
+    return (f"estimate: ball_fusion EKF (IMU, legs, accelerometer, camera); prior {bf.SPEED_PRIOR_SOURCE}: "
+            f"forward {bf.SPEED_FWD[0]:.3f} m/s at vx 0.25, reverse {bf.SPEED_BACK[0]:.3f} m/s for negative vx")
+
 
 
 def main():
@@ -1653,7 +1693,7 @@ def main():
             near_colour = lambda f, accept=None: orange_target.detect(f, lo, hi, MIN_AREA, accept=accept)  # noqa: E731
         print(estimate_line(args.fusion), flush=True)
         ctl = Approach(kin, cam.latest, tail.latest, tail.at, send_file(args.cmd), detect, obj_radius=args.obj_radius,
-                       near_colour=near_colour, fusion=args.fusion,
+                       near_colour=near_colour, fusion=args.fusion, states_since=tail.since,
                        log=lambda s: print(s, flush=True))
         end = time.time() + args.max_s
         while ctl.phase not in ("done", "failed"):

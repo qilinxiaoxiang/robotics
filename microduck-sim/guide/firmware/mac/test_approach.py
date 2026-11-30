@@ -1164,6 +1164,18 @@ def test_no_camera_frames_cannot_authorize_a_body_turn():
     assert (ctl.result or {}).get("why") != apc.NOT_IN_VIEW  # this result would authorize a body turn in seepick
 
 
+def test_async_sighting_reports_the_image_that_contained_the_ball():
+    for fusion in (False, True):
+        duck, ctl, _ = drive_search((0.80, -0.10), fusion=fusion)
+        sight = next(r for r in reversed(ctl.trace) if "meas" in r)
+        box = sight["meas"]
+        source = ctl.detect.done_ctx
+        assert box["frame"] == source["frame_idx"] < ctl.last_idx
+        assert box["t_cap"] == source["t_cap"] == ctl.real_seen_t
+        assert abs(box["lag"] - (sight["t"] - source["t_cap"])) < 0.001
+        assert box["lag"] >= ctl.detect.period - 0.05
+
+
 def test_learned_sweep_with_fusion_tracks_and_starts_on_a_fresh_sighting():
     duck, ctl, _ = drive_search((0.80, -0.10), fusion=True)
     assert ctl.bf is not None
@@ -1230,3 +1242,48 @@ def test_camera_passes_with_immobile_head_cannot_authorize_turn():
         ctl.step()
     assert not walk_cmds(duck)
     assert ctl.phase == "failed" and ctl.result["why"] != apc.NOT_IN_VIEW
+
+
+def test_pickup_settles_on_incident_bearing_with_learned_detector():
+    duck = FakeDuck((0.244, -0.098))
+    duck.t = 10.0
+    det = SlowLearned(duck, 0.74)
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       stop_near=(0.087, 0.025), fusion=True, now=lambda: duck.t, log=lambda s: None)
+    ctl.enter("approach")
+    ctl.est = duck.obj
+    ctl.walk_budget = 1.0
+    ctl.real_seen_t = ctl.seen_t = ctl.seen_cap_t = duck.t
+    ctl.walk(0.25, 0.0, duck.state())
+    ctl.p_approach(duck.state(), duck.t, None)
+    assert ctl.phase == "settle"
+    assert duck.cmd["vx"] == duck.cmd["vtheta"] == 0.0
+
+    ctl.enter("measure")
+    ctl.meas = []
+    for i in range(apc.MEASURE_N):
+        duck.advance()
+        ctl.p_measure(duck.state(), duck.t, dict(x=0.244, y=-0.098, t_cap=ctl.stop_t - 0.01))
+    assert not ctl.meas
+    for i in range(apc.MEASURE_N):
+        duck.advance(apc.STOP_SETTLE_S + 0.01)
+        ctl.p_measure(duck.state(), duck.t, dict(x=0.086, y=0.01, t_cap=duck.t))
+    assert ctl.result["ok"] and ctl.result["x"] == 0.086
+
+
+def test_recorded_approach_box_uses_source_image_after_detector_delay():
+    duck = FakeDuck1128((0.8, -0.1))
+    det = SlowLearned(duck, 0.74)
+    ctl = apc.Approach(KIN, lambda: duck.frame, duck.state, lambda t: duck.state(), duck.send, det,
+                       now=lambda: duck.t, log=lambda s: None)
+    records = []
+    ctl.on_projected_box = lambda phase, fr, bbox, point: records.append(fr)
+    while duck.t < 30 and not records:
+        duck.advance()
+        if duck.frame:
+            duck.frame[0][0, 0, 0] = duck.frame_i % 256
+        ctl.step()
+    frame, captured, source_id = records[0]
+    assert source_id < ctl.last_idx
+    assert frame[0, 0, 0] == source_id % 256
+    assert captured == det.done_ctx["t_cap"]

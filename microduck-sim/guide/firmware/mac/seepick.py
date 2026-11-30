@@ -512,9 +512,18 @@ def learned_decides(detect, phase):
     return phase == "aim" and bool(getattr(detect, "late_always", False))
 
 
-def press_stop(app, on):
-    """--press: the approach stops at PRESS_STOP_R (a learned detector alone already stops further, YW_STOP_R)."""
-    if on and not getattr(app, "yw", False):
+def configure_approach(app, press, orange_ball):
+    """Apply pickup geometry to the walking approach before its first frame."""
+    if orange_ball and app.yw:
+        # YW_STOP_R and YW_DONE_R were recorded with 20 mm added to the box's
+        # radial floor projection. Translate those readings to the ball radius
+        # so a given floor contact still triggers at the same physical place.
+        radius = DEFAULT_SIZE / 2
+        delta = radius - app.obj_radius
+        app.obj_radius = radius
+        app.stop_r += delta
+        app.done_r = tuple(bound + delta for bound in app.done_r)
+    if press and not app.yw:
         app.stop_r = PRESS_STOP_R
     return app
 
@@ -566,7 +575,7 @@ class SeePick:
 
     def __init__(self, kin, latest_frame, state, state_at, send, detect, make_approach, tries=3, dry=False,
                  now=time.time, log=print, pick_here=None, track_gate=None, t2=False, no_back=False, goto=False,
-                 direct=False, handback_early=False, press=False, press_table=None, frames=None, fusion=False):
+                 direct=False, handback_early=False, press=False, press_table=None, frames=None, fusion=False, states_since=None):
         self.frames = frames               # FrameLog or None: the pictures behind the measurements (record only)
         self.t2 = t2
         self.press = press and not t2      # --press: the direct flow's moves are presses (p_press), not --goto's
@@ -592,7 +601,7 @@ class SeePick:
         #                              approach, aims there, sweeps when that look is empty, and picks on this estimate
         #                              when the whole sweep shows nothing (a person's word that it is there)
         self.helper = ap.Approach(kin, latest_frame, state, state_at, send, detect, now=now, log=lambda s: None,
-                                  obj_radius=DEFAULT_SIZE / 2, fusion=fusion)
+                                  obj_radius=DEFAULT_SIZE / 2, fusion=fusion, states_since=states_since)
         self.localizer = self.helper if fusion else None
         self.last_command = None
         self.phase, self.t_phase, self.result = "start", now(), None
@@ -695,6 +704,8 @@ class SeePick:
 
     def new_approach(self):
         app = self.make_approach()
+        if self.frames is not None:
+            app.on_projected_box = self.record_approach_box
         self._approach_trace_index = 0
         if self.localizer is not None:
             # A body turn or a new approach must keep the pose history and last ball observation.
@@ -702,6 +713,14 @@ class SeePick:
             app.fusion_read({"t": app.bf.t, "yaw": self.localizer.est_yaw})
             self.localizer = app
         return app
+
+    def record_approach_box(self, phase, fr, bbox, point):
+        """Keep the actual image used for a range observation, including an async detector's old image."""
+        try:
+            self.frames.event("approach_box", fr, self.now(), ap.FRAME_MAX_AGE_S, phase=phase,
+                              bbox=list(bbox), projected=None if point is None else list(point[:2]))
+        except Exception:
+            self.frame_failed()
 
     def fused_position(self, st):
         if self.localizer is None:
@@ -752,13 +771,14 @@ class SeePick:
                 return None
         h, w = frame.shape[:2]
         # while the robot moves or bites, only a box from this very frame counts: a background box is about a second old
-        det = self.helper.detect_at(frame, sc, w, h, late_ok=self.phase == "aim",
+        det = self.helper.detect_at(frame, sc, w, h, t_cap=t_cap, idx=idx, late_ok=self.phase == "aim",
                                     accept=near_accept(self.kin, sc, w, h) if self.phase == "aim" else None)
         if det is None:
             return None
         if det.get("ctx") is not None and det["ctx"] is not sc:
             sc = det["ctx"]
-            t_cap = sc["t"]
+            idx = sc.get("frame_idx", idx)
+            t_cap = sc.get("t_cap") if sc.get("t_cap") is not None else sc["t"]
             if rec is not None:   # a background detector's box carries the state of ITS frame (maybe an earlier one)
                 with contextlib.suppress(Exception):
                     rec.update(box_t_cap=float(t_cap), head=frame_head(sc))
@@ -2175,13 +2195,17 @@ def main():
     lease = pick_lease.PickLease(a.cmd, log=lambda s: print(s, flush=True))
     send = raw_send if a.no_lease else lease.guard(raw_send)   # every command goes out under the pick-test lease
     frames = frames_from_args(a, "seepick")
+    def make_approach():
+        app = ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
+                          log=lambda s: print("  approach " + s, flush=True),
+                          fusion=a.fusion, states_since=tail.since, **near_stop_kw(a.stop_near))
+        return configure_approach(app, press=a.press, orange_ball=a.color == "orange")
+
     ctl = SeePick(kin, cam.latest, tail.latest, tail.at, send, detect, tries=a.tries, dry=a.dry, t2=a.t2,
                   no_back=a.no_back, goto=a.goto, direct=a.direct, handback_early=a.handback_early,
-                  press=press_moves, press_table=press_table, frames=frames, fusion=a.fusion,
+                  press=press_moves, press_table=press_table, frames=frames, fusion=a.fusion, states_since=tail.since,
                   pick_here=tuple(a.pick_here) if a.pick_here else None, track_gate=a.track_gate,
-                  make_approach=lambda: press_stop(ap.Approach(kin, cam.latest, tail.latest, tail.at, ctl.send_fn, detect,
-                                                               log=lambda s: print("  approach " + s, flush=True),
-                                                               fusion=a.fusion, **near_stop_kw(a.stop_near)), a.press),
+                  make_approach=make_approach,
                   log=lambda s: print(s, flush=True))
     ctl.walk_to = a.walk_to
     if a.press:
