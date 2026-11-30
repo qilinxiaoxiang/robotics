@@ -156,6 +156,7 @@ HEAD_ALPHA = 0.2
 # P-button find: pitch rose 2.0–3.8 deg during the 14:48, 14:49 and 14:51 scans on 2026-11-30.
 # Trial cap is half the smallest rise; positive left and negative right ankle lean the trunk back (pi/stand_pose.py).
 FIND_ANKLE_MAX = math.radians(1.0)
+FIND_HEAD_TRAVEL = 0.70  # rad, summed measured neck-down and head-down travel in 14:49/14:51 finds: 0.741/0.673
 FIND_ANKLE_RATE = math.radians(2.0)  # rad/s, limits engagement, release and IMU changes
 # One-shot kick (kick_left61/kick_right61 = Pollen ball_kick_left/right.onnx): robotd runs a kick skill for a fixed
 # 0.5 s window with an all-zero command, head and body slots zero-padded, then hands straight back; the browser
@@ -598,6 +599,7 @@ class Brain:
         self.sp_yaw_off = 0.0
         self.sp_policy = "seepick"  # "seepickpix" when the pick started with a picture object (u, v, w), fixed per pick
         self.find_back = 0.0
+        self.find_start_q = None
         self.head_cmd = np.zeros(4, dtype=np.float32)  # smoothed head pose deltas handed to walk61/stand61
         self.base_want = {"mode": "monitor"}  # the command in force outside a kick (the last one accepted)
         self.kick = None  # running kick: {"foot", "id", "ticks", "t0"}
@@ -935,6 +937,9 @@ class Brain:
         full_leg_authority = float((want.get("hold") or {}).get("s", 1.0)) >= 1.0
         stationary_find_mode = (want.get("mode") == "walk" and full_leg_authority
                                 and all(not want.get(k, 0) for k in ("vx", "vy", "vtheta")))
+        find = stationary_find_mode and want.get("find_head_balance") is True
+        if not find:
+            self.find_start_q = None
         if not stationary_find_mode:
             self.find_back = 0.0
         q_body = body_quat(quat)
@@ -1267,9 +1272,12 @@ class Brain:
                 self._off_s = s
                 self.goal = clamp_goal({n: v + s * GOAL_OFFSET.get(n, 0.0) for n, v in self.goal.items()})
                 info["goal_offset_deg"] = {n: round(s * math.degrees(v), 2) for n, v in GOAL_OFFSET.items()}
-            find = want.get("find_head_balance") is True
             if self.mode == "walk" and stationary_find_mode and (find or self.find_back):
-                self.find_back = find_ankle_back(self.find_back, dt, self.head_cmd, grav_body[0], find)
+                if self.find_start_q is None:
+                    self.find_start_q = q["neck_pitch"], q["head_pitch"]
+                travel = (self.find_start_q[0] - q["neck_pitch"]) + (q["head_pitch"] - self.find_start_q[1])
+                self.find_back = find_ankle_back(self.find_back, dt, self.head_cmd, travel, grav_body[0], find)
+                info["find_head_travel_rad"] = round(travel, 4)
                 self.goal = clamp_goal(dict(self.goal, right_ankle=self.goal["right_ankle"] - self.find_back,
                                             left_ankle=self.goal["left_ankle"] + self.find_back))
                 info["find_ankle_back_deg"] = round(math.degrees(self.find_back), 3)
@@ -1343,9 +1351,10 @@ def walk_target_slot(vx, vy, vth):
     return "walkfwd" if vx > 1e-3 else "walk"
 
 
-def find_ankle_back(previous, dt, head, gravity_x, enabled):
-    """Paired ankle bias (rad) while standing to find the ball. The head slots are smoothed policy deltas."""
-    depth = min(1.0, max(0.0, -float(head[0]) / HEAD_RANGE[0], float(head[1]) / HEAD_RANGE[1]))
+def find_ankle_back(previous, dt, head, travel, gravity_x, enabled):
+    """Scale the ankle bias by observed head travel since acquisition of the find command; a stuck head gets zero."""
+    requested = max(0.0, -float(head[0]) / HEAD_RANGE[0], float(head[1]) / HEAD_RANGE[1])
+    depth = min(1.0, requested, max(0.0, travel / FIND_HEAD_TRAVEL))
     # Taper to zero when already pitching back; body-frame gravity x is positive nose-down.
     margin = min(1.0, max(0.0, 1.0 + gravity_x / math.sin(FIND_ANKLE_MAX)))
     target = FIND_ANKLE_MAX * depth * margin if enabled else 0.0

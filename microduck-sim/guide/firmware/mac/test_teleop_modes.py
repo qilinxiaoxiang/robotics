@@ -153,6 +153,35 @@ class Teleop(unittest.TestCase):
         self.assertEqual(last_log["policy"], "stand")
         self.assertEqual(last_log["cmd"], WALK0)
 
+    def test_phone_find_keeps_ankle_support_under_normal_floor_load(self):
+        brain = wb.Brain(os.path.join(wb.WHOLE, "runtime-overlay", "models"))
+        pos = [wb.to_tick(n, wb.STAND[n]) for n in wb.NAMES]
+        cmd = dict(WALK0, find_head_balance=True, head={"neck_pitch": -0.75, "head_pitch": 0.73},
+                   hold={"s": 1.0, "kp": None})
+        upright = wb.qmul(wb.qmul(wb.IMU_PITCH_TRIM, conj(wb.IMU_MOUNT_QUAT)), conj(wb.MOUNT_FIX))
+
+        def tick(i, want):
+            return brain.tick(want, 10.0 + i * 0.02, pos, [0] * 14, upright,
+                              (0.0, 0.0, 0.0), True, 0.015, 0.02)
+        for i in range(60):
+            _, _, info = tick(i, cmd)
+        self.assertEqual(info["find_ankle_back_deg"], 0.0)  # real head stuck at home despite the command
+        for i in range(60, 130):
+            progress = min(1.0, (i - 60) / 40.0)
+            for joint, delta in (("neck_pitch", -0.39), ("head_pitch", 0.32)):
+                pos[wb.NAMES.index(joint)] = wb.to_tick(joint, wb.STAND[joint] + progress * delta)
+            goal, _, info = tick(i, cmd)
+        self.assertGreater(info["find_ankle_back_deg"], 0.5)
+        self.assertLessEqual(info["find_ankle_back_deg"], 1.0)
+        for name, sign in (("right_ankle", -1), ("left_ankle", 1)):
+            base = brain.default[name] + brain.last_action[wb.OBSERVATION_DOF_ORDER.index(name)]
+            self.assertAlmostEqual(goal[name] - base, sign * brain.find_back, places=5)
+        _, _, info = tick(130, dict(cmd, hold={"s": 0.4, "kp": None}))
+        self.assertNotIn("find_ankle_back_deg", info)
+        self.assertEqual(brain.find_back, 0.0)
+        _, _, info = tick(131, dict(cmd, vx=0.2))
+        self.assertNotIn("find_ankle_back_deg", info)
+
     def test_kick_keeps_the_action_history(self):
         brain = wb.Brain(os.path.join(wb.WHOLE, "runtime-overlay", "models"))
         seen = []

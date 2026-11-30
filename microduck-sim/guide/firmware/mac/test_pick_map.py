@@ -382,14 +382,14 @@ def test_find_ankle_compensation_is_limited_and_releases_when_disabled_or_alread
     downward_head = [-1.1, 1.1, 0, 0]
     dt, bias = 0.02, 0.0
     for _ in range(80):
-        updated = find_ankle_back(bias, dt, downward_head, 0.0, True)
+        updated = find_ankle_back(bias, dt, downward_head, 0.70, 0.0, True)
         assert 0 <= updated - bias <= FIND_ANKLE_RATE * dt + 1e-9
         bias = updated
     assert math.isclose(bias, math.radians(1.0)) and bias == FIND_ANKLE_MAX
     for enabled, gravity_x in ((False, 0.0), (True, -0.03)):
         released = bias
         for _ in range(80):
-            updated = find_ankle_back(released, dt, downward_head, gravity_x, enabled)
+            updated = find_ankle_back(released, dt, downward_head, 0.70, gravity_x, enabled)
             assert 0 <= released - updated <= FIND_ANKLE_RATE * dt + 1e-9
             released = updated
         assert released == 0.0
@@ -404,3 +404,30 @@ def test_stationary_history_requires_fresh_contiguous_quiet_evidence():
     for change in (dict(gyro_body=[0.6, 0, 0]), dict(fresh=False), dict(imu_valid=False),
                    dict(cmd={"mode": "walk", "vx": 0.25})):
         assert not pickrun.stationary([*rows[:-1], dict(rows[-1], **change)])
+
+
+def test_pickrun_reports_the_pick_before_archiving_and_keeps_the_result_on_camera_copy_failure(tmp_path, monkeypatch):
+    import json
+    from unittest.mock import Mock
+
+    phases = []
+    record = {"records": [{"held": True}], "frames_dir": "/tmp/test-pick-frames"}
+
+    def ssh(cmd, **kwargs):
+        if cmd.startswith("cat "):
+            return json.dumps(record) + "\nPICKRUN_TRACE_BEGIN\n" + json.dumps({"t": 1.0})
+        assert cmd.startswith("tail ") and kwargs["compress"] and phases == ["PICKRUN_RECORDED"]
+        return ""
+
+    def report(line, **kwargs):
+        tag, data = line.strip().split(" ", 1)
+        assert json.loads(data)["result"] == "叼住"
+        phases.append(tag)
+
+    monkeypatch.setattr(pickrun, "ssh", ssh)
+    monkeypatch.setattr(pickrun, "print", report, raising=False)
+    monkeypatch.setattr(pickrun.subprocess, "run", Mock(side_effect=OSError("camera archive unavailable")))
+    result = pickrun.collect_trial(tmp_path, "record", "brain", 100)
+    assert phases == ["PICKRUN_RECORDED", "PICKRUN_ARCHIVING"]
+    assert result["result"] == "叼住" and "camera archive unavailable" in result["archive_error"]
+    assert json.loads((tmp_path / "pick_map.json").read_text()) == record
